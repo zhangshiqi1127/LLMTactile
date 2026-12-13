@@ -910,3 +910,22 @@ def test_one_codex_model_everywhere(tmp_path):
         src = (ROOT/p).read_text()
         assert "default=ASTRA_MODEL" in src and "default=ASTRA_EFFORT" in src and 'default=None)' not in src.split(
             "'--model'")[1][:40]
+
+
+def test_wideflat_sweep_placements_and_summary():
+    """Task grasp-Z2: 648 placements, each a valid plan across the narrow width with its inward shift and opening;
+    the summary ranks placements by held rate."""
+    from risk_mvp.frontend import wideflat_sweep as W
+    cfgs = W.configs()
+    assert len(cfgs) == 648 and len({json.dumps(c, sort_keys=True) for c in cfgs}) == 648
+    g = np.stack(np.meshgrid(np.linspace(-.115, .115, 9), np.linspace(-.05, .05, 5), [-.017, .017]), -1).reshape(-1, 3)
+    obs = dict(center=np.array([.5, 0, .017]), points=g, height=.034, attempt=0)
+    assert abs(W.narrow_yaw(g)-90) < 3                      # the 10 cm side of a 23 x 10 cm box
+    a, b = (dict(cfgs[0], inward_mm=v, aperture=1.) for v in (0, 30))
+    pa, pb = (api.validate(W.placement(c, obs))[0] for c in (a, b))
+    assert pa is not None and pb['aperture'] == 1. and np.isclose(np.linalg.norm(pa['offset']-pb['offset']), .03)
+    counts = {'new_22': [dict(pre_touch=4)]*len(cfgs)}
+    counts['new_22'][5] = dict(held=3, lost_lift=1)
+    r = W.summarize(cfgs, counts, 4)['new_22']
+    assert r['best_held'] == .75 and r['top'][0]['held'] == .75 and r['n_placements_any_held'] == 1
+    assert 'new_22: best held 75%' in W.markdown({'new_22': r}, 4, 11, 8.)
