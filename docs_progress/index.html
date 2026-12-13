@@ -218,15 +218,15 @@ footer{font-size:13px;color:var(--mut);border-top:1px solid var(--rule)}
     <div class="steps-3">
      <figure class="step-card">
       <div class="ph"><img src="img/f_teacup_start_v0.jpg" alt="看到物体"><span class="no">1</span></div>
-      <figcaption><span class="tag ms">感知</span><b>测几何 + 看图</b>相机输出带噪声表面点；Astra 看同一张图给出强度类别与安全力先验。</figcaption>
+      <figcaption><span class="tag ms">感知</span><b>定位 + 形状</b>腕部相机拍两张图三角化定位物体中心（任务 X，平均误差 2.9 mm，抓取成功率不变）。形状目前仍用仿真给的表面点（真实凸包加 1.5 mm 噪声），相机点云还没接。</figcaption>
      </figure>
      <figure class="step-card">
       <div class="ph"><img src="img/f_teacup_descend_v0.jpg" alt="手腕到位"><span class="no">2</span></div>
-      <figcaption><span class="tag ag">policy.py</span><b>选型与到位</b>冻结代码按形状选手型（三指/包裹）与手腕位姿（圆拟合避开把手）。</figcaption>
+      <figcaption><span class="tag ag">policy.py</span><b>规划手腕与手指</b>冻结代码只看形状，定出手腕位姿、12 个手指关节的张开与合拢姿势、哪几根手指施力；用运动学检查 <code>kin.py</code> 预测会不会撞、碰在哪，在候选里挑。失败后抬高或向内重试，最多 3 次。</figcaption>
      </figure>
      <figure class="step-card">
       <div class="ph"><img src="img/f_teacup_close_v0.jpg" alt="合拢轻触"><span class="no">3</span></div>
-      <figcaption><span class="tag ag">touch_close</span><b>合拢，碰到就停</b>手指慢速合拢，每根手指触发轻触阈值即停，交给力原语。</figcaption>
+      <figcaption><span class="tag ag">合拢</span><b>碰到即转力控</b>施力手指（拇指加食指、中指）以 0.4 rad/s 合拢，指尖碰到物体就转成力控，交给 ForceBelief；其余手指随后合上包住。</figcaption>
      </figure>
     </div>
    </div>
