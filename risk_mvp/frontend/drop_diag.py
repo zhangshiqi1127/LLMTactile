@@ -125,7 +125,7 @@ def cmd_run(a):
         t0 = time.time()
         lays = H.layouts(oid, a.layouts, a.seed)
         runner = H.SimRunner(oid, lays, backend=a.backend, hold='sufficient', hold_k=a.hold_k, trace=True)
-        hull_obj = runner.hull+np.asarray(runner.sc.offset)          # object frame: bounding-box centre
+        hull_obj = runner.hull                     # objects.load already centres the mesh on its bounding box
         plans = {}
         for l in lays:
             e = l['layout']
@@ -167,6 +167,7 @@ def cmd_report(a):
     matplotlib.use('Agg')
     import matplotlib.pyplot as plt
     out = Path(a.out)
+    out.mkdir(parents=True, exist_ok=True)
     runs = dict(r.split('=', 1) for r in a.runs)
     data = {k: _rows(v) for k, v in runs.items()}
     causes = ('held', 'force_short', 'rotated', 'slid', 'other')
