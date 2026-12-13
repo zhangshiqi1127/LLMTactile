@@ -166,6 +166,74 @@ DEST=tmp-grasp-results bash risk_mvp/share.sh $P/task_logs_grasp $P/frontend_AC 
 
 ---
 
+## 下一个任务：2026-12-16-grasp-AE（直接用 Astra 抓：两条基线）
+
+> **AC 上传、并且用户说 AC 结果已记录之后再执行**（上传会整个替换 `tmp-grasp-results`，先跑会把 AC 的结果冲掉）。不调用编码 agent，不训练。
+
+- 发布者：云端 Claude 会话（抓取线）
+- 执行者：5090 上的 agent（或你本人）
+
+### 目的（约 2.5 小时，其中 Astra 提问约 20 分钟）
+
+在老划分 17 个物体（11 个刚体 + 6 个软面包）上加两行基线，和主表（PoseCoder + ForceBelief / HandPrior）比。实例、连抓 6 次、判定都和主表相同（刚体：任务 N 的设置和阈值覆盖 glass=10,30 porcelain=15,40；软面包：任务 W4 的 `--flow rigid`、4 个实例）。
+
+| 行 | 抓法 | 力 |
+|---|---|---|
+| A. Astra 全包 | Astra 看图从抓取库里选（三指 tripod / wrap，`vlm_select.py` dims，3 次取票数最高） | Astra 给的安全力范围取几何中间值当拇指力，食指、中指各一半；每次都一样，不分配、不更新 |
+| B. Astra 只定力 | PoseCoder（主表的快照 / 位姿） | 同上 |
+
+- 刚体用风险线已有的 Astra 标注（`outputs/risk_mvp/vlm_cues/labels.json`，和 prior / bayes 同一份）。软面包这次先让 Astra 看一遍（每个面包一张 4 视角图，问安全力范围，3 次取中位数），写进新目录，**不动** `vlm_soft/labels.json`。
+- A 的刚体抓法：和任务 N 一样试 8 个摆放，取第一个三指都碰到的；都碰不到就换 Astra 的下一个选择（最多 3 个）；还不行，这个物体按 48 次全失败计（`no_grasp`）。A 的实例质量随抓法能托住的重量变化，和主表实例不完全相同。
+- 代码：`risk_mvp/frontend/astra_baseline.py`（新文件，不改风险线和锁定文件；53 个测试通过）。
+
+### 规则
+
+1. 先 `git pull`，严格按顺序执行。输出用 `tee` 写进 `outputs/risk_mvp/task_logs_grasp`。某一步失败时**不要修改代码**：记下来，继续其他步骤，最后照常上传。
+2. 任务 N 的快照 `outputs/risk_mvp/frontend_N/snapshots` 和 `vlm_cues/labels.json` 不要删、不要覆盖。第 0 步如果缺文件，停下来问用户。
+
+### 步骤
+
+```bash
+cd ~/Documents/ChatGPT/Shiqi/tactile-genesis
+git pull --no-rebase --no-edit github main
+L=outputs/risk_mvp/task_logs_grasp; N=outputs/risk_mvp/frontend_N; O=outputs/risk_mvp/frontend_AE
+mkdir -p $L && rm -f $L/*
+rm -rf $O && mkdir -p $O
+ls $N/snapshots outputs/risk_mvp/vlm_cues/labels.json outputs/risk_mvp/snapshots 2>&1 | tee $L/0_inputs.txt
+.venv/bin/python -m pytest -q risk_mvp/tests/test_frontend.py 2>&1 | tail -3 | tee $L/0_tests.log
+# 1. Astra：软面包的照片和安全力，刚体照片，再让 Astra 给 17 个物体选抓法
+.venv/bin/python risk_mvp/frontend/astra_baseline.py soft-labels --out $O 2>&1 | tee $L/1_soft_labels.log
+.venv/bin/python risk_mvp/frontend/astra_baseline.py grasp-render --out $O 2>&1 | tee $L/1_grasp_render.log
+.venv/bin/python risk_mvp/frontend/astra_baseline.py grasp-ask --out $O 2>&1 | tee $L/1_grasp_ask.log
+# 2. 刚体：A 的快照，然后 A、B 各连抓
+.venv/bin/python risk_mvp/frontend/astra_baseline.py snap --out $O 2>&1 | tee $L/2_snap.log
+.venv/bin/python risk_mvp/frontend/astra_baseline.py seq --snapshots $N/snapshots --out $O/seq_B 2>&1 | tee $L/2_seq_B.log
+.venv/bin/python risk_mvp/frontend/astra_baseline.py seq --snapshots $O/snapshots_astra --out $O/seq_A 2>&1 | tee $L/2_seq_A.log
+# 3. 软面包：B（PoseCoder 位姿）和 A（Astra 位姿）两个进程同时跑，中断后重跑会接着跑
+.venv/bin/python risk_mvp/frontend/astra_baseline.py soft --grasp posecoder --base $O --out $O/soft_B > $L/3_soft_B.log 2>&1 &
+.venv/bin/python risk_mvp/frontend/astra_baseline.py soft --grasp astra --base $O --out $O/soft_A > $L/3_soft_A.log 2>&1 &
+wait
+# 4. 合表
+.venv/bin/python risk_mvp/frontend/astra_baseline.py table --out $O 2>&1 | tee $L/4_table.log
+git status --porcelain | tee $L/4_git_after.txt
+```
+
+检查：`soft_A/pastry*/grasp0/spec.json` 和 `soft_B/...` 里写着 `"flow": "rigid"`；`soft_A/pastry*/grasp0/posecoder_plan.json` 里 `source` 是 `Astra library grasp`（文件名沿用旧名）。某一步出错照常上传。
+
+### 上传
+
+```bash
+P=outputs/risk_mvp
+FRAMES=1 DEST=tmp-grasp-results bash risk_mvp/share.sh $P/task_logs_grasp $P/frontend_AE
+```
+
+上传成功后告诉用户"任务 2026-12-16-grasp-AE 已完成"。
+
+### 我会看什么
+
+1. A、B 两行的成功 / 压坏 / 掉落 / 第 1→6 次，刚体和软面包分开，和主表（固定力 20%、ForceBelief + 更新 77%）比。
+2. Astra 给每个物体的力（日志）和选的抓法；A 有几个物体没抓法。
+
 ---
 
 ## 已完成任务（记录，不要再执行）

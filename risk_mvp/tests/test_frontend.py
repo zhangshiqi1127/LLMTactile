@@ -1183,3 +1183,36 @@ def test_load_split_parts_and_report(tmp_path):
     text = (tmp_path/'load.md').read_text()
     assert '| wrap | 1 | 50% | 0% | 0% | 50% | 0% | 0% | 0% | 100% |' in text
     assert '| tripod | 1 | 50% | 50% |' in text and '中位数 50%' in text and '中位数 1.00' in text
+
+
+def test_astra_baseline_force_choice_and_table(tmp_path, monkeypatch):
+    """Task grasp-AE: Astra's force is the geometric middle of its range (2:1:1), constant; Astra's grasp is the
+    vote-ranked library choice, turned with the layout; objects without a grasp count as failed."""
+    from risk_mvp import episode as EP
+    from risk_mvp.frontend import astra_baseline as AB
+    f = AB.astra_forces(dict(safe_force_N=[8., 2.]))
+    assert f['thumb'] == pytest.approx(4.) and f['index'] == f['middle'] == pytest.approx(2.)
+    assert AB.ranked([['a', 'b', 'c'], ['b', 'a'], ['b']]) == ['b', 'a', 'c']
+    monkeypatch.setattr(EP, 'Allocator', lambda *k, **kw: 'real')
+    monkeypatch.setattr(EP, '_astra_baseline', False, raising=False)
+    monkeypatch.setattr(EP, '_e2e_fixed', False, raising=False)
+    from risk_mvp import collect as C
+    monkeypatch.setattr(C, 'plan_object', lambda *k, **kw: ([dict(vlm_object=dict(safe_force_N=[1., 4.])),
+                                                            dict(vlm_object=dict(safe_force_N=[9., 9.]))], []))
+    seen = {}
+    monkeypatch.setattr(EP, 'run_trial', lambda sc, snap, part, modes, *k, **kw: seen.setdefault('modes', modes))
+    AB.install_rigid()
+    C.plan_object()
+    EP.run_trial(None, None, None, ['astra_force', 'fixed', 'astra_force', 'fixed'])
+    m = seen['modes']
+    assert m[1] == m[3] == 'fixed' and float(m[0].split(':')[1]) == pytest.approx(2.) and float(m[2].split(':')[1]) == pytest.approx(9.)
+    sol = EP.Allocator(None, 3, mode=m[0]).solve()
+    assert sol['finger_normal'] == pytest.approx(dict(thumb=2., index=1., middle=1.))
+    assert EP.Allocator(None, 3, mode='risk') == 'real'
+    obs = dict(points=CUBE, center=np.zeros(3))
+    p0, p90 = AB.library_plan(obs, 'tripod_y0_t0_M', 90.), api.library_pose(obs, 'tripod', 90, 0, 'M')
+    assert np.allclose(p0['offset'], p90['offset']) and np.allclose(p0['quat'], p90['quat'])
+    rows = AB.rigid_rows(tmp_path/'none', ['x'], 6, 8)
+    assert len(rows) == 48 and not any(r['success'] for r in rows)
+    st = AB.stats(rows+[dict(object='y', grasp=0, success=True, broke=False, dropped=False)], 6)
+    assert st['no_grasp'] == pytest.approx(48/49) and st['by_object']['y'] == 1.
