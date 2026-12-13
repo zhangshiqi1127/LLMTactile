@@ -315,13 +315,20 @@ footer{font-size:13px;color:var(--mut);border-top:1px solid var(--rule)}
 <!-- ==================== PANEL B: CENSORBAYES + ALLOCATOR ==================== -->
 <section class="band panel" id="panel-force">
  <div class="wrap">
-  <div class="sub-h"><span class="tag lk">模型与更新</span><h3>1. CensorBayes：神经网络只学先验，历史更新走可微精确贝叶斯</h3></div>
-  <p><b>CensorBayes</b> 将“先验预测”与“删失更新”彻底解耦：</p>
+  <div class="sub-h"><span class="tag lk">模型与更新</span><h3>1. CensorBayes：给每个区域估“多大力会压坏”，每抓一次就修正</h3></div>
+  <p>每个区域有一个真实的压坏阈值（例如草莓尖端 0.8 N 就坏），我们不知道，只能估一个范围：<b>中位数</b>（大概多大力会坏）和<b>宽度</b>（有多没把握）。由这两个数画出风险曲线：用 F 牛的力，压坏的概率有多大。分力器靠它挑力，让压坏概率 ≤ 5%。</p>
 
   <div class="grid-3" style="margin-top:12px">
    <div class="card top-lk">
-    <h3>① 分层概率模型 + PriorNet</h3>
-    <p style="font-size:13.5px">每个区域 <i>r</i> 的对数破损阈值拆为<b>物体共享尺度 <i>s</i></b> 与<b>区域偏移 <i>d<sub>r</sub></i></b>：</p>
+    <h3>① 先猜：没抓之前</h3>
+    <ul class="rules">
+     <li><b>整体 + 区域</b>：阈值拆成“整个物体有多结实”和“这个区域比整体更脆还是更结实”。同一物体的区域是相关的，拆开后一个区域的信息能传给别的区域（见 ②）。</li>
+     <li><b>起点：组先验</b>：按物体类别给一个起点，由采集数据拟合：易碎约 3 N，水果（局部易损）约 1.5 N，坚硬约 68 N，面包约 7 N。</li>
+     <li><b>网络（PriorNet）</b>：读每个区域的卡片（Astra 看图给的易碎 / 结实、安全力范围、把握；手指合拢时的 3 个接触读数），在组先验上做修正，输出新的中位数和宽度。训练前修正量为 0，等于直接用组先验。</li>
+     <li><b>实际起作用的主要是物体类别</b>：把 Astra 给的力范围放大 4 倍，估计只变约 20%；3 个接触读数几乎不起作用。</li>
+    </ul>
+    <details class="train-fold" style="margin-top:10px">
+     <summary>公式</summary>
     <div class="eq">
 log θ_r = s + d_r
 s   ~ N(μ_s, σ_s)
@@ -333,17 +340,20 @@ d_r ~ N(μ_d_r, σ_d_r)
 μ_d_r = c_r
 σ_d_r = 2σ_reg_g · exp(e_r)
     </div>
-    <ul class="rules">
-     <li><b>输入</b>：仅读抓取前区域卡片（Astra 特征 + 合拢时的接触读数），历史统计列（最后 5 维）强制置零。接触读数：手指合拢后，每个区域记 3 个数：手指有没有打滑的趋势（侧向力 ÷ 压力）、碰到的时间占多少、轻捏一下有多软（Q 模型没捏，记 0）。这里没有用“用了多大力”。实际上这 3 个数几乎不起作用，起作用的主要是 Astra 的判断和物体类别。</li>
-     <li><b>输出</b>：网络不画曲线，只猜两个数：这个区域“大概多大力会坏”（中位数），以及“有多没把握”（宽度）。风险曲线就是由这两个数画出来的：力越大，压坏的概率越高。</li>
-     <li><b>力在哪里用</b>：抓完之后。用 F 抓了没坏 → 知道它比 F 结实；压坏了 → 知道它扛不住 F。每抓一次，就用这条记录修正那两个数。</li>
-     <li><b>结构</b>：2 层 TransformerEncoder（128 维、4 头）+ <b>线性直连 skip</b>（直接拟合输入→强度的近线性关系）；输出头零初始化，未训练即等价于组先验。</li>
-    </ul>
+    </details>
    </div>
 
    <div class="card top-lk">
-    <h3>② 可微精确删失更新（160 点网格）</h3>
-    <p style="font-size:13.5px">在 <code>X ∈ [log 0.02, log 150]</code> 的 160 点对数力网格上，对每条历史删失记录做精确更新（软边界 <code>EDGE=0.05</code>）：</p>
+    <h3>② 再改：每抓一次</h3>
+    <ul class="rules">
+     <li><b>没坏</b>：用 F 抓了没坏 → 阈值大于 F，“小于 F 就坏”的可能全部排除。</li>
+     <li><b>压坏了</b>：阈值落在“上次没坏的力”和 F 之间。</li>
+     <li><b>精确计算</b>：把 0.02–150 N 切成 160 个格子逐格算概率，不是近似；给测量误差留一点余地。</li>
+     <li><b>区域互相影响</b>：一个区域压坏了，同一物体其他区域的估计也往脆的方向调。</li>
+    </ul>
+    <p class="note">输出：每个区域一条新的风险曲线，交给分力器。</p>
+    <details class="train-fold" style="margin-top:10px">
+     <summary>公式</summary>
     <div class="eq">
 <span class="cm"># 没坏 (右删失: θ > L)</span>
 L_r(x) *= Φ((x - log L) / 0.05)
@@ -356,22 +366,27 @@ ev_r(s) = Σ_x p(d_r|s) · L_r(x)
 tot(s)  = Π_r ev_r(s)
 <b>post_r(x) ∝ [Σ_s p(s)·tot(s)/ev_r(s)·p(d_r|s)]·L_r(x)</b>
     </div>
-    <p class="note">因为共享 <i>s</i>，一个区域压坏会同步拉低同一物体其他区域的后验阈值；最终导出累积风险 <code>H_r(f) = -log P(θ_r > f)</code>。</p>
+    </details>
    </div>
 
    <div class="card top-lk">
-    <h3>③ 怎么训练 + 集成与 OOD 回退</h3>
-    <p style="font-size:13.5px"><b>训练方式（只用删失结果，绝不看真实阈值）</b>：</p>
+    <h3>③ 怎么训练</h3>
+    <ul class="rules">
+     <li><b>不看真实阈值</b>：真机上也拿不到，只能看到“用了多大力、坏没坏”。</li>
+     <li><b>做法</b>：取一个物体的抓取记录，随机拿 0–10 条当“已经抓过”；网络先猜（①）、再修正（②），看对下一次抓取结果预测得准不准，不准就扣分。② 可以求导，扣分一路传回网络：它学的是“先猜成什么样，修正之后最准”。另加惩罚，让修正量别离组先验太远。</li>
+     <li><b>5 个网络一起用</b>：各用略有不同的训练物体，结论不一致就把宽度放大。</li>
+     <li><b>陌生物体少信网络</b>：新物体的卡片和所有训练物体都差得远，就多信组先验；和最近的训练物体差 τ 时，网络和组先验各信一半。</li>
+    </ul>
+    <details class="train-fold" style="margin-top:10px">
+     <summary>公式</summary>
     <div class="eq">
 <span class="cm"># 每步随机抽 0~10 条历史档案 aL</span>
 lp   = posterior(PriorNet(cards), aL)
 ll   = logsumexp(lp + target_loglik, -1)
 <b>Loss = -mean(ll) + λ·(a²+b²+mean(c_r²+e_r²))</b>
     </div>
-    <ul class="rules">
-     <li><b>端到端反传</b>：梯度直接穿过解析网格后验回传到 <code>PriorNet</code>（AdamW, lr=5e-4, OneCycleLR, 6000 steps, λ=0.01）。</li>
-     <li><b>集成 + 熟悉度回退</b>：按物体 Bootstrap 训练 <i>M</i>=5 个成员取总方差；按新物体到最近训练物体的距离 <i>d</i> 算信任权重 <code>w = 1/(1+(d/τ)⁴)</code>，陌生材料自动退回组先验。</li>
-    </ul>
+    <p class="note">AdamW，lr = 5e-4，6000 步，λ = 0.01；信任权重 w = 1/(1+(d/τ)⁴)。</p>
+    </details>
    </div>
   </div>
 
