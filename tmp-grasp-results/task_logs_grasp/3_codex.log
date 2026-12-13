@@ -1,0 +1,200 @@
+第八轮通过：seed 0／1 拿住率为 76.04%／75.13%，两边都比 AA 多拿住 2 次；没有物体退化超过 15 个百分点。已选定该版本并归档默认种子结果，正在完成总结和最后校验。
+
+exec
+/bin/bash -lc ".venv/bin/python outputs/risk_mvp/frontend/dev/ac_work/final_notes.py ac08_s0 ac08_s1 outputs/risk_mvp/frontend/dev/ac_work/audit08.json
+sed -n '1,90p' outputs/risk_mvp/frontend/agent_notes.md; tail -n 55 outputs/risk_mvp/frontend/agent_notes.md" in /tmp/tactile-AC-full-2e025fb
+ succeeded in 0ms:
+wrote final notes 97 lines 3a54bdf77e72808ec4c8f90d6af7e04c
+# AC 策略实验记录
+
+开始：2026-12-13 22:25 CST；截止：2026-12-14 00:55 CST。只修改 policy.py，分析与结果写 outputs/risk_mvp/frontend。已先读 AGENT.md、quality.md、AA agent_notes、agree.md 和 fk_check.json。只运行训练集，种子0/1，未改力设置。开始时 policy.py 已有修改，备份 ac_work/initial.py。
+
+quality 的同物体 AUC：eps=.683、lift_ratio=.635；opposition=.54；高度两项无可靠单调关联。只在同手型内使用 eps/lift_ratio；预测不是仿真结论。kin 一致率85%，会漏报撞桌和未接触。
+
+|轮次|改动/原因|seed/layouts|reach|touch|held|first held|
+|---|---|---|---|---|---|---|
+|基线 AA|已有完整结果，以本轮指定run00为准|0/24|96.09%|87.89%|75.78%|69.40%|
+|基线模板|已有完整结果，以本轮指定run00为准|0/24|89.32%|38.15%|26.43%|26.43%|
+|ac01_s0|同手型评分加200eps+3lift_ratio；宽扁/圆顶扩展向内候选，5物体快测|0/12|100.00%|90.00%|43.33%|40.00%|
+|ac_baseline_s1|AA原程序，完整同种子比较基线|1/24|95.83%|86.72%|74.87%|68.49%|
+|ac02_s0|原AA后统一六方向10mm质量搜索，原计划加3分；全训练快测，纸杯/海绵退化，整版拒绝|0/12|97.14%|85.94%|72.92%|70.57%|
+|ac_template_s1|固定模板，同种子逐物体下限参考|1/24|89.84%|39.06%|28.12%|28.12%|
+|ac03_s0|保留高eps和中段接触/不可达计划，新增下降5mm；完整验证|0/24|95.96%|85.81%|74.61%|68.62%|
+|ac03_s1|与seed0同源完整验证；第三轮整体拒绝|1/24|95.44%|84.64%|74.09%|67.32%|
+|ac04_s0|双质量保护和±15度转向，完整验证|0/24|96.09%|86.46%|75.52%|69.14%|
+|ac04_s1|与seed0同源完整验证；未达到双种子提高|1/24|95.31%|84.24%|74.22%|68.10%|
+|ac05_s0|首次非扁平双弱质量位移；扁平/重试保留AA，取消转向|0/24|96.35%|86.98%|76.17%|69.92%|
+|ac05_s1|同源完整验证；seed1比AA少1次，整版拒绝|1/24|95.83%|86.20%|74.74%|68.62%|
+|ac06_quick_s0|近圆中高物体辅助指采用wrap闭合目标，7物体快测，解压球退化，拒绝|0/12|100.00%|92.86%|84.52%|84.52%|
+|ac06_quick_s1|相同辅助指实验；番茄无收益，拒绝|1/12|100.00%|90.48%|79.76%|79.76%|
+|ac07_s0|尺寸缩放位移且eps/lift都不下降；完整验证|0/24|96.09%|87.24%|75.00%|68.75%|
+|ac07_s1|同源完整验证；未满足双种子提高，拒绝|1/24|96.09%|87.24%|75.78%|69.01%|
+|ac08_s1|保护圆体原有同步，恢复固定步长并约束候选接触模式；完整验证|1/24|95.96%|86.46%|75.13%|68.88%|
+|ac08_s0|同源完整验证；最终候选|0/24|96.35%|87.11%|76.04%|69.66%|
+
+## 最终总结
+
+归档时间：2026-12-14T00:16:34+08:00；截止 2026-12-14 00:55 CST。最终 policy.py MD5：`3a54bdf77e72808ec4c8f90d6af7e04c`。
+
+默认种子完整结果从 `dev/ac08_s0` 原样归档到 `dev/final`；seed 1 在 `dev/ac08_s1`。两份结果的 policy_source 与最终 policy.py 逐字一致。校验见 `dev/final/verification.json`。
+
+|seed|reach|touch|held|首次 held|相对本轮 AA held|
+|---|---|---|---|---|---|
+|0|96.35%|87.11%|76.04%|69.66%|+0.26 pp|
+|1|95.96%|86.46%|75.13%|68.88%|+0.26 pp|
+
+两种子均为32个训练物体×24摆放；逐物体与同种子的固定模板、AA两者较好值比较，没有超过15个百分点的退化。只使用 train、seed 0/1；所有评价经 x5.py eval --，所有仿真诊断经 drop_diag.py。未运行/查找留出物体、未读取划分，未设置 FRONTEND_HOLDOUT，未改 hold/hold-k/FRONTEND_HOLD_K，未用 seed 7。除 policy.py 外没有修改源代码；分析脚本、快照、结果均在允许的 outputs 目录。
+
+### 最终规则与 quality 用法
+
+保留 AA 的中心估计、窄轴包裹、宽扁自由张开、近圆低矮候选和拇指同步。新增质量搜索仅用于首次尝试：扁平形状（高/窄宽<0.8）及近圆中高形状（非细长且高/窄宽≤1.4）保留原计划；其余形状只有在 kin 预测 ok、没有中段等非施力指尖先接触、eps<0.027 且 lift_ratio<0.279 时搜索。
+
+只比较同一个计划的7个平移候选：沿抓取轴和侧轴各±10 mm，竖直−10/−5/+10 mm；手型、四元数、张开/闭合手指和施力指不变。新候选必须预测 ok、没有其他连杆先碰、合拢不撞桌。原计划加3分，只有明显改善才替换。重试直接沿用 AA 的 shape_plan 后抬高/向内移，避免在评分后移动姿态使评分失效。
+
+`quality.eps` 与 `quality.lift_ratio` 同时用于启动条件及排序。新增分数为 `100·ok + 200·eps + 3·lift_ratio − 10·table_while_closing`；原计划另加3分。0.027、0.279 分别来自已提供 quality.md 的 eps 高分组、lift_ratio 低分组分界，不是按单一物体尺寸选的阈值。同物体 AUC 分别0.683、0.635；它们仍只是几何代理。
+
+没有把 quality.height_frac、quality.height_gap 或 quality.opposition 加入新增评分。AA 原有几何评分仍使用 r.opposition、触物时差、接触中心和桌面间隙；原有拇指同步仍使用实际预测接触高度跨度，这不等于把 quality 的高度项作为稳定性打分。没有跨 wrap/tripod 比分，没有用中段/辅助指缺失的质量模型替换已有中段支撑。
+
+本轮未保留新的自由手指方案。第06轮无名指/小指包拢未改善番茄，且使解压球退化，已完全撤销。最终自由手指仍只有 AA 的宽扁张开和拇指提前两类；施力指与评价器给力不变，策略没有设置 forces。
+
+### 每个条件分支的训练物体覆盖
+
+按 obs_train_seed0.pkl 的768个首次观测执行最终源代码；下表列条件为真的训练物体，括号为触发的摆放数，不累计同一摆放内的重复调用。无单物体分支。完整次数及耗时见对应 audit JSON。
+
+|条件|触发训练物体（摆放数）|
+|---|---|
+|`L21: len(xy) >= 12`|012_strawberry (24), 015_peach (24), 014_lemon (24), new_01 (24), new_02 (24), new_03 (24), new_04 (24), new_06 (24), paper_cup (24), glass_cup (24), teacup (24), new_10 (24), new_11 (24), new_12 (24), new_14 (24), new_16 (24), 056_tennis_ball (24), 061_foam_brick (24), 005_tomato_soup_can (24), new_17 (24), new_19 (24), new_21 (24), new_22 (24), new_24 (24), bread_cinnamon_roll_rigid (24), bread_braid_rigid (24), bread_kaiser_rigid (24), new_25 (24), new_28 (7), new_30 (24), new_32 (24)|
+|`L30: np.median(residual) < 0.002 and abs(np.median(radii) - widths.min() / 2) < 0.15 * widths.min()`|new_02 (3), paper_cup (24), glass_cup (24), teacup (24), new_10 (24), new_12 (1), new_14 (23), new_16 (24), 005_tomato_soup_can (24), new_17 (24), new_21 (2), new_24 (24)|
+|`L35: elongated`|012_strawberry (24), 015_peach (1), 014_lemon (24), new_01 (24), new_04 (24), new_06 (1), teacup (24), new_12 (24), new_14 (24), 061_foam_brick (24), new_19 (24), new_21 (24), new_22 (24), bread_cinnamon_roll_rigid (2), bread_braid_rigid (24), new_25 (24), new_28 (4), new_31 (24)|
+|`L40: support.max() + support.min() > 0`|012_strawberry (12), 014_lemon (8), new_01 (12), new_04 (14), teacup (14), new_12 (12), new_14 (12), 061_foam_brick (12), new_19 (9), new_21 (9), new_22 (15), bread_cinnamon_roll_rigid (1), bread_braid_rigid (13), new_25 (11), new_28 (3), new_31 (11)|
+|`L49: obs['height'] / widths.min() < 0.8`|new_01 (24), new_12 (24), new_17 (24), new_22 (24), bread_cinnamon_roll_rigid (24), bread_braid_rigid (24), bread_kaiser_rigid (24), new_25 (24), new_30 (24), new_31 (24)|
+|`L54: elongated`|012_strawberry (24), 015_peach (1), 014_lemon (24), new_04 (24), new_06 (1), teacup (24), new_14 (24), 061_foam_brick (24), new_19 (24), new_21 (24), new_28 (4)|
+|`L55: elongated`|012_strawberry (24), 015_peach (1), 014_lemon (24), new_04 (24), new_06 (1), teacup (24), new_14 (24), 061_foam_brick (24), new_19 (24), new_21 (24), new_28 (4)|
+|`L59: obs['height'] / widths.min() > 1.4`|glass_cup (24), new_10 (24), new_11 (24), new_14 (24), 005_tomato_soup_can (24), new_19 (24), new_21 (24), new_28 (24)|
+|`L73: widths.min() > 0.09 and obs['height'] / widths.min() >= 0.8`|new_16 (24), new_24 (24)|
+|`L112: r['predicted'] == 'ok'`|new_12 (24), new_22 (24)|
+|`L149: obs['height'] / widths.min() < 0.8`|new_01 (24), new_12 (24), new_17 (24), new_22 (24), bread_cinnamon_roll_rigid (24), bread_braid_rigid (24), bread_kaiser_rigid (24), new_25 (24), new_30 (24), new_31 (24)|
+|`L150: widths.min() > 0.09`|new_12 (24), new_22 (24)|
+|`L155: taper < 0.8 and (not elongated)`|bread_cinnamon_roll_rigid (22), bread_kaiser_rigid (23), new_30 (20)|
+|`L157: r.get('opposition', 0.0) < 0.8 or r['gap_table_m'] < 0.005`|bread_cinnamon_roll_rigid (20), bread_kaiser_rigid (23)|
+|`L159: not elongated and obs['height'] / widths.min() <= 1.4`|015_peach (23), new_02 (24), new_03 (24), new_06 (23), paper_cup (24), new_16 (24), 056_tennis_ball (24), new_24 (24), new_32 (24)|
+|`L165: r['predicted'] == 'ok'`|015_peach (23), new_02 (24), new_03 (24), new_06 (23), paper_cup (24), new_16 (24), 056_tennis_ball (24), new_24 (24), new_32 (24)|
+|`L169: lag > 15 and contact_span < 0.5 * widths.min()`|new_02 (24), new_03 (4), new_06 (23)|
+|`L174: kin.check(obs, q)['predicted'] == 'ok'`|new_02 (24), new_03 (4), new_06 (23)|
+|`L185: obs['height'] / widths.min() < 0.8`|new_01 (24), new_12 (24), new_17 (24), new_22 (24), bread_cinnamon_roll_rigid (24), bread_braid_rigid (24), bread_kaiser_rigid (24), new_25 (24), new_30 (24), new_31 (24)|
+|`L189: not elongated and obs['height'] / widths.min() <= 1.4`|015_peach (23), new_02 (24), new_03 (24), new_06 (23), paper_cup (24), new_16 (24), 056_tennis_ball (24), new_24 (24), new_32 (24)|
+|`L195: r['predicted'] != 'ok' or r['other_bodies_first'] or r['quality']['eps'] >= 0.027 or (r['quality']['lift_ratio'] >= 0.279)`|012_strawberry (22), 015_peach (1), 014_lemon (22), new_04 (8), new_06 (1), glass_cup (24), teacup (18), new_10 (23), new_11 (24), new_14 (24), 061_foam_brick (14), 005_tomato_soup_can (24), new_19 (24), new_21 (23), new_28 (1)|
+|`L211: value > best_score and rq['predicted'] == 'ok' and (not rq['other_bodies_first']) and (not rq['table_while_closing'])`|012_strawberry (2), 014_lemon (2), new_04 (15), teacup (4), new_10 (1), 061_foam_brick (8), new_28 (13)|
+
+重试分支按最终 seed 0 完整仿真的实际再次尝试统计：
+- 抬高：pre_touch/table/ik_unreachable：bread_braid_rigid, bread_kaiser_rigid, new_01, new_11, new_17, new_25
+- 向内：never_touched：bread_braid_rigid, bread_kaiser_rigid, new_01, new_17, new_19, new_21, new_25
+
+候选循环共用于满足条件的形状群，不按物体分配参数。原宽扁自由手指候选仍同时覆盖 new_12/new_22；近圆低矮候选覆盖两种面包；新增评分接受分支的物体集合见上表，跨多个类别。
+
+### 掉落变化与原因证据
+
+掉落计数定义为最终结果 lost_close + lost_lift + lost_hold；never_touched/table/no_lift 单列，不把它们冒充掉落减少。下表为相对 AA 至少一个种子减少掉落的物体，数值仅是训练观察。
+|`L149: obs['height'] / widths.min() < 0.8`|new_01 (24), new_12 (24), new_17 (24), new_22 (24), bread_cinnamon_roll_rigid (24), bread_braid_rigid (24), bread_kaiser_rigid (24), new_25 (24), new_30 (24), new_31 (24)|
+|`L150: widths.min() > 0.09`|new_12 (24), new_22 (24)|
+|`L155: taper < 0.8 and (not elongated)`|bread_cinnamon_roll_rigid (22), bread_kaiser_rigid (23), new_30 (20)|
+|`L157: r.get('opposition', 0.0) < 0.8 or r['gap_table_m'] < 0.005`|bread_cinnamon_roll_rigid (20), bread_kaiser_rigid (23)|
+|`L159: not elongated and obs['height'] / widths.min() <= 1.4`|015_peach (23), new_02 (24), new_03 (24), new_06 (23), paper_cup (24), new_16 (24), 056_tennis_ball (24), new_24 (24), new_32 (24)|
+|`L165: r['predicted'] == 'ok'`|015_peach (23), new_02 (24), new_03 (24), new_06 (23), paper_cup (24), new_16 (24), 056_tennis_ball (24), new_24 (24), new_32 (24)|
+|`L169: lag > 15 and contact_span < 0.5 * widths.min()`|new_02 (24), new_03 (4), new_06 (23)|
+|`L174: kin.check(obs, q)['predicted'] == 'ok'`|new_02 (24), new_03 (4), new_06 (23)|
+|`L185: obs['height'] / widths.min() < 0.8`|new_01 (24), new_12 (24), new_17 (24), new_22 (24), bread_cinnamon_roll_rigid (24), bread_braid_rigid (24), bread_kaiser_rigid (24), new_25 (24), new_30 (24), new_31 (24)|
+|`L189: not elongated and obs['height'] / widths.min() <= 1.4`|015_peach (23), new_02 (24), new_03 (24), new_06 (23), paper_cup (24), new_16 (24), 056_tennis_ball (24), new_24 (24), new_32 (24)|
+|`L195: r['predicted'] != 'ok' or r['other_bodies_first'] or r['quality']['eps'] >= 0.027 or (r['quality']['lift_ratio'] >= 0.279)`|012_strawberry (22), 015_peach (1), 014_lemon (22), new_04 (8), new_06 (1), glass_cup (24), teacup (18), new_10 (23), new_11 (24), new_14 (24), 061_foam_brick (14), 005_tomato_soup_can (24), new_19 (24), new_21 (23), new_28 (1)|
+|`L211: value > best_score and rq['predicted'] == 'ok' and (not rq['other_bodies_first']) and (not rq['table_while_closing'])`|012_strawberry (2), 014_lemon (2), new_04 (15), teacup (4), new_10 (1), 061_foam_brick (8), new_28 (13)|
+
+重试分支按最终 seed 0 完整仿真的实际再次尝试统计：
+- 抬高：pre_touch/table/ik_unreachable：bread_braid_rigid, bread_kaiser_rigid, new_01, new_11, new_17, new_25
+- 向内：never_touched：bread_braid_rigid, bread_kaiser_rigid, new_01, new_17, new_19, new_21, new_25
+
+候选循环共用于满足条件的形状群，不按物体分配参数。原宽扁自由手指候选仍同时覆盖 new_12/new_22；近圆低矮候选覆盖两种面包；新增评分接受分支的物体集合见上表，跨多个类别。
+
+### 掉落变化与原因证据
+
+掉落计数定义为最终结果 lost_close + lost_lift + lost_hold；never_touched/table/no_lift 单列，不把它们冒充掉落减少。下表为相对 AA 至少一个种子减少掉落的物体，数值仅是训练观察。
+
+|物体|AA 掉落 s0/s1|最终掉落 s0/s1|AA 拿住 s0/s1|最终拿住 s0/s1|
+|---|---|---|---|---|
+|new_04|4/2|2/1|20/22|22/23|
+|new_21|0/1|1/0|17/17|16/16|
+|bread_braid_rigid|1/5|1/4|11/12|11/12|
+|bread_kaiser_rigid|22/22|21/22|2/2|3/2|
+|new_28|6/9|4/8|14/8|15/9|
+|new_31|0/1|0/0|24/23|24/24|
+
+保留/拒绝判断使用完整24摆放；12摆放仅用于快测或诊断。源代码没有改变某些物体的计划，但不同运行仍出现个别1/24计数波动；这类变化不能归因于新方法。幅度较小的总增益也不能解释为统计显著或泛化已经成立。
+
+新增搜索的解释是：在相同手型内移动接触位置，提高预测的力闭合与无转矩托举能力；不是增大握力。猕猴桃、毛绒兔的具体实际失败类型以 drop_diag 的成对24摆放报告为准，见 `dev/ac_diag08_24/report/diag.md`；报告只提供机制证据，不等于证明因果。12摆放诊断未复现全部收益，所以补做24摆放，而未仅挑选有利的小样本。
+
+### 成对24摆放诊断的具体结论
+
+两组均使用 drop_diag.py、训练物体、seed 0、24摆放、默认 sufficient / k=8。`dev/ac_diag08_24/report/diag.md` 末尾“加力前后”是工具沿用的通用标题，本轮实际上比较 AA 与新姿态策略，没有加力。
+
+- 猕猴桃：独立诊断中 AA 21/24 拿住、3 次转出；新策略22/24拿住、2次转出。位移改变了三指接触位置，排序依据是预测 eps 和无转矩托举能力 lift_ratio。实际转出减少支持这一机制方向，但未构成严格因果验证。诊断 AA 的21/24与评价基线20/24有1次差异，不能混用两组计数。
+- 毛绒兔：AA 为14次拿住、3次 force_short、1次转出、5次未接触、1次合拢掉落；新策略为15次拿住、7次未接触、2次合拢掉落。原有失压/转出减少，但部分转为未接触，因此只有1次净成功增益。`force_short` 表示实际指尖接触没达到目标，不能据此推断应提高设定力。quality 不计中段和辅助接触，本物体上的分数只能作为候选几何提示。
+- 番茄12摆放对照仍3/12拿住，未见改善；最终保护其原有圆体同步策略，没有声称解决番茄掉落。
+
+上述是相同布局规模下的独立诊断；完整评价的各物体拿住率和掉落计数以 final/results.json 与同种子AA基线为准。新增规则没有为这些物体分别设参数。
+
+
+### 限制与未解决问题
+
+餐盒、香蕉、蛋卷仍未可靠解决；低矮面包和番茄仍有大量失败。kin 忽略物体运动、手臂/法兰及部分支撑接触，已知会漏报撞桌和未接触；质量升分不能替代仿真。固定10mm与尺寸缩放位移、加转向、辅助指包拢均做过试验，不能根据一次局部成功宣称方法有效。
+
+这些是训练集中的启发式策略实验，不是 CVPR 方法贡献或真实场景有效性的证明；还需要独立泛化评价、方法消融与真实场景证据。本轮没有访问留出集。
+
+默认观测审计最大检查数 9 次/plan；最大规划耗时 0.832s（new_22，含当时机器负载）。
+
+
+exec
+/bin/bash -lc ".venv/bin/python - <<'PY'
+from pathlib import Path
+import json,hashlib,datetime
+p=Path('outputs/risk_mvp/frontend/agent_notes.md');s=p.read_text()
+s=s.replace('重试分支按最终 seed 0 完整仿真的实际再次尝试统计：\\n-', '重试分支按最终 seed 0 完整仿真的实际再次尝试统计：\\n\\n-')
+s=s.replace('两种子均为32个训练物体×24摆放；', '第08轮是本轮唯一同时超过AA且满足逐物体下限的新版本，选为最终版；每个种子均多拿住2次，属于很小的训练集增益。最大逐物体退化为1/24（4.17个百分点）。\\n\\n两种子均为32个训练物体×24摆放；')
+s=s.replace('保留/拒绝判断使用完整24摆放；', '表中的洗护瓶并未改善：seed 1少1次掉落，但未接触增加、拿住反而少1次。辫子面包的掉落减少转成撞桌，拿住未增；凯撒面包、豆腐的计划保留AA，单次计数变化不归因于新增质量搜索。\\n\\n保留/拒绝判断使用完整24摆放；')
+now=datetime.datetime.now().astimezone().isoformat(timespec='seconds')
+s+='\\n最终核对并停止：'+now+'。policy.py 与两个种子的完整结果源码及 audit 哈希一致，默认结果已原样归档到 dev/final；之后不再修改策略或运行评价。\\n'
+p.write_text(s)
+assert s.count('## 最终总结')==1
+source=Path('risk_mvp/frontend/policy.py').read_bytes();md5=hashlib.md5(source).hexdigest()
+audit=json.load(open('outputs/risk_mvp/frontend/dev/ac_work/audit08.json'))
+assert audit['md5']==md5
+for name in ['final','ac08_s0','ac08_s1']:
+ d=json.load(open('outputs/risk_mvp/frontend/dev/'+name+'/results.json')); assert d['policy_md5']==md5;assert d['policy_source'].encode()==source
+assert Path('outputs/risk_mvp/frontend/dev/final/results.json').read_bytes()==Path('outputs/risk_mvp/frontend/dev/ac08_s0/results.json').read_bytes()
+verification=json.load(open('outputs/risk_mvp/frontend/dev/final/verification.json'))
+print('SOURCE',md5,'MAX_REGRESSION_PP',min(x['delta_pp'] for r in verification['runs'] for x in r['per_object']))
+print('NOTES',p.resolve(),len(s.splitlines()),'lines')
+print('STOP',now)
+Path('outputs/risk_mvp/frontend/dev/ac_diag08_24/manifest.json').write_text(json.dumps(dict(policy_md5=md5,baseline_policy_md5=hashlib.md5(Path('outputs/risk_mvp/frontend/dev/ac_work/initial.py').read_bytes()).hexdigest(),seed=0,layouts=24,objects=['new_04','new_28'],hold_k=8,tool='drop_diag.py'),indent=2)+'\\n')
+PY
+git diff --name-only
+date '+%Y-%m-%d %H:%M:%S %Z'" in /tmp/tactile-AC-full-2e025fb
+ succeeded in 0ms:
+SOURCE 3a54bdf77e72808ec4c8f90d6af7e04c MAX_REGRESSION_PP -4.166666666666674
+NOTES /tmp/tactile-AC-full-2e025fb/outputs/risk_mvp/frontend/agent_notes.md 130 lines
+STOP 2026-12-14T00:17:27+08:00
+risk_mvp/frontend/policy.py
+2026-12-14 00:17:27 CST
+
+codex
+已完成，00:17 停止，保留双种子验证合格的第08版，仅改动源码 policy.py。
+
+- seed 0／1 拿住率：76.04%／75.13%，均比 AA 提高 0.26 个百分点。
+- 最大单物体退化 4.17 个百分点；无单物体专属分支。
+- [总结与分支审计](/tmp/tactile-AC-full-2e025fb/outputs/risk_mvp/frontend/agent_notes.md)已包含 quality 用法、掉落变化及原因；[最终结果](/tmp/tactile-AC-full-2e025fb/outputs/risk_mvp/frontend/dev/final/results.json)已归档。
+2026-12-13T16:17:42.120968Z  WARN codex_file_watcher: failed to unwatch /home/sai/.codex/skills: Invalid argument (os error 22) about ["/home/sai/.codex/skills/.system/openai-docs/scripts"]
+tokens used
+222,818
+已完成，00:17 停止，保留双种子验证合格的第08版，仅改动源码 policy.py。
+
+- seed 0／1 拿住率：76.04%／75.13%，均比 AA 提高 0.26 个百分点。
+- 最大单物体退化 4.17 个百分点；无单物体专属分支。
+- [总结与分支审计](/tmp/tactile-AC-full-2e025fb/outputs/risk_mvp/frontend/agent_notes.md)已包含 quality 用法、掉落变化及原因；[最终结果](/tmp/tactile-AC-full-2e025fb/outputs/risk_mvp/frontend/dev/final/results.json)已归档。
