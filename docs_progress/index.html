@@ -432,8 +432,6 @@ log median_r = μ_g + w_g · [touch(3维), log Astra_r]
 <!-- ==================== PANEL C: STATUS & NEXT STEPS ==================== -->
 <section class="band panel" id="panel-status">
  <div class="wrap">
-  <p class="note" style="margin-bottom:14px">这一页有三组实验，物体划分和模型的训练物体都不同（见每组标题旁的标签），不能直接横向比。论文主表要在 48 物体划分上统一重做：PoseCoder（任务 AC）和 ForceBelief（censor-B）都只用 32 个训练物体，在 16 个测试物体上连抓。</p>
-
   <div class="sub-h"><span class="tag lk">老划分 · 11 物体</span><h3>端到端：PoseCoder + ForceBelief，同一物体连抓 6 次（2026-12-09，任务 P / Q / U / V）</h3></div>
   <p>PoseCoder 把手送到位，再由不同做法决定每根手指的力。每个物体 8 个实例（隐藏的损坏阈值、质量、摩擦各不同），每个实例连抓 6 次。成功 = 提起 5 cm、保持 2 秒、不掉、不坏。力先验有两种：<b>HandPrior</b>（手写公式）和 <b>ForceBelief</b>（风险模型 CensorBayes）；之后都接同样的贝叶斯更新和 SOCP 分力器（压坏概率 ≤ 5%、不滑，用真实质量）。</p>
   <div class="tw" style="margin:10px 0 14px;max-width:760px"><table>
