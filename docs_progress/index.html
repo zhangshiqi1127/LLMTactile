@@ -304,33 +304,8 @@ footer{font-size:13px;color:var(--mut);border-top:1px solid var(--rule)}
    <div class="n hl"><b>① 读分阶段报告</b>够到 → 三指碰到 → 拿住，哪一步失败最多、为什么</div><div class="a"><span>→</span></div>
    <div class="n hl"><b>② 改 <code>policy.py</code></b>唯一允许修改的文件，只看形状</div><div class="a"><span>→</span></div>
    <div class="n"><b>③ 批量仿真试抓</b>32 个训练物体 × 12 或 24 个随机摆放</div><div class="a"><span>→</span></div>
-   <div class="n"><b>④ 两个种子确认</b>种子 0 和 1 都变好才保留</div><div class="a"><span>→</span></div>
-   <div class="n"><b>⑤ 冻结并评价</b>训练物体换种子 7，16 个测试物体（编码 Agent 看不到）</div>
-  </div>
-
-  <div class="grid-2">
-   <div class="card top-ag">
-    <h3>给编码 Agent 的工具和约束</h3>
-    <ul class="rules">
-     <li><b>计划能定什么</b>：手腕位置和朝向、下降方向、手型（三指捏 / 三指 / 包裹，只作默认值和起点）、12 个手指关节的张开与合拢姿势、哪几根手指施力（拇指加食指、中指中的一两根）。</li>
-     <li><b>运动学检查 <code>kin.py</code></b>：不进仿真，用手的 URDF 和碰撞网格预测会不会撞桌、手指会不会提前碰到物体、每根手指碰在哪。和仿真比：手指位置误差 0；“提前碰到”判得全对；撞桌和“没碰到”大多漏报。</li>
-     <li><b>防止认物体</b>：规则只能看形状（尺寸、高宽比、截面圆度等）；每条特殊分支至少在 2 个训练物体上触发；任何训练物体不能比固定模板和上一轮程序中较好的那个低 15 个百分点以上。</li>
-     <li><b>测试物体隔离</b>：不能跑测试物体，不能查划分；结束后检查只改了 <code>policy.py</code>。</li>
-    </ul>
-   </div>
-   <div class="card top-ag">
-    <h3>现在的程序（<code>agent_AA.py</code>）做什么</h3>
-    <ul class="rules">
-     <li><b>找中心</b>：表面点的包围盒；顶部截面接近圆时用圆拟合找主体，避开把手。</li>
-     <li><b>细长 / 扁平 / 高细</b>：细长的沿窄轴包裹；扁平的倾斜包裹、向内移；高细的抬高手腕、按宽度向内移。</li>
-     <li><b>宽而不扁</b>（花盆、笔筒）：浅包裹，手张开一些。</li>
-     <li><b>宽扁</b>（餐盒、文具盒）：四指伸直张开，用 <code>kin.py</code> 挑手腕姿态，沿长边把接触点挪到中间。</li>
-     <li><b>顶部收窄的圆扁物体</b>（面包、果冻）：用 <code>kin.py</code> 比较几个位姿和张开幅度。</li>
-     <li><b>近圆、中等高度</b>（苹果、橙子、番茄）：预测拇指比对侧晚碰到时，拇指预先弯一点。</li>
-     <li><b>失败重试</b>：撞桌或够不到就抬高，手指没碰到就向内移，最多 3 次。</li>
-    </ul>
-    <p class="note" style="margin-top:8px">训练物体（种子 7）拿住 74%，测试物体 51%；见下面任务 AA 的结果。训练物体：“数据”页的 32 个（每类 8 个）。</p>
-   </div>
+   <div class="n"><b>④ 换一组摆放再确认</b>两组随机摆放上都变好才保留</div><div class="a"><span>→</span></div>
+   <div class="n"><b>⑤ 冻结后用没见过的情况打分</b>训练物体换一组新摆放，再加 16 个从没见过的物体</div>
   </div>
 
   <div class="sub-h" style="margin-top:30px"><span class="tag ms">48 物体</span><h3>2. 放开手指关节 + 运动学检查（2026-12-13，任务 AA）</h3></div>
