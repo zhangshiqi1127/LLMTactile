@@ -912,20 +912,152 @@ def test_one_codex_model_everywhere(tmp_path):
             "'--model'")[1][:40]
 
 
-def test_wideflat_sweep_placements_and_summary():
-    """Task grasp-Z2: 648 placements, each a valid plan across the narrow width with its inward shift and opening;
-    the summary ranks placements by held rate."""
-    from risk_mvp.frontend import wideflat_sweep as W
-    cfgs = W.configs()
-    assert len(cfgs) == 648 and len({json.dumps(c, sort_keys=True) for c in cfgs}) == 648
-    g = np.stack(np.meshgrid(np.linspace(-.115, .115, 9), np.linspace(-.05, .05, 5), [-.017, .017]), -1).reshape(-1, 3)
-    obs = dict(center=np.array([.5, 0, .017]), points=g, height=.034, attempt=0)
-    assert abs(W.narrow_yaw(g)-90) < 3                      # the 10 cm side of a 23 x 10 cm box
-    a, b = (dict(cfgs[0], inward_mm=v, aperture=1.) for v in (0, 30))
-    pa, pb = (api.validate(W.placement(c, obs))[0] for c in (a, b))
-    assert pa is not None and pb['aperture'] == 1. and np.isclose(np.linalg.norm(pa['offset']-pb['offset']), .03)
-    counts = {'new_22': [dict(pre_touch=4)]*len(cfgs)}
-    counts['new_22'][5] = dict(held=3, lost_lift=1)
-    r = W.summarize(cfgs, counts, 4)['new_22']
-    assert r['best_held'] == .75 and r['top'][0]['held'] == .75 and r['n_placements_any_held'] == 1
-    assert 'new_22: best held 75%' in W.markdown({'new_22': r}, 4, 11, 8.)
+class _FakeGraspScene:
+    """Stand-in for scene.GraspScene in run_grasp_episode (no physics): every finger touches from close tick 30 on;
+    records every joint target."""
+
+    def __init__(self, E):
+        import sys
+        sys.path.insert(0, str(Path(__file__).resolve().parents[2]/'ur7e_xhand_sim'))
+        from build_assets import ARM_JOINTS, HAND_JOINTS
+        from risk_mvp.force_ctrl import FINGER_JOINTS
+        from risk_mvp.grasp import library as L
+        self.E, self.t, self.log = E, 0, []
+        self.names = ARM_JOINTS+HAND_JOINTS
+        self.lower = np.r_[-np.ones(6)*6, L.HAND_LOWER]
+        self.upper = np.r_[np.ones(6)*6, L.HAND_UPPER]
+        self.effort = np.ones(18)
+        self.finger_cols = {f: [self.names.index(j) for j in FINGER_JOINTS[f]] for f in FINGER_JOINTS}
+        self.target = np.zeros((E, 18))
+        self.close_start = None
+
+    def reset(self, center=None, yaw=None):
+        self.t = 0
+
+    def set_gains(self, finger_gain=None, fingers=('thumb', 'index', 'middle')):
+        self.kp_env = np.full((self.E, 18), 3.)
+        if finger_gain is not None and self.close_start is None:
+            self.close_start = self.t
+
+    def object_pose(self):
+        return np.zeros((self.E, 3)), np.tile(np.eye(3), (self.E, 1, 1))
+
+    def ik(self, pos, quat):
+        return np.zeros((self.E, 6)), np.zeros((self.E, 6))
+
+    def wrist_pose(self):
+        return np.zeros((self.E, 3)), np.tile([1., 0, 0, 0], (self.E, 1))
+
+    def q(self):
+        return self.target.copy()
+
+    def finger_jacobians(self):
+        J = np.zeros((self.E, 6, 2))
+        J[:, 0, :] = 1
+        return {f: (J, np.zeros((self.E, 3))) for f in self.finger_cols}
+
+    def finger_contacts(self):
+        on = self.close_start is not None and self.t-self.close_start >= 30
+        c = {f: dict(fn=np.full(self.E, .3 if on else 0.), has=np.full(self.E, on),
+                     point=np.tile([.01, 0, 0], (self.E, 1)), normal=np.tile([-1., 0, 0], (self.E, 1)))
+             for f in self.finger_cols}
+        c.update(other_robot_obj_N=np.zeros(self.E), table_robot_N=np.zeros(self.E))
+        return c
+
+    def step(self, tgt):
+        self.target = np.array(tgt, float)
+        self.log.append(self.target.copy())
+        self.t += 1
+
+
+def _episode(**kw):
+    from risk_mvp.grasp import episode as EP, library as L
+    sc = _FakeGraspScene(2)
+    fs = kw.pop('fs', 'wrap')
+    fingers = kw.pop('fingers', L.FINGER_SETS[fs]['fingers'])
+    EP.run_grasp_episode(sc, L.template(fs), np.zeros((2, 3)), np.tile([1., 0, 0, 0], (2, 1)), fingers=fingers,
+                         targets={f: np.full(2, 1.) for f in fingers}, **kw)
+    return np.array(sc.log)
+
+
+def test_free_hand_defaults_reproduce_the_template_episode():
+    """Task grasp-AA: hand_open / hand_close equal to the template's (library.hand_template) give exactly the targets
+    of the episode without them (aux ring / little finger included); NaN rows keep the default; a custom close goal
+    reaches a non-pressing joint at the close start."""
+    from risk_mvp.grasp import library as L
+    for fs in L.FINGER_SETS:
+        for ap in (0., .6):
+            h = L.hand_template(fs, ap)
+            base = _episode(fs=fs, apertures=np.full(2, ap))
+            kw = dict(hand_close=np.tile(h['hand_close'], (2, 1)))
+            if ap == 0:                  # with an aperture the plan keeps it (an explicit open hand decides which
+                kw['hand_open'] = np.tile(h['hand_open'], (2, 1))      # non-pressing joints wait from itself)
+            assert np.allclose(_episode(fs=fs, apertures=np.full(2, ap), **kw), base), (fs, ap)
+            assert np.allclose(_episode(fs=fs, apertures=np.full(2, ap), hand_open=np.full((2, 12), np.nan),
+                                        hand_close=np.full((2, 12), np.nan)), base)
+    c = L.hand_template('tripod')['hand_close'].copy()
+    c[0] = .3                                                   # thumb bend: not pressing, goes there at once
+    log = _episode(fs='tripod', hand_close=np.array([c, np.full(12, np.nan)]))
+    base = _episode(fs='tripod')
+    assert np.isclose(log[-1, 0, 6], .3) and np.allclose(log[:, 1], base[:, 1])
+    # a pinch that also presses with the middle finger: its joints are force-controlled (close toward the upper limit)
+    log, base = _episode(fs='pinch', fingers=('thumb', 'index', 'middle')), _episode(fs='pinch')
+    k0 = 220                                                    # settle + approach + descend + correct ticks
+    mid = log[k0:k0+25, 0, 12]
+    assert np.all(np.diff(mid) > 0) and np.allclose(np.diff(mid), .4/60)       # closing at 0.4 rad/s, before touch
+    assert np.allclose(base[k0:k0+25, 0, 12], L.template('pinch')['closed_hand_rad'][6])
+
+
+def test_free_hand_plan_validation():
+    from risk_mvp.grasp import library as L
+    base = dict(finger_set='pinch', offset=[0, 0, .1], quat=[1, 0, 0, 0])
+    p, err = api.validate(base)
+    assert err is None and p['press'] == ('thumb', 'index') and p['hand_open'] is None
+    p, err = api.validate(dict(base, press=['middle', 'thumb', 'index'], forces=dict(middle=1.5),
+                               **{k: v for k, v in L.hand_template('pinch').items() if k != 'press'}))
+    assert err is None and p['press'] == ('thumb', 'index', 'middle') and p['forces']['middle'] == 1.5
+    assert p['forces']['thumb'] == 2. and np.allclose(p['hand_open'], L.open_posture('pinch'))
+    for bad in (dict(press=['index', 'middle']), dict(press=['thumb']), dict(press=['thumb', 'ring']),
+                dict(hand_open=[0]*11), dict(hand_close=[3.]*12), dict(hand_open=[0.]*12, aperture=.5),
+                dict(hand_open=[np.nan]*12)):
+        assert api.validate(dict(base, **bad))[0] is None, bad
+    assert np.allclose(L.close_goals('wrap', ('thumb', 'index'))[[6, 7]], L.template('wrap')['closed_hand_rad'][6:8])
+    # the joint limits are the URDF's
+    import xml.etree.ElementTree as ET
+    from risk_mvp.frontend import kin
+    r = ET.parse(kin.URDF).getroot()
+    for i, n in enumerate(kin.URDF_JOINTS):
+        lim = r.find(f"joint[@name='{n}']/limit")
+        assert np.isclose(float(lim.get('lower')), L.HAND_LOWER[i]) and np.isclose(float(lim.get('upper')), L.HAND_UPPER[i])
+
+
+def test_kin_forward_kinematics_and_check():
+    """Task grasp-AA: the hand's kinematic tree from the URDF, and kin.check on stand-in link points (one point at
+    each link origin): a palm inside the object is pre_touch, below the table is table, fingers that never reach
+    the object are never_touched, fingertips closing onto it touch."""
+    from risk_mvp.frontend import kin
+    from risk_mvp.grasp import library as L
+    pts = {l: np.zeros((1, 3)) for l in kin.HandModel().collision}
+    hand = kin.HandModel(link_points=pts)
+    assert kin.DISTAL['middle'] in hand.bodies and hand.body['right_hand_mid_tip'] == 'right_hand_mid_link2'
+    T0, q = hand.fk(np.zeros(12)), np.zeros(12)
+    q[6] = 1.
+    T1 = hand.fk(q)
+    assert np.allclose(T0['right_hand_index_rota_link2'], T1['right_hand_index_rota_link2'])
+    assert not np.allclose(T0['right_hand_mid_link2'][:3, 3], T1['right_hand_mid_link2'][:3, 3])
+    assert np.allclose(T0['right_hand_mid_link1'][:3, 3], T1['right_hand_mid_link1'][:3, 3])   # turns about its origin
+    # a 6 cm cube on a table at z = 0, measured centre at (0, 0, .03)
+    g = np.stack(np.meshgrid(*[np.linspace(-.03, .03, 5)]*3), -1).reshape(-1, 3)
+    obs = dict(center=np.array([0, 0, .03]), points=g, height=.06, attempt=0)
+    plan = dict(finger_set='tripod', offset=[0, 0, 0.], quat=[1, 0, 0, 0], approach=[0, 0, .12])
+    r = kin.check(obs, plan, hand)
+    assert r['predicted'] == 'pre_touch' and 'right_hand_link' in r['pre_touch_bodies']
+    assert kin.check(obs, dict(plan, offset=[0, 0, -.2]), hand)['predicted'] == 'table'
+    far = kin.check(obs, dict(plan, offset=[.3, 0, .2]), hand)
+    assert far['predicted'] == 'never_touched' and set(far['never_touched']) == {'thumb', 'index', 'middle'}
+    # put the middle fingertip body's origin just outside a face: it touches at once when closing starts
+    T = hand.fk(L.open_posture('tripod'))
+    tip = T['right_hand_mid_link2'][:3, 3]
+    r = kin.check(obs, dict(plan, offset=np.array([.031, 0, 0])-tip, press=['thumb', 'middle']), hand)
+    assert 'middle' in r['touch'] and r['touch']['middle']['tick'] == 0
+    assert np.allclose(r['touch']['middle']['normal_in'], [-1, 0, 0], atol=1e-6)

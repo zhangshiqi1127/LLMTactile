@@ -57,6 +57,43 @@ def open_posture(finger_set: str, aperture=0.) -> np.ndarray:
     return o+a[..., None]*(wide-o) if a.ndim else o+float(a)*(wide-o)
 
 
+# Free finger joints (task grasp-AA): a plan may give the open hand and the close goals of all 12 hand joints and
+# choose which fingers press (force control is available for thumb, index and middle only, risk_mvp.force_ctrl).
+# The three templates stay the default and the starting point (hand_template). Limits: the vendor URDF
+# (ur7e_xhand_sim/sources/xhand/urdf/xhand_right.urdf), which the simulation loads.
+HAND_JOINTS = ('thumb_bend', 'thumb_rota1', 'thumb_rota2', 'index_bend', 'index1', 'index2', 'mid1', 'mid2',
+               'ring1', 'ring2', 'pinky1', 'pinky2')
+HAND_LOWER = np.array([0., -.698, 0., -.174, 0., 0., 0., 0., 0., 0., 0., 0.])
+HAND_UPPER = np.array([1.832, 1.57, 1.57, .174, 1.919, 1.919, 1.919, 1.919, 1.919, 1.919, 1.919, 1.919])
+PRESS_FINGERS = ('thumb', 'index', 'middle')
+FINGER_HAND_COLS = dict(thumb=(1, 2), index=(4, 5), middle=(6, 7))     # force_ctrl.FINGER_JOINTS, hand column order
+
+
+def press_targets(finger_set: str, press: Sequence[str]) -> Dict[str, float]:
+    """Default normal-force targets of the pressing fingers: the finger set's, 1 N for a finger it does not press."""
+    t = FINGER_SETS[finger_set]['targets']
+    return {f: float(t.get(f, 1.)) for f in press}
+
+
+def close_goals(finger_set: str, press: Sequence[str]) -> np.ndarray:
+    """Default close goals (12, rad), as the episode always used them: the template's closed hand, except the pressing
+    fingers' flexion joints, which close toward their upper limit until they touch (then force control)."""
+    c = np.asarray(template(finger_set)['closed_hand_rad'], float).copy()
+    for f in press:
+        c[list(FINGER_HAND_COLS[f])] = HAND_UPPER[list(FINGER_HAND_COLS[f])]
+    return c
+
+
+def hand_template(finger_set: str, aperture=0.) -> dict:
+    """The template's hand as free-joint plan fields (the starting point of a search): open (12), close (12), press.
+    With aperture 0 a plan with these fields runs exactly as the plan without them. With an aperture > 0, keep the
+    aperture instead of hand_open to get the same episode: which non-pressing joints wait for the touch is decided
+    from the plan's open hand (an explicit wide hand_open makes more of them wait)."""
+    press = FINGER_SETS[finger_set]['fingers']
+    return dict(hand_open=open_posture(finger_set, aperture), hand_close=close_goals(finger_set, press),
+                press=tuple(press))
+
+
 YAWS = (-45, 0, 45, 90)
 TILTS = (-20, 0, 20)
 HEIGHTS = ('L', 'M', 'H')

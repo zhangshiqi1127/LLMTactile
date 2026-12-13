@@ -22,6 +22,20 @@ A plan (dict):
     aperture    optional float in [0, 1], how far the hand opens before the grasp (task grasp-Z): 0 (default) is the
                 template's open hand, 1 the widest (library.open_posture: fingers straight, thumb swung out). A wider
                 hand clears larger objects but takes longer to close (the close phase gets the extra time).
+    Free hand (task grasp-AA), all optional; the finger set's template stays the default and the starting point
+    (hand_template(finger_set, aperture) gives these fields for the template):
+    hand_open   (12,) the open hand during the approach, rad, joint order HAND_JOINTS, limits HAND_LOWER / HAND_UPPER
+                (replaces aperture: give one of the two). The close phase gets extra time when a joint opens wider
+                than the template's open hand, as with aperture.
+    hand_close  (12,) close goals: a pressing finger's two flexion joints close toward this at 0.4 rad/s until the
+                finger touches, then force control takes over (default: the joint's upper limit); every other joint
+                goes to it at the close start, except non-pressing flexion joints that close further than they opened,
+                which wait until every pressing finger touches (as the wrap's ring and little finger); default: the
+                template's closed hand (close_goals(finger_set, press)).
+    press       the fingers under force control: 'thumb' and one or both of 'index', 'middle' (default: the finger
+                set's). Only their distal links count as touching; forces are given to them.
+    risk_mvp/frontend/kin.py checks a plan against the measured points without simulating (hand kinematics from the
+    robot model): which links would touch the object or the table on the way in and while closing.
 
 report (to retry): the failed attempt's named outcome and measurements, see harness.attempt_report.
 
@@ -37,8 +51,9 @@ from typing import Optional
 
 import numpy as np
 
-from risk_mvp.grasp.library import (FINGER_SETS, Primitive, axis_mat, axis_quat, palm_pose, quat_mul,  # noqa: F401
-                                    support_half_width, yaw_mat)
+from risk_mvp.grasp.library import (FINGER_SETS, HAND_JOINTS, HAND_LOWER, HAND_UPPER, PRESS_FINGERS,  # noqa: F401
+                                    Primitive, axis_mat, axis_quat, close_goals, hand_template, open_posture,
+                                    palm_pose, press_targets, quat_mul, support_half_width, yaw_mat)
 
 CENTER_NOISE_M = np.array([.003, .003, .002])
 POINT_NOISE_M = .0015
@@ -49,6 +64,7 @@ APPROACH_DEFAULT = np.array([0., 0., .12])
 APPROACH_MIN_M, APPROACH_MAX_M, APPROACH_MIN_UP_M = .03, .20, .02
 FORCE_MIN_N, FORCE_MAX_N = .3, 4.
 APERTURE_MIN, APERTURE_MAX = 0., 1.
+HAND_TOL_RAD = 1e-3               # hand_open / hand_close may overshoot a joint limit by this much (then clipped)
 
 
 def observe(true_center, hull_world, rng: np.random.Generator, attempt: int = 0) -> dict:
@@ -92,10 +108,22 @@ def validate(plan) -> tuple[Optional[dict], Optional[str]]:
     if not (APPROACH_MIN_M <= na <= APPROACH_MAX_M) or app[2] < APPROACH_MIN_UP_M:
         return None, f'approach {app.round(3).tolist()} outside [{APPROACH_MIN_M}, {APPROACH_MAX_M}] m or below ' \
                      f'{APPROACH_MIN_UP_M} m up'
-    forces = dict(FINGER_SETS[fs]['targets'])
+    press = plan.get('press')
+    if press is None:
+        press = tuple(FINGER_SETS[fs]['fingers'])
+    else:
+        try:
+            press = tuple(str(f) for f in press)
+        except TypeError:
+            return None, f'press {press!r} is not a list of fingers'
+        if (len(set(press)) != len(press) or not set(press) <= set(PRESS_FINGERS) or 'thumb' not in press
+                or len(press) < 2):
+            return None, f'press {list(press)}: thumb and at least one of index, middle, no repeats'
+        press = tuple(f for f in PRESS_FINGERS if f in press)
+    forces = press_targets(fs, press)
     for f, v in dict(plan.get('forces') or {}).items():
         if f not in forces:
-            return None, f'force for {f!r}, not a pressing finger of {fs}'
+            return None, f'force for {f!r}, not a pressing finger ({list(press)})'
         if not (FORCE_MIN_N <= float(v) <= FORCE_MAX_N):
             return None, f'force {f}={v} outside [{FORCE_MIN_N}, {FORCE_MAX_N}] N'
         forces[f] = float(v)
@@ -105,4 +133,23 @@ def validate(plan) -> tuple[Optional[dict], Optional[str]]:
         return None, f"aperture {plan.get('aperture')!r} is not a number"
     if not (np.isfinite(ap) and APERTURE_MIN <= ap <= APERTURE_MAX):
         return None, f'aperture {ap} outside [{APERTURE_MIN}, {APERTURE_MAX}]'
-    return dict(finger_set=fs, offset=off, quat=q/np.linalg.norm(q), approach=app, forces=forces, aperture=ap), None
+    hand = {}
+    for key in ('hand_open', 'hand_close'):
+        if plan.get(key) is None:
+            hand[key] = None
+            continue
+        try:
+            h = np.asarray(plan[key], float).reshape(12)
+        except Exception as e:                                # noqa: BLE001
+            return None, f'{key}: {e}'
+        if not np.all(np.isfinite(h)):
+            return None, f'{key}: non-finite value'
+        bad = (h < HAND_LOWER-HAND_TOL_RAD) | (h > HAND_UPPER+HAND_TOL_RAD)
+        if bad.any():
+            j = int(np.flatnonzero(bad)[0])
+            return None, f'{key}[{j}] ({HAND_JOINTS[j]}) = {h[j]:.3f} outside [{HAND_LOWER[j]}, {HAND_UPPER[j]}] rad'
+        hand[key] = np.clip(h, HAND_LOWER, HAND_UPPER)
+    if hand['hand_open'] is not None and ap > 0:
+        return None, 'give hand_open or aperture, not both'
+    return dict(finger_set=fs, offset=off, quat=q/np.linalg.norm(q), approach=app, forces=forces, aperture=ap,
+                press=press, **hand), None

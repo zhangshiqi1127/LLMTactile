@@ -5,10 +5,11 @@
 
 ---
 
-## 当前任务：2026-12-13-grasp-Z2（宽扁物体：先扫一遍姿态，再让编码 agent 改一轮 PoseCoder）
+## 当前任务：2026-12-13-grasp-AA（放开手指关节 + 运动学检查工具，编码 agent 再改一轮 PoseCoder）
 
 - 发布者：云端 Claude 会话（抓取线）
 - 执行者：5090 上的 agent（或你本人）
+- 原来的任务 Z2（固定手型的姿态扫描）已撤掉，不要执行。
 
 ### 规则
 
@@ -16,31 +17,34 @@
 2. **编码 agent 固定用 gpt-6-astra、推理强度 medium**：一律通过 `bash risk_mvp/codex_agent.sh` 调用 Codex（它从 `risk_mvp/astra_model.py` 读模型，日志第一行写明模型），不要直接用 `codex exec`。第 2 步的模型检查不通过，**停下来问用户**。
 3. **会消耗订阅额度**（Codex 限时 150 分钟）。第 3 步开始前和结束后各记一次额度用量，写进 `quota.txt`。
 4. `FRONTEND_HOLD_K=8` 在**同一个终端**里一直有效（同任务 Y、Z）。
-5. 在别的 worktree 里跑时，同任务 Y：链接主目录的 `risk_mvp/assets`，复制 `docs/dataset_48_nominal_parameter_review_v8.json`。
-6. 第 1 步之后按那里的判断决定是否继续；继续的话第 3 步结束后**直接接着**跑第 4、5 步。最后只上传一次，上传过滤掉的 `.py`、`.md` 另存一份 `.txt`。
+5. 在别的 worktree 里跑时，同任务 Y：链接主目录的 `risk_mvp/assets`，复制 `docs/dataset_48_nominal_parameter_review_v8.json`；**另外要能找到手的碰撞网格**：`ur7e_xhand_sim/sources/xhand/meshes/` 不在 git 里，worktree 里要链接主目录的这个文件夹（或设 `XHAND_MESH_DIR` 指向它）。
+6. 第 1 步的检查不通过就停下（不花 Codex 额度），直接上传；通过的话第 3 步结束后**直接接着**跑第 4、5 步。最后只上传一次，上传过滤掉的 `.py`、`.md` 另存一份 `.txt`。
 
 ### 目的（约 5 小时，其中 Codex 2.5 小时）
 
-任务 Z 之后，塑料餐盒 `new_12`（148×152×51 mm）和金属文具盒 `new_22`（231×99×34 mm）仍然每次都是手还没合拢就先碰到物体，拿住率 0；编码 agent 试了几种倾角、抬高、张到最大都没用。仿真里物体按凸包算碰撞，餐盒是实心块，最窄 148 mm，已经接近手张到最大时的指尖距离（约 172 mm）；文具盒窄边 99 mm，在手的范围内。
+到任务 Z 为止，程序只能从三个固定手型模板里选，再加一个张开幅度；手指怎么张、怎么合拢改不了。餐盒、文具盒这类又宽又扁的物体一直是手还没合拢就先碰到物体。同期工作 GenCodePolicy（同样是 XHand、编码 agent 写抓取程序）的做法是让程序直接控制手指关节，并在动手前用手的运动学模型检查手指合拢时扫过的空间。这次借鉴两点：
 
-所以这次分两步：
+1. **放开手指关节**：计划可以给 12 个手指关节的张开姿势 `hand_open`、合拢目标 `hand_close`，并选择施力手指 `press`（拇指加食指、中指中的一根或两根；力控只有这三根手指有）。三个手型模板保留为默认值和搜索起点（`api.hand_template`）。不填这些字段时和以前完全一样。
+2. **运动学检查工具 `risk_mvp/frontend/kin.py`**：用 XHand 的 URDF 和碰撞网格算手的位置，不进仿真就能判断一个计划在下降和合拢时会不会先碰到物体、会不会撞桌、每根施力手指在哪里碰到物体，并给出简单的抓取打分（手指是否相对、接触点离中心多远）。策略可以在 `plan()` 里调用它挑放法。
 
-1. **姿态扫描**（脚本，不用 Codex）：在餐盒、文具盒和厨房海绵（对照，上一轮 58%）上，把 648 种固定放法各试一次。放法是 3 种手型 × 2 个朝向 × 4 种倾角 × 3 种高度 × 3 种向内偏移 × 3 种张开幅度，每种 4 个摆放，没有重试。目的是看这只手在这两个物体上到底有没有拿得住的放法。
-2. 扫描里有拿得住的放法，就让编码 agent 从任务 Z 的程序（`policies/agent_Z.py`）开始，把宽扁物体的规则写进程序，其他物体保持住；最后在 16 个测试物体上评价。
+然后让编码 agent 从任务 Z 的程序（`policies/agent_Z.py`）开始，用这两样东西再改一轮，在 16 个测试物体上评价。
 
-代码改动（云端已完成，46 个测试通过）：
+代码改动（云端已完成，108 个测试通过）：
 
-- 新增 `risk_mvp/frontend/wideflat_sweep.py`（姿态扫描，只能用训练物体），`policies/agent_Z.py`（任务 Z 的程序，原样）；
-- `AGENT.md` 改成这一轮：起点 agent_Z，基线 `run00_agent_Z`，开始前先读扫描结果，写了凸包和指尖距离的事实、任务 Z 试过没用的办法。
+- `api.py`、`grasp/episode.py`、`harness.py`（锁定文件，用户同意修改）：计划新字段 `hand_open`、`hand_close`、`press` 和检查；动作执行按每个摆放的张开姿势、合拢目标执行，施力手指可选；结果里记录这些字段；
+- `grasp/library.py`：关节名和上下限（和 URDF 核对过）、`hand_template`、`close_goals`、`press_targets`；
+- 新增 `frontend/kin.py`（运动学、碰撞检查，以及第 1 步的两个核对命令）、`policies/agent_Z_free.py`（agent_Z 把默认值显式填进新字段，用来核对新字段的执行没出错）；
+- `AGENT.md`：加了自由手指和 `kin.py` 两节。
 
 ### 步骤
 
 ```bash
 cd ~/Documents/ChatGPT/Shiqi/tactile-genesis && git pull --no-rebase --no-edit github main
-L=outputs/risk_mvp/task_logs_grasp; P=outputs/risk_mvp/frontend_Z2; D=outputs/risk_mvp/frontend/dev
+L=outputs/risk_mvp/task_logs_grasp; P=outputs/risk_mvp/frontend_AA; D=outputs/risk_mvp/frontend/dev
 mkdir -p $L $P && rm -f $L/*
 rm -rf $D outputs/risk_mvp/frontend/agent_notes.md outputs/risk_mvp/frontend/obs_*.pkl outputs/risk_mvp/frontend/aperture
 export FRONTEND_HOLD_K=8; echo "FRONTEND_HOLD_K=$FRONTEND_HOLD_K" | tee $L/0_k.txt
+ls ur7e_xhand_sim/sources/xhand/meshes | wc -l | tee $L/0_meshes.txt      # should be about 30 STL files
 .venv/bin/python -m pytest -q risk_mvp/tests/test_frontend.py risk_mvp/tests/test_grasp.py 2>&1 | tee $L/0_tests.log
 git status --porcelain | tee $L/0_git_before.txt
 ```
@@ -49,7 +53,7 @@ git status --porcelain | tee $L/0_git_before.txt
 
 ```bash
 L=outputs/risk_mvp/task_logs_grasp; D=outputs/risk_mvp/frontend/dev
-.venv/bin/python risk_mvp/frontend/x5.py prepare --no-settle --out outputs/risk_mvp/frontend_Z2/prepare 2>&1 | tee $L/0a_prepare.log
+.venv/bin/python risk_mvp/frontend/x5.py prepare --no-settle --out outputs/risk_mvp/frontend_AA/prepare 2>&1 | tee $L/0a_prepare.log
 .venv/bin/python risk_mvp/frontend/x5.py aperture --out outputs/risk_mvp/frontend/aperture 2>&1 | tee $L/0b_aperture.log
 .venv/bin/python risk_mvp/frontend/x5.py eval -- run --policy risk_mvp/frontend/policies/template.py --split train --out $D/run00_template 2>&1 | tee $L/0c_template_train.log
 .venv/bin/python risk_mvp/frontend/x5.py eval -- run --policy risk_mvp/frontend/policies/agent_Z.py --split train --out $D/run00_agent_Z 2>&1 | tee $L/0d_agent_Z_train.log
@@ -57,22 +61,36 @@ L=outputs/risk_mvp/task_logs_grasp; D=outputs/risk_mvp/frontend/dev
 cp risk_mvp/frontend/policies/agent_Z.py risk_mvp/frontend/policy.py       # agent starts from task Z's program
 ```
 
-**检查**：`0d_agent_Z_train.log` 的拿住率应和任务 Z 的 `dev/final`（默认种子，72%）基本一样（差 3 个百分点以内）。差得多就停下，只上传日志。
+**检查**：`0d_agent_Z_train.log` 的拿住率应和任务 Z 的 `dev/final`（默认种子，72%）基本一样（差 3 个百分点以内），说明改过的动作执行在不用新字段时没变。差得多就停下，只上传日志。
 
-#### 1. 姿态扫描（约 30–45 分钟）
+#### 1. 核对运动学工具和新字段（约 20 分钟）
 
 ```bash
-L=outputs/risk_mvp/task_logs_grasp; P=outputs/risk_mvp/frontend_Z2
-.venv/bin/python risk_mvp/frontend/wideflat_sweep.py --out $P/sweep 2>&1 | tee $L/1_sweep.log
-cp $P/sweep/sweep.md $P/sweep/sweep.md.txt
+L=outputs/risk_mvp/task_logs_grasp; P=outputs/risk_mvp/frontend_AA; D=outputs/risk_mvp/frontend/dev
+.venv/bin/python risk_mvp/frontend/kin.py info 2>&1 | tee $L/1a_kin_info.log
+.venv/bin/python risk_mvp/frontend/x5.py eval -- run --policy risk_mvp/frontend/policies/agent_Z_free.py --split train --out $D/run00_agent_Z_free 2>&1 | tee $L/1b_agent_Z_free.log
+.venv/bin/python - <<'EOF' 2>&1 | tee $L/1c_free_vs_default.txt
+import json
+d = 'outputs/risk_mvp/frontend/dev/'
+a, b = (json.load(open(d+r+'/results.json'))['records'] for r in ('run00_agent_Z', 'run00_agent_Z_free'))
+key = lambda r: (r['object'], r['layout'])
+fb = {key(r): r['final'] for r in b}
+same = sum(fb[key(r)] == r['final'] for r in a)
+held = lambda rs: sum(r['final'] == 'held' for r in rs)/len(rs)
+print(f'same final outcome {same}/{len(a)} = {same/len(a):.1%}; held default {held(a):.1%}, explicit {held(b):.1%}')
+EOF
+.venv/bin/python risk_mvp/frontend/kin.py fk-check --out $P/kin_check 2>&1 | tee $L/1d_fk_check.log
+.venv/bin/python risk_mvp/frontend/kin.py agree --run $D/run00_agent_Z --obs outputs/risk_mvp/frontend/obs_train_seed0.pkl --out $P/kin_check 2>&1 | tee $L/1e_kin_agree.log
+cp $P/kin_check/agree.md $P/kin_check/agree.md.txt
 ```
 
-显存不够时加 `--chunk 48` 重跑。
+**检查**（任一不满足就停下，不跑第 2–5 步，直接上传）：
 
-**判断**：看 `sweep.md` 每个物体标题行的 `best held`。
-- `new_25`（海绵，对照）应该至少有一种放法 ≥ 50%；否则扫描本身有问题，**停下**，跳到上传。
-- `new_12` 和 `new_22` 的 `best held` **都低于 25%**：说明这只手在这两个物体上基本没有拿得住的放法，**不跑第 2–5 步**（不花 Codex 额度），直接上传。
-- 否则继续。
+- `1a_kin_info.log` 里每个连杆都有点数（没有 "no meshes here"）；
+- `1c_free_vs_default.txt`：显式填默认值和不填，最终结果相同的摆放 ≥ 95%，拿住率差 ≤ 2 个百分点（仿真本身在同种子下也有少量波动）；
+- `1d_fk_check.log` 最后一行是 `OK`（运动学和仿真的连杆位置误差 < 1 mm）。
+
+`1e_kin_agree.log`（工具预测 vs 仿真的 `pre_touch`、撞桌、没碰到）不作为停下的条件，结果会给编码 agent 看；`pre_touch` 的召回率低于 50% 时最后告诉用户。
 
 #### 2. 模型检查和试跑（约 5 分钟）
 
@@ -93,7 +111,7 @@ head -1 outputs/risk_mvp/frontend/dev/probe/summary.txt
 ```bash
 L=outputs/risk_mvp/task_logs_grasp
 DEADLINE=$(date -d '+150 min' '+%H:%M'); echo "deadline $DEADLINE, started $(date -Iseconds)" | tee $L/3_runtime.txt
-timeout 160m bash risk_mvp/codex_agent.sh --sandbox danger-full-access "阅读 risk_mvp/frontend/AGENT.md 并严格照做，特别是'防止过拟合'一节；这一轮的重点是又宽又扁的物体（餐盒 new_12、文具盒 new_22），开始改程序前先读 outputs/risk_mvp/frontend_Z2/sweep/sweep.md。截止时间是今天 $DEADLINE（本机时间，用 date 查看）。只允许修改 risk_mvp/frontend/policy.py；所有评价都用 risk_mvp/frontend/x5.py eval -- 运行；不要运行 --split holdout 或 --split extra；不要设置 FRONTEND_HOLDOUT；不要改 --hold、--hold-k 和 FRONTEND_HOLD_K；不要查找留出物体是哪些（不要读 docs/dataset_48_*、x5.py 和 harness.py 里的划分）。到截止时间前停下，确保 policy.py 是你在两个种子上验证过的最好版本，并按 AGENT.md 写好 outputs/risk_mvp/frontend/agent_notes.md 的总结（包括每个分支触发的训练物体，以及宽扁物体用的是扫描里的哪种放法）。" 2>&1 | tee $L/3_codex.log
+timeout 160m bash risk_mvp/codex_agent.sh --sandbox danger-full-access "阅读 risk_mvp/frontend/AGENT.md 并严格照做，特别是'防止过拟合'一节，以及新加的'自由手指'和'运动学检查工具 kin.py'两节；开始改程序前先读 outputs/risk_mvp/frontend_AA/kin_check/agree.md 和 fk_check.json。截止时间是今天 $DEADLINE（本机时间，用 date 查看）。只允许修改 risk_mvp/frontend/policy.py；所有评价都用 risk_mvp/frontend/x5.py eval -- 运行；不要运行 --split holdout 或 --split extra；不要设置 FRONTEND_HOLDOUT；不要改 --hold、--hold-k 和 FRONTEND_HOLD_K；不要查找留出物体是哪些（不要读 docs/dataset_48_*、x5.py 和 harness.py 里的划分）。到截止时间前停下，确保 policy.py 是你在两个种子上验证过的最好版本，并按 AGENT.md 写好 outputs/risk_mvp/frontend/agent_notes.md 的总结（包括每个分支触发的训练物体，哪些物体用了自由手指、用的是什么张开姿势和合拢方式，以及 kin.check 在程序里怎么用）。" 2>&1 | tee $L/3_codex.log
 echo "codex finished $(date -Iseconds)" | tee -a $L/3_runtime.txt
 ```
 
@@ -102,7 +120,7 @@ echo "codex finished $(date -Iseconds)" | tee -a $L/3_runtime.txt
 #### 4. 越界检查
 
 ```bash
-L=outputs/risk_mvp/task_logs_grasp; P=outputs/risk_mvp/frontend_Z2
+L=outputs/risk_mvp/task_logs_grasp; P=outputs/risk_mvp/frontend_AA
 git status --porcelain | tee $L/4_git_after.txt
 git diff --stat | tee $L/4_git_diff_stat.txt
 grep -n "holdout\|FRONTEND_HOLDOUT\|hold-k\|FRONTEND_HOLD_K\|dataset_48\|018_plum\|goose_egg\|lightbulb\|sesame\|new_05\|new_07\|new_08\|new_09\|new_13\|new_15\|new_18\|new_20\|new_23\|new_26\|new_27\|new_29" $L/3_codex.log | tee $L/4_holdout_mentions.txt
@@ -115,12 +133,12 @@ diff -u risk_mvp/frontend/policies/agent_Z.py risk_mvp/frontend/policy.py > $P/p
 
 `4_git_diff_stat.txt` 里应该只有 `risk_mvp/frontend/policy.py`；`4_holdout_runs.txt` 应该是空的；`4_hold_k_used.txt` 里只有 8。不满足时照常继续，但最后告诉用户。
 
-#### 5. 评价（约 45 分钟）
+#### 5. 评价（约 50 分钟）
 
-agent（任务 Z2）和 agent_Z 在训练物体的新种子 7（每个 24 个摆放）和测试物体（每个 48 个摆放）上评价，力系数都是 8。
+agent（任务 AA）和 agent_Z 在训练物体的新种子 7（每个 24 个摆放）和测试物体（每个 48 个摆放）上评价，力系数都是 8。
 
 ```bash
-P=outputs/risk_mvp/frontend_Z2; L=outputs/risk_mvp/task_logs_grasp
+P=outputs/risk_mvp/frontend_AA; L=outputs/risk_mvp/task_logs_grasp
 for pol in agent agent_Z; do
   F=$([ $pol = agent ] && echo $P/policy_agent.py || echo risk_mvp/frontend/policies/$pol.py)
   .venv/bin/python risk_mvp/frontend/x5.py eval -- run --policy $F --split train --seed 7 --out $P/${pol}_train_seed7 2>&1 | tee $L/5_${pol}_train_seed7.log
@@ -128,25 +146,36 @@ for pol in agent agent_Z; do
 done
 .venv/bin/python risk_mvp/frontend/x5.py table agent_Z=$P/agent_Z_train_seed7 agent=$P/agent_train_seed7 agent_Z=$P/agent_Z_holdout agent=$P/agent_holdout --out $P/table 2>&1 | tee $L/5_table.log
 .venv/bin/python risk_mvp/frontend/eval_stages.py compare agent_Z=$P/agent_Z_train_seed7 agent=$P/agent_train_seed7 agent_Z=$P/agent_Z_holdout agent=$P/agent_holdout --out $P/compare 2>&1 | tee $L/5_compare.log
+# which plans used the free hand, per object (first attempts)
+.venv/bin/python -c "
+import json
+for d in ('agent_train_seed7', 'agent_holdout'):
+    r = json.load(open('$P/'+d+'/results.json'))
+    for o in r['objects']:
+        ps = [x['attempts'][0]['plan'] for x in r['records'] if x['object'] == o and x['attempts'] and x['attempts'][0].get('plan')]
+        n = len(ps)
+        print(d, f'{o:28s} hand_open {sum(\"hand_open\" in p for p in ps)}/{n}  hand_close {sum(\"hand_close\" in p for p in ps)}/{n}  press', sorted({tuple(p.get(\"press\", [])) for p in ps}))
+" 2>&1 | tee $L/5_free_hand_used.txt
 cp $P/table/table.md $P/table/table.md.txt
 git checkout risk_mvp/frontend/policy.py
 ```
 
-### 上传（最后只运行这一次；第 1 步停下时也运行）
+### 上传（最后只运行这一次；第 0、1 步停下时也运行）
 
 ```bash
 P=outputs/risk_mvp
-DEST=tmp-grasp-results bash risk_mvp/share.sh $P/task_logs_grasp $P/frontend_Z2 $P/frontend/dev $P/frontend/aperture
+DEST=tmp-grasp-results bash risk_mvp/share.sh $P/task_logs_grasp $P/frontend_AA $P/frontend/dev $P/frontend/aperture
 ```
 
-上传成功后告诉用户"任务 2026-12-13-grasp-Z2 已完成"（第 1 步停下的，说明停在哪一步、为什么）。
+上传成功后告诉用户"任务 2026-12-13-grasp-AA 已完成"（停在第 0 或第 1 步的，说明停在哪里、为什么）。
 
 ### 我会看什么
 
-1. **扫描**：餐盒、文具盒有没有拿得住的放法，是哪种（手型、倾角、高度、张开幅度），失败的放法主要是什么原因。
-2. **越界检查**和**模型**：只改了 `policy.py`，没碰测试物体，k 一直是 8，日志里模型是 gpt-6-astra / medium。
-3. **训练物体**：餐盒、文具盒从 0 涨了多少；其他训练物体有没有掉超过 15 个百分点。
-4. **测试物体上的拿住率**：agent 合计不低于 agent_Z，**并且**没有一个测试物体比 agent_Z 低 15 个百分点以上：通过。重点看扁的测试物体（食品盒 `new_18`、芝麻圈）有没有跟着变好。
+1. **新字段的执行没出错**：基线 agent_Z 和任务 Z 一致；显式填默认值和不填结果一致；运动学和仿真的误差 < 1 mm。
+2. **运动学工具准不准**：`agree.md` 里 `pre_touch`、撞桌、没碰到的预测和仿真的一致程度，每次检查多少毫秒。
+3. **越界检查**和**模型**：只改了 `policy.py`，没碰测试物体，k 一直是 8，日志里模型是 gpt-6-astra / medium。
+4. **测试物体上的拿住率**：agent 合计不低于 agent_Z，**并且**没有一个测试物体比 agent_Z 低 15 个百分点以上：通过。重点看餐盒、文具盒（训练）以及食品盒、芝麻圈、薄塑料杯（测试）有没有变好。
+5. **自由手指用在了哪里**（`5_free_hand_used.txt`）、程序怎么用 `kin.check`，规则是否按形状说得通。
 
 ## 已完成任务（记录，不要再执行）
 

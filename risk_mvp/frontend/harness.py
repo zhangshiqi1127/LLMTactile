@@ -144,7 +144,9 @@ def retryable(outcome: str, row: Optional[dict]) -> bool:
 def plan_json(p: dict) -> dict:
     return dict(finger_set=p['finger_set'], offset=np.round(p['offset'], 4).tolist(),
                 quat=np.round(p['quat'], 4).tolist(), approach=np.round(p['approach'], 4).tolist(), forces=p['forces'],
-                aperture=round(float(p.get('aperture', 0.)), 3))
+                aperture=round(float(p.get('aperture', 0.)), 3),
+                **{k: np.round(p[k], 4).tolist() for k in ('hand_open', 'hand_close') if p.get(k) is not None},
+                **({'press': list(p['press'])} if p.get('press') else {}))
 
 
 def attempt_report(attempt: int, plan: dict, outcome: str, row: dict) -> dict:
@@ -188,20 +190,21 @@ class SimRunner:
             s.set_friction(mu)
             s.set_mass(mass)
         out = {}
-        for fs in L.FINGER_SETS:
-            envs = [e for e, p in plans.items() if p['finger_set'] == fs]
-            if not envs:
-                continue
+        groups = sorted({(p['finger_set'], tuple(p.get('press') or L.FINGER_SETS[p['finger_set']]['fingers']))
+                         for p in plans.values()}, key=lambda g: (list(L.FINGER_SETS).index(g[0]), g[1]))
+        for fs, press in groups:          # one episode per finger set and set of pressing fingers (task grasp-AA)
+            envs = [e for e, p in plans.items() if p['finger_set'] == fs
+                    and tuple(p.get('press') or L.FINGER_SETS[fs]['fingers']) == press]
             fill = plans[envs[0]]
             full = [plans[e] if e in envs else fill for e in range(E)]
             rel = np.array([p['center_meas']+p['offset']-self.centers[e] if e in envs else fill['offset']
                             for e, p in enumerate(full)])
-            fingers = L.FINGER_SETS[fs]['fingers']
+            fingers = press
             fm = None
             if self.hold.startswith('moduleB'):
                 from risk_mvp.frontend.moduleb import finger_forces
                 from risk_mvp.frontend.moduleb import K_START, K_SLIP
-                fm = finger_forces(L.FINGER_SETS[fs]['targets'], self.astra,
+                fm = finger_forces(L.press_targets(fs, press), self.astra,
                                    k=K_START if self.hold == 'moduleB_grip2' else K_SLIP)
             used = [hold_forces(p['forces'], fs, mass[e], mu[e], self.hold_k) if self.hold == 'sufficient'
                     else dict(fm['forces']) if fm is not None else dict(p['forces']) for e, p in enumerate(full)]
@@ -220,6 +223,8 @@ class SimRunner:
                                         centers=self.centers, approach=np.array([p['approach'] for p in full]),
                                         after_reset=after_reset, on_tick=on_tick,
                                         apertures=np.array([float(p.get('aperture', 0.)) for p in full]),
+                                        hand_open=np.array([_hand_row(p, 'hand_open') for p in full]),
+                                        hand_close=np.array([_hand_row(p, 'hand_close') for p in full]),
                                         on_phase_end=(lambda ph, fs=fs, envs=envs: on_phase_end(fs, envs, ph))
                                         if on_phase_end else None)
             for e in envs:
@@ -274,9 +279,16 @@ class SimRunner:
         return on_tick, judge, rec
 
 
+def _hand_row(p: dict, key: str) -> np.ndarray:
+    """A plan's free-hand array (12,), or NaN (the episode's default) when the plan has none."""
+    v = p.get(key)
+    return np.full(12, np.nan) if v is None else np.asarray(v, float).reshape(12)
+
+
 def hold_forces(forces: dict, finger_set: str, mass_kg: float, mu: float, k: float = HOLD_K) -> dict:
-    """The plan's forces raised to at least what holds mass_kg at friction mu (see HOLD_MODES)."""
-    default = L.FINGER_SETS[finger_set]['targets']
+    """The plan's forces raised to at least what holds mass_kg at friction mu (see HOLD_MODES). Pressing fingers
+    outside the finger set (task grasp-AA) count as library.press_targets gives them."""
+    default = L.press_targets(finger_set, ('thumb', 'index', 'middle'))
     need = k*mass_kg*G/(2*mu)
     return {f: round(max(float(v), need*default[f]/default['thumb']), 3) for f, v in forces.items()}
 

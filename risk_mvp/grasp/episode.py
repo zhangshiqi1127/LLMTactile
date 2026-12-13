@@ -23,6 +23,12 @@ criterion), generalised in three ways and nothing else:
   - (task grasp-Z) optional per-env hand aperture (library.open_posture): the hand opens wider during the approach,
     and the close phase is lengthened by the time the slowest joint needs, at the close speed, to come back to the
     template's open posture (only when some env opens wider). With every aperture 0 the episode is exactly as before.
+  - (task grasp-AA) optional per-env free hand: hand_open (E, 12) replaces the open hand, hand_close (E, 12) the close
+    goals (pressing fingers: where they close toward until they touch, default their upper limit; other joints: their
+    closed posture, default the template's), a row of NaN keeps the default. A non-pressing flexion joint that closes
+    further than it opened (> AUX_MIN_RAD) waits for every pressing finger to touch, as the wrap's ring and little
+    finger always did; every other joint goes to its goal at the close start. The pressing fingers are `fingers`
+    (any of thumb, index, middle). Without hand_open / hand_close the episode is exactly as before.
 pregrasp_search.run_episode itself is not touched; grasp/regress.py checks that the two give the same result on
 the template pose.
 """
@@ -58,13 +64,21 @@ def split_others(names, others, open_h, closed_h):
     return aux, [k for k in others if k not in aux]
 
 
+def _rows(a, E) -> np.ndarray:
+    """(E,) bool: the envs whose row of a (E, 12) per-env hand array is given (finite); none for a = None."""
+    if a is None:
+        return np.zeros(E, bool)
+    return np.all(np.isfinite(np.asarray(a, float).reshape(E, 12)), 1)
+
+
 def _cpu(x):
     return x.detach().cpu().numpy() if hasattr(x, 'detach') else np.asarray(x)
 
 
 def run_grasp_episode(sc, spec: dict, rel_offsets: np.ndarray, quats: np.ndarray, fingers=ALL_FINGERS,
                       targets: dict = None, placement_yaw_deg=0., on_phase_end=None, centers=None,
-                      approach=None, after_reset=None, on_tick=None, apertures=None):
+                      approach=None, after_reset=None, on_tick=None, apertures=None, hand_open=None,
+                      hand_close=None):
     """Run every env of `sc` (risk_mvp.scene.GraspScene) once.
     spec: the finger set's template (open/closed hand, grip gain). rel_offsets (E,3): wrist target relative to the
     object centre; quats (E,4) wxyz wrist orientation. targets: finger -> normal force (N), a number or (E,).
@@ -72,6 +86,7 @@ def run_grasp_episode(sc, spec: dict, rel_offsets: np.ndarray, quats: np.ndarray
     approach (E,3): pre-grasp point minus wrist target (default 12 cm up); after_reset(sc): called after the reset.
     on_tick(c, phase, all_touch_tick): see the module docstring; targets must then be (E,) arrays it can edit.
     apertures (E,): hand opening per env, 0..1 (default 0: the template's open hand).
+    hand_open, hand_close (E, 12): free hand per env (rows of NaN: default), see the module docstring.
     Returns (rows, log)."""
     from risk_mvp.force_ctrl import BatchForceController, FINGER_JOINTS
     from risk_mvp.scene import quat_to_mat
@@ -83,6 +98,11 @@ def run_grasp_episode(sc, spec: dict, rel_offsets: np.ndarray, quats: np.ndarray
     wide = np.zeros(12)
     wide[0], wide[1] = open_h[0], WIDE_THUMB_ROTA1
     open_e = open_h[None]+ap[:, None]*(wide-open_h)[None]          # (E, 12) open hand per env
+    base_open = np.tile(open_h, (E, 1))                             # decides which joints wait for the touch
+    free_open = _rows(hand_open, E)
+    if free_open.any():
+        open_e[free_open] = np.asarray(hand_open, float).reshape(E, 12)[free_open]
+        base_open[free_open] = open_e[free_open]
     close_ticks = PHASE_TICKS['close']+extra_close_ticks(open_h, open_e)
     quat = np.asarray(quats, float).reshape(E, 4)
     yaw = np.broadcast_to(np.deg2rad(np.asarray(placement_yaw_deg, float)), (E,)).copy()
@@ -144,10 +164,19 @@ def run_grasp_episode(sc, spec: dict, rel_offsets: np.ndarray, quats: np.ndarray
     ctrl = {f: BatchForceController(E) for f in fingers}
     hand_names = sc.names[6:]
     driven = {6+hand_names.index(j) for f in fingers for j in FINGER_JOINTS[f]}
-    others = [k for k in range(6, 18) if k not in driven]
-    aux, now = split_others(sc.names, others, open_h, closed_h)
-    sc.target[:, now] = closed_h[[k-6 for k in now]]
-    aux_goal = closed_h[[k-6 for k in aux]]
+    others = np.array([k for k in range(6, 18) if k not in driven], int)
+    # close goals per env: the template's closed hand, pressing fingers toward their upper limit (as always)
+    closed_e = np.tile(closed_h, (E, 1))
+    dcols = sorted(driven)
+    closed_e[:, [k-6 for k in dcols]] = sc.upper[dcols]
+    free_close = _rows(hand_close, E)
+    if free_close.any():
+        closed_e[free_close] = np.asarray(hand_close, float).reshape(E, 12)[free_close]
+    # non-pressing flexion joints that close further than they opened wait for the touch (split_others, per env)
+    flex = np.array([sc.names[k] in FLEX_JOINTS for k in others], bool)
+    aux_mask = flex[None] & (closed_e[:, others-6]-base_open[:, others-6] > AUX_MIN_RAD)     # (E, n_others)
+    sc.target[:, others] = np.where(aux_mask, sc.target[:, others], closed_e[:, others-6])
+    aux_goal = closed_e[:, others-6]
 
     all_touch_tick = np.full(E, -1)
     tick_no = [0]
@@ -170,13 +199,13 @@ def run_grasp_episode(sc, spec: dict, rel_offsets: np.ndarray, quats: np.ndarray
             goal = TOUCH_N+ramp*(targets[f]-TOUCH_N)
             qt, _ = ctrl[f].step(goal, q[:, cols], sc.kp_env[:, cols], sc.effort[cols],
                                  sc.lower[cols], sc.upper[cols], J[f][0], J[f][1], c[f]['point'], c[f]['normal'],
-                                 c[f]['fn'], c[f]['has'], np.tile(sc.upper[cols], (E, 1)))
+                                 c[f]['fn'], c[f]['has'], closed_e[:, [k-6 for k in cols]])
             tgt[:, cols] = qt
-        if aux:                                   # wrap: ring and little finger close once the others touch
-            cur = sc.target[:, aux]
+        if aux_mask.any():                        # wrap: ring and little finger close once the others touch
+            cur = sc.target[:, others]
             step_ = AUX_SPEED_RAD_S/60
             moved = cur+np.clip(aux_goal-cur, -step_, step_)
-            tgt[:, aux] = np.where((all_touch_tick >= 0)[:, None], moved, cur)
+            tgt[:, others] = np.where(aux_mask & (all_touch_tick >= 0)[:, None], moved, cur)
         return tgt, c
 
     obj_pre_close, _ = sc.object_pose()
