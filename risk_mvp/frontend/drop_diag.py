@@ -20,7 +20,7 @@ and from these, per layout:
                 otherwise the evaluator's outcome (table, pre_touch, never_touched, lost_close ...).
 
   python risk_mvp/frontend/drop_diag.py run --policy risk_mvp/frontend/policies/agent_AA.py --objects ... \
-         --seed 7 --hold-k 8 --out $D/k8
+         --seed 7 --hold-k 8 --out $D/k8          (the coding agent of task AC: --seed 0 or 1)
   python risk_mvp/frontend/drop_diag.py report --out $D k8=$D/k8 k32=$D/k32
 
 Training objects only (the held-out objects are not diagnosed: what is learned here steers the next program).
@@ -254,7 +254,7 @@ def main(argv=None):
     r.add_argument('--policy', default=str(ROOT/'risk_mvp/frontend/policies/agent_AA.py'))
     r.add_argument('--objects', nargs='+', default=list(OBJECTS))
     r.add_argument('--layouts', type=int, default=24)
-    r.add_argument('--seed', type=int, default=7)
+    r.add_argument('--seed', type=int, default=0, help='layout seed (the coding agent: 0 or 1; task scripts: 7)')
     r.add_argument('--hold-k', type=float, default=8.)
     r.add_argument('--review', type=Path, default=x5.REVIEW)
     r.add_argument('--backend', default='gpu')

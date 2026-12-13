@@ -20,10 +20,14 @@ touch when, the contact points and normals and simple grasp scores (opposition, 
 object's centre). It is an approximation: the object does not move, the arm's IK path is taken as a straight line,
 links beyond the hand (flange, arm) are not modelled, a finger stops at the first touch. Task AA's step 1 measures
 how often it agrees with the simulation (kin.py fk-check, kin.py agree).
+quality (task grasp-AC): when every pressing finger touches, check() also returns res['quality']: how well the
+predicted fingertip contacts can hold the object (opposition, contact height, lift ratio, Ferrari-Canny epsilon;
+see quality()). Task AC's first step measures whether these separate held from dropped grasps (kin.py quality).
 
   python risk_mvp/frontend/kin.py info                                         # bodies, points, joint limits
   python risk_mvp/frontend/kin.py fk-check --out DIR                           # FK against Genesis (5090)
   python risk_mvp/frontend/kin.py agree --run DIR --obs PKL --out DIR          # predicted vs simulated outcomes
+  python risk_mvp/frontend/kin.py quality --run DIR --obs PKL --out DIR        # quality vs held / dropped
 """
 from __future__ import annotations
 
@@ -198,6 +202,8 @@ class ObjectHull:
         h = ConvexHull(pts)
         self.A, self.b = h.equations[:, :3], h.equations[:, 3]
         self.center = pts[h.vertices].mean(0)
+        self.points = pts[h.vertices]
+        self.top_z = float(pts[:, 2].max())
         self.table_z = float(pts[:, 2].min()) if table_z is None else float(table_z)
 
     def sdf(self, x):
@@ -302,6 +308,65 @@ def check(obs: dict, plan: dict, hand: Optional[HandModel] = None, table_z: Opti
         cpt = np.mean([touch[f]['point'] for f in touch], 0)
         res['contact_offset_m'] = round(float(np.linalg.norm((cpt-obj.center)[:2])), 4)
         res['contact_height_m'] = round(float(cpt[2]-obj.table_z), 4)
+        if not never:
+            res['quality'] = quality(touch, obj)
+    return res
+
+
+# ---------------------------------------------------------------- grasp quality (task grasp-AC)
+MU_QUALITY = .5                   # friction the quality assumes (the allocator's lower bound)
+CONE_EDGES = 8
+
+
+def quality(touch: dict, obj: 'ObjectHull', mu: float = MU_QUALITY) -> dict:
+    """How well the predicted fingertip contacts hold the object, from geometry alone (point contacts with friction
+    mu, unit-strength friction cones approximated by CONE_EDGES edges; torques about the hull's centre, divided by
+    the hull's radius so forces and torques are comparable):
+      opposition    mean -cos(thumb normal, other normal): 1 = exactly opposed
+      height_frac   contact centroid height above the table / object height (0 table, 1 top)
+      height_gap    |thumb height - mean height of the others| / object height
+      lift_ratio    the largest upward force through the centre (no net torque) per unit of total normal force,
+                    divided by mu: 1 = as good as a horizontal antipodal pinch; 0 = cannot lift without turning it
+      eps           Ferrari-Canny epsilon of the contact wrenches (radius of the largest wrench ball the grasp
+                    resists with unit total normal force); <= 0: not force closure
+    Needs at least two contacts including the thumb; None otherwise."""
+    from scipy.optimize import linprog
+    from scipy.spatial import ConvexHull
+    if 'thumb' not in touch or len(touch) < 2:
+        return None
+    P = {f: np.asarray(v['point'], float) for f, v in touch.items()}
+    N = {f: np.asarray(v['normal_in'], float)/np.linalg.norm(v['normal_in']) for f, v in touch.items()}
+    c = obj.center
+    top = float(obj.top_z)
+    h = max(top-obj.table_z, 1e-3)
+    radius = max(float(np.linalg.norm(obj.points-c, axis=1).max()), 1e-3)
+    W = []
+    for f in touch:
+        n = N[f]
+        t1 = np.cross(n, [0., 0., 1.]) if abs(n[2]) < .9 else np.cross(n, [1., 0., 0.])
+        t1 /= np.linalg.norm(t1)
+        t2 = np.cross(n, t1)
+        for a in np.linspace(0, 2*np.pi, CONE_EDGES, endpoint=False):
+            d = n+mu*(np.cos(a)*t1+np.sin(a)*t2)
+            W.append(np.concatenate([d, np.cross(P[f]-c, d)/radius]))
+    W = np.array(W)
+    others = [f for f in touch if f != 'thumb']
+    res = dict(opposition=round(float(np.mean([-N['thumb']@N[f] for f in others])), 3),
+               height_frac=round(float((np.mean([P[f][2] for f in touch])-obj.table_z)/h), 3),
+               height_gap=round(float(abs(P['thumb'][2]-np.mean([P[f][2] for f in others]))/h), 3))
+    # lift: max s with sum_k lam_k W_k = s * (0,0,1, 0,0,0), lam >= 0, sum lam <= 1 (lam = normal force per edge)
+    K = len(W)
+    A_eq = np.zeros((6, K+1))
+    A_eq[:, :K] = W.T
+    A_eq[2, K] = -1.
+    r = linprog(np.r_[np.zeros(K), -1.], A_ub=np.r_[np.ones(K), 0.][None], b_ub=[1.], A_eq=A_eq, b_eq=np.zeros(6),
+                bounds=[(0, None)]*(K+1), method='highs')
+    res['lift_ratio'] = round(float(-r.fun/mu), 3) if r.status == 0 else 0.
+    try:
+        hull = ConvexHull(W, qhull_options='QJ')
+        res['eps'] = round(float((-hull.equations[:, -1]).min()), 4)
+    except Exception:                                          # noqa: BLE001  (degenerate: fewer than 7 points span)
+        res['eps'] = 0.
     return res
 
 
@@ -413,6 +478,82 @@ def cmd_agree(a):
     print('\n'.join(lines))
 
 
+QUALITY_KEYS = ('opposition', 'height_frac', 'height_gap', 'lift_ratio', 'eps')
+HELD, DROPPED = ('held',), ('lost_lift', 'lost_hold', 'no_lift', 'lost_close')
+
+
+def auc(pos, neg) -> Optional[float]:
+    """P(a held grasp scores higher than a dropped one), ties half."""
+    if not len(pos) or not len(neg):
+        return None
+    p, n = np.asarray(pos, float)[:, None], np.asarray(neg, float)[None]
+    return float(((p > n).sum()+.5*(p == n).sum())/(p.size*n.size))
+
+
+def quality_table(records, obs_by_object, hand=None) -> dict:
+    """Quality of every first attempt that kin predicts 'ok' and the simulation ended held or dropped
+    (lost_close / lost_lift / lost_hold / no_lift), against that outcome."""
+    rows = []
+    for r in records:
+        a = r['attempts'][0] if r['attempts'] else None
+        if not a or 'plan' not in a or a['outcome'] not in HELD+DROPPED:
+            continue
+        c = check(obs_by_object[r['object']][r['layout']], a['plan'], hand)
+        if c['predicted'] != 'ok' or not c.get('quality'):
+            continue
+        rows.append(dict(object=r['object'], layout=r['layout'], outcome=a['outcome'],
+                         held=a['outcome'] in HELD, **c['quality']))
+    summ = {}
+    objs = sorted({x['object'] for x in rows})
+    for k in QUALITY_KEYS:
+        pos = [x[k] for x in rows if x['held']]
+        neg = [x[k] for x in rows if not x['held']]
+        within = []
+        for o in objs:
+            po = [x[k] for x in rows if x['object'] == o and x['held']]
+            ne = [x[k] for x in rows if x['object'] == o and not x['held']]
+            if len(po) >= 3 and len(ne) >= 3:
+                within.append((auc(po, ne), len(po)+len(ne)))
+        v = np.array([x[k] for x in rows])
+        terc = []
+        if len(v) >= 9:
+            q1, q2 = np.quantile(v, [1/3, 2/3])
+            for lo, hi in ((-np.inf, q1), (q1, q2), (q2, np.inf)):
+                sel = [x['held'] for x in rows if lo < x[k] <= hi]
+                terc.append(dict(range=[None if np.isinf(lo) else round(float(lo), 3),
+                                        None if np.isinf(hi) else round(float(hi), 3)],
+                                 n=len(sel), held=round(float(np.mean(sel)), 3) if sel else None))
+        summ[k] = dict(auc_pooled=None if auc(pos, neg) is None else round(auc(pos, neg), 3),
+                       auc_within_objects=round(float(np.average([w for w, _ in within], weights=[n for _, n in within])), 3)
+                       if within else None, objects_within=len(within), tertiles=terc)
+    return dict(n=len(rows), held=sum(x['held'] for x in rows), summary=summ, rows=rows)
+
+
+def cmd_quality(a):
+    import pickle
+    res = json.loads((Path(a.run)/'results.json').read_text())
+    with open(a.obs, 'rb') as f:
+        ob = pickle.load(f)
+    assert ob['seed'] == res['seed'] and ob['layouts_per_object'] >= res['layouts_per_object'], \
+        f"observations (seed {ob['seed']}) do not match the run (seed {res['seed']})"
+    g = quality_table(res['records'], ob['obs'])
+    out = Path(a.out)
+    out.mkdir(parents=True, exist_ok=True)
+    (out/'quality.json').write_text(json.dumps(g, indent=1)+'\n')
+    lines = [f"# kin.quality vs simulation ({a.run}, first attempts predicted ok that ended held or dropped: "
+             f"{g['n']}, held {g['held']})", '',
+             'AUC: probability that a held grasp scores higher than a dropped one (0.5 = no information; '
+             'below 0.5 = lower is better). Within objects: the same, only comparing grasps of the same object '
+             '(objects with at least 3 held and 3 dropped), weighted by count.', '',
+             '| score | AUC pooled | AUC within objects (objects) | held rate by tertile (low / mid / high) |',
+             '|---|---|---|---|']
+    for k, v in g['summary'].items():
+        t = ' / '.join('–' if x['held'] is None else f"{x['held']:.0%} (n={x['n']})" for x in v['tertiles'])
+        lines.append(f"| {k} | {v['auc_pooled']} | {v['auc_within_objects']} ({v['objects_within']}) | {t} |")
+    (out/'quality.md').write_text('\n'.join(lines)+'\n')
+    print('\n'.join(lines))
+
+
 def main(argv=None):
     ap = argparse.ArgumentParser(description=__doc__, formatter_class=argparse.RawDescriptionHelpFormatter)
     sub = ap.add_subparsers(dest='cmd', required=True)
@@ -425,8 +566,12 @@ def main(argv=None):
     g.add_argument('--run', required=True, help='an eval_stages run directory (results.json)')
     g.add_argument('--obs', required=True, help='eval_stages obs pickle with the same seed')
     g.add_argument('--out', required=True)
+    q = sub.add_parser('quality', help='does kin.quality separate held from dropped grasps? (task grasp-AC)')
+    q.add_argument('--run', required=True, help='an eval_stages run directory (results.json)')
+    q.add_argument('--obs', required=True, help='eval_stages obs pickle with the same seed')
+    q.add_argument('--out', required=True)
     a = ap.parse_args(argv)
-    dict(info=cmd_info, **{'fk-check': cmd_fk_check, 'agree': cmd_agree})[a.cmd](a)
+    dict(info=cmd_info, quality=cmd_quality, **{'fk-check': cmd_fk_check, 'agree': cmd_agree})[a.cmd](a)
 
 
 if __name__ == '__main__':

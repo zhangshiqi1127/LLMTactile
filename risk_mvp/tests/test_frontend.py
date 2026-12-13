@@ -1112,3 +1112,45 @@ def test_drop_diag_causes_and_report(tmp_path):
     D.main(['report', '--out', str(tmp_path), f'k8={run}', f'k32={run}'])
     text = (tmp_path/'diag.md').read_text()
     assert '| obj |' in text and '加力前后' in text and (tmp_path/'contacts_obj.png').exists()
+
+
+def test_kin_quality_scores_and_auc():
+    """Task grasp-AC: an opposed side pinch through the centre lifts (lift_ratio 1, force closure); two fingers
+    pressing down on the top cannot lift; auc counts held-above-dropped pairs."""
+    from risk_mvp.frontend import kin
+    g = np.stack(np.meshgrid(*[np.linspace(-.03, .03, 7)]*3), -1).reshape(-1, 3)
+    obj = kin.ObjectHull(dict(center=[0, 0, .03], points=g))
+
+    def c(p, n):
+        return dict(point=p, normal_in=n)
+    side = dict(thumb=c([.03, 0, .03], [-1, 0, 0]), index=c([-.03, .01, .03], [1, 0, 0]),
+                middle=c([-.03, -.01, .03], [1, 0, 0]))
+    q = kin.quality(side, obj)
+    assert q['opposition'] == 1. and q['lift_ratio'] == pytest.approx(1., abs=1e-3) and q['eps'] > 0
+    assert q['height_frac'] == pytest.approx(.5) and q['height_gap'] == 0.
+    top = dict(thumb=c([0, 0, .06], [0, 0, -1]), index=c([.01, 0, .06], [0, 0, -1]))
+    q = kin.quality(top, obj)
+    assert q['lift_ratio'] <= 1e-6 and q['eps'] < 0 and q['opposition'] == -1.
+    assert kin.quality(dict(index=side['index']), obj) is None
+    assert kin.auc([3, 4], [1, 2]) == 1. and kin.auc([1], [1]) == .5 and kin.auc([], [1]) is None
+
+
+def test_kin_quality_table(monkeypatch):
+    """kin.quality_table: first attempts predicted ok, held vs dropped; pooled and within-object AUC, tertiles."""
+    from risk_mvp.frontend import kin
+    recs, obs = [], {}
+    for o in ('a', 'b'):
+        obs[o] = {}
+        for e in range(8):
+            held = e < 4
+            recs.append(dict(object=o, layout=e, attempts=[dict(outcome='held' if held else 'lost_lift',
+                                                                 plan=dict(score=(1. if held else 0.)+e*.01))]))
+            obs[o][e] = None
+    recs.append(dict(object='a', layout=99, attempts=[dict(outcome='table', plan=dict(score=0.))]))
+    monkeypatch.setattr(kin, 'check', lambda ob, plan, hand=None: dict(
+        predicted='ok', quality={k: plan['score'] for k in kin.QUALITY_KEYS}))
+    g = kin.quality_table(recs, obs)
+    assert g['n'] == 16 and g['held'] == 8
+    s = g['summary']['opposition']
+    assert s['auc_pooled'] == 1. and s['auc_within_objects'] == 1. and s['objects_within'] == 2
+    assert [t['n'] for t in s['tertiles']] and s['tertiles'][-1]['held'] == 1.
