@@ -169,6 +169,7 @@ def cmd_run(a):
     print('WROTE', out/'load.json')
 
 
+DROPPED = ('lost_close', 'lost_lift', 'lost_hold')
 GROUPS = dict(press='thumb+index+middle tips', ringpinky='ring+pinky tips', proximal='proximal links', palm='palm')
 
 
@@ -213,9 +214,10 @@ def cmd_report(a):
         return f'| {name} | {n} | ' + ' | '.join(f"{m.get(k, 0):.0%}" for k in GROUPS) + ' | ' + \
                ' | '.join(f"{z.get(k, 0):.0%}" for k in GROUPS) + ' |'
     summary = {}
-    for title, sel, phase in (('拿住的抓取，保持阶段平均', 'held', 'hold'),
-                              ('掉了的抓取（碰到但没拿住），合拢结束时', 'lost_hold', 'close')):
-        rs = [r for r in rows if r['outcome'] == sel]
+    for title, sel, phase in (('拿住的抓取，保持阶段平均', ('held',), 'hold'),
+                              ('拿住的抓取，合拢结束时', ('held',), 'close'),
+                              ('掉了的抓取（合拢、抬起或保持时掉），合拢结束时', DROPPED, 'close')):
+        rs = [r for r in rows if r['outcome'] in sel]
         L += [f'## {title}', '', '### 按抓法', '', hdr.format('抓法'), sep]
         for gt in sorted({r['grasp'] for r in rs}):
             s = line(gt, [r for r in rs if r['grasp'] == gt], phase)
@@ -230,7 +232,7 @@ def cmd_report(a):
             if s:
                 L.append(s)
         L.append('')
-        summary[sel] = {gt: shares([r for r in rs if r['grasp'] == gt], 'mag', phase)[0]
+        summary[f'{sel[0]}_{phase}'] = {gt: shares([r for r in rs if r['grasp'] == gt], 'mag', phase)[0]
                         for gt in sorted({r['grasp'] for r in rs})}
     held = [r for r in rows if r['outcome'] == 'held' and 'hold' in r]
     if held:

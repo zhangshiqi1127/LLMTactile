@@ -5,80 +5,9 @@
 
 ---
 
-## 当前任务：2026-12-15-grasp-AD（测量：抓取时力落在手的哪个部位）
+## 当前任务
 
-- 发布者：云端 Claude 会话（抓取线）
-- 执行者：5090 上的 agent（或你本人）
-
-### 规则
-
-1. 先 `git pull`，严格按顺序执行。每一步输出用 `tee` 写进 `outputs/risk_mvp/task_logs_grasp`。某一步失败时**不要修改代码**：记下来，继续其他步骤，最后照常上传。
-2. **不用编码 agent，不花 Codex 额度。** 不改任何文件（新脚本 `risk_mvp/frontend/load_split.py` 只在自己的进程里包一层读接触力，不改锁定文件）。
-3. `FRONTEND_HOLD_K=8` 在**同一个终端**里一直有效。
-4. 在别的 worktree 里跑时，同任务 AA：链接主目录的 `risk_mvp/assets` 和手的网格文件夹 `ur7e_xhand_sim/sources/xhand/meshes/`，复制 `docs/dataset_48_nominal_parameter_review_v8.json`。
-5. 上传过滤掉的 `.md` 另存一份 `.txt`。
-
-### 目的（约 40 分钟）
-
-现在只有拇指、食指、中指的指尖被测量和力控；无名指、小指只按位置合拢；手掌不测。任务 AB 发现：面包、木块、毛绒兔拿住时指尖几乎不受力，是包裹兜住的。
-
-这次量清楚：用 AA 的程序在 32 个训练物体上抓（种子 7、每个 24 个摆放、只看第一次尝试、k=8），每次抓取记下物体受到的接触力分别来自：
-
-- 施力的三根指尖（被测、被力控）
-- 无名指、小指指尖（真机有触觉，仿真里没测）
-- 手指中段（各指的第一节、根部）
-- 手掌
-
-合拢结束时记一次，保持阶段取平均。每个部位记两种量：接触力大小之和，和向上托住物体的力。
-
-用来决定下一步：如果无名指、小指承担了很多力，就把它们接进力控（五指分力，要改锁定文件，另行申请）；如果主要是手掌兜着，就先让抓取程序少用手掌。
-
-### 步骤
-
-```bash
-cd ~/Documents/ChatGPT/Shiqi/tactile-genesis && git pull --no-rebase --no-edit github main
-L=outputs/risk_mvp/task_logs_grasp; P=outputs/risk_mvp/frontend_AD
-mkdir -p $L $P && rm -f $L/*
-export FRONTEND_HOLD_K=8; echo "FRONTEND_HOLD_K=$FRONTEND_HOLD_K" | tee $L/0_k.txt
-ls ur7e_xhand_sim/sources/xhand/meshes | wc -l | tee $L/0_meshes.txt      # should be about 30 STL files
-.venv/bin/python -m pytest -q risk_mvp/tests/test_frontend.py 2>&1 | tee $L/0_tests.log
-git status --porcelain | tee $L/0_git_before.txt
-```
-
-#### 1. 测量（约 35 分钟）
-
-```bash
-L=outputs/risk_mvp/task_logs_grasp; P=outputs/risk_mvp/frontend_AD
-.venv/bin/python risk_mvp/frontend/load_split.py run --policy risk_mvp/frontend/policies/agent_AA.py --seed 7 --hold-k 8 --out $P/load 2>&1 | tee $L/1_load_run.log
-```
-
-每个物体打印一行"held 拿住数/抓取数"。
-
-#### 2. 报告（约 1 分钟）
-
-```bash
-L=outputs/risk_mvp/task_logs_grasp; P=outputs/risk_mvp/frontend_AD
-.venv/bin/python risk_mvp/frontend/load_split.py report --out $P/load 2>&1 | tee $L/2_load_report.log
-cp $P/load/load.md $P/load/load.md.txt
-git status --porcelain | tee $L/2_git_after.txt
-```
-
-**检查**：`load.md` 最后一节"拿住时向上的合力 / 物体重量"的中位数应在 0.8–1.3 之间。不在这个范围说明接触力读法有问题，照常上传，但告诉用户。
-
-### 上传
-
-```bash
-P=outputs/risk_mvp
-DEST=tmp-grasp-results bash risk_mvp/share.sh $P/task_logs_grasp $P/frontend_AD
-```
-
-上传成功后告诉用户"任务 2026-12-15-grasp-AD 已完成"，并附上第 2 步检查的中位数。
-
-### 我会看什么
-
-1. 拿住的包裹抓（wrap、wrap_free）里，施力指尖、无名指小指、手指中段、手掌各占多少，特别是谁托住重量。
-2. 掉了的抓取在合拢结束时，力是不是更多落在没测的部位。
-3. 按物体看：哪些物体主要靠手掌或无名指小指。
+无（等用户确认下一步）
 
 ---
 
@@ -250,6 +179,14 @@ DEST=tmp-grasp-results bash risk_mvp/share.sh $P/task_logs_grasp $P/frontend_AC 
 ---
 
 ## 已完成任务（记录，不要再执行）
+
+### 2026-12-15-grasp-AD（已完成）
+
+结果在 `tmp-grasp-results/frontend_AD`（commit 9c40c8c）。检查通过：拿住时向上合力 / 重量中位数 1.00。报告的"掉了"一节只算了保持时掉的 20 次，漏了合拢、抬起时掉的，脚本已修好，云端用 `load.json` 补算。
+
+- 拿住的抓取（511 次），保持阶段：施力的三根指尖占接触力 97%、托住重量 93%；无名指小指 2% / 7%；手指中段 2% / 0%；手掌 0%。
+- 无名指小指托重量多的只有几个物体：罐头 81%、辫子面包 43%、笔筒 32%、草莓 31%。木块、豆腐、纸杯合拢时主要靠手指中段。
+- 掉了的抓取（96 次）合拢结束时和拿住的分布一样（指尖约 90–100%），力落在哪里解释不了掉落。
 
 ### 2026-12-14-grasp-AB（已完成）
 
