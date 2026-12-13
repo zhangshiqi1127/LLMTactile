@@ -298,7 +298,7 @@ footer{font-size:13px;color:var(--mut);border-top:1px solid var(--rule)}
 <section class="band panel" id="panel-rua">
  <div class="wrap">
   <div class="sub-h"><span class="tag ag">做法与训练</span><h3>1. 编码 Agent 怎么“训练”出冻结抓取程序 <code>policy.py</code></h3></div>
-  <p>借鉴 PyRUA-Dex，不训练神经网络、不采集遥操作示教，而是把<b>离线代码迭代</b>当作训练过程：编码 Agent（gpt-6-astra）在仿真中批量试抓，盯着失败最多的环节修改唯一文件 <code>risk_mvp/frontend/policy.py</code>，一轮结束后冻结，部署时零大模型调用。每一轮从上一轮的程序出发（任务 G → Y → Z → AA），现在的程序是任务 AA 的 <code>agent_AA.py</code>。</p>
+  <p>借鉴 PyRUA-Dex，不训练神经网络，而是让编码 Agent 在仿真里试抓、改代码，改好后冻结。部署时只跑这段程序，不调用大模型。</p>
 
   <div class="loop">
    <div class="n hl"><b>① 读分阶段报告</b>够到 → 三指碰到 → 拿住，哪一步失败最多、为什么</div><div class="a"><span>→</span></div>
