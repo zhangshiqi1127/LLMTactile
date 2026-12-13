@@ -1154,3 +1154,32 @@ def test_kin_quality_table(monkeypatch):
     s = g['summary']['opposition']
     assert s['auc_pooled'] == 1. and s['auc_within_objects'] == 1. and s['objects_within'] == 2
     assert [t['n'] for t in s['tertiles']] and s['tertiles'][-1]['held'] == 1.
+
+
+def test_load_split_parts_and_report(tmp_path):
+    """Task grasp-AD: contact forces on the object are split by hand part; the report gives the shares."""
+    import json as _json
+    from risk_mvp.frontend import load_split as S
+    assert S.part_of('right_hand_ring_link2') == 'ring' and S.part_of('right_hand_link') == 'palm'
+    assert S.part_of('right_hand_mid_link1') == 'proximal' and S.part_of('wrist_3_link') == 'arm'
+    obj = 9
+    part_idx = {1: S.PARTS.index('thumb'), 2: S.PARTS.index('palm'), 3: S.PARTS.index('ring')}
+    a = np.array([[1, obj, 2, 3, 1]])
+    b = np.array([[obj, 2, obj, obj, 5]])
+    valid = np.array([[True, True, True, False, True]])
+    f = np.array([[[3., 0, 0], [0, 0, -4.], [0, 0, 2.], [5., 0, 0], [9., 0, 0]]])
+    mag, fz = S.split_forces(a, b, valid, f, obj, part_idx)
+    k = S.PARTS.index
+    assert mag[0, k('thumb')] == 3 and mag[0, k('palm')] == 6 and mag[0, k('ring')] == 0
+    # force on the object: link_a == obj gives force_a itself (+(-4)), otherwise -force_a (-2)
+    assert fz[0, k('palm')] == -6.
+    zero = {p: 0. for p in S.PARTS}
+    rows = [dict(object='o', layout=0, grasp='wrap', press=['thumb', 'index', 'middle'], outcome='held', weight_N=1.,
+                 hold=dict(mag=dict(zero, thumb=1., index=1., palm=2.), fz=dict(zero, palm=1.))),
+            dict(object='o', layout=1, grasp='tripod', press=['thumb', 'index', 'middle'], outcome='lost_hold',
+                 close=dict(mag=dict(zero, thumb=1., ring=1.), fz=dict(zero, thumb=1.)))]
+    (tmp_path/'load.json').write_text(_json.dumps(dict(policy='p.py', seed=7, hold_k=8, layouts=2, rows=rows)))
+    S.main(['report', '--out', str(tmp_path)])
+    text = (tmp_path/'load.md').read_text()
+    assert '| wrap | 1 | 50% | 0% | 0% | 50% | 0% | 0% | 0% | 100% |' in text
+    assert '| tripod | 1 | 50% | 50% |' in text and '中位数 50%' in text and '中位数 1.00' in text

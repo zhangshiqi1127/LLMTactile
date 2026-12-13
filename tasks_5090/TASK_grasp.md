@@ -5,7 +5,89 @@
 
 ---
 
-## 当前任务：2026-12-14-grasp-AC（给 kin.py 加"抓得稳不稳"的打分，编码 agent 再改一轮 PoseCoder）
+## 当前任务：2026-12-15-grasp-AD（测量：抓取时力落在手的哪个部位）
+
+- 发布者：云端 Claude 会话（抓取线）
+- 执行者：5090 上的 agent（或你本人）
+
+### 规则
+
+1. 先 `git pull`，严格按顺序执行。每一步输出用 `tee` 写进 `outputs/risk_mvp/task_logs_grasp`。某一步失败时**不要修改代码**：记下来，继续其他步骤，最后照常上传。
+2. **不用编码 agent，不花 Codex 额度。** 不改任何文件（新脚本 `risk_mvp/frontend/load_split.py` 只在自己的进程里包一层读接触力，不改锁定文件）。
+3. `FRONTEND_HOLD_K=8` 在**同一个终端**里一直有效。
+4. 在别的 worktree 里跑时，同任务 AA：链接主目录的 `risk_mvp/assets` 和手的网格文件夹 `ur7e_xhand_sim/sources/xhand/meshes/`，复制 `docs/dataset_48_nominal_parameter_review_v8.json`。
+5. 上传过滤掉的 `.md` 另存一份 `.txt`。
+
+### 目的（约 40 分钟）
+
+现在只有拇指、食指、中指的指尖被测量和力控；无名指、小指只按位置合拢；手掌不测。任务 AB 发现：面包、木块、毛绒兔拿住时指尖几乎不受力，是包裹兜住的。
+
+这次量清楚：用 AA 的程序在 32 个训练物体上抓（种子 7、每个 24 个摆放、只看第一次尝试、k=8），每次抓取记下物体受到的接触力分别来自：
+
+- 施力的三根指尖（被测、被力控）
+- 无名指、小指指尖（真机有触觉，仿真里没测）
+- 手指中段（各指的第一节、根部）
+- 手掌
+
+合拢结束时记一次，保持阶段取平均。每个部位记两种量：接触力大小之和，和向上托住物体的力。
+
+用来决定下一步：如果无名指、小指承担了很多力，就把它们接进力控（五指分力，要改锁定文件，另行申请）；如果主要是手掌兜着，就先让抓取程序少用手掌。
+
+### 步骤
+
+```bash
+cd ~/Documents/ChatGPT/Shiqi/tactile-genesis && git pull --no-rebase --no-edit github main
+L=outputs/risk_mvp/task_logs_grasp; P=outputs/risk_mvp/frontend_AD
+mkdir -p $L $P && rm -f $L/*
+export FRONTEND_HOLD_K=8; echo "FRONTEND_HOLD_K=$FRONTEND_HOLD_K" | tee $L/0_k.txt
+ls ur7e_xhand_sim/sources/xhand/meshes | wc -l | tee $L/0_meshes.txt      # should be about 30 STL files
+.venv/bin/python -m pytest -q risk_mvp/tests/test_frontend.py 2>&1 | tee $L/0_tests.log
+git status --porcelain | tee $L/0_git_before.txt
+```
+
+#### 1. 测量（约 35 分钟）
+
+```bash
+L=outputs/risk_mvp/task_logs_grasp; P=outputs/risk_mvp/frontend_AD
+.venv/bin/python risk_mvp/frontend/load_split.py run --policy risk_mvp/frontend/policies/agent_AA.py --seed 7 --hold-k 8 --out $P/load 2>&1 | tee $L/1_load_run.log
+```
+
+每个物体打印一行"held 拿住数/抓取数"。
+
+#### 2. 报告（约 1 分钟）
+
+```bash
+L=outputs/risk_mvp/task_logs_grasp; P=outputs/risk_mvp/frontend_AD
+.venv/bin/python risk_mvp/frontend/load_split.py report --out $P/load 2>&1 | tee $L/2_load_report.log
+cp $P/load/load.md $P/load/load.md.txt
+git status --porcelain | tee $L/2_git_after.txt
+```
+
+**检查**：`load.md` 最后一节"拿住时向上的合力 / 物体重量"的中位数应在 0.8–1.3 之间。不在这个范围说明接触力读法有问题，照常上传，但告诉用户。
+
+### 上传
+
+```bash
+P=outputs/risk_mvp
+DEST=tmp-grasp-results bash risk_mvp/share.sh $P/task_logs_grasp $P/frontend_AD
+```
+
+上传成功后告诉用户"任务 2026-12-15-grasp-AD 已完成"，并附上第 2 步检查的中位数。
+
+### 我会看什么
+
+1. 拿住的包裹抓（wrap、wrap_free）里，施力指尖、无名指小指、手指中段、手掌各占多少，特别是谁托住重量。
+2. 掉了的抓取在合拢结束时，力是不是更多落在没测的部位。
+3. 按物体看：哪些物体主要靠手掌或无名指小指。
+
+---
+
+## 暂停的任务（不要执行）
+
+### 2026-12-14-grasp-AC（给 kin.py 加"抓得稳不稳"的打分，编码 agent 再改一轮 PoseCoder）
+
+> **第 0–1 步已完成**（结果在 `tmp-grasp-results/frontend_AC`，commit 9a6f3ae）：基线 75.65%，和 AA 一致；`eps` 同一物体内 AUC 0.69、`lift_ratio` 0.64，包裹抓被低估。第 2–5 步等用户决定，现在不要执行。以后要跑时，`frontend_AC/quality` 从 commit 9a6f3ae 取回。
+
 
 > **这次只跑到第 1 步**：做完准备、第 0 步和第 1 步就停下上传，**不论第 1 步结果如何都不跑第 2–5 步**（不花 Codex 额度）。用户看过 `quality.md` 后再决定要不要跑编码 agent。下面第 2–5 步先留着，到时候另行通知。
 
@@ -162,6 +244,8 @@ DEST=tmp-grasp-results bash risk_mvp/share.sh $P/task_logs_grasp $P/frontend_AC 
 3. **测试物体上的拿住率**：agent 合计不低于 agent_AA，**并且**没有一个测试物体比 agent_AA 低 15 个百分点以上：通过。
 4. **掉落少了没有**（`diag_report`）：AB 的 9 个训练物体上，抬起时掉、举着时掉的次数和 AA 比。
 5. 程序怎么用 `quality`，规则是否按形状说得通。
+
+---
 
 ---
 
