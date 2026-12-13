@@ -195,11 +195,11 @@ footer{font-size:13px;color:var(--mut);border-top:1px solid var(--rule)}
  <div class="wrap">
   <h1>给 Robot Use Agent 补上力控闭环：零样本抓取新物体，不滑落、不压坏</h1>
   <p class="hero-lead">
-   <b>核心 Idea：</b>单靠程序化 RUA（类似 PyRUA-Dex）能根据几何形状把手精准送到位，但回答不了“碰到物体后该用多大力”——力小了滑落，力大了压坏。我们将抓取拆成两个模块：<b>抓取程序</b>由编码 Agent 离线学出冻结 Python 程序 <code>policy.py</code>，解决手到位与零样本泛化；<b>力原语</b>封装为锁定原语，由 <b>Astra 先验 → CensorBayes 风险值 + 删失贝叶斯更新 → SOCP 分力器</b> 决定每根手指的力，目标是<b>第一次抓新物体就成功（提起 5 cm、保持 2 秒、不滑、不坏）</b>，并且越抓越准。
+   <b>Motivation：</b>编码 agent 能在仿真里试错，写出可泛化的抓取程序，但现有工作只关心能不能拿住。力小了会滑，力大了会坏，而两者不对称：滑落有触觉信号，可以边抓边修正；损伤不可逆，发生前也没有预警。所以“多大力会坏”必须在施力之前预测出来，并从每次抓取中修正。
   </p>
   <div class="kpi-row">
-   <div class="kpi"><b>PoseCoder（模块 A）· RUA 抓取程序</b><span>编码 Agent 在仿真里迭代出约 45 行只看形状的几何规则（任务 G 的程序；仅改 1 个文件，约 36 min 收敛，部署 0 大模型调用）。结果见“端到端结果”。</span></div>
-   <div class="kpi"><b>ForceBelief（模块 B）· CensorBayes + 分力器（力原语）</b><span>Astra 先验 → 风险值（多大力会坏）→ 每抓一次贝叶斯更新 → SOCP 分力器，决定每根手指用多大力。结果见“端到端结果”。</span></div>
+   <div class="kpi"><b>A · PoseCoder（怎么抓）</b><span>编码 agent 在仿真中试抓、修改，产出一个冻结的几何抓取程序。部署时只看点云，不调用大模型。</span></div>
+   <div class="kpi"><b>B · ForceBelief（用多大力）</b><span>把各区域的损伤阈值建模成概率信念。第一次抓时由外观和经验给出先验；之后每次抓取的“这个力坏没坏”都用来做贝叶斯更新，再在不滑的约束下分配每根手指的力。</span></div>
   </div>
  </div>
 </header>
