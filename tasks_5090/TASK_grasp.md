@@ -16,7 +16,7 @@
 2. **编码 agent 固定用 gpt-6-astra、推理强度 medium**：一律通过 `bash risk_mvp/codex_agent.sh` 调用 Codex，不要直接用 `codex exec`。第 2 步的模型检查不通过，**停下来问用户**。
 3. **会消耗订阅额度**（Codex 限时 150 分钟）。第 3 步开始前和结束后各记一次额度用量，写进 `quota.txt`。
 4. `FRONTEND_HOLD_K=8` 在**同一个终端**里一直有效。
-5. 在别的 worktree 里跑时，同任务 AA：链接主目录的 `risk_mvp/assets` 和手的网格文件夹 `ur7e_xhand_sim/sources/xhand/meshes/`，复制 `docs/dataset_48_nominal_parameter_review_v8.json`。另外**把任务 AA、AB 的结果链接或复制过来**：`outputs/risk_mvp/frontend_AA`（编码 agent 要读里面的 `agent_notes.md.txt` 和 `kin_check/`）和 `outputs/risk_mvp/frontend_AB`。
+5. 在别的 worktree 里跑时，同任务 AA：链接主目录的 `risk_mvp/assets` 和手的网格文件夹 `ur7e_xhand_sim/sources/xhand/meshes/`，复制 `docs/dataset_48_nominal_parameter_review_v8.json`。任务 AA、AB 的结果在下面的准备命令里从 git 历史取出（它们当时在别的 worktree 里跑，主目录里不一定有）。
 6. 第 1 步的检查不通过就停下（不花 Codex 额度），直接上传；通过的话第 3 步结束后**直接接着**跑第 4、5 步。最后只上传一次，上传过滤掉的 `.py`、`.md` 另存一份 `.txt`。
 
 ### 目的（约 5 小时，其中 Codex 2.5 小时）
@@ -43,7 +43,13 @@ mkdir -p $L $P && rm -f $L/*
 rm -rf $D outputs/risk_mvp/frontend/agent_notes.md outputs/risk_mvp/frontend/obs_*.pkl outputs/risk_mvp/frontend/aperture
 export FRONTEND_HOLD_K=8; echo "FRONTEND_HOLD_K=$FRONTEND_HOLD_K" | tee $L/0_k.txt
 ls ur7e_xhand_sim/sources/xhand/meshes | wc -l | tee $L/0_meshes.txt      # should be about 30 STL files
-ls outputs/risk_mvp/frontend_AA/agent_notes.md.txt outputs/risk_mvp/frontend_AA/kin_check/agree.md outputs/risk_mvp/frontend_AB/diag_k8/diag.json | tee $L/0_previous.txt
+# task AA / AB results the coding agent reads (from the uploads in git history)
+mkdir -p outputs/risk_mvp/frontend_AA/kin_check outputs/risk_mvp/frontend_AB/diag_k8 outputs/risk_mvp/frontend_AB/diag_k16 outputs/risk_mvp/frontend_AB/diag_k32
+git show bb131f5:tmp-grasp-results/frontend_AA/agent_notes.md.txt > outputs/risk_mvp/frontend_AA/agent_notes.md.txt
+git show bb131f5:tmp-grasp-results/frontend_AA/kin_check/agree.md.txt > outputs/risk_mvp/frontend_AA/kin_check/agree.md
+git show bb131f5:tmp-grasp-results/frontend_AA/kin_check/fk_check.json > outputs/risk_mvp/frontend_AA/kin_check/fk_check.json
+for k in 8 16 32; do git show 554f71a:tmp-grasp-results/frontend_AB/diag_k$k/diag.json > outputs/risk_mvp/frontend_AB/diag_k$k/diag.json; done
+ls -l outputs/risk_mvp/frontend_AA/agent_notes.md.txt outputs/risk_mvp/frontend_AA/kin_check/* outputs/risk_mvp/frontend_AB/diag_k*/diag.json | tee $L/0_previous.txt
 .venv/bin/python -m pytest -q risk_mvp/tests/test_frontend.py risk_mvp/tests/test_grasp.py 2>&1 | tee $L/0_tests.log
 git status --porcelain | tee $L/0_git_before.txt
 ```
@@ -126,16 +132,16 @@ for pol in agent agent_AA; do
   F=$([ $pol = agent ] && echo $P/policy_agent.py || echo risk_mvp/frontend/policies/$pol.py)
   .venv/bin/python risk_mvp/frontend/x5.py eval -- run --policy $F --split train --seed 7 --out $P/${pol}_train_seed7 2>&1 | tee $L/5_${pol}_train_seed7.log
   FRONTEND_HOLDOUT=1 .venv/bin/python risk_mvp/frontend/x5.py eval -- run --policy $F --split holdout --layouts 48 --out $P/${pol}_holdout 2>&1 | tee $L/5_${pol}_holdout.log
+  .venv/bin/python risk_mvp/frontend/drop_diag.py run --policy $F --seed 7 --out $P/diag_$pol 2>&1 | tee $L/5_diag_$pol.log
 done
 .venv/bin/python risk_mvp/frontend/x5.py table agent_AA=$P/agent_AA_train_seed7 agent=$P/agent_train_seed7 agent_AA=$P/agent_AA_holdout agent=$P/agent_holdout --out $P/table 2>&1 | tee $L/5_table.log
 .venv/bin/python risk_mvp/frontend/eval_stages.py compare agent_AA=$P/agent_AA_train_seed7 agent=$P/agent_train_seed7 agent_AA=$P/agent_AA_holdout agent=$P/agent_holdout --out $P/compare 2>&1 | tee $L/5_compare.log
-.venv/bin/python risk_mvp/frontend/drop_diag.py run --policy $P/policy_agent.py --seed 7 --out $P/diag_agent 2>&1 | tee $L/5_diag_agent.log
-.venv/bin/python risk_mvp/frontend/drop_diag.py report --out $P/diag_report AA=outputs/risk_mvp/frontend_AB/diag_k8 agent=$P/diag_agent 2>&1 | tee $L/5_diag_report.log
+.venv/bin/python risk_mvp/frontend/drop_diag.py report --out $P/diag_report agent_AA=$P/diag_agent_AA agent=$P/diag_agent 2>&1 | tee $L/5_diag_report.log
 cp $P/table/table.md $P/table/table.md.txt; cp $P/diag_report/diag.md $P/diag_report/diag.md.txt
 git checkout risk_mvp/frontend/policy.py
 ```
 
-- `drop_diag` 的两步：用新程序在任务 AB 的 9 个训练物体上再诊断一次（种子 7、k=8），和 AB 的 k=8 结果放在一张报告里比较，看掉落是不是少了、原因有没有变。
+- `drop_diag`：新程序和 agent_AA 都在任务 AB 的 9 个训练物体上诊断一次（种子 7、k=8，用修好的脚本重跑 AA，不用 AB 那份接触高度算错的结果），放在一张报告里比较，看掉落是不是少了、原因有没有变。
 
 ### 上传（最后只运行这一次；第 0、1 步停下时也运行）
 
