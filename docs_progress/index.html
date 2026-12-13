@@ -297,7 +297,7 @@ footer{font-size:13px;color:var(--mut);border-top:1px solid var(--rule)}
 <!-- ==================== PANEL A: RUA GRASPING ==================== -->
 <section class="band panel" id="panel-rua">
  <div class="wrap">
-  <div class="sub-h"><span class="tag ag">做法与训练</span><h3>1. 编码 Agent 怎么“训练”出冻结抓取程序 <code>policy.py</code></h3></div>
+  <div class="sub-h"><span class="tag ag">做法与训练</span><h3>编码 Agent 怎么“训练”出冻结抓取程序 <code>policy.py</code></h3></div>
   <p>借鉴 PyRUA-Dex，不训练神经网络，而是让编码 Agent 在仿真里试抓、改代码，改好后冻结。部署时只跑这段程序，不调用大模型。</p>
 
   <div class="loop">
@@ -308,25 +308,6 @@ footer{font-size:13px;color:var(--mut);border-top:1px solid var(--rule)}
    <div class="n"><b>⑤ 冻结后用没见过的情况打分</b>训练物体换一组新摆放，再加 16 个从没见过的物体</div>
   </div>
 
-  <div class="sub-h" style="margin-top:30px"><span class="tag ms">48 物体</span><h3>2. 放开手指关节 + 运动学检查（2026-12-13，任务 AA）</h3></div>
-  <p>这一轮让抓取程序可以自己定 12 个手指关节的张开和合拢姿势（原来的固定手型当默认值和搜索起点），并给它一个运动学检查工具 <code>kin.py</code>：按手的 URDF 和碰撞网格，预测这个抓法会不会撞桌、手指会不会提前碰到物体、哪根手指先碰到。编码 agent 从上一版程序（任务 Z）出发改了约 85 分钟。评价：训练物体换一个没用过的种子，每个物体 24 个摆放；测试物体每个 48 个摆放，编码 agent 从没跑过。</p>
-  <div style="margin:12px 0 16px;max-width:640px"><div class="tw"><table>
-    <thead><tr><th>拿住率</th><th class="n">上一版（任务 Z）</th><th class="n">AA</th></tr></thead>
-    <tbody>
-      <tr><td>训练物体（32 个，768 次）</td><td class="n">71%</td><td class="n">74%</td></tr>
-      <tr><td><b>测试物体（16 个，768 次）</b></td><td class="n">50%</td><td class="n"><b>51%</b></td></tr>
-    </tbody>
-   </table></div></div>
-  <p class="so"><b>训练物体有提升，测试物体几乎没变</b>：变化集中在金属文具盒（0% → 71%）、肉桂卷（4% → 38%）、洗护瓶（54% → 71%）。薄塑料餐盒仍是 0%（几乎都是抬起时掉了，不是没碰到）。</p>
-  <p class="so"><b>自由手指用得很少</b>：训练物体里只在餐盒、文具盒（四指伸直张开）和苹果、橙子、番茄（拇指提前弯一点）上用；测试物体里只有杯子蛋糕用到（19% → 27%）。</p>
-  <p class="so"><b>kin.py 预测</b>：手指位置和仿真完全一致；“手指提前碰到物体”判得全对（召回、精确都是 100%），但撞桌 71 次漏了 65 次，“没碰到物体” 69 次漏了 45 次；每次检查约 55 ms。</p>
-  <details class="train-fold">
-   <summary>展开查看每个物体的拿住率（绿 = 提高 ≥ 5 个点，红 = 降低 ≥ 5 个点）</summary>
-   <div class="grid-2" style="margin-top:12px">
-    <div><div class="tw"><table><thead><tr><th>测试物体（每个 48 次）</th><th class="n">上一版</th><th class="n">AA</th></tr></thead><tbody><tr><td>李子</td><td class="n">98%</td><td class="n">98%</td></tr><tr><td>梨</td><td class="n">62%</td><td class="n">62%</td></tr><tr><td>茄子</td><td class="n">4%</td><td class="n">4%</td></tr><tr><td>彩椒</td><td class="n">35%</td><td class="n">33%</td></tr><tr><td>灯泡</td><td class="n">98%</td><td class="n">98%</td></tr><tr><td>薄塑料杯</td><td class="n">6%</td><td class="n">6%</td></tr><tr><td>空冰淇淋脆筒</td><td class="n">73%</td><td class="n">73%</td></tr><tr><td>薄纸盒</td><td class="n">100%</td><td class="n">100%</td></tr><tr><td>鹅蛋（横放）</td><td class="n">79%</td><td class="n">79%</td></tr><tr><td>马克杯</td><td class="n">100%</td><td class="n">100%</td></tr><tr><td>塑料机器人玩具</td><td class="n">77%</td><td class="n">79%</td></tr><tr><td>小食品盒</td><td class="n">50%</td><td class="n" style="color:#1a7f37;font-weight:600">56%</td></tr><tr><td>芝麻面包圈</td><td class="n">0%</td><td class="n">0%</td></tr><tr><td>杯子蛋糕</td><td class="n">19%</td><td class="n" style="color:#1a7f37;font-weight:600">27%</td></tr><tr><td>橡胶鸭</td><td class="n">2%</td><td class="n">2%</td></tr><tr><td>天然沐浴海绵</td><td class="n">2%</td><td class="n">2%</td></tr></tbody></table></div></div>
-    <div><div class="tw"><table><thead><tr><th>训练物体（每个 24 次）</th><th class="n">上一版</th><th class="n">AA</th></tr></thead><tbody><tr><td>草莓</td><td class="n">92%</td><td class="n">92%</td></tr><tr><td>桃子</td><td class="n">96%</td><td class="n">96%</td></tr><tr><td>柠檬</td><td class="n">100%</td><td class="n">100%</td></tr><tr><td>香蕉</td><td class="n">0%</td><td class="n">0%</td></tr><tr><td>苹果</td><td class="n">96%</td><td class="n">96%</td></tr><tr><td>橙子</td><td class="n">92%</td><td class="n">92%</td></tr><tr><td>猕猴桃</td><td class="n">79%</td><td class="n">79%</td></tr><tr><td>番茄</td><td class="n">21%</td><td class="n">21%</td></tr><tr><td>纸杯</td><td class="n">92%</td><td class="n">92%</td></tr><tr><td>玻璃杯</td><td class="n">100%</td><td class="n">100%</td></tr><tr><td>陶瓷茶杯</td><td class="n">100%</td><td class="n">100%</td></tr><tr><td>纸筒</td><td class="n">100%</td><td class="n">100%</td></tr><tr><td>空薄塑料瓶</td><td class="n">100%</td><td class="n">100%</td></tr><tr><td>薄塑料餐盒</td><td class="n">0%</td><td class="n">0%</td></tr><tr><td>粗蛋卷</td><td class="n">0%</td><td class="n">0%</td></tr><tr><td>薄壁花盆</td><td class="n">100%</td><td class="n">100%</td></tr><tr><td>网球</td><td class="n">100%</td><td class="n">100%</td></tr><tr><td>泡沫块</td><td class="n">100%</td><td class="n">100%</td></tr><tr><td>番茄汤罐头</td><td class="n">100%</td><td class="n">100%</td></tr><tr><td>金枪鱼罐头</td><td class="n">96%</td><td class="n">96%</td></tr><tr><td>木块</td><td class="n">88%</td><td class="n" style="color:#b42318;font-weight:600">79%</td></tr><tr><td>洗护瓶</td><td class="n">54%</td><td class="n" style="color:#1a7f37;font-weight:600">71%</td></tr><tr><td>金属文具盒</td><td class="n">0%</td><td class="n" style="color:#1a7f37;font-weight:600">71%</td></tr><tr><td>笔筒</td><td class="n">100%</td><td class="n">100%</td></tr><tr><td>肉桂卷</td><td class="n">4%</td><td class="n" style="color:#1a7f37;font-weight:600">38%</td></tr><tr><td>编织面包</td><td class="n">54%</td><td class="n">50%</td></tr><tr><td>凯撒面包</td><td class="n">12%</td><td class="n" style="color:#b42318;font-weight:600">4%</td></tr><tr><td>厨房海绵</td><td class="n">62%</td><td class="n">62%</td></tr><tr><td>小毛绒兔</td><td class="n">38%</td><td class="n">42%</td></tr><tr><td>大果冻</td><td class="n">100%</td><td class="n">100%</td></tr><tr><td>豆腐块</td><td class="n">96%</td><td class="n">92%</td></tr><tr><td>软解压球</td><td class="n">96%</td><td class="n">96%</td></tr></tbody></table></div></div>
-   </div>
-  </details>
 
  </div>
 </section>
@@ -524,6 +505,26 @@ log median_r = μ_g + w_g · [touch(3维), log Astra_r]
     </ul>
    </div>
   </div>
+
+  <div class="sub-h" style="margin-top:30px"><span class="tag ms">48 物体</span><h3>PoseCoder 抓取：放开手指关节 + 运动学检查（2026-12-13，任务 AA）</h3></div>
+  <p>这一轮让抓取程序可以自己定 12 个手指关节的张开和合拢姿势（原来的固定手型当默认值和搜索起点），并给它一个运动学检查工具 <code>kin.py</code>：按手的 URDF 和碰撞网格，预测这个抓法会不会撞桌、手指会不会提前碰到物体、哪根手指先碰到。编码 agent 从上一版程序（任务 Z）出发改了约 85 分钟。评价：训练物体换一个没用过的种子，每个物体 24 个摆放；测试物体每个 48 个摆放，编码 agent 从没跑过。</p>
+  <div style="margin:12px 0 16px;max-width:640px"><div class="tw"><table>
+    <thead><tr><th>拿住率</th><th class="n">上一版（任务 Z）</th><th class="n">AA</th></tr></thead>
+    <tbody>
+      <tr><td>训练物体（32 个，768 次）</td><td class="n">71%</td><td class="n">74%</td></tr>
+      <tr><td><b>测试物体（16 个，768 次）</b></td><td class="n">50%</td><td class="n"><b>51%</b></td></tr>
+    </tbody>
+   </table></div></div>
+  <p class="so"><b>训练物体有提升，测试物体几乎没变</b>：变化集中在金属文具盒（0% → 71%）、肉桂卷（4% → 38%）、洗护瓶（54% → 71%）。薄塑料餐盒仍是 0%（几乎都是抬起时掉了，不是没碰到）。</p>
+  <p class="so"><b>自由手指用得很少</b>：训练物体里只在餐盒、文具盒（四指伸直张开）和苹果、橙子、番茄（拇指提前弯一点）上用；测试物体里只有杯子蛋糕用到（19% → 27%）。</p>
+  <p class="so"><b>kin.py 预测</b>：手指位置和仿真完全一致；“手指提前碰到物体”判得全对（召回、精确都是 100%），但撞桌 71 次漏了 65 次，“没碰到物体” 69 次漏了 45 次；每次检查约 55 ms。</p>
+  <details class="train-fold">
+   <summary>展开查看每个物体的拿住率（绿 = 提高 ≥ 5 个点，红 = 降低 ≥ 5 个点）</summary>
+   <div class="grid-2" style="margin-top:12px">
+    <div><div class="tw"><table><thead><tr><th>测试物体（每个 48 次）</th><th class="n">上一版</th><th class="n">AA</th></tr></thead><tbody><tr><td>李子</td><td class="n">98%</td><td class="n">98%</td></tr><tr><td>梨</td><td class="n">62%</td><td class="n">62%</td></tr><tr><td>茄子</td><td class="n">4%</td><td class="n">4%</td></tr><tr><td>彩椒</td><td class="n">35%</td><td class="n">33%</td></tr><tr><td>灯泡</td><td class="n">98%</td><td class="n">98%</td></tr><tr><td>薄塑料杯</td><td class="n">6%</td><td class="n">6%</td></tr><tr><td>空冰淇淋脆筒</td><td class="n">73%</td><td class="n">73%</td></tr><tr><td>薄纸盒</td><td class="n">100%</td><td class="n">100%</td></tr><tr><td>鹅蛋（横放）</td><td class="n">79%</td><td class="n">79%</td></tr><tr><td>马克杯</td><td class="n">100%</td><td class="n">100%</td></tr><tr><td>塑料机器人玩具</td><td class="n">77%</td><td class="n">79%</td></tr><tr><td>小食品盒</td><td class="n">50%</td><td class="n" style="color:#1a7f37;font-weight:600">56%</td></tr><tr><td>芝麻面包圈</td><td class="n">0%</td><td class="n">0%</td></tr><tr><td>杯子蛋糕</td><td class="n">19%</td><td class="n" style="color:#1a7f37;font-weight:600">27%</td></tr><tr><td>橡胶鸭</td><td class="n">2%</td><td class="n">2%</td></tr><tr><td>天然沐浴海绵</td><td class="n">2%</td><td class="n">2%</td></tr></tbody></table></div></div>
+    <div><div class="tw"><table><thead><tr><th>训练物体（每个 24 次）</th><th class="n">上一版</th><th class="n">AA</th></tr></thead><tbody><tr><td>草莓</td><td class="n">92%</td><td class="n">92%</td></tr><tr><td>桃子</td><td class="n">96%</td><td class="n">96%</td></tr><tr><td>柠檬</td><td class="n">100%</td><td class="n">100%</td></tr><tr><td>香蕉</td><td class="n">0%</td><td class="n">0%</td></tr><tr><td>苹果</td><td class="n">96%</td><td class="n">96%</td></tr><tr><td>橙子</td><td class="n">92%</td><td class="n">92%</td></tr><tr><td>猕猴桃</td><td class="n">79%</td><td class="n">79%</td></tr><tr><td>番茄</td><td class="n">21%</td><td class="n">21%</td></tr><tr><td>纸杯</td><td class="n">92%</td><td class="n">92%</td></tr><tr><td>玻璃杯</td><td class="n">100%</td><td class="n">100%</td></tr><tr><td>陶瓷茶杯</td><td class="n">100%</td><td class="n">100%</td></tr><tr><td>纸筒</td><td class="n">100%</td><td class="n">100%</td></tr><tr><td>空薄塑料瓶</td><td class="n">100%</td><td class="n">100%</td></tr><tr><td>薄塑料餐盒</td><td class="n">0%</td><td class="n">0%</td></tr><tr><td>粗蛋卷</td><td class="n">0%</td><td class="n">0%</td></tr><tr><td>薄壁花盆</td><td class="n">100%</td><td class="n">100%</td></tr><tr><td>网球</td><td class="n">100%</td><td class="n">100%</td></tr><tr><td>泡沫块</td><td class="n">100%</td><td class="n">100%</td></tr><tr><td>番茄汤罐头</td><td class="n">100%</td><td class="n">100%</td></tr><tr><td>金枪鱼罐头</td><td class="n">96%</td><td class="n">96%</td></tr><tr><td>木块</td><td class="n">88%</td><td class="n" style="color:#b42318;font-weight:600">79%</td></tr><tr><td>洗护瓶</td><td class="n">54%</td><td class="n" style="color:#1a7f37;font-weight:600">71%</td></tr><tr><td>金属文具盒</td><td class="n">0%</td><td class="n" style="color:#1a7f37;font-weight:600">71%</td></tr><tr><td>笔筒</td><td class="n">100%</td><td class="n">100%</td></tr><tr><td>肉桂卷</td><td class="n">4%</td><td class="n" style="color:#1a7f37;font-weight:600">38%</td></tr><tr><td>编织面包</td><td class="n">54%</td><td class="n">50%</td></tr><tr><td>凯撒面包</td><td class="n">12%</td><td class="n" style="color:#b42318;font-weight:600">4%</td></tr><tr><td>厨房海绵</td><td class="n">62%</td><td class="n">62%</td></tr><tr><td>小毛绒兔</td><td class="n">38%</td><td class="n">42%</td></tr><tr><td>大果冻</td><td class="n">100%</td><td class="n">100%</td></tr><tr><td>豆腐块</td><td class="n">96%</td><td class="n">92%</td></tr><tr><td>软解压球</td><td class="n">96%</td><td class="n">96%</td></tr></tbody></table></div></div>
+   </div>
+  </details>
  </div>
 </section>
 
