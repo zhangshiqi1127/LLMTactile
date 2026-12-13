@@ -1061,3 +1061,54 @@ def test_kin_forward_kinematics_and_check():
     r = kin.check(obs, dict(plan, offset=np.array([.031, 0, 0])-tip, press=['thumb', 'middle']), hand)
     assert 'middle' in r['touch'] and r['touch']['middle']['tick'] == 0
     assert np.allclose(r['touch']['middle']['normal_in'], [-1, 0, 0], atol=1e-6)
+
+
+def test_drop_diag_causes_and_report(tmp_path):
+    """drop_diag.analyse sorts a failed grasp by force reached / object motion; report writes the tables."""
+    import json as _json
+    from risk_mvp.frontend import drop_diag as D
+    fingers = ['thumb', 'index', 'middle']
+    ph = np.array(['close']*30+['lift']*60+['hold']*20)
+    T = len(ph)
+
+    def trace(fn_scale=1., rot_at=None, slide=0.):
+        R = np.tile(np.eye(3), (T, 1, 1))
+        p = np.zeros((T, 3))
+        has = np.ones((T, 3), bool)
+        if rot_at is not None:
+            c, s = np.cos(np.radians(20)), np.sin(np.radians(20))
+            R[rot_at:] = [[c, -s, 0], [s, c, 0], [0, 0, 1]]
+            has[rot_at+1:, 1] = False
+        if slide:
+            p[60:, 2] = -slide
+            has[61:, 0] = False
+        return dict(fingers=fingers, phase=ph, fn=np.full((T, 3), 4.*fn_scale), has=has, rel_pos=p, rel_R=R)
+    cap = dict(touch={f: np.array([True]) for f in fingers},
+               point_obj={'thumb': np.array([[.03, 0, .02]]), 'index': np.array([[-.03, .01, .02]]),
+                          'middle': np.array([[-.03, -.01, .02]])},
+               normal_obj={'thumb': np.array([[1., 0, 0]]), 'index': np.array([[-1., 0, 0]]),
+                           'middle': np.array([[-1., 0, 0]])})
+    hull = np.array([[-.04, -.04, -.03], [.04, .04, .03]])
+    plan = dict(finger_set='tripod', press=fingers)
+    row = lambda held: dict(lift_m=.05 if held else .0, forces_used={f: 4. for f in fingers}, pre_touch=False,
+                            success=held, hold_contact_frac={f: 1. if held else 0. for f in fingers},
+                            first_loss=(None, None) if held else ('index', 'lost during lift'))
+    import risk_mvp.frontend.harness as H
+    outs = {}
+    for name, held, tr in (('held', True, trace()), ('short', False, trace(.5)), ('rot', False, trace(rot_at=50)),
+                           ('slide', False, trace(slide=.01))):
+        r = row(held)
+        d = D.analyse('obj', 0, r, plan, cap, tr, hull)
+        outs[name] = d
+    assert outs['short']['cause'] == 'force_short' and outs['short']['force_ratio']['thumb'] == .5
+    assert outs['rot']['cause'] == 'rotated' and outs['rot']['motion']['lost_fingers'] == ['index']
+    assert outs['slide']['cause'] == 'slid'
+    assert outs['held']['opposition'] == 1. and abs(outs['held']['contact']['thumb']['height']-2*.05/.06+1) < 1e-3
+    if H.outcome_of(row(True)) == 'held':
+        assert outs['held']['cause'] == 'held'
+    run = tmp_path/'k8'
+    run.mkdir()
+    (run/'diag.json').write_text(_json.dumps(dict(rows=list(outs.values()))))
+    D.main(['report', '--out', str(tmp_path), f'k8={run}', f'k32={run}'])
+    text = (tmp_path/'diag.md').read_text()
+    assert '| obj |' in text and '加力前后' in text and (tmp_path/'contacts_obj.png').exists()
