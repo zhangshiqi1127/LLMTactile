@@ -415,7 +415,7 @@ log median_r = μ_g + w_g · [touch(3维), log Astra_r]
 
   <!-- Interactive Force Demo inside Module B -->
   <div class="card" style="margin-top:18px;background:var(--bg)">
-   <h3>交互演示：Astra 判断 → 风险值 → 分力抓取 → 贝叶斯更新 → 再抓（同一物体可连抓多次）</h3>
+   <h3>交互演示：Astra 判断 → 估计多大力会坏 → 分力抓取 → 贝叶斯更新 → 再抓（同一物体可连抓多次）</h3>
    <p class="note">示意数字，不是实验数据。只演示拇指一根手指的力；两指各用拇指的一半。</p>
    <div class="demo">
     <div>
@@ -433,7 +433,7 @@ log median_r = μ_g + w_g · [touch(3维), log Astra_r]
      <div><label for="gobj">切换物体</label>
       <select id="gobj"><option value="straw">草莓（Astra 估得准：第一次就成功）</option><option value="bulb">灯泡（有暗伤的实例：Astra 估得太乐观，靠更新纠正）</option><option value="egg">横放鹅蛋（又重又滑：主要怕掉）</option></select></div>
      <div class="row" id="gsteps">
-      <button class="act" data-s="1">① Astra 看图</button><button class="act" data-s="2">② 翻译成风险值</button><button class="act pri" data-s="3" id="gbtn3">③ 分力并抓取</button><button class="act" data-s="4">④ 贝叶斯更新</button>
+      <button class="act" data-s="1">① Astra 看图</button><button class="act" data-s="2">② 估计多大力会坏</button><button class="act pri" data-s="3" id="gbtn3">③ 分力并抓取</button><button class="act" data-s="4">④ 贝叶斯更新</button>
      </div>
      <div class="row"><button class="act" id="gtruth" aria-pressed="false">显示真实值</button><button class="act" id="greset">重来</button></div>
      <ol class="glog" id="glog" aria-live="polite"></ol>
@@ -646,7 +646,7 @@ function act(s){
  if(s===1&&gs.step<1){gs.step=1;gs.log.push(`① Astra 看图：${o.astra} 手指下区域标为“${o.lab}”。`);}
  if(s===2){if(gs.step<1)act(1);if(gs.step<2){gs.step=2;gs.prior=prior(o);gs.post=gs.prior.slice();
   const g=Math.sqrt(o.lo*o.hi),m=g*o.k;
-  gs.log.push(`② 翻译成风险值：手写规则取安全力范围的几何平均 √(${o.lo}×${o.hi}) = ${N(g)}${o.k!==1?`，“${o.lab}”×${o.k}`:''} → “多大力会坏”中位数 ${N(m)}，带不确定度（蓝色曲线）。压坏概率 5% 的力：${N(quant(gs.post,.05))}。<span class="note">CensorBayes 做的就是这一步，只是用训练好的神经网络代替这条规则。</span>`);}}
+  gs.log.push(`② 估计多大力会坏（演示用手写规则）：取安全力范围的几何平均 √(${o.lo}×${o.hi}) = ${N(g)}${o.k!==1?`，“${o.lab}”×${o.k}`:''} → “多大力会坏”中位数 ${N(m)}，带不确定度（蓝色曲线：阈值可能落在哪）。压坏概率 5% 的力：${N(quant(gs.post,.05))}。<span class="note">CensorBayes 做的就是这一步，只是用训练好的神经网络代替这条规则。</span>`);}}
  if(s===3){if(gs.hist.length>=6)return;if(gs.step<2)act(2);if(gs.step===3)act(4);
   const a=allocate(o,gs.post),r=outcome(o,a.G),n=gs.hist.length+1;
   gs.hist.push({G:a.G,r,upd:false});gs.step=3;
