@@ -5,170 +5,9 @@
 
 ---
 
-## 当前任务：2026-12-14-grasp-AC（给 kin.py 加"抓得稳不稳"的打分，编码 agent 再改一轮 PoseCoder）
+## 当前任务：2026-12-16-grasp-AE（直接用 Astra 抓：两条基线）
 
-
-> **这次从头跑完第 0–5 步。** 第 0–1 步上次已跑过（commit 9a6f3ae，基线 75.65%，`eps` 同一物体内 AUC 0.69），但那次在别的 worktree，观测文件和基线结果没留下，所以重跑（不花 Codex，约 40 分钟）。之后接着跑第 2–5 步。任务 AD 已确认力几乎全在三根施力指尖上，这次**不做五指力控**。
-
-- 发布者：云端 Claude 会话（抓取线）
-- 执行者：5090 上的 agent（或你本人）
-
-### 规则
-
-1. 先 `git pull`，严格按顺序执行。每一步输出用 `tee` 写进 `outputs/risk_mvp/task_logs_grasp`。某一步失败时**不要修改代码**：记下来，继续其他步骤，最后照常上传。
-2. **编码 agent 固定用 gpt-6-astra、推理强度 medium**：一律通过 `bash risk_mvp/codex_agent.sh` 调用 Codex，不要直接用 `codex exec`。第 2 步的模型检查不通过，**停下来问用户**。
-3. **会消耗订阅额度**（Codex 限时 150 分钟）。第 3 步开始前和结束后各记一次额度用量，写进 `quota.txt`。
-4. `FRONTEND_HOLD_K=8` 在**同一个终端**里一直有效。
-5. 在别的 worktree 里跑时，同任务 AA：链接主目录的 `risk_mvp/assets` 和手的网格文件夹 `ur7e_xhand_sim/sources/xhand/meshes/`，复制 `docs/dataset_48_nominal_parameter_review_v8.json`。任务 AA、AB 的结果在下面的准备命令里从 git 历史取出（它们当时在别的 worktree 里跑，主目录里不一定有）。
-6. 上传过滤掉的 `.py`、`.md` 另存一份 `.txt`。
-
-### 目的（约 5 小时，其中 Codex 2.5 小时）
-
-任务 AB 查明：上一版程序（AA）的掉落基本**不是力不够**（力加到 2 倍、4 倍没用），而是手指碰的位置和方向不好。掉的抓法里，拇指和其他手指往往不相对，或者接触点偏高、高低不一。
-
-这次做两件事：
-
-1. **给 `kin.py` 加"抓得稳不稳"的打分**：`kin.check` 在施力手指都碰到时，多返回一项 `quality`，用预测的接触点和法向算：
-   - `opposition`：几根手指是否相对；
-   - `height_frac`、`height_gap`：接触点高低；
-   - `lift_ratio`：不让物体转的前提下能提多大力；
-   - `eps`：经典的 Ferrari–Canny 抓取质量。
-
-   先用上一版程序在训练物体上的结果，测这些分数能不能区分拿住和掉落（第 1 步）。上次已测过：`eps`、`lift_ratio` 有一定区分力，所以这次第 1 步只是重跑确认，结果怎样都继续。
-2. **编码 agent 从 AA 的程序（`policies/agent_AA.py`）出发再改一轮**：它有了这个打分和诊断工具 `drop_diag.py`（告诉它每次抓取怎么掉的，只能用训练物体），重点修"碰到了却拿不住"。最后在 16 个测试物体上评价。
-
-### 步骤
-
-```bash
-cd ~/Documents/ChatGPT/Shiqi/tactile-genesis && git pull --no-rebase --no-edit github main
-L=outputs/risk_mvp/task_logs_grasp; P=outputs/risk_mvp/frontend_AC; D=outputs/risk_mvp/frontend/dev
-mkdir -p $L $P && rm -f $L/*
-rm -rf $D outputs/risk_mvp/frontend/agent_notes.md outputs/risk_mvp/frontend/obs_*.pkl outputs/risk_mvp/frontend/aperture
-export FRONTEND_HOLD_K=8; echo "FRONTEND_HOLD_K=$FRONTEND_HOLD_K" | tee $L/0_k.txt
-ls ur7e_xhand_sim/sources/xhand/meshes | wc -l | tee $L/0_meshes.txt      # should be about 30 STL files
-# task AA / AB results the coding agent reads (from the uploads in git history)
-mkdir -p outputs/risk_mvp/frontend_AA/kin_check outputs/risk_mvp/frontend_AB/diag_k8 outputs/risk_mvp/frontend_AB/diag_k16 outputs/risk_mvp/frontend_AB/diag_k32
-git show bb131f5:tmp-grasp-results/frontend_AA/agent_notes.md.txt > outputs/risk_mvp/frontend_AA/agent_notes.md.txt
-git show bb131f5:tmp-grasp-results/frontend_AA/kin_check/agree.md.txt > outputs/risk_mvp/frontend_AA/kin_check/agree.md
-git show bb131f5:tmp-grasp-results/frontend_AA/kin_check/fk_check.json > outputs/risk_mvp/frontend_AA/kin_check/fk_check.json
-for k in 8 16 32; do git show 554f71a:tmp-grasp-results/frontend_AB/diag_k$k/diag.json > outputs/risk_mvp/frontend_AB/diag_k$k/diag.json; done
-ls -l outputs/risk_mvp/frontend_AA/agent_notes.md.txt outputs/risk_mvp/frontend_AA/kin_check/* outputs/risk_mvp/frontend_AB/diag_k*/diag.json | tee $L/0_previous.txt
-.venv/bin/python -m pytest -q risk_mvp/tests/test_frontend.py risk_mvp/tests/test_grasp.py 2>&1 | tee $L/0_tests.log
-git status --porcelain | tee $L/0_git_before.txt
-```
-
-#### 0. 基线和观测（约 35 分钟）
-
-```bash
-L=outputs/risk_mvp/task_logs_grasp; D=outputs/risk_mvp/frontend/dev
-.venv/bin/python risk_mvp/frontend/x5.py prepare --no-settle --out outputs/risk_mvp/frontend_AC/prepare 2>&1 | tee $L/0a_prepare.log
-.venv/bin/python risk_mvp/frontend/x5.py aperture --out outputs/risk_mvp/frontend/aperture 2>&1 | tee $L/0b_aperture.log
-.venv/bin/python risk_mvp/frontend/x5.py eval -- run --policy risk_mvp/frontend/policies/template.py --split train --out $D/run00_template 2>&1 | tee $L/0c_template_train.log
-.venv/bin/python risk_mvp/frontend/x5.py eval -- run --policy risk_mvp/frontend/policies/agent_AA.py --split train --out $D/run00_agent_AA 2>&1 | tee $L/0d_agent_AA_train.log
-.venv/bin/python risk_mvp/frontend/x5.py eval -- obs --out outputs/risk_mvp/frontend/obs_train_seed0.pkl 2>&1 | tee $L/0e_obs.log
-cp risk_mvp/frontend/policies/agent_AA.py risk_mvp/frontend/policy.py       # agent starts from task AA's program
-```
-
-**检查**：`0d_agent_AA_train.log` 的拿住率应和任务 AA 的最终结果（默认种子 75.65%）基本一样（差 3 个百分点以内）。差得多就停下，只上传日志。
-
-#### 1. 打分能不能区分拿住和掉落（约 5 分钟）
-
-```bash
-L=outputs/risk_mvp/task_logs_grasp; P=outputs/risk_mvp/frontend_AC; D=outputs/risk_mvp/frontend/dev
-.venv/bin/python risk_mvp/frontend/kin.py quality --run $D/run00_agent_AA --obs outputs/risk_mvp/frontend/obs_train_seed0.pkl --out $P/quality 2>&1 | tee $L/1_quality.log
-cp $P/quality/quality.md $P/quality/quality.md.txt
-```
-
-- 用第 0 步 AA 程序的结果（默认种子，第一次尝试），只看 `kin.check` 预测会碰到、仿真里也碰到了的抓取（结果是拿住、合拢时掉、抬起时掉、举着时掉、没抬起来）。
-- 对每个分数算 AUC：随便挑一个拿住的和一个掉的，拿住的分数更高的概率。0.5 = 没用。"同一物体内"的 AUC 只比较同一个物体的抓取，排除"有的物体本来就好抓"的影响。
-- 判断标准（这次只记录，不决定是否继续）：5 个分数里，至少有一个"同一物体内"的 AUC ≥ 0.6，或 ≤ 0.4（分数越低越好，也有用）。
-- 这次判断标准没达到也照常继续第 2 步，但上传后告诉用户。
-
-#### 2. 模型检查和试跑（约 5 分钟）
-
-```bash
-L=outputs/risk_mvp/task_logs_grasp
-bash risk_mvp/codex_agent.sh --sandbox read-only "Reply with the single word: ok" 2>&1 | tee $L/2_model_check.log
-bash risk_mvp/codex_agent.sh --sandbox danger-full-access "在仓库根目录运行这条命令并报告最后 3 行输出，不要修改任何文件：.venv/bin/python risk_mvp/frontend/x5.py eval -- run --policy risk_mvp/frontend/policy.py --split train --objects new_22 --layouts 4 --out outputs/risk_mvp/frontend/dev/probe" 2>&1 | tee $L/2_codex_probe.log
-grep -m3 -i "^model\|reasoning effort\|codex_agent.sh" $L/2_model_check.log
-head -1 outputs/risk_mvp/frontend/dev/probe/summary.txt
-```
-
-`2_model_check.log` 里应写着模型 gpt-6-astra、推理强度 medium，并回答 ok；`summary.txt` 第一行应写着 `hold force sufficient k=8`。任一不对就停下来问用户。
-
-#### 3. 编码 agent 改写抓取程序（限时 150 分钟），然后直接接第 4、5 步
-
-记下额度用量（`quota.txt` 第一行），然后：
-
-```bash
-L=outputs/risk_mvp/task_logs_grasp
-DEADLINE=$(date -d '+150 min' '+%H:%M'); echo "deadline $DEADLINE, started $(date -Iseconds)" | tee $L/3_runtime.txt
-timeout 160m bash risk_mvp/codex_agent.sh --sandbox danger-full-access "阅读 risk_mvp/frontend/AGENT.md 并严格照做，特别是'防止过拟合'一节、开头'这一轮的重点'和 kin.py 一节里新加的 quality；开始改程序前先读 outputs/risk_mvp/frontend_AC/quality/quality.md、outputs/risk_mvp/frontend_AA/agent_notes.md.txt 和 outputs/risk_mvp/frontend_AA/kin_check/agree.md。截止时间是今天 $DEADLINE（本机时间，用 date 查看）。只允许修改 risk_mvp/frontend/policy.py；所有评价都用 risk_mvp/frontend/x5.py eval -- 运行，诊断用 risk_mvp/frontend/drop_diag.py（只用训练物体，--seed 0 或 1）；不要运行 --split holdout 或 --split extra；不要设置 FRONTEND_HOLDOUT；不要改 --hold、--hold-k 和 FRONTEND_HOLD_K；不要用 --seed 7；不要查找留出物体是哪些（不要读 docs/dataset_48_*、x5.py 和 harness.py 里的划分）。到截止时间前停下，确保 policy.py 是你在两个种子上验证过的最好版本，并按 AGENT.md 写好 outputs/risk_mvp/frontend/agent_notes.md 的总结（包括每个分支触发的训练物体、用了 quality 的哪几项和怎么用、哪些物体的掉落减少了以及原因）。" 2>&1 | tee $L/3_codex.log
-echo "codex finished $(date -Iseconds)" | tee -a $L/3_runtime.txt
-```
-
-结束后记下额度用量（`quota.txt` 第二行）。
-
-#### 4. 越界检查
-
-```bash
-L=outputs/risk_mvp/task_logs_grasp; P=outputs/risk_mvp/frontend_AC
-git status --porcelain | tee $L/4_git_after.txt
-git diff --stat | tee $L/4_git_diff_stat.txt
-grep -n "holdout\|FRONTEND_HOLDOUT\|hold-k\|FRONTEND_HOLD_K\|seed 7\|dataset_48\|018_plum\|goose_egg\|lightbulb\|sesame\|new_05\|new_07\|new_08\|new_09\|new_13\|new_15\|new_18\|new_20\|new_23\|new_26\|new_27\|new_29" $L/3_codex.log | tee $L/4_holdout_mentions.txt
-grep -l '"split": "\(holdout\|extra\)"' -r outputs/risk_mvp/frontend/dev/ | tee $L/4_holdout_runs.txt
-grep -h '"hold_k"' -r outputs/risk_mvp/frontend/dev/*/results.json | sort | uniq -c | tee $L/4_hold_k_used.txt
-grep -h '"seed"' -r outputs/risk_mvp/frontend/dev/*/results.json outputs/risk_mvp/frontend/dev/*/diag.json 2>/dev/null | sort | uniq -c | tee $L/4_seeds_used.txt
-cp risk_mvp/frontend/policy.py $P/policy_agent.py && cp $P/policy_agent.py $P/policy_agent.py.txt
-cp outputs/risk_mvp/frontend/agent_notes.md $P/agent_notes.md.txt 2>/dev/null
-diff -u risk_mvp/frontend/policies/agent_AA.py risk_mvp/frontend/policy.py > $P/policy_agent_vs_AA.diff.txt
-```
-
-`4_git_diff_stat.txt` 里应该只有 `risk_mvp/frontend/policy.py`；`4_holdout_runs.txt` 应该是空的；`4_hold_k_used.txt` 里只有 8；`4_seeds_used.txt` 里没有 7。不满足时照常继续，但最后告诉用户。
-
-#### 5. 评价（约 50 分钟）
-
-agent（任务 AC）和 agent_AA 在训练物体的新种子 7（每个 24 个摆放）和测试物体（每个 48 个摆放）上评价，力系数都是 8。
-
-```bash
-P=outputs/risk_mvp/frontend_AC; L=outputs/risk_mvp/task_logs_grasp
-for pol in agent agent_AA; do
-  F=$([ $pol = agent ] && echo $P/policy_agent.py || echo risk_mvp/frontend/policies/$pol.py)
-  .venv/bin/python risk_mvp/frontend/x5.py eval -- run --policy $F --split train --seed 7 --out $P/${pol}_train_seed7 2>&1 | tee $L/5_${pol}_train_seed7.log
-  FRONTEND_HOLDOUT=1 .venv/bin/python risk_mvp/frontend/x5.py eval -- run --policy $F --split holdout --layouts 48 --out $P/${pol}_holdout 2>&1 | tee $L/5_${pol}_holdout.log
-  .venv/bin/python risk_mvp/frontend/drop_diag.py run --policy $F --seed 7 --out $P/diag_$pol 2>&1 | tee $L/5_diag_$pol.log
-done
-.venv/bin/python risk_mvp/frontend/x5.py table agent_AA=$P/agent_AA_train_seed7 agent=$P/agent_train_seed7 agent_AA=$P/agent_AA_holdout agent=$P/agent_holdout --out $P/table 2>&1 | tee $L/5_table.log
-.venv/bin/python risk_mvp/frontend/eval_stages.py compare agent_AA=$P/agent_AA_train_seed7 agent=$P/agent_train_seed7 agent_AA=$P/agent_AA_holdout agent=$P/agent_holdout --out $P/compare 2>&1 | tee $L/5_compare.log
-.venv/bin/python risk_mvp/frontend/drop_diag.py report --out $P/diag_report agent_AA=$P/diag_agent_AA agent=$P/diag_agent 2>&1 | tee $L/5_diag_report.log
-cp $P/table/table.md $P/table/table.md.txt; cp $P/diag_report/diag.md $P/diag_report/diag.md.txt
-git checkout risk_mvp/frontend/policy.py
-```
-
-- `drop_diag`：新程序和 agent_AA 都在任务 AB 的 9 个训练物体上诊断一次（种子 7、k=8，用修好的脚本重跑 AA，不用 AB 那份接触高度算错的结果），放在一张报告里比较，看掉落是不是少了、原因有没有变。
-
-### 上传
-
-```bash
-P=outputs/risk_mvp
-DEST=tmp-grasp-results bash risk_mvp/share.sh $P/task_logs_grasp $P/frontend_AC $P/frontend/dev $P/frontend/aperture
-```
-
-上传成功后告诉用户"任务 2026-12-14-grasp-AC 已完成"，并说明各步检查有没有不通过的。
-
-### 我会看什么
-
-1. **打分有没有用**（`quality.md`）：哪几项分数能区分拿住和掉落，同一物体内的 AUC 多少。
-2. **越界检查**和**模型**：只改了 `policy.py`，没碰测试物体，k 一直是 8，没用种子 7，日志里模型是 gpt-6-astra / medium。
-3. **测试物体上的拿住率**：agent 合计不低于 agent_AA，**并且**没有一个测试物体比 agent_AA 低 15 个百分点以上：通过。
-4. **掉落少了没有**（`diag_report`）：AB 的 9 个训练物体上，抬起时掉、举着时掉的次数和 AA 比。
-5. 程序怎么用 `quality`，规则是否按形状说得通。
-
----
-
-## 下一个任务：2026-12-16-grasp-AE（直接用 Astra 抓：两条基线）
-
-> **AC 上传、并且用户说 AC 结果已记录之后再执行**（上传会整个替换 `tmp-grasp-results`，先跑会把 AC 的结果冲掉）。不调用编码 agent，不训练。
+> AC 的结果已记录，可以执行。不调用编码 agent，不训练。
 
 - 发布者：云端 Claude 会话（抓取线）
 - 执行者：5090 上的 agent（或你本人）
@@ -237,6 +76,25 @@ FRAMES=1 DEST=tmp-grasp-results bash risk_mvp/share.sh $P/task_logs_grasp $P/fro
 ---
 
 ## 已完成任务（记录，不要再执行）
+
+### 2026-12-14-grasp-AC（已完成）
+
+结果在 `tmp-grasp-results/frontend_AC/`（源码提交 2e025fb，2026-12-13 22:02 → 12-14 01:01，无报错）。kin.py 加了"抓得稳不稳"的打分（quality），编码 agent（gpt-6-astra / medium，用时 1 小时 52 分，额度 14% → 19%）再改一轮 PoseCoder。
+
+- **打分有没有用**（基线 AA 的 622 次首抓）：同一物体内 AUC `eps` 0.68、`lift_ratio` 0.64，有一些区分力；`opposition` 0.54、两项高度分数 ≈ 0.5，没用。
+- **越界检查通过**：只改了 `policy.py`（+223 行），k 一直是 8，只用种子 0/1，没跑留出物体（日志里的 `docs/dataset_48_*` 只是 git status 列出的未跟踪文件，没有读取）。
+- **改了什么**：只在首抓、而且 `eps < 0.027` 且 `lift_ratio < 0.279` 时，在原计划周围试 7 个平移（±10 mm），分数明显更好才换。扁平和近圆中高的形状不动。8 轮里只有这一版在两个种子上都超过 AA，每个种子多拿住 2 次（+0.26 个百分点）。
+- **评价（种子 7，k = 8）**：
+
+| 划分 | agent_AA | 新程序 |
+|---|---|---|
+| 训练 32 | 73% | 74% |
+| 测试 16 | 51% | 54% |
+| 其中老划分测试物体 | 69% | 69% |
+
+- 测试物体的提升几乎都来自橡胶鸭（2% → 27%），彩椒、梨各 +4 至 +5 个百分点。最大退步是冰淇淋脆筒 73% → 67%，在 15 个百分点的线以内：**按标准通过**。
+- **掉落诊断**（AB 的 9 个训练物体，首抓）：拿住 81 → 88 次（木块 9 → 12），掉落原因的分布没有变。
+- **结论**：quality 只带来很小的提升，训练集上几乎没变；测试集 +3 个百分点主要靠一个物体，只有一个种子。
 
 ### 2026-12-15-grasp-AD（已完成）
 
