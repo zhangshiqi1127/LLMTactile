@@ -1,0 +1,74 @@
+--- risk_mvp/frontend/policies/agent_AA.py	2026-12-13 22:02:24.139126291 +0800
++++ risk_mvp/frontend/policy.py	2026-12-13 23:59:44.799194483 +0800
+@@ -1,9 +1,9 @@
+-"""Geometry-only placement with bounded kinematic candidate checks.
++"""Shape-based placement with conservative same-hand contact refinement.
+ 
+-Keep the established narrow-axis and tall-body placements. Broad flat bodies
+-use freely opened fingers and centered opposing contacts. Rounded low caps
+-compare table-clearance poses; upright round bodies synchronize thumb arrival.
+-Kinematics only ranks candidates: simulation still decides reach, touch and hold.
++Retain the established shape placements and retry geometry. Non-flat first
++attempts with weak fingertip quality and no earlier middle-link support compare
++small wrist translations using epsilon and lift ratio. These geometric proxies
++only rank candidates; simulation determines whether an object actually holds.
+ """
+ import numpy as np
+ from risk_mvp.frontend.api import library_pose, hand_template
+@@ -143,7 +143,7 @@
+     return max(candidates, key=lambda v: v[0])[1]
+ 
+ 
+-def plan(obs):
++def shape_plan(obs):
+     points, _, widths, yaw, elongated = geometry(obs)
+     p = baseline_plan(obs)
+     if obs['height']/widths.min() < .8:
+@@ -177,8 +177,46 @@
+     return p
+ 
+ 
++def plan(obs):
++    p = shape_plan(obs)
++    _, _, widths, yaw, elongated = geometry(obs)
++    # Flat bodies are limited by table clearance that kin can miss. Preserve
++    # their validated placement rather than adding a fingertip-only search.
++    if obs['height']/widths.min() < .8:
++        return p
++    # Preserve the round-body placement and its calibrated thumb timing.
++    # Translating after synchronization would change the arrival sequence.
++    if not elongated and obs['height']/widths.min() <= 1.4:
++        return p
++    r = kin.check(obs, p)
++    # Quality omits middle-link support and cannot replace reachability logic.
++    # Preserve those modes and grasps outside the weak-quality region.
++    # The thresholds are the reported eps upper / lift_ratio lower tertile boundaries.
++    if (r['predicted'] != 'ok' or r['other_bodies_first']
++            or r['quality']['eps'] >= .027 or r['quality']['lift_ratio'] >= .279):
++        return p
++    axis = np.array([np.cos(np.deg2rad(yaw)), np.sin(np.deg2rad(yaw)), 0.])
++    side = np.array([-axis[1], axis[0], 0.])
++    def score(result):
++        q = result.get('quality', {})
++        return (100*(result['predicted'] == 'ok')
++                + 200*q.get('eps', -.1) + 3*q.get('lift_ratio', 0.)
++                - 10*result['table_while_closing'])
++    best_score, best = score(r)+3., p
++    for dx, dy, dz in ((-.01,0,0),(.01,0,0),(0,-.01,0),(0,.01,0),(0,0,-.01),(0,0,-.005),(0,0,.01)):
++        q = dict(p, offset=p['offset']+dx*axis+dy*side+np.array([0.,0.,dz]))
++        rq = kin.check(obs, q)
++        value = score(rq)
++        # Keep the candidate in the same fingertip-only contact model.
++        if (value > best_score and rq['predicted'] == 'ok'
++                and not rq['other_bodies_first'] and not rq['table_while_closing']):
++            best_score, best = value, q
++    return best
++
++
+ def retry(obs, report):
+-    p = plan(obs)
++    # The retry translation invalidates contact scores at the original pose.
++    p = shape_plan(obs)
+     attempt = obs['attempt']
+     if report['outcome'] in ('pre_touch', 'table', 'ik_unreachable'):
+         # Raise the open hand to clear the object or table before closing.

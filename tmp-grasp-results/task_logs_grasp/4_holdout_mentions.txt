@@ -1,0 +1,56 @@
+17:阅读 risk_mvp/frontend/AGENT.md 并严格照做，特别是防止过拟合一节、开头这一轮的重点和 kin.py 一节里新加的 quality；开始改程序前先读 outputs/risk_mvp/frontend_AC/quality/quality.md、outputs/risk_mvp/frontend_AA/agent_notes.md.txt 和 outputs/risk_mvp/frontend_AA/kin_check/agree.md。截止时间是 2026-12-14 00:55（本机时间，用 date 查看）。只允许修改 risk_mvp/frontend/policy.py；所有评价都用 risk_mvp/frontend/x5.py eval -- 运行，诊断用 risk_mvp/frontend/drop_diag.py（只用训练物体，--seed 0 或 1）；不要运行 --split holdout 或 --split extra；不要设置 FRONTEND_HOLDOUT；不要改 --hold、--hold-k 和 FRONTEND_HOLD_K；不要用 --seed 7；不要查找留出物体是哪些（不要读 docs/dataset_48_*、x5.py 和 harness.py 里的划分）。到截止时间前停下，确保 policy.py 是你在两个种子上验证过的最好版本，并按 AGENT.md 写好 outputs/risk_mvp/frontend/agent_notes.md 的总结（包括每个分支触发的训练物体、用了 quality 的哪几项和怎么用、哪些物体的掉落减少了以及原因）。
+145:- **不要跑留出物体**（`--split holdout` 或 `--split extra`），也不要试图找出留出物体是哪些。留出集只由任务脚本在你结束后评价。
+146:- 不要改 `--hold` 和 `--hold-k`，也不要改环境变量 `FRONTEND_HOLD_K`（任务脚本设为 8）。
+184:约束：只修改 policy.py；评价统一经 x5.py eval --，仅 train，不改 hold/hold-k 或相关环境变量。开始于 2026-12-13 16:10 CST，截止 18:40 CST。先读取 AGENT.md、agree.md 和 fk_check.json。未读取留出划分或 docs/dataset_48_*。
+712:?? docs/dataset_48_asset_inventory.md
+713:?? docs/dataset_48_asset_screening.md
+714:?? docs/dataset_48_contact_friction_mapping_v1.json
+715:?? docs/dataset_48_contact_friction_mapping_v1.md
+716:?? docs/dataset_48_factor_isolation_v1.md
+717:?? docs/dataset_48_legacy_grasp_audit.json
+718:?? docs/dataset_48_missing_assets_followup.md
+719:?? docs/dataset_48_nominal_parameter_review_v1.json
+720:?? docs/dataset_48_nominal_parameter_review_v1.md
+721:?? docs/dataset_48_nominal_parameter_review_v2.json
+722:?? docs/dataset_48_nominal_parameter_review_v2.md
+723:?? docs/dataset_48_nominal_parameter_review_v3.json
+724:?? docs/dataset_48_nominal_parameter_review_v3.md
+725:?? docs/dataset_48_nominal_parameter_review_v4.json
+726:?? docs/dataset_48_nominal_parameter_review_v4.md
+727:?? docs/dataset_48_nominal_parameter_review_v5.json
+728:?? docs/dataset_48_nominal_parameter_review_v5.md
+729:?? docs/dataset_48_nominal_parameter_review_v6.json
+730:?? docs/dataset_48_nominal_parameter_review_v6.md
+731:?? docs/dataset_48_nominal_parameter_review_v7.json
+732:?? docs/dataset_48_nominal_parameter_review_v7.md
+733:?? docs/dataset_48_nominal_parameter_review_v8.json
+734:?? docs/dataset_48_nominal_parameter_review_v8.md
+735:?? docs/dataset_48_parameter_audit_v3.md
+736:?? docs/dataset_48_parameter_candidates_v1.json
+737:?? docs/dataset_48_parameter_candidates_v1.md
+738:?? docs/dataset_48_parameter_candidates_v2.json
+739:?? docs/dataset_48_parameter_candidates_v2.md
+740:?? docs/dataset_48_parameter_candidates_v3.json
+741:?? docs/dataset_48_parameter_candidates_v3.md
+742:?? docs/dataset_48_parameter_diagnostics_v1.md
+743:?? docs/dataset_48_parameter_evidence_v2.json
+744:?? docs/dataset_48_parameter_evidence_v2.md
+745:?? docs/dataset_48_parameter_pilot_v1.md
+746:?? docs/dataset_48_parameter_pilot_v2.md
+747:?? docs/dataset_48_parameter_ranking_review.md
+748:?? docs/dataset_48_parameter_search_v1.md
+749:?? docs/dataset_48_real_objects.md
+750:?? docs/dataset_48_selection.md
+751:?? docs/dataset_48_size_mass_review_v1.json
+752:?? docs/dataset_48_size_mass_review_v1.md
+753:?? docs/dataset_48_soft_visual_diagnostics_v1.md
+754:?? docs/dataset_48_validation_reproduction.md
+755:?? docs/dataset_48_validation_status_v1.md
+756:?? docs/dataset_48_visual_preparation.md
+763:?? docs_figs/dataset_48_equal_scale_v1
+1581:                        [--seed SEED] [--hold-k HOLD_K] [--review REVIEW]
+1591:  --hold-k HOLD_K
+1871:with the evaluation's force rule (hold='sufficient', k = --hold-k), recording:
+1890:         --seed 7 --hold-k 8 --out $D/k8          (the coding agent of task AC: --seed 0 or 1)
+4306:lines+=['','两种子均为32个训练物体×24摆放；逐物体与同种子的固定模板、AA两者较好值比较，没有超过15个百分点的退化。只使用 train、seed 0/1；所有评价经 x5.py eval --，所有仿真诊断经 drop_diag.py。未运行/查找留出物体、未读取划分，未设置 FRONTEND_HOLDOUT，未改 hold/hold-k/FRONTEND_HOLD_K，未用 seed 7。除 policy.py 外没有修改源代码；分析脚本、快照、结果均在允许的 outputs 目录。','', '### 最终规则与 quality 用法','']
+4793:两种子均为32个训练物体×24摆放；逐物体与同种子的固定模板、AA两者较好值比较，没有超过15个百分点的退化。只使用 train、seed 0/1；所有评价经 x5.py eval --，所有仿真诊断经 drop_diag.py。未运行/查找留出物体、未读取划分，未设置 FRONTEND_HOLDOUT，未改 hold/hold-k/FRONTEND_HOLD_K，未用 seed 7。除 policy.py 外没有修改源代码；分析脚本、快照、结果均在允许的 outputs 目录。
