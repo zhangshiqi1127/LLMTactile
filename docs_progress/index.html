@@ -448,7 +448,7 @@ log median_r = μ_g + w_g · [touch(3维), log Astra_r]
 <section class="band panel" id="panel-status">
  <div class="wrap">
   <div class="sub-h"><span class="tag lk">老划分 · 11 物体</span><h3>端到端：PoseCoder + ForceBelief，同一物体连抓 6 次（2026-12-09，任务 P / Q / U / V）</h3></div>
-  <p>PoseCoder 把手送到位，再由不同做法决定每根手指的力。每个物体 8 个实例（隐藏的损坏阈值、质量、摩擦各不同），每个实例连抓 6 次。成功 = 提起 5 cm、保持 2 秒、不掉、不坏。力先验有两种：<b>HandPrior</b>（手写公式）和 <b>ForceBelief</b>（风险模型 CensorBayes）；之后都接同样的贝叶斯更新和 SOCP 分力器（压坏概率 ≤ 5%、不滑，用真实质量）。</p>
+  <p>PoseCoder 把手送到位，再由不同做法决定每根手指的力。每个物体 8 个实例（隐藏的损坏阈值、质量、摩擦各不同），每个实例连抓 6 次。成功 = 提起 5 cm、保持 2 秒、不掉、不坏。力由 <b>ForceBelief</b> 决定：风险模型 CensorBayes 估“多大力会坏”，接贝叶斯更新和 SOCP 分力器（压坏概率 ≤ 5%、不滑，用真实质量）。对照组 HandPrior（手写先验）的结果收在下面折叠里。</p>
   <div class="tw" style="margin:10px 0 6px;max-width:860px"><table>
    <thead><tr><th>模型</th><th>训练物体</th><th>测试物体（没见过）</th></tr></thead>
    <tbody>
@@ -464,19 +464,14 @@ log median_r = μ_g + w_g · [touch(3维), log Astra_r]
      <tbody>
       <tr><td>固定模板抓取 + 固定力<div class="note" style="font-size:11.5px">另有 18% 抓不到（玻璃杯、汤罐）</div></td><td class="n">10%</td><td class="n">40%</td><td class="n">32%</td><td class="n">10% → 9%</td></tr>
       <tr><td>PoseCoder 抓取 + 固定力（2 / 1 / 1 N）</td><td class="n">24%</td><td class="n">36%</td><td class="n">40%</td><td class="n">24% → 25%</td></tr>
-      <tr><td colspan="5" class="note" style="padding-top:12px"><b>HandPrior：手写先验</b></td></tr>
-      <tr><td>HandPrior，不更新</td><td class="n">68%</td><td class="n">3%</td><td class="n">29%</td><td class="n">69% → 68%</td></tr>
-      <tr><td><b>HandPrior + 贝叶斯更新</b></td><td class="n us">76%</td><td class="n us">4%</td><td class="n">21%</td><td class="n us">68% → 75%</td></tr>
-      <tr><td colspan="5" class="note" style="padding-top:12px"><b>ForceBelief：风险模型 CensorBayes</b></td></tr>
       <tr><td><b>ForceBelief，不更新</b></td><td class="n us">76%</td><td class="n us">3%</td><td class="n">20%</td><td class="n us">76% → 77%</td></tr>
       <tr><td>ForceBelief + 贝叶斯更新</td><td class="n">76%</td><td class="n">4%</td><td class="n">21%</td><td class="n">76% → 76%</td></tr>
      </tbody>
     </table></div>
     <ul class="rules" style="margin-top:12px">
      <li><b>PoseCoder 有用</b>：同样固定力，固定模板 10% → PoseCoder 24%。例外是茶杯（固定模板 56%，PoseCoder 0%）。</li>
-     <li><b>按物体定力有用</b>：固定力 24% → HandPrior 68%。固定 2 N 压坏草莓、桃、李子、灯泡，又托不住网球、鹅蛋。</li>
-     <li><b>贝叶斯更新有用</b>：HandPrior 68% → 76%，主要纠正泡沫砖（先验估得太脆，8% → 85%）。</li>
-     <li><b>风险模型第 1 次就准</b>：ForceBelief 第 1 次 76%，等于 HandPrior 更新 6 次后的水平；再更新不再提高。差别集中在泡沫砖、柠檬，草莓反而更差。只一个种子。</li>
+     <li><b>按物体定力有用</b>：固定力 24% → ForceBelief 76%。固定 2 N 压坏草莓、桃、李子、灯泡，又托不住网球、鹅蛋。</li>
+     <li><b>第 1 次就准</b>：ForceBelief 第 1 次 76%，再更新不再提高（76% → 76%）。只一个种子。</li>
     </ul>
    </div>
    <div class="card" style="background:var(--bg)">
@@ -489,28 +484,59 @@ log median_r = μ_g + w_g · [touch(3维), log Astra_r]
    <summary>展开查看每个物体的成功率（每格 48 次：8 个实例 × 6 次；小字为压坏率、掉落率）</summary>
    <div style="margin-top:12px">
   <div class="tw"><table>
-   <thead><tr><th>物体</th><th class="n">固定模板，固定力</th><th class="n">PoseCoder，固定力</th><th class="n">HandPrior，不更新</th><th class="n">HandPrior + 更新</th><th class="n">ForceBelief，不更新</th><th class="n">ForceBelief + 更新</th><th>说明</th></tr></thead>
+   <thead><tr><th>物体</th><th class="n">固定模板，固定力</th><th class="n">PoseCoder，固定力</th><th class="n">ForceBelief，不更新</th><th class="n">ForceBelief + 更新</th><th>说明</th></tr></thead>
    <tbody id="nobj"></tbody>
   </table></div>
    </div>
   </details>
 
-  <div class="sub-h" style="margin-top:30px"><span class="tag lk">软面包 · 6 个</span><h3>软面包：PoseCoder + HandPrior / ForceBelief（2026-12-11，任务 W3 / W4）</h3></div>
+  <details class="train-fold">
+   <summary>展开查看对照组 HandPrior（手写先验）的结果</summary>
+   <p style="margin-top:10px">HandPrior 用手写公式代替网络：Astra 安全力范围取几何平均，易碎区域 ×0.45、结实 ×1.4；之后同样接贝叶斯更新和分力器。</p>
+   <div class="tw" style="max-width:640px"><table>
+    <thead><tr><th>做法</th><th class="n">成功</th><th class="n">压坏</th><th class="n">掉落</th><th class="n">第 1 次 → 第 6 次</th></tr></thead>
+    <tbody>
+     <tr><td>HandPrior，不更新</td><td class="n">68%</td><td class="n">3%</td><td class="n">29%</td><td class="n">69% → 68%</td></tr>
+     <tr><td>HandPrior + 贝叶斯更新</td><td class="n">76%</td><td class="n">4%</td><td class="n">21%</td><td class="n">68% → 75%</td></tr>
+     <tr><td>ForceBelief，不更新（对比）</td><td class="n">76%</td><td class="n">3%</td><td class="n">20%</td><td class="n">76% → 77%</td></tr>
+    </tbody>
+   </table></div>
+   <ul class="rules" style="margin-top:10px">
+    <li><b>贝叶斯更新对 HandPrior 有用</b>：68% → 76%，主要纠正泡沫砖（先验估得太脆，8% → 85%）。</li>
+    <li><b>ForceBelief 第 1 次就到 HandPrior 更新 6 次后的水平</b>：差别集中在泡沫砖（HandPrior 第 1 次 12%，ForceBelief 100%）和柠檬；草莓 ForceBelief 反而更差（77% 对 88%）。</li>
+   </ul>
+   <div class="tw" style="margin-top:10px;max-width:640px"><table>
+    <thead><tr><th>物体</th><th class="n">HandPrior，不更新</th><th class="n">HandPrior + 更新</th></tr></thead>
+    <tbody id="nobjh"></tbody>
+   </table></div>
+  </details>
+
+  <div class="sub-h" style="margin-top:30px"><span class="tag lk">软面包 · 6 个</span><h3>软面包：PoseCoder + ForceBelief（2026-12-11，任务 W3 / W4）</h3></div>
   <p>SoftVTBench 的 6 个面包，FEM 软体仿真，判坏按 SoftVTBench（整体形变 d &gt; τ，τ = 7.1–10.7%）。每个面包 4 个实例（只差手的位置 ±3 mm），连抓 6 次；PoseCoder 都选包裹抓；拇指力 = 信念里压坏概率 5% 的力（0.4–8 N）。PoseCoder 没见过这些面包；ForceBelief 训练时见过 pastry001、003、011 的材料。</p>
   <div style="margin:12px 0 16px;max-width:640px"><div class="tw"><table>
     <thead><tr><th>做法（W4，共 432 次抓取）</th><th class="n">成功</th><th class="n">压坏</th><th class="n">掉落</th><th class="n">第 1 → 6 次</th><th class="n">拇指力</th></tr></thead>
     <tbody>
       <tr><td>PoseCoder + 固定力（拇指 2 N）</td><td class="n">6%</td><td class="n">0%</td><td class="n">94%</td><td class="n">4% → 4%</td><td class="n">2.0 → 2.0 N</td></tr>
-      <tr><td>HandPrior + 贝叶斯更新</td><td class="n">79%</td><td class="n">0%</td><td class="n">21%</td><td class="n">29% → 96%</td><td class="n">3.6 → 8.0 N</td></tr>
       <tr><td><b>ForceBelief + 贝叶斯更新</b></td><td class="n">82%</td><td class="n">0%</td><td class="n">18%</td><td class="n">46% → 83%</td><td class="n">4.7 → 8.0 N</td></tr>
     </tbody>
    </table></div></div>
   <ul class="rules">
    <li><b>从没压坏</b>：d 最大 1.53%，不到 τ 的 1/5，失败全是掉落。</li>
-   <li><b>接上力控有用</b>：固定 2 N 只拿住 6%；HandPrior / ForceBelief 每次没坏就加力，79% / 82%。</li>
-   <li><b>ForceBelief 第 1 次更准</b>：46% 对 29%（起点拇指 4.7 对 3.6 N）；之后两者都加到 8 N，差别消失。pastry002、010 到 8 N 也只提起 23–35 mm。</li>
+   <li><b>接上力控有用</b>：固定 2 N 只拿住 6%；ForceBelief 每次没坏就加力，82%。</li>
+   <li><b>剩下的失败</b>：pastry002、010 到 8 N 也只提起 23–35 mm。</li>
   </ul>
   <p class="note">一种材料、一个位姿、一个种子；面包从不坏，“更新”实际只是加力。</p>
+  <details class="train-fold">
+   <summary>展开查看对照组 HandPrior（手写先验）的结果</summary>
+   <div class="tw" style="margin-top:10px;max-width:640px"><table>
+    <thead><tr><th>做法</th><th class="n">成功</th><th class="n">压坏</th><th class="n">掉落</th><th class="n">第 1 → 6 次</th><th class="n">拇指力</th></tr></thead>
+    <tbody>
+      <tr><td>HandPrior + 贝叶斯更新</td><td class="n">79%</td><td class="n">0%</td><td class="n">21%</td><td class="n">29% → 96%</td><td class="n">3.6 → 8.0 N</td></tr>
+      <tr><td>ForceBelief + 贝叶斯更新（对比）</td><td class="n">82%</td><td class="n">0%</td><td class="n">18%</td><td class="n">46% → 83%</td><td class="n">4.7 → 8.0 N</td></tr>
+    </tbody>
+   </table></div>
+   <p style="margin-top:8px">HandPrior 用的是总体先验（中位数 7 N）。ForceBelief 第 1 次更准：46% 对 29%（起点拇指 4.7 对 3.6 N）；之后两者都加到 8 N 上限，差别消失。</p>
+  </details>
 
   <div class="sub-h" style="margin-top:30px"><span class="tag lk">新划分 · 48 物体（32 训练 + 16 测试）</span><h3>PoseCoder：放开手指关节 + 运动学检查（2026-12-13，任务 AA）</h3></div>
   <p>抓取程序可以自己定 12 个手指关节的张合，并能用运动学检查 <code>kin.py</code>。力由评价器按真实质量和摩擦给足，只评价手放得好不好（不接 ForceBelief）。训练物体换新种子，每个 24 次；测试物体每个 48 次，编码 agent 没见过。</p>
@@ -664,9 +690,10 @@ function drawG(){
 }
 
 // ---- End-to-end results (task N)
-const NOBJ=[["草莓", [0, 100, 0], [0, 100, 0], [88, 12, 0], [79, 15, 6], [77, 12, 10], [62, 15, 23], "固定力全压坏；ForceBelief 不如 HandPrior"], ["桃", [0, 100, 0], [0, 100, 0], [100, 0, 0], [100, 0, 0], [100, 0, 0], [100, 0, 0], "固定力全压坏"], ["柠檬", [27, 62, 10], [25, 33, 42], [79, 0, 21], [94, 2, 4], [88, 0, 12], [96, 0, 4], "更新后掉落减少"], ["玻璃杯", null, [100, 0, 0], [100, 0, 0], [98, 0, 2], [100, 0, 0], [100, 0, 0], "阈值调高后都拿得住；固定模板三指碰不到"], ["茶杯", [56, 0, 44], [6, 0, 94], [0, 0, 100], [0, 0, 100], [0, 0, 100], [0, 0, 100], "PoseCoder 抓法拿不住（固定模板 56%）"], ["网球", [0, 0, 100], [0, 0, 100], [98, 0, 2], [100, 0, 0], [100, 0, 0], [100, 0, 0], "固定力不够"], ["泡沫砖（CensorBayes 没见过）", [0, 0, 100], [92, 0, 8], [8, 0, 92], [85, 0, 15], [100, 0, 0], [100, 0, 0], "HandPrior 估得太脆，更新后纠正；风险模型第 1 次就对"], ["汤罐", null, [0, 0, 100], [0, 0, 100], [0, 0, 100], [0, 0, 100], [0, 0, 100], "PoseCoder 抓法拿不住；固定模板三指碰不到"], ["李子（测试）", [12, 88, 0], [0, 100, 0], [75, 25, 0], [75, 25, 0], [75, 25, 0], [75, 25, 0], "固定力全压坏"], ["灯泡（测试）", [12, 88, 0], [38, 62, 0], [100, 0, 0], [100, 0, 0], [100, 0, 0], [100, 0, 0], "固定力常压坏"], ["横放鹅蛋（测试）", [0, 0, 100], [0, 0, 100], [100, 0, 0], [100, 0, 0], [100, 0, 0], [100, 0, 0], "固定力不够"]];
-$('nobj').innerHTML=NOBJ.map(([n,t,a,b,c,d,e,s])=>`<tr><td style="white-space:nowrap">${n}</td>${[t,a,b,c,d,e].map((v,i)=>v?`<td class="n${i===3?' us':''}">${v[0]}%<div class="note" style="font-size:11.5px;font-weight:400">压坏 ${v[1]}% · 掉落 ${v[2]}%</div></td>`:`<td class="n note">抓不到</td>`).join('')}<td class="note" style="min-width:12em">${s}</td></tr>`).join('');
-const NSER=[['固定模板，固定力','--ink',[10,10,10,10,9,9]],['PoseCoder，固定力','--mut',[24,24,23,23,24,25]],['HandPrior，不更新','--warn',[69,68,67,68,67,68]],['HandPrior + 更新','--ag',[68,76,77,78,78,75]],['ForceBelief，不更新','--lk',[76,77,76,75,76,77]]];
+const NOBJ=[["草莓", [0, 100, 0], [0, 100, 0], [88, 12, 0], [79, 15, 6], [77, 12, 10], [62, 15, 23], "固定力全压坏；ForceBelief 仍有压坏和掉落"], ["桃", [0, 100, 0], [0, 100, 0], [100, 0, 0], [100, 0, 0], [100, 0, 0], [100, 0, 0], "固定力全压坏"], ["柠檬", [27, 62, 10], [25, 33, 42], [79, 0, 21], [94, 2, 4], [88, 0, 12], [96, 0, 4], "ForceBelief 更新后掉落减少（88% → 96%）"], ["玻璃杯", null, [100, 0, 0], [100, 0, 0], [98, 0, 2], [100, 0, 0], [100, 0, 0], "阈值调高后都拿得住；固定模板三指碰不到"], ["茶杯", [56, 0, 44], [6, 0, 94], [0, 0, 100], [0, 0, 100], [0, 0, 100], [0, 0, 100], "PoseCoder 抓法拿不住（固定模板 56%）"], ["网球", [0, 0, 100], [0, 0, 100], [98, 0, 2], [100, 0, 0], [100, 0, 0], [100, 0, 0], "固定力不够"], ["泡沫砖（CensorBayes 没见过）", [0, 0, 100], [92, 0, 8], [8, 0, 92], [85, 0, 15], [100, 0, 0], [100, 0, 0], "ForceBelief 第 1 次就拿住"], ["汤罐", null, [0, 0, 100], [0, 0, 100], [0, 0, 100], [0, 0, 100], [0, 0, 100], "PoseCoder 抓法拿不住；固定模板三指碰不到"], ["李子（测试）", [12, 88, 0], [0, 100, 0], [75, 25, 0], [75, 25, 0], [75, 25, 0], [75, 25, 0], "固定力全压坏"], ["灯泡（测试）", [12, 88, 0], [38, 62, 0], [100, 0, 0], [100, 0, 0], [100, 0, 0], [100, 0, 0], "固定力常压坏"], ["横放鹅蛋（测试）", [0, 0, 100], [0, 0, 100], [100, 0, 0], [100, 0, 0], [100, 0, 0], [100, 0, 0], "固定力不够"]];
+$('nobj').innerHTML=NOBJ.map(([n,t,a,b,c,d,e,s])=>`<tr><td style="white-space:nowrap">${n}</td>${[t,a,d,e].map((v,i)=>v?`<td class="n${i===2?' us':''}">${v[0]}%<div class="note" style="font-size:11.5px;font-weight:400">压坏 ${v[1]}% · 掉落 ${v[2]}%</div></td>`:`<td class="n note">抓不到</td>`).join('')}<td class="note" style="min-width:12em">${s}</td></tr>`).join('');
+$('nobjh').innerHTML=NOBJ.map(([n,t,a,b,c])=>`<tr><td style="white-space:nowrap">${n}</td>${[b,c].map(v=>`<td class="n">${v[0]}%<div class="note" style="font-size:11.5px;font-weight:400">压坏 ${v[1]}% · 掉落 ${v[2]}%</div></td>`).join('')}</tr>`).join('');
+const NSER=[['固定模板，固定力','--ink',[10,10,10,10,9,9]],['PoseCoder，固定力','--mut',[24,24,23,23,24,25]],['ForceBelief，不更新','--lk',[76,77,76,75,76,77]]];
 function drawN(){
  const s=$('nax'),ink=css('--ink'),mut=css('--mut'),rule=css('--rule'),ml=40,mr=180,mt=12,mb=34,W=540,H=250;
  const X=i=>ml+(W-ml-mr)*i/5,Y=v=>mt+(H-mt-mb)*(1-v/100);
