@@ -298,42 +298,41 @@ footer{font-size:13px;color:var(--mut);border-top:1px solid var(--rule)}
 <section class="band panel" id="panel-rua">
  <div class="wrap">
   <div class="sub-h"><span class="tag ag">做法与训练</span><h3>1. 编码 Agent 怎么“训练”出冻结抓取程序 <code>policy.py</code></h3></div>
-  <p>借鉴 PyRUA-Dex，不训练神经网络、不采集遥操作示教，而是把<b>离线代码迭代</b>当作训练过程：编码 Agent 在仿真中批量试抓，盯着通过率最低的阶段修改唯一文件 <code>risk_mvp/frontend/policy.py</code>，收敛后彻底冻结，部署时零大模型调用。</p>
+  <p>借鉴 PyRUA-Dex，不训练神经网络、不采集遥操作示教，而是把<b>离线代码迭代</b>当作训练过程：编码 Agent（gpt-6-astra）在仿真中批量试抓，盯着失败最多的环节修改唯一文件 <code>risk_mvp/frontend/policy.py</code>，一轮结束后冻结，部署时零大模型调用。每一轮从上一轮的程序出发（任务 G → Y → Z → AA），现在的程序是任务 AA 的 <code>agent_AA.py</code>。</p>
 
   <div class="loop">
-   <div class="n hl"><b>① 读分阶段报告</b>查看哪一步失败最多及死因</div><div class="a"><span>→</span></div>
+   <div class="n hl"><b>① 读分阶段报告</b>够到 → 三指碰到 → 拿住，哪一步失败最多、为什么</div><div class="a"><span>→</span></div>
    <div class="n hl"><b>② 改 <code>policy.py</code></b>唯一允许修改的文件，只看形状</div><div class="a"><span>→</span></div>
-   <div class="n"><b>③ 批量仿真试抓</b>12 物体 × 24 随机摆放（~3 min）</div><div class="a"><span>→</span></div>
-   <div class="n"><b>④ 分阶段打分</b>靠近 → 碰到 → 拿住</div><div class="a"><span>→</span></div>
-   <div class="n"><b>⑤ 冻结程序</b>换新物体零样本评测</div>
+   <div class="n"><b>③ 批量仿真试抓</b>32 个训练物体 × 12 或 24 个随机摆放</div><div class="a"><span>→</span></div>
+   <div class="n"><b>④ 两个种子确认</b>种子 0 和 1 都变好才保留</div><div class="a"><span>→</span></div>
+   <div class="n"><b>⑤ 冻结并评价</b>训练物体换种子 7，16 个测试物体（编码 Agent 看不到）</div>
   </div>
-  <p class="note" style="margin-bottom:18px">端到端用的是任务 G 训练出的程序 <code>agent_G.py</code>。单次完整训练耗时约 <b>36 分钟</b>、消耗约 <b>9 万 token</b>；每次评估对物体的位置、朝向、摩擦、质量全部随机化，感知只给带噪声的表面点。</p>
+  <p class="note" style="margin-bottom:18px">一轮限时 150 分钟。训练时每根手指的力由评价器按真实质量和摩擦给足（8 倍），所以程序只管手放在哪，力交给 ForceBelief。每次评价随机化物体的位置、朝向、摩擦和质量；物体形状仍用仿真给的表面点（见总体流程第 1 步）。端到端结果（连抓 6 次）用的还是任务 G 的老程序 <code>agent_G.py</code>。</p>
 
   <div class="grid-2">
    <div class="card top-ag">
-    <h3>防“死记硬背认物体”的三条硬约束</h3>
-    <ol class="rules">
-     <li><b>纯几何输入</b>：规则只能依赖尺寸、高宽比、截面圆度、有无突出部，不能用物体名或类别标签。</li>
-     <li><b>分支覆盖率检查</b>：每条特殊分支规则必须至少在 <b>2 个训练物体</b> 上触发（通过代码插桩统计），杜绝按尺寸硬编码认物体。</li>
-     <li><b>下限与力约束</b>：任何单个训练物体不能比固定模板低 15 个百分点以上；默认手指力不超过 3 N。</li>
-    </ol>
-   </div>
-   <div class="card top-ag">
-    <h3>最终学出的约 45 行通用几何规则</h3>
+    <h3>给编码 Agent 的工具和约束</h3>
     <ul class="rules">
-     <li><b>重定中心与避把手</b>：用表面点包围盒重新定中心；当上截面接近圆时用圆拟合找杯身主体，从把手另一侧抓取。</li>
-     <li><b>按截面选手型</b>：水平截面细长时，手腕对准窄轴，从较短一侧用倾斜 −30° 的整手包裹；其余用三指。</li>
-     <li><b>自适应手腕高度</b>：手腕高度随物体高度连续调整，又高又窄的物体额外抬高 25 mm。</li>
-     <li><b>矮扁物体</b>：高宽比 &lt; 0.8 时用 −30° 包裹、向内偏移 10 mm（只在三个面包上触发）。</li>
+     <li><b>计划能定什么</b>：手腕位置和朝向、下降方向、手型（三指捏 / 三指 / 包裹，只作默认值和起点）、12 个手指关节的张开与合拢姿势、哪几根手指施力（拇指加食指、中指中的一两根）。</li>
+     <li><b>运动学检查 <code>kin.py</code></b>：不进仿真，用手的 URDF 和碰撞网格预测会不会撞桌、手指会不会提前碰到物体、每根手指碰在哪。和仿真比：手指位置误差 0；“提前碰到”判得全对；撞桌和“没碰到”大多漏报。</li>
+     <li><b>防止认物体</b>：规则只能看形状（尺寸、高宽比、截面圆度等）；每条特殊分支至少在 2 个训练物体上触发；任何训练物体不能比固定模板和上一轮程序中较好的那个低 15 个百分点以上。</li>
+     <li><b>测试物体隔离</b>：不能跑测试物体，不能查划分；结束后检查只改了 <code>policy.py</code>。</li>
     </ul>
    </div>
+   <div class="card top-ag">
+    <h3>现在的程序（<code>agent_AA.py</code>）做什么</h3>
+    <ul class="rules">
+     <li><b>找中心</b>：表面点的包围盒；顶部截面接近圆时用圆拟合找主体，避开把手。</li>
+     <li><b>细长 / 扁平 / 高细</b>：细长的沿窄轴包裹；扁平的倾斜包裹、向内移；高细的抬高手腕、按宽度向内移。</li>
+     <li><b>宽而不扁</b>（花盆、笔筒）：浅包裹，手张开一些。</li>
+     <li><b>宽扁</b>（餐盒、文具盒）：四指伸直张开，用 <code>kin.py</code> 挑手腕姿态，沿长边把接触点挪到中间。</li>
+     <li><b>顶部收窄的圆扁物体</b>（面包、果冻）：用 <code>kin.py</code> 比较几个位姿和张开幅度。</li>
+     <li><b>近圆、中等高度</b>（苹果、橙子、番茄）：预测拇指比对侧晚碰到时，拇指预先弯一点。</li>
+     <li><b>失败重试</b>：撞桌或够不到就抬高，手指没碰到就向内移，最多 3 次。</li>
+    </ul>
+    <p class="note" style="margin-top:8px">训练物体（种子 7）拿住 74%，测试物体 51%；见下面任务 AA 的结果。训练物体：“数据”页的 32 个（每类 8 个）。</p>
+   </div>
   </div>
-
-  <!-- Collapsible training objects (moved out of top!) -->
-  <details class="train-fold">
-   <summary>展开查看 12 个训练物体（局部损坏 / 整体易碎 / 整体坚硬三组各 3 个，另有 3 个面包的刚体替身：肉桂卷、编织面包、凯撒面包，下图未列出）</summary>
-   <div class="objs" id="trainobjs"></div>
-  </details>
 
   <div class="sub-h" style="margin-top:30px"><span class="tag ms">48 物体</span><h3>2. 放开手指关节 + 运动学检查（2026-12-13，任务 AA）</h3></div>
   <p>这一轮让抓取程序可以自己定 12 个手指关节的张开和合拢姿势（原来的固定手型当默认值和搜索起点），并给它一个运动学检查工具 <code>kin.py</code>：按手的 URDF 和碰撞网格，预测这个抓法会不会撞桌、手指会不会提前碰到物体、哪根手指先碰到。编码 agent 从上一版程序（任务 Z）出发改了约 85 分钟。评价：训练物体换一个没用过的种子，每个物体 24 个摆放；测试物体每个 48 个摆放，编码 agent 从没跑过。</p>
@@ -579,8 +578,6 @@ function openModule(name, shouldScroll) {
 const $=id=>document.getElementById(id);
 const css=n=>getComputedStyle(document.documentElement).getPropertyValue(n).trim();
 
-const TRAIN=[['012_strawberry','草莓'],['015_peach','桃'],['014_lemon','柠檬'],['paper_cup','纸杯'],['glass_cup','玻璃杯'],['teacup','茶杯'],['056_tennis_ball','网球'],['061_foam_brick','泡沫砖'],['005_tomato_soup_can','汤罐']];
-$('trainobjs').innerHTML=TRAIN.map(([f,n])=>`<figure><img src="img/obj_${f}.jpg" alt="${n}" loading="lazy"><figcaption>${n}</figcaption></figure>`).join('');
 
 
 // ---- Interactive Force Demo (Module B): Astra -> risk value -> allocate & grasp -> Bayes update -> grasp again
