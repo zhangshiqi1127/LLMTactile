@@ -7,7 +7,85 @@
 
 ## 当前任务
 
-无（等用户确认下一步）
+### 2026-12-13-censor-B：把 24 个新的刚性物体加进 CensorBayes 的训练
+
+**和 grasp-AA 同时跑**：AA 只用大约 1/4 显存，这个任务可以在它运行的时候开始，两个任务共用一块 GPU。**不要停 AA，也不要在 AA 的目录里 `git pull`**；本任务在自己的 worktree 里跑。
+
+**做什么**：
+- 新物体的隐藏损伤阈值：参数审查文件 `docs/dataset_48_nominal_parameter_review_v8.json` 里的 `damage.scenario_force_N`。
+- 区域和 Astra 标签：直接用 censor-A1 的结果（区域编号和 A1 图上一致）。
+- 用抓取程序 agent_Z 的抓取做起始快照，再用风险线原来的 `collect.py` 采数据。
+- 用 `train_risk.py --data multi --model censorbayes`（和任务 Q 同样的设置）训练。分组按 48 物体的划分，每组的测试物体不参加训练。
+- 8 个新的软物体先不放（软体参数还没定，之后做 censor-C）。新的局部易损物体只有普通外观实例，不单独设弱区域。
+- 风险线代码一行不改，`censor_b.py` 只在自己的进程里补上新物体。
+
+**准备（worktree）**
+```bash
+cd ~/Documents/ChatGPT/Shiqi/tactile-genesis
+git fetch github main
+git worktree add ../tg-censorB github/main
+cd ../tg-censorB
+M=~/Documents/ChatGPT/Shiqi/tactile-genesis
+ln -s $M/risk_mvp/assets risk_mvp/assets
+ln -s $M/docs/dataset_48_nominal_parameter_review_v8.json docs/
+mkdir -p outputs/risk_mvp
+for d in collect collect_v2 soft_collect_b1 appearance vlm_cues; do ln -s $M/outputs/risk_mvp/$d outputs/risk_mvp/$d; done
+```
+- 还要链接 AA 的 worktree 链接过的、`git` 里没有的其他东西（机器人和手的模型文件等），做法和 AA 一样。
+- `tmp-censor-results/` 里 A1 的结果（`sheets/summary.json`、`vlm/labels.json`）已经在 git 里，第 1 步会把它们复制到 `$B/a1/`。最后上传会覆盖 `tmp-censor-results/`，复制之后就不怕了。
+- 以下所有命令都用 `.venv/bin/python`（主目录的 venv：`$M/.venv/bin/python`），日志放 `outputs/risk_mvp/task_logs_censor/`。
+```bash
+B=outputs/risk_mvp/censor_B
+PY=$M/.venv/bin/python
+mkdir -p outputs/risk_mvp/task_logs_censor
+```
+
+**第 0 步：测试**
+```bash
+$PY -m pytest -q risk_mvp/tests/test_censor_b.py
+```
+
+**第 1 步：准备（阈值、区域、标签）**
+```bash
+$PY risk_mvp/frontend/censor_b.py prepare --out $B 2>&1 | tee outputs/risk_mvp/task_logs_censor/B1_prepare.log
+```
+- 每个物体打印：阈值范围、质量，以及 `region_centre_off_surface_mm`（A1 区域中心到仿真物体表面的最大距离）。
+- **检查**：`region_centre_off_surface_mm` 都 ≤ 3 mm，说明 A1 的区域和仿真物体在同一个坐标系里。
+  - 如果 `damage.scenario_force_N` 解析失败，或者有物体超过 3 mm（`prepare.json` 的 `failed`），**停下，上传日志和 `prepare.json`**。
+  - `same_as_recomputed_partition` 只用来记录，不卡流程。
+
+**第 2 步：起始快照（agent_Z 的抓取）**
+```bash
+$PY risk_mvp/frontend/censor_b.py snap --out $B 2>&1 | tee outputs/risk_mvp/task_logs_censor/B2_snap.log
+```
+- 每个物体试 12 个摆放，取第一个"闭合结束时拇指、食指、中指都接触物体"的摆放。
+- 没有这样摆放的物体会跳过，记在 `$B/snapshots/summary.json` 里（预计宽扁的物体会有几个）。
+- 这一步不卡流程，跳过的物体照常往下走。
+
+**第 3 步：采数据**
+```bash
+$PY risk_mvp/frontend/censor_b.py collect --out $B 2>&1 | tee outputs/risk_mvp/task_logs_censor/B3_collect.log
+```
+- 参数和风险线默认值一样：每个物体 30 个实例 × 10 次抓取，每批 120 个环境。
+- 如果显存不够（AA 在跑），加 `-- --batch-envs 60`。
+
+**第 4 步：训练和评估**
+```bash
+$PY risk_mvp/frontend/censor_b.py train --out $B 2>&1 | tee outputs/risk_mvp/task_logs_censor/B4_train.log
+```
+- 老的 16 个物体用它们原来的数据；新的刚性物体用第 3 步的数据。分组和测试物体写在 `$B/groups48.json`。
+
+**上传**
+```bash
+DEST=tmp-censor-results bash risk_mvp/share.sh outputs/risk_mvp/censor_B outputs/risk_mvp/task_logs_censor
+```
+- share.sh 会自动跳过 20 MB 以上的文件。
+
+**我会看什么**
+- 每组测试物体上，训练出的模型和手写先验（HandPrior，用 Astra 标签）、几个 Bayes 基线比：损伤率和抓住率。特别看新加的测试物体。
+- 每个物体的数据量。
+- 哪些物体没拿到快照、为什么。
+- 和任务 Q（只有老的 16 个物体）比，加了新物体之后老测试物体上的结果有没有变差。
 
 ---
 
