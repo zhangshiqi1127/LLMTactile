@@ -447,8 +447,8 @@ log median_r = μ_g + w_g · [touch(3维), log Astra_r]
 <!-- ==================== PANEL C: STATUS & NEXT STEPS ==================== -->
 <section class="band panel" id="panel-status">
  <div class="wrap">
-  <div class="sub-h"><span class="tag lk">老划分 · 11 物体</span><h3>端到端：PoseCoder + ForceBelief，同一物体连抓 6 次（2026-12-09，任务 P / Q / U / V）</h3></div>
-  <p>PoseCoder 把手送到位，再由不同做法决定每根手指的力。每个物体 8 个实例（隐藏的损坏阈值、质量、摩擦各不同），每个实例连抓 6 次。成功 = 提起 5 cm、保持 2 秒、不掉、不坏。力由 <b>ForceBelief</b> 决定：风险模型 CensorBayes 估“多大力会坏”，接贝叶斯更新和 SOCP 分力器（压坏概率 ≤ 5%、不滑，用真实质量）。对照组 HandPrior（手写先验）的结果收在下面折叠里。</p>
+  <div class="sub-h"><span class="tag lk">老划分 · 17 物体（11 刚体 + 6 软面包）</span><h3>端到端：PoseCoder + ForceBelief，同一物体连抓 6 次（2026-12-09 / 12-11，任务 P / U / V / W4）</h3></div>
+  <p>PoseCoder 把手送到位，ForceBelief 决定每根手指的力：风险模型 CensorBayes 估“多大力会坏”，接贝叶斯更新和 SOCP 分力器（压坏概率 ≤ 5%、不滑，用真实质量）。每个实例连抓 6 次。成功 = 提起、保持、不掉、不坏。刚体：每个物体 8 个实例（隐藏的损坏阈值、质量、摩擦各不同）；软面包：SoftVTBench 的 6 个面包，FEM 软体仿真，每个 4 个实例，判坏按 SoftVTBench。</p>
   <div class="tw" style="margin:10px 0 6px;max-width:860px"><table>
    <thead><tr><th>模型</th><th>训练物体</th><th>测试物体（没见过）</th></tr></thead>
    <tbody>
@@ -456,7 +456,25 @@ log median_r = μ_g + w_g · [touch(3维), log Astra_r]
     <tr><td><b>CensorBayes</b>（任务 Q 的模型）</td><td>11 个：草莓、桃、柠檬、纸杯、玻璃杯、茶杯、网球、汤罐、3 个面包（软体）</td><td>李子、灯泡、横放鹅蛋、芝麻圈；<b>泡沫砖</b>（本应在训练集，但训练数据里没有它，实际没见过）</td></tr>
    </tbody>
   </table></div>
-  <p class="note" style="margin-bottom:14px">这组连抓实验测了其中 11 个：草莓、桃、柠檬、玻璃杯、茶杯、网球、泡沫砖、汤罐（训练物体）+ 李子、灯泡、横放鹅蛋（测试物体）。纸杯 PoseCoder 没有三指同时碰到的摆放，跳过，所有行都不计入（按 0% 计则各行约乘 11/12）；面包另做（见下面软面包）；芝麻圈手指够不到。</p>
+  <p class="note" style="margin-bottom:14px">刚体测了 11 个：草莓、桃、柠檬、玻璃杯、茶杯、网球、泡沫砖、汤罐（训练物体）+ 李子、灯泡、横放鹅蛋（测试物体）。纸杯 PoseCoder 没有三指同时碰到的摆放，跳过，所有行都不计入（按 0% 计则各行约乘 11/12）；芝麻圈手指够不到。软面包 6 个：PoseCoder 没见过；CensorBayes 训练时见过其中 pastry001、003、011 的材料。</p>
+  <div style="margin:12px 0 16px;max-width:860px"><div class="tw"><table>
+   <thead><tr><th>做法</th><th class="n">成功</th><th class="n">压坏</th><th class="n">掉落</th><th class="n">第 1 次 → 第 6 次</th><th class="n">刚体 11 个</th><th class="n">软面包 6 个</th></tr></thead>
+   <tbody>
+    <tr><td>PoseCoder + 固定力（2 / 1 / 1 N）</td><td class="n">20%</td><td class="n">28%</td><td class="n">52%</td><td class="n">20% → 21%</td><td class="n">24%</td><td class="n">6%</td></tr>
+    <tr><td><b>PoseCoder + ForceBelief（+ 贝叶斯更新）</b></td><td class="n us">77%</td><td class="n us">3%</td><td class="n">20%</td><td class="n us">70% → 78%</td><td class="n">76%</td><td class="n">82%</td></tr>
+   </tbody>
+  </table></div></div>
+  <p class="note">合计按抓取次数：刚体 528 次 + 软面包 144 次 = 每种做法 672 次。</p>
+  <ul class="rules">
+   <li><b>按物体定力有用</b>：固定力 20% → ForceBelief 77%。刚体上固定 2 N 既会压坏易碎物体、又托不住重的；软面包上 2 N 托不住（94% 掉）。</li>
+   <li><b>刚体第 1 次就准，面包靠更新</b>：刚体第 1 次 76%；面包第 1 次 46%，没坏就加力，第 2 次起约 90%。</li>
+   <li><b>剩下的失败几乎都是掉落</b>（20%）：茶杯、汤罐是 PoseCoder 的抓法托不住；面包 pastry002、010 到 8 N 也提不到成功线。</li>
+  </ul>
+  <p class="note">每个物体一个规划位姿、一个种子；面包从来不坏，“更新”在面包上实际只是加力。</p>
+
+  <details class="train-fold">
+   <summary>展开查看刚体 11 个的详细结果（固定模板对照、不更新、曲线、逐物体）</summary>
+   <div style="margin-top:12px">
   <div class="grid-2" style="margin-top:12px">
    <div>
     <div class="tw"><table>
@@ -470,8 +488,8 @@ log median_r = μ_g + w_g · [touch(3维), log Astra_r]
     </table></div>
     <ul class="rules" style="margin-top:12px">
      <li><b>PoseCoder 有用</b>：同样固定力，固定模板 10% → PoseCoder 24%。例外是茶杯（固定模板 56%，PoseCoder 0%）。</li>
-     <li><b>按物体定力有用</b>：固定力 24% → ForceBelief 76%。固定 2 N 压坏草莓、桃、李子、灯泡，又托不住网球、鹅蛋。</li>
-     <li><b>第 1 次就准</b>：ForceBelief 第 1 次 76%，再更新不再提高（76% → 76%）。只一个种子。</li>
+     <li><b>固定 2 N 两头失败</b>：压坏草莓、桃、李子、灯泡，又托不住网球、鹅蛋。</li>
+     <li><b>不更新也是 76%</b>：刚体上 ForceBelief 第 1 次就准，更新没有额外提升。</li>
     </ul>
    </div>
    <div class="card" style="background:var(--bg)">
@@ -480,7 +498,8 @@ log median_r = μ_g + w_g · [touch(3维), log Astra_r]
     <p class="note">每点 = 11 个物体 × 8 个实例 = 88 次抓取。悬停查看数值。</p>
    </div>
   </div>
-  <details class="train-fold">
+   </div>
+  <details class="train-fold" style="background:var(--bg-2,transparent)">
    <summary>展开查看每个物体的成功率（每格 48 次：8 个实例 × 6 次；小字为压坏率、掉落率）</summary>
    <div style="margin-top:12px">
   <div class="tw"><table>
@@ -489,9 +508,39 @@ log median_r = μ_g + w_g · [touch(3维), log Astra_r]
   </table></div>
    </div>
   </details>
+  </details>
+
+  <details class="train-fold">
+   <summary>展开查看软面包 6 个的详细结果</summary>
+   <div style="margin-top:12px">
+  <p>SoftVTBench 的 6 个面包，FEM 软体仿真，判坏按 SoftVTBench（整体形变 d &gt; τ，τ = 7.1–10.7%）。每个面包 4 个实例（只差手的位置 ±3 mm），连抓 6 次；PoseCoder 都选包裹抓；拇指力 = 信念里压坏概率 5% 的力（0.4–8 N）。PoseCoder 没见过这些面包；ForceBelief 训练时见过 pastry001、003、011 的材料。</p>
+  <div style="margin:12px 0 16px;max-width:640px"><div class="tw"><table>
+    <thead><tr><th>做法（W4，共 432 次抓取）</th><th class="n">成功</th><th class="n">压坏</th><th class="n">掉落</th><th class="n">第 1 → 6 次</th><th class="n">拇指力</th></tr></thead>
+    <tbody>
+      <tr><td>PoseCoder + 固定力（拇指 2 N）</td><td class="n">6%</td><td class="n">0%</td><td class="n">94%</td><td class="n">4% → 4%</td><td class="n">2.0 → 2.0 N</td></tr>
+      <tr><td><b>ForceBelief + 贝叶斯更新</b></td><td class="n">82%</td><td class="n">0%</td><td class="n">18%</td><td class="n">46% → 83%</td><td class="n">4.7 → 8.0 N</td></tr>
+    </tbody>
+   </table></div></div>
+  <ul class="rules">
+   <li><b>从没压坏</b>：d 最大 1.53%，不到 τ 的 1/5，失败全是掉落。</li>
+   <li><b>接上力控有用</b>：固定 2 N 只拿住 6%；ForceBelief 每次没坏就加力，82%。</li>
+   <li><b>剩下的失败</b>：pastry002、010 到 8 N 也只提起 23–35 mm。</li>
+  </ul>
+  <p class="note">一种材料、一个位姿、一个种子；面包从不坏，“更新”实际只是加力。</p>
+   </div>
+  </details>
 
   <details class="train-fold">
    <summary>展开查看对照组 HandPrior（手写先验）的结果</summary>
+   <div class="tw" style="margin-top:10px;max-width:640px"><table>
+    <thead><tr><th>17 个物体合计</th><th class="n">成功</th><th class="n">压坏</th><th class="n">掉落</th><th class="n">第 1 次 → 第 6 次</th></tr></thead>
+    <tbody>
+     <tr><td>HandPrior + 贝叶斯更新</td><td class="n">76%</td><td class="n">3%</td><td class="n">21%</td><td class="n">60% → 79%</td></tr>
+     <tr><td>ForceBelief + 贝叶斯更新（对比）</td><td class="n">77%</td><td class="n">3%</td><td class="n">20%</td><td class="n">70% → 78%</td></tr>
+    </tbody>
+   </table></div>
+   <p style="margin-top:8px">合计时两者差不多；差别在第 1 次：ForceBelief 70%，HandPrior 60%，HandPrior 要靠更新追上。</p>
+   <h4 style="margin-top:14px">刚体 11 个</h4>
    <p style="margin-top:10px">HandPrior 用手写公式代替网络：Astra 安全力范围取几何平均，易碎区域 ×0.45、结实 ×1.4；之后同样接贝叶斯更新和分力器。</p>
    <div class="tw" style="max-width:640px"><table>
     <thead><tr><th>做法</th><th class="n">成功</th><th class="n">压坏</th><th class="n">掉落</th><th class="n">第 1 次 → 第 6 次</th></tr></thead>
@@ -509,25 +558,7 @@ log median_r = μ_g + w_g · [touch(3维), log Astra_r]
     <thead><tr><th>物体</th><th class="n">HandPrior，不更新</th><th class="n">HandPrior + 更新</th></tr></thead>
     <tbody id="nobjh"></tbody>
    </table></div>
-  </details>
-
-  <div class="sub-h" style="margin-top:30px"><span class="tag lk">软面包 · 6 个</span><h3>软面包：PoseCoder + ForceBelief（2026-12-11，任务 W3 / W4）</h3></div>
-  <p>SoftVTBench 的 6 个面包，FEM 软体仿真，判坏按 SoftVTBench（整体形变 d &gt; τ，τ = 7.1–10.7%）。每个面包 4 个实例（只差手的位置 ±3 mm），连抓 6 次；PoseCoder 都选包裹抓；拇指力 = 信念里压坏概率 5% 的力（0.4–8 N）。PoseCoder 没见过这些面包；ForceBelief 训练时见过 pastry001、003、011 的材料。</p>
-  <div style="margin:12px 0 16px;max-width:640px"><div class="tw"><table>
-    <thead><tr><th>做法（W4，共 432 次抓取）</th><th class="n">成功</th><th class="n">压坏</th><th class="n">掉落</th><th class="n">第 1 → 6 次</th><th class="n">拇指力</th></tr></thead>
-    <tbody>
-      <tr><td>PoseCoder + 固定力（拇指 2 N）</td><td class="n">6%</td><td class="n">0%</td><td class="n">94%</td><td class="n">4% → 4%</td><td class="n">2.0 → 2.0 N</td></tr>
-      <tr><td><b>ForceBelief + 贝叶斯更新</b></td><td class="n">82%</td><td class="n">0%</td><td class="n">18%</td><td class="n">46% → 83%</td><td class="n">4.7 → 8.0 N</td></tr>
-    </tbody>
-   </table></div></div>
-  <ul class="rules">
-   <li><b>从没压坏</b>：d 最大 1.53%，不到 τ 的 1/5，失败全是掉落。</li>
-   <li><b>接上力控有用</b>：固定 2 N 只拿住 6%；ForceBelief 每次没坏就加力，82%。</li>
-   <li><b>剩下的失败</b>：pastry002、010 到 8 N 也只提起 23–35 mm。</li>
-  </ul>
-  <p class="note">一种材料、一个位姿、一个种子；面包从不坏，“更新”实际只是加力。</p>
-  <details class="train-fold">
-   <summary>展开查看对照组 HandPrior（手写先验）的结果</summary>
+   <h4 style="margin-top:14px">软面包 6 个</h4>
    <div class="tw" style="margin-top:10px;max-width:640px"><table>
     <thead><tr><th>做法</th><th class="n">成功</th><th class="n">压坏</th><th class="n">掉落</th><th class="n">第 1 → 6 次</th><th class="n">拇指力</th></tr></thead>
     <tbody>
@@ -565,7 +596,7 @@ log median_r = μ_g + w_g · [touch(3维), log Astra_r]
    <div class="card">
     <h3>局限</h3>
     <ul class="rules">
-     <li><b>三组实验不在同一划分上</b>，PoseCoder、ForceBelief 的训练物体也不同。</li>
+     <li><b>两组实验不在同一划分上</b>，PoseCoder、ForceBelief 的训练物体也不同。</li>
      <li><b>范围窄</b>：连抓实验每个物体一个规划位姿、8 个实例、一个种子；损坏阈值是仿真设定。</li>
      <li><b>掉落学不到东西</b>：贝叶斯更新只记“会不会坏”，掉了不修正“要多大力才托得住”。</li>
      <li><b>观测有特权</b>：物体形状用仿真的真实凸包加噪声；腕部相机定位中心已验证（平均误差 2.9 mm）。分力器用真实质量（真机靠称重）。</li>
