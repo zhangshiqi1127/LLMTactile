@@ -5,9 +5,65 @@
 
 ---
 
-## 当前任务
+## 当前任务：2026-12-17-grasp-AF（48 物体按 v8 压坏阈值评价当前 PoseCoder）
 
-无（等用户确认下一步）
+- 发布者：云端 Claude 会话（抓取线）
+- 执行者：5090 上的 agent（或你本人）
+
+### 目的（约 1 小时）
+
+到现在为止，48 物体的评价只看拿住没拿住，不判压坏。这次给 48 个物体都接上 `docs/dataset_48_nominal_parameter_review_v8.json` 里的压坏范围（`damage.scenario_force_N`），老物体也用 v8 的范围。每个摆放在范围里对数均匀抽一个隐藏阈值；任一施力手指的力连续 3 帧超过它，就算压坏（`eval_stages --damage`，结果 `broke`，不算拿住，也不重试）。
+
+- **程序**：当前 PoseCoder（任务 AC 的版本，已存成 `risk_mvp/frontend/policies/agent_AC.py`，MD5 `3a54bdf77e72808ec4c8f90d6af7e04c`）。**不调用编码 agent**。
+- **两行力**：
+  1. `own`：程序自己的力（`--hold plan`，评价器不给力，同 GenCodePolicy 的设定）。AC 程序没写力，所以就是模板默认的拇指 2 N、食指 / 中指 1 N。
+  2. `k8`：评价器按真实质量和摩擦给足的力（`--hold sufficient --hold-k 8`，AC 训练和评价时的设定）。
+- **评价**：训练物体 32 个 × 24 个摆放（种子 7），测试物体 16 个 × 48 个摆放。成功 = 拿住且没压坏。摆放、质量、摩擦和任务 AC 的评价相同，只多了阈值。
+- **代码**：`x5.py eval --damage-ranges <review>` 按物体设压坏范围，只在这个进程里有效。锁定文件和风险线文件都不改；54 个测试通过。
+
+### 规则
+
+1. 先 `git pull`，严格按顺序执行。输出用 `tee` 写进 `outputs/risk_mvp/task_logs_grasp`。某一步失败时**不要修改代码**：记下来，继续其他步骤，最后照常上传。
+2. 不调用编码 agent，不训练。
+
+### 步骤
+
+```bash
+cd ~/Documents/ChatGPT/Shiqi/tactile-genesis
+git pull --no-rebase --no-edit github main
+L=outputs/risk_mvp/task_logs_grasp; P=outputs/risk_mvp/frontend_AF; V=docs/dataset_48_nominal_parameter_review_v8.json
+POL=risk_mvp/frontend/policies/agent_AC.py
+mkdir -p $L && rm -f $L/*
+rm -rf $P && mkdir -p $P
+md5sum $POL $V | tee $L/0_inputs.txt
+.venv/bin/python -m pytest -q risk_mvp/tests/test_frontend.py 2>&1 | tail -3 | tee $L/0_tests.log
+# 1. 程序自己的力（2 / 1 / 1 N）
+.venv/bin/python risk_mvp/frontend/x5.py eval --damage-ranges $V -- run --policy $POL --split train --seed 7 --hold plan --damage --out $P/own_train 2>&1 | tee $L/1_own_train.log
+FRONTEND_HOLDOUT=1 .venv/bin/python risk_mvp/frontend/x5.py eval --damage-ranges $V -- run --policy $POL --split holdout --layouts 48 --hold plan --damage --out $P/own_holdout 2>&1 | tee $L/1_own_holdout.log
+# 2. 评价器给足的力（k = 8）
+.venv/bin/python risk_mvp/frontend/x5.py eval --damage-ranges $V -- run --policy $POL --split train --seed 7 --hold sufficient --hold-k 8 --damage --out $P/k8_train 2>&1 | tee $L/2_k8_train.log
+FRONTEND_HOLDOUT=1 .venv/bin/python risk_mvp/frontend/x5.py eval --damage-ranges $V -- run --policy $POL --split holdout --layouts 48 --hold sufficient --hold-k 8 --damage --out $P/k8_holdout 2>&1 | tee $L/2_k8_holdout.log
+# 3. 合表
+.venv/bin/python risk_mvp/frontend/x5.py table own=$P/own_train k8=$P/k8_train own=$P/own_holdout k8=$P/k8_holdout --out $P/table 2>&1 | tee $L/3_table.log
+cp $P/table/table.md $P/table/table.md.txt
+git status --porcelain | tee $L/3_git_after.txt
+```
+
+检查：每个日志开头应有 `damage ranges from docs/dataset_48_nominal_parameter_review_v8.json (48 objects)`，`summary.txt` 里应写着 `damage judged`。不满足时照常上传，但告诉用户。
+
+### 上传
+
+```bash
+P=outputs/risk_mvp
+DEST=tmp-grasp-results bash risk_mvp/share.sh $P/task_logs_grasp $P/frontend_AF
+```
+
+上传成功后告诉用户"任务 2026-12-17-grasp-AF 已完成"。
+
+### 我会看什么
+
+1. 两行的成功率、压坏率（训练 / 测试，老 16 / 新 32），和任务 AC 不判压坏时的拿住率（训练 74%、测试 54%）比。
+2. 哪些物体被压坏、哪些掉落：2 / 1 / 1 N 是不是主要掉落，k = 8 是不是在易碎物体上压坏。
 
 ---
 

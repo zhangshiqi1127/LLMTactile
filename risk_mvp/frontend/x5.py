@@ -97,14 +97,50 @@ def register(masses: dict, ready: dict = None):
                               group=e['group'], conditions=('plain',), mass_mode='catalog')
 
 
-def install(review: Path = REVIEW):
-    """Register the new objects, put the 48-object split in harness.SPLITS and widen the stereo carve box."""
+def review_damage(path: Path = REVIEW) -> dict:
+    """{dataset id: [lo, hi] N} from the parameter review's damage.scenario_force_N (task grasp-AF)."""
+    d = json.loads(Path(path).read_text())
+    objs = d['objects'] if isinstance(d, dict) and 'objects' in d else d
+    items = objs.items() if isinstance(objs, dict) else ((e.get('id'), e) for e in objs)
+    out = {}
+    for oid, e in items:
+        r = ((e or {}).get('damage') or {}).get('scenario_force_N') if isinstance(e, dict) else None
+        if oid and r and len(r) == 2:
+            lo, hi = sorted(float(x) for x in r)
+            if not 0 < lo < hi:
+                raise SystemExit(f'bad damage range for {oid}: {r}')
+            out[oid] = (lo, hi)
+    return out
+
+
+def set_damage(ranges: dict, ids) -> dict:
+    """Each object's own damage range (this process only): category 'review:<id>' = its range, so harness.layouts draws
+    every layout's hidden threshold log-uniform in it (risk_mvp/objects.py is not edited). Raises if one is missing."""
+    from risk_mvp import objects as O
+    missing = [o for o in ids if o.removesuffix('_rigid') not in ranges]
+    if missing:
+        raise SystemExit(f'no damage range in the review for {missing}')
+    out = {}
+    for o in ids:
+        r = ranges[o.removesuffix('_rigid')]
+        O.CATEGORIES[f'review:{o}'] = r
+        O.CATALOG[o]['category'] = f'review:{o}'
+        out[o] = list(r)
+    return out
+
+
+def install(review: Path = REVIEW, damage: Path = None):
+    """Register the new objects, put the 48-object split in harness.SPLITS and widen the stereo carve box. damage: the
+    review whose damage.scenario_force_N becomes each object's damage range (judged with eval_stages --damage)."""
     from risk_mvp.frontend import harness as H, stereo_loc as S
     register(review_masses(review))
     sp = splits48()
     H.SPLITS['train'], H.SPLITS['holdout'] = tuple(sp['train']), tuple(sp['holdout'])
     S.OBJECTS = H.SPLITS['train']+H.SPLITS['holdout']+H.SPLITS['extra']
     S.CARVE_XY_M, S.CARVE_TOP_M = CARVE_XY_M, CARVE_TOP_M
+    if damage is not None:
+        rng = set_damage(review_damage(damage), sp['train']+sp['holdout'])
+        print(f'damage ranges from {damage} ({len(rng)} objects)', flush=True)
     return sp
 
 
@@ -181,14 +217,14 @@ def cmd_prepare(a):
 
 # ---------------------------------------------------------------- runs
 def cmd_eval(a):
-    install(a.review)
+    install(a.review, a.damage_ranges)
     from risk_mvp.frontend import eval_stages
     sys.argv = ['eval_stages.py']+a.rest
     eval_stages.main()
 
 
 def cmd_stereo(a):
-    install(a.review)
+    install(a.review, a.damage_ranges)
     from risk_mvp.frontend import stereo_loc
     stereo_loc.main(a.rest)
 
@@ -267,9 +303,10 @@ def table(runs) -> dict:
         recs, sp = res['records'], res['split']
         for part, keep in (('old 16', lambda o: not o.startswith('new_')), ('new 32', lambda o: o.startswith('new_')),
                            ('all 48', lambda o: True)):
-            rate, n = held_rate([r for r in recs if keep(r['object'])])
+            mine = [r for r in recs if keep(r['object'])]
+            rate, n = held_rate(mine)
             out['table'].append(dict(policy=label, split=sp, seed=res['seed'], hold_k=res.get('hold_k'), objects=part,
-                                     n=n, held=rate))
+                                     n=n, held=rate, broke=sum(r.get('final') == 'broke' for r in mine)/n if n else None))
         for o in res['objects']:
             mine = [r for r in recs if r['object'] == o]
             row = out['objects'].setdefault(o, dict(split=sp))
@@ -289,7 +326,9 @@ def cmd_table(a):
     for sp in dict.fromkeys(r['split'] for r in t['table']):
         for part in ('old 16', 'new 32', 'all 48'):
             cells = {r['policy']: r for r in t['table'] if r['split'] == sp and r['objects'] == part}
-            md.append(f'| {sp} | {part} | '+' | '.join(f"{pct(cells[l]['held'])} ({cells[l]['n']})" if l in cells
+            md.append(f'| {sp} | {part} | '+' | '.join(f"{pct(cells[l]['held'])} ({cells[l]['n']})"
+                                                        + (f", broke {pct(cells[l]['broke'])}" if cells[l].get('broke') else '')
+                                                        if l in cells
                                                         else '-' for l in labels)+' |')
     md += ['', '| split | id | object | '+' | '.join(labels)+f' | {labels[-1]} outcomes |', '|'+'---|'*(4+len(labels))]
     for o, r in t['objects'].items():
@@ -339,6 +378,8 @@ def main(argv=None):
     p.add_argument('--backend', default='gpu')
     for name in ('eval', 'stereo'):
         s = sub.add_parser(name)
+        s.add_argument('--damage-ranges', type=Path, default=None,
+                       help='task grasp-AF: per-object damage ranges from this review (pass --damage to run)')
         s.add_argument('rest', nargs=argparse.REMAINDER)
     r = sub.add_parser('report')
     r.add_argument('--dir', type=Path, required=True)

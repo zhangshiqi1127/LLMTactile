@@ -1216,3 +1216,32 @@ def test_astra_baseline_force_choice_and_table(tmp_path, monkeypatch):
     assert len(rows) == 48 and not any(r['success'] for r in rows)
     st = AB.stats(rows+[dict(object='y', grasp=0, success=True, broke=False, dropped=False)], 6)
     assert st['no_grasp'] == pytest.approx(48/49) and st['by_object']['y'] == 1.
+
+
+def test_x5_review_damage_ranges():
+    """Task grasp-AF: every one of the 48 objects gets its own damage range from the v8 review (old breads -> _rigid),
+    and harness.layouts draws each layout's threshold inside it; nothing else of the layout changes."""
+    from risk_mvp import objects as O
+    from risk_mvp.frontend import x5
+    rng = x5.review_damage()
+    sp = x5.splits48()
+    ids = sp['train']+sp['holdout']
+    assert len(rng) == 48 and rng['new_14'] == (.5, 5.) and rng['012_strawberry'] == (3., 12.)
+    cats, cat_of = dict(O.CATEGORIES), {o: O.CATALOG[o]['category'] for o in O.CATALOG}
+    before = H.layouts('012_strawberry', 4, 7)
+    try:
+        x5.register(x5.review_masses())
+        out = x5.set_damage(rng, ids)
+        assert out['bread_kaiser_rigid'] == [3., 12.] and H.threshold_range('new_23') == (40., 120.)
+        after = H.layouts('012_strawberry', 4, 7)
+        assert all(3. <= l['threshold_N'] <= 12. for l in after)
+        assert [l['yaw_deg'] for l in after] == [l['yaw_deg'] for l in before]
+        with pytest.raises(SystemExit):
+            x5.set_damage({}, ids)
+    finally:
+        O.CATEGORIES.clear(); O.CATEGORIES.update(cats)
+        for o in list(O.CATALOG):
+            if o in cat_of:
+                O.CATALOG[o]['category'] = cat_of[o]
+            else:
+                O.CATALOG.pop(o)
