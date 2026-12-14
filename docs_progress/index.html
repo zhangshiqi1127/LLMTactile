@@ -461,12 +461,15 @@ log median_r = μ_g + w_g · [touch(3维), log Astra_r]
    <thead><tr><th>做法</th><th class="n">成功</th><th class="n">压坏</th><th class="n">掉落</th><th class="n">第 1 次 → 第 6 次</th><th class="n">刚体 11 个</th><th class="n">软面包 6 个</th></tr></thead>
    <tbody>
     <tr><td>PoseCoder + 固定力（2 / 1 / 1 N）</td><td class="n">20%</td><td class="n">28%</td><td class="n">52%</td><td class="n">20% → 21%</td><td class="n">24%</td><td class="n">6%</td></tr>
+    <tr><td>Astra 全包：Astra 选抓法 + Astra 定力</td><td class="n">30%</td><td class="n">13%</td><td class="n">56%*</td><td class="n">30% → 30%</td><td class="n">37%</td><td class="n">5%</td></tr>
+    <tr><td>PoseCoder + Astra 定力</td><td class="n">54%</td><td class="n">13%</td><td class="n">33%</td><td class="n">54% → 54%</td><td class="n">69%</td><td class="n">0%</td></tr>
     <tr><td><b>PoseCoder + ForceBelief（+ 贝叶斯更新）</b></td><td class="n us">77%</td><td class="n us">3%</td><td class="n">20%</td><td class="n us">70% → 78%</td><td class="n">76%</td><td class="n">82%</td></tr>
    </tbody>
   </table></div></div>
-  <p class="note">合计按抓取次数：刚体 528 次 + 软面包 144 次 = 每种做法 672 次。</p>
+  <p class="note">合计按抓取次数：刚体 528 次 + 软面包 144 次 = 每种做法 672 次。Astra 定力：拇指 = Astra 给的安全力范围的几何中间值，食指、中指各一半，每次都一样、不更新（任务 AE）。* 含 14% 没有抓法：玻璃杯、汤罐 Astra 的前 3 个选择都没让三指碰到，按全失败计。</p>
   <ul class="rules">
    <li><b>按物体定力有用</b>：固定力 20% → ForceBelief 77%。刚体上固定 2 N 既会压坏易碎物体、又托不住重的；软面包上 2 N 托不住（94% 掉）。</li>
+   <li><b>直接用 Astra 不够</b>：PoseCoder + Astra 定力 54%，Astra 全包 30%。Astra 的力有时太大（柠檬给到约 5 N，全部压坏），有时太小（6 个面包都只给 0.3–0.4 N，全掉）；Astra 选的抓法比 PoseCoder 差（刚体 37% 对 69%）。</li>
    <li><b>刚体第 1 次就准，面包靠更新</b>：刚体第 1 次 76%；面包第 1 次 46%，没坏就加力，第 2 次起约 90%。</li>
    <li><b>剩下的失败几乎都是掉落</b>（20%）：茶杯、汤罐是 PoseCoder 的抓法托不住；面包 pastry002、010 到 8 N 也提不到成功线。</li>
   </ul>
