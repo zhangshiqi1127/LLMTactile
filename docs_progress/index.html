@@ -586,6 +586,23 @@ log median_r = μ_g + w_g · [touch(3维), log Astra_r]
    </div>
   </details>
 
+
+  <div class="sub-h" style="margin-top:30px"><span class="tag lk">新划分 · 48 物体（32 训练 + 16 测试）</span><h3>加上压坏判定：PoseCoder 当前版 + 两种不看易碎度的力（2026-12-14，任务 AF）</h3></div>
+  <p>同上的程序和摆放，打开压坏判定：每个摆放按 v8 范围抽一个隐藏阈值，任一施力手指的力连续 3 帧超过就算压坏。成功 = 拿住且没压坏。</p>
+  <div style="margin:12px 0 16px;max-width:760px"><div class="tw"><table>
+    <thead><tr><th>力</th><th class="n">训练 32（768 次）</th><th class="n">测试 16（768 次）</th><th class="n">测试：压坏 / 掉落</th></tr></thead>
+    <tbody>
+      <tr><td>程序自己的力（模板默认 2 / 1 / 1 N，评价器不给力）</td><td class="n">44%</td><td class="n">35%</td><td class="n">5% / 46%</td></tr>
+      <tr><td>按真实质量和摩擦给足（k = 8）</td><td class="n">68%</td><td class="n">50%</td><td class="n">10% / 30%</td></tr>
+      <tr><td class="note">对照：k = 8，不判压坏（任务 AC）</td><td class="n note">74%</td><td class="n note">54%</td><td class="n note">—</td></tr>
+    </tbody>
+   </table></div></div>
+  <ul class="rules">
+   <li><b>2 / 1 / 1 N 托不住重的</b>：苹果、橙子、罐头、木块、梨都是 0%，鹅蛋 12%；压坏的是最脆的几个（脆筒、薄塑料杯、果冻、纸杯、豆腐）。</li>
+   <li><b>k = 8 会压坏又重又脆的</b>：豆腐 24 次全坏（251 g，阈值 0.5–8 N），果冻 18/24，脆筒 22/48，杯子蛋糕 18/48，薄塑料杯 15/48。</li>
+   <li><b>两种力都不看易碎度，一个掉一个坏</b>：这是 ForceBelief 要解决的；它在 48 划分上的结果等重训（censor-B）。</li>
+  </ul>
+
   <div class="grid-2" style="margin-top:28px">
    <div class="card">
     <h3>局限</h3>
