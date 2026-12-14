@@ -53,12 +53,12 @@ img{display:block;width:100%;height:auto}
 /* Interactive Pipeline (Method Overview) */
 .pipe-hint{font-size:13.5px;color:var(--mut);margin-bottom:16px}
 .pipe-groups{display:grid;grid-template-columns:minmax(0,3fr) minmax(0,2fr);gap:14px;align-items:stretch}
-.pipe-group{border:2px solid var(--rule);border-radius:8px;padding:14px;background:var(--bg);cursor:pointer;transition:border-color .18s,box-shadow .18s,transform .15s;display:flex;flex-direction:column}
+.pipe-group{border:2px solid var(--rule);border-radius:8px;padding:14px;background:var(--bg);transition:border-color .18s,box-shadow .18s,transform .15s;display:flex;flex-direction:column}
 .pipe-group.mod-a{border-color:color-mix(in srgb,var(--ag) 45%,var(--rule))}
 .pipe-group.mod-b{border-color:color-mix(in srgb,var(--lk) 45%,var(--rule))}
 .pipe-group:hover{transform:translateY(-2px)}
-.pipe-group.mod-a:hover,.pipe-group.mod-a.active{border-color:var(--ag);box-shadow:0 6px 20px -8px rgba(37,99,166,.35);background:var(--ag-soft)}
-.pipe-group.mod-b:hover,.pipe-group.mod-b.active{border-color:var(--lk);box-shadow:0 6px 20px -8px rgba(201,54,38,.35);background:var(--lk-soft)}
+.pipe-group.mod-a.active{border-color:var(--ag);box-shadow:0 6px 20px -8px rgba(37,99,166,.35);background:var(--ag-soft)}
+.pipe-group.mod-b.active{border-color:var(--lk);box-shadow:0 6px 20px -8px rgba(201,54,38,.35);background:var(--lk-soft)}
 .pg-head{display:flex;justify-content:space-between;align-items:center;gap:10px;margin-bottom:12px;flex-wrap:wrap}
 .pg-title{font-weight:700;font-size:16px;display:flex;align-items:center;gap:8px}
 .pg-cta{font-size:12.5px;font-weight:600;padding:3px 9px;border-radius:99px;border:1px solid currentColor}
@@ -207,13 +207,13 @@ footer{font-size:13px;color:var(--mut);border-top:1px solid var(--rule)}
 <!-- ==================== OVERALL PIPELINE (CLICKABLE) ==================== -->
 <section class="band" id="overview">
  <div class="wrap">
-  <h2>总体流程</h2>
+  <h2>方法</h2>
+  <div class="sub-h"><span class="tag ms">一</span><h3>部署时的流程：看一眼 → 手到位 → 定力 → 抓起，抓完记进经验</h3></div>
   <div class="pipe-groups">
    <!-- Clickable Module A -->
-   <div class="pipe-group mod-a" id="card-rua" onclick="openModule('rua', true)" role="button" tabindex="0">
+   <div class="pipe-group mod-a" id="card-rua">
     <div class="pg-head">
      <div class="pg-title"><span class="tag ag">PoseCoder</span> RUA 抓取程序（手到位）</div>
-     <span class="pg-cta">查看做法 · 训练 ↓</span>
     </div>
     <div class="steps-3">
      <figure class="step-card">
@@ -232,10 +232,9 @@ footer{font-size:13px;color:var(--mut);border-top:1px solid var(--rule)}
    </div>
 
    <!-- Clickable Module B -->
-   <div class="pipe-group mod-b" id="card-force" onclick="openModule('force', true)" role="button" tabindex="0">
+   <div class="pipe-group mod-b" id="card-force">
     <div class="pg-head">
      <div class="pg-title"><span class="tag lk">ForceBelief</span> CensorBayes + 分力器（力原语：用多大力）</div>
-     <span class="pg-cta">查看做法 · 训练 ↓</span>
     </div>
     <div class="steps-2">
      <figure class="step-card">
@@ -253,51 +252,10 @@ footer{font-size:13px;color:var(--mut);border-top:1px solid var(--rule)}
   <div class="archive-bar">
    <div><span class="tag ms">经验档案（闭环分支）</span> 每次抓取后由 <code>DamageJudge</code> 记下删失结果：在 <i>F</i> 下没坏（<code>θ &gt; F</code>）或在 <code>(L, U]</code> 压坏；再抓同一/相似物体时回填第 4 步做精确贝叶斯更新。</div>
   </div>
- </div>
-</section>
 
-<!-- ==================== MODULE TABS ==================== -->
-<div class="tab-bar" id="detail-workspace">
- <div class="tab-inner" role="tablist">
-  <button class="tab-btn active" data-tab="data" onclick="openModule('data', false)" role="tab">数据</button>
-  <button class="tab-btn" data-tab="rua" onclick="openModule('rua', false)" role="tab">PoseCoder：RUA 抓取（做法 · 训练）</button>
-  <button class="tab-btn" data-tab="force" onclick="openModule('force', false)" role="tab">ForceBelief：CensorBayes + 分力器（做法 · 训练）</button>
-  <button class="tab-btn" data-tab="status" onclick="openModule('status', false)" role="tab">端到端结果：PoseCoder + ForceBelief</button>
- </div>
-</div>
+  <div class="sub-h" style="margin-top:36px"><span class="tag ms">二</span><h3>训练时：两个模块各自怎么做</h3></div>
 
-<!-- ==================== PANEL 0: DATASET ==================== -->
-<section class="band panel active" id="panel-data">
- <div class="wrap">
-  <div class="sub-h"><span class="tag ms">数据</span><h3>训练集与测试集：48 个物体，四类，每类 8 个训练 + 4 个测试</h3></div>
-  <p>物体按“<b>怎么坏</b>”分成四类，每类 12 个：原来的 4 个加新增的 8 个（2026-12-11 整理，新物体的质量、摩擦、损伤阈值还待定，暂无渲染图）。每类 8 个用来训练，4 个<b>完全不参与训练</b>，只用来测试（红框）。<b>PoseCoder 和 ForceBelief 用同一套划分</b>。原来的划分不变：原训练物体仍在训练集，原测试物体仍在测试集，所以现有模型（PoseCoder 任务 G、ForceBelief 任务 Q，只用原来每类 3 个训练）的结果可以直接比较。测试物体在训练集里有形状或材料相近的物体，但不是同一种；每类还留一个形状特别的物体（茄子、冰淇淋脆筒、机器人玩具、橡胶鸭）测试几何泛化。压坏阈值是仿真里每个实例随机抽取、对方法隐藏的范围。</p>
-  <div class="ds">
-   <div></div><div class="hd">训练（32 个）</div><div class="sp"></div><div class="hd te">测试（16 个，没见过）</div>
-   <div class="gl"><b>局部易损</b>软水果、蔬菜：只在被压的地方压伤</div>
-   <div class="blk tr"><figure><img src="img/set_012_strawberry.jpg" alt="草莓" loading="lazy"><figcaption>草莓<span>压坏阈值 0.5–2 N</span></figcaption></figure><figure><img src="img/set_015_peach.jpg" alt="桃" loading="lazy"><figcaption>桃<span>压坏阈值 0.5–2 N</span></figcaption></figure><figure><img src="img/set_014_lemon.jpg" alt="柠檬" loading="lazy"><figcaption>柠檬<span>压坏阈值 2–5 N</span></figcaption></figure><figure><div class="ph">香蕉<i>新增</i></div><figcaption>香蕉<span>参数待定</span></figcaption></figure><figure><div class="ph">苹果<i>新增</i></div><figcaption>苹果<span>参数待定</span></figcaption></figure><figure><div class="ph">橙子<i>新增</i></div><figcaption>橙子<span>参数待定</span></figcaption></figure><figure><div class="ph">猕猴桃<i>新增</i></div><figcaption>猕猴桃<span>参数待定</span></figcaption></figure><figure><div class="ph">番茄<i>新增</i></div><figcaption>番茄<span>参数待定</span></figcaption></figure></div>
-   <div class="sp"></div>
-   <div class="blk tt"><figure class="te"><img src="img/set_018_plum.jpg" alt="李子" loading="lazy"><figcaption>李子<span>压坏阈值 0.5–2 N</span></figcaption></figure><figure class="te"><div class="ph">梨<i>新增</i></div><figcaption>梨<span>参数待定</span></figcaption></figure><figure class="te"><div class="ph">茄子<i>新增</i></div><figcaption>茄子<span>参数待定</span></figcaption></figure><figure class="te"><div class="ph">彩椒<i>新增</i></div><figcaption>彩椒<span>参数待定</span></figcaption></figure></div>
-   <div class="gl"><b>整体易碎</b>薄壁、脆的东西：一处受力过大整体就坏</div>
-   <div class="blk tr"><figure><img src="img/set_paper_cup.jpg" alt="纸杯" loading="lazy"><figcaption>纸杯<span>压坏阈值 0.4–1.5 N</span></figcaption></figure><figure><img src="img/set_glass_cup.jpg" alt="玻璃杯" loading="lazy"><figcaption>玻璃杯<span>压坏阈值 1.5–4 N</span></figcaption></figure><figure><img src="img/set_teacup.jpg" alt="茶杯" loading="lazy"><figcaption>茶杯<span>压坏阈值 2–5 N</span></figcaption></figure><figure><div class="ph">纸筒<i>新增</i></div><figcaption>纸筒<span>参数待定</span></figcaption></figure><figure><div class="ph">空塑料瓶<i>新增</i></div><figcaption>空塑料瓶<span>参数待定</span></figcaption></figure><figure><div class="ph">塑料餐盒<i>新增</i></div><figcaption>塑料餐盒<span>参数待定</span></figcaption></figure><figure><div class="ph">蛋卷<i>新增</i></div><figcaption>蛋卷<span>参数待定</span></figcaption></figure><figure><div class="ph">薄壁花盆<i>新增</i></div><figcaption>薄壁花盆<span>参数待定</span></figcaption></figure></div>
-   <div class="sp"></div>
-   <div class="blk tt"><figure class="te"><img src="img/set_lightbulb.jpg" alt="灯泡" loading="lazy"><figcaption>灯泡<span>压坏阈值 1–3 N</span></figcaption></figure><figure class="te"><div class="ph">塑料杯<i>新增</i></div><figcaption>塑料杯<span>参数待定</span></figcaption></figure><figure class="te"><div class="ph">冰淇淋脆筒<i>新增</i></div><figcaption>冰淇淋脆筒<span>参数待定</span></figcaption></figure><figure class="te"><div class="ph">薄纸盒<i>新增</i></div><figcaption>薄纸盒<span>参数待定</span></figcaption></figure></div>
-   <div class="gl"><b>整体坚硬</b>很难压坏，主要问题是拿不住、会掉</div>
-   <div class="blk tr"><figure><img src="img/set_056_tennis_ball.jpg" alt="网球" loading="lazy"><figcaption>网球<span>压坏阈值 15–40 N</span></figcaption></figure><figure><img src="img/set_061_foam_brick.jpg" alt="泡沫砖" loading="lazy"><figcaption>泡沫砖<span>压坏阈值 15–40 N</span></figcaption></figure><figure><img src="img/set_005_tomato_soup_can.jpg" alt="汤罐" loading="lazy"><figcaption>汤罐<span>压坏阈值 30–80 N</span></figcaption></figure><figure><div class="ph">金枪鱼罐头<i>新增</i></div><figcaption>金枪鱼罐头<span>参数待定</span></figcaption></figure><figure><div class="ph">木块<i>新增</i></div><figcaption>木块<span>参数待定</span></figcaption></figure><figure><div class="ph">洗护瓶<i>新增</i></div><figcaption>洗护瓶<span>参数待定</span></figcaption></figure><figure><div class="ph">金属文具盒<i>新增</i></div><figcaption>金属文具盒<span>参数待定</span></figcaption></figure><figure><div class="ph">笔筒<i>新增</i></div><figcaption>笔筒<span>参数待定</span></figcaption></figure></div>
-   <div class="sp"></div>
-   <div class="blk tt"><figure class="te"><img src="img/set_goose_egg_lying.jpg" alt="横放鹅蛋" loading="lazy"><figcaption>横放鹅蛋<span>压坏阈值 20–45 N</span></figcaption></figure><figure class="te"><div class="ph">马克杯<i>新增</i></div><figcaption>马克杯<span>参数待定</span></figcaption></figure><figure class="te"><div class="ph">机器人玩具<i>新增</i></div><figcaption>机器人玩具<span>参数待定</span></figcaption></figure><figure class="te"><div class="ph">食品盒<i>新增</i></div><figcaption>食品盒<span>参数待定</span></figcaption></figure></div>
-   <div class="gl"><b>可变形</b>一捏就变形（风险模型里用 FEM 软体仿真；PoseCoder 当刚体）</div>
-   <div class="blk tr"><figure><img src="img/set_bread_cinnamon_roll.jpg" alt="肉桂卷" loading="lazy"><figcaption>肉桂卷<span>压坏阈值 3.5–11 N</span></figcaption></figure><figure><img src="img/set_bread_braid.jpg" alt="辫子面包" loading="lazy"><figcaption>辫子面包<span>压坏阈值 3.5–11 N</span></figcaption></figure><figure><img src="img/set_bread_kaiser.jpg" alt="凯撒面包" loading="lazy"><figcaption>凯撒面包<span>压坏阈值 3.5–11 N</span></figcaption></figure><figure><div class="ph">厨房海绵<i>新增</i></div><figcaption>厨房海绵<span>参数待定</span></figcaption></figure><figure><div class="ph">毛绒兔<i>新增</i></div><figcaption>毛绒兔<span>参数待定</span></figcaption></figure><figure><div class="ph">果冻<i>新增</i></div><figcaption>果冻<span>参数待定</span></figcaption></figure><figure><div class="ph">豆腐<i>新增</i></div><figcaption>豆腐<span>参数待定</span></figcaption></figure><figure><div class="ph">解压球<i>新增</i></div><figcaption>解压球<span>参数待定</span></figcaption></figure></div>
-   <div class="sp"></div>
-   <div class="blk tt"><figure class="te"><img src="img/set_bread_sesame_ring.jpg" alt="芝麻圈" loading="lazy"><figcaption>芝麻圈<span>压坏阈值 3.5–11 N</span></figcaption></figure><figure class="te"><div class="ph">杯子蛋糕<i>新增</i></div><figcaption>杯子蛋糕<span>参数待定</span></figcaption></figure><figure class="te"><div class="ph">橡胶鸭<i>新增</i></div><figcaption>橡胶鸭<span>参数待定</span></figcaption></figure><figure class="te"><div class="ph">沐浴海绵<i>新增</i></div><figcaption>沐浴海绵<span>参数待定</span></figcaption></figure></div>
-  </div>
-
- </div>
-</section>
-
-<!-- ==================== PANEL A: RUA GRASPING ==================== -->
-<section class="band panel" id="panel-rua">
- <div class="wrap">
-  <div class="sub-h"><span class="tag ag">做法与训练</span><h3>编码 Agent 怎么“训练”出冻结抓取程序 <code>policy.py</code></h3></div>
+  <div class="sub-h"><span class="tag ag">PoseCoder</span><h3>编码 Agent 怎么“训练”出冻结抓取程序 <code>policy.py</code></h3></div>
   <p>借鉴 PyRUA-Dex，不训练神经网络，而是让编码 Agent 在仿真里试抓、改代码，改好后冻结。部署时只跑这段程序，不调用大模型。</p>
 
   <div class="loop">
@@ -309,13 +267,9 @@ footer{font-size:13px;color:var(--mut);border-top:1px solid var(--rule)}
   </div>
 
 
- </div>
-</section>
 
-<!-- ==================== PANEL B: CENSORBAYES + ALLOCATOR ==================== -->
-<section class="band panel" id="panel-force">
- <div class="wrap">
-  <div class="sub-h"><span class="tag lk">模型与更新</span><h3>1. CensorBayes：给每个区域估“多大力会压坏”，每抓一次就修正</h3></div>
+
+  <div class="sub-h"><span class="tag lk">ForceBelief</span><h3>① CensorBayes：给每个区域估“多大力会压坏”，每抓一次就修正</h3></div>
   <p>每个区域有一个真实的压坏阈值（例如草莓尖端 0.8 N 就坏），我们不知道，只能估一个范围：<b>中位数</b>（大概多大力会坏）和<b>宽度</b>（有多没把握）。由这两个数画出风险曲线：用 F 牛的力，压坏的概率有多大。分力器靠它挑力，让压坏概率 ≤ 5%。</p>
 
   <div class="grid-3" style="margin-top:12px">
@@ -390,7 +344,8 @@ ll   = logsumexp(lp + target_loglik, -1)
    </div>
   </div>
 
-  <div class="sub-h"><span class="tag lk">分力控制</span><h3>2. SOCP 分力器（<code>allocator.py</code>）与交互演示</h3></div>
+
+  <div class="sub-h"><span class="tag lk">ForceBelief</span><h3>② SOCP 分力器（<code>allocator.py</code>）：部署时每个控制步求解，不需要训练</h3></div>
   <div class="grid-2">
    <div class="card">
     <h3>每个控制步求解一次二阶锥规划（SOCP）</h3>
@@ -413,9 +368,10 @@ log median_r = μ_g + w_g · [touch(3维), log Astra_r]
    </div>
   </div>
 
+
+  <div class="sub-h" style="margin-top:36px"><span class="tag ms">三</span><h3>交互演示：Astra 判断 → 估计多大力会坏 → 分力抓取 → 贝叶斯更新 → 再抓</h3></div>
   <!-- Interactive Force Demo inside Module B -->
-  <div class="card" style="margin-top:18px;background:var(--bg)">
-   <h3>交互演示：Astra 判断 → 估计多大力会坏 → 分力抓取 → 贝叶斯更新 → 再抓（同一物体可连抓多次）</h3>
+  <div class="card" style="background:var(--bg)">
    <p class="note">示意数字，不是实验数据。只演示拇指一根手指的力；两指各用拇指的一半。</p>
    <div class="demo">
     <div>
@@ -439,6 +395,43 @@ log median_r = μ_g + w_g · [touch(3维), log Astra_r]
      <ol class="glog" id="glog" aria-live="polite"></ol>
     </div>
    </div>
+  </div>
+
+
+ </div>
+</section>
+
+<!-- ==================== MODULE TABS ==================== -->
+<div class="tab-bar" id="detail-workspace">
+ <div class="tab-inner" role="tablist">
+  <button class="tab-btn active" data-tab="data" onclick="openModule('data', false)" role="tab">数据</button>
+  <button class="tab-btn" data-tab="status" onclick="openModule('status', false)" role="tab">结果</button>
+ </div>
+</div>
+
+<!-- ==================== PANEL 0: DATASET ==================== -->
+<section class="band panel active" id="panel-data">
+ <div class="wrap">
+  <div class="sub-h"><span class="tag ms">数据</span><h3>训练集与测试集：48 个物体，四类，每类 8 个训练 + 4 个测试</h3></div>
+  <p>物体按“<b>怎么坏</b>”分成四类，每类 12 个：原来的 4 个加新增的 8 个（2026-12-11 整理，新物体暂无渲染图）。每类 8 个用来训练，4 个<b>完全不参与训练</b>，只用来测试（红框）。<b>PoseCoder 和 ForceBelief 用同一套划分</b>。原来的划分不变：原训练物体仍在训练集，原测试物体仍在测试集，所以现有模型（PoseCoder 任务 G、ForceBelief 任务 Q，只用原来每类 3 个训练）的结果可以直接比较。测试物体在训练集里有形状或材料相近的物体，但不是同一种；每类还留一个形状特别的物体（茄子、冰淇淋脆筒、机器人玩具、橡胶鸭）测试几何泛化。压坏阈值用 <code>docs/dataset_48_nominal_parameter_review_v8.json</code> 的范围（用户确认的候选，按材料和损坏方式估的，不是实测）：每个摆放在范围里随机抽一个，对方法隐藏。<b>老划分的结果用的是旧阈值</b>（例如草莓 0.5–2 N，v8 是 3–12 N），从任务 AF 起用 v8。</p>
+  <div class="ds">
+   <div></div><div class="hd">训练（32 个）</div><div class="sp"></div><div class="hd te">测试（16 个，没见过）</div>
+   <div class="gl"><b>局部易损</b>软水果、蔬菜：只在被压的地方压伤</div>
+   <div class="blk tr"><figure><img src="img/set_012_strawberry.jpg" alt="草莓" loading="lazy"><figcaption>草莓<span>压坏阈值 3–12 N</span></figcaption></figure><figure><img src="img/set_015_peach.jpg" alt="桃" loading="lazy"><figcaption>桃<span>压坏阈值 4–20 N</span></figcaption></figure><figure><img src="img/set_014_lemon.jpg" alt="柠檬" loading="lazy"><figcaption>柠檬<span>压坏阈值 10–35 N</span></figcaption></figure><figure><div class="ph">香蕉<i>新增</i></div><figcaption>香蕉<span>压坏阈值 5–20 N</span></figcaption></figure><figure><div class="ph">苹果<i>新增</i></div><figcaption>苹果<span>压坏阈值 12–50 N</span></figcaption></figure><figure><div class="ph">橙子<i>新增</i></div><figcaption>橙子<span>压坏阈值 10–40 N</span></figcaption></figure><figure><div class="ph">猕猴桃<i>新增</i></div><figcaption>猕猴桃<span>压坏阈值 5–20 N</span></figcaption></figure><figure><div class="ph">番茄<i>新增</i></div><figcaption>番茄<span>压坏阈值 5–20 N</span></figcaption></figure></div>
+   <div class="sp"></div>
+   <div class="blk tt"><figure class="te"><img src="img/set_018_plum.jpg" alt="李子" loading="lazy"><figcaption>李子<span>压坏阈值 4–16 N</span></figcaption></figure><figure class="te"><div class="ph">梨<i>新增</i></div><figcaption>梨<span>压坏阈值 8–35 N</span></figcaption></figure><figure class="te"><div class="ph">茄子<i>新增</i></div><figcaption>茄子<span>压坏阈值 8–35 N</span></figcaption></figure><figure class="te"><div class="ph">彩椒<i>新增</i></div><figcaption>彩椒<span>压坏阈值 6–25 N</span></figcaption></figure></div>
+   <div class="gl"><b>整体易碎</b>薄壁、脆的东西：一处受力过大整体就坏</div>
+   <div class="blk tr"><figure><img src="img/set_paper_cup.jpg" alt="纸杯" loading="lazy"><figcaption>纸杯<span>压坏阈值 1–6 N</span></figcaption></figure><figure><img src="img/set_glass_cup.jpg" alt="玻璃杯" loading="lazy"><figcaption>玻璃杯<span>压坏阈值 15–60 N</span></figcaption></figure><figure><img src="img/set_teacup.jpg" alt="茶杯" loading="lazy"><figcaption>茶杯<span>压坏阈值 40–120 N</span></figcaption></figure><figure><div class="ph">纸筒<i>新增</i></div><figcaption>纸筒<span>压坏阈值 3–18 N</span></figcaption></figure><figure><div class="ph">空塑料瓶<i>新增</i></div><figcaption>空塑料瓶<span>压坏阈值 2–10 N</span></figcaption></figure><figure><div class="ph">塑料餐盒<i>新增</i></div><figcaption>塑料餐盒<span>压坏阈值 3–15 N</span></figcaption></figure><figure><div class="ph">蛋卷<i>新增</i></div><figcaption>蛋卷<span>压坏阈值 0.5–5 N</span></figcaption></figure><figure><div class="ph">薄壁花盆<i>新增</i></div><figcaption>薄壁花盆<span>压坏阈值 4–25 N</span></figcaption></figure></div>
+   <div class="sp"></div>
+   <div class="blk tt"><figure class="te"><img src="img/set_lightbulb.jpg" alt="灯泡" loading="lazy"><figcaption>灯泡<span>压坏阈值 10–60 N</span></figcaption></figure><figure class="te"><div class="ph">塑料杯<i>新增</i></div><figcaption>塑料杯<span>压坏阈值 1–8 N</span></figcaption></figure><figure class="te"><div class="ph">冰淇淋脆筒<i>新增</i></div><figcaption>冰淇淋脆筒<span>压坏阈值 0.5–5 N</span></figcaption></figure><figure class="te"><div class="ph">薄纸盒<i>新增</i></div><figcaption>薄纸盒<span>压坏阈值 2–12 N</span></figcaption></figure></div>
+   <div class="gl"><b>整体坚硬</b>很难压坏，主要问题是拿不住、会掉</div>
+   <div class="blk tr"><figure><img src="img/set_056_tennis_ball.jpg" alt="网球" loading="lazy"><figcaption>网球<span>压坏阈值 40–100 N</span></figcaption></figure><figure><img src="img/set_061_foam_brick.jpg" alt="泡沫砖" loading="lazy"><figcaption>泡沫砖<span>压坏阈值 30–100 N</span></figcaption></figure><figure><img src="img/set_005_tomato_soup_can.jpg" alt="汤罐" loading="lazy"><figcaption>汤罐<span>压坏阈值 40–120 N</span></figcaption></figure><figure><div class="ph">金枪鱼罐头<i>新增</i></div><figcaption>金枪鱼罐头<span>压坏阈值 40–120 N</span></figcaption></figure><figure><div class="ph">木块<i>新增</i></div><figcaption>木块<span>压坏阈值 40–120 N</span></figcaption></figure><figure><div class="ph">洗护瓶<i>新增</i></div><figcaption>洗护瓶<span>压坏阈值 15–60 N</span></figcaption></figure><figure><div class="ph">金属文具盒<i>新增</i></div><figcaption>金属文具盒<span>压坏阈值 40–120 N</span></figcaption></figure><figure><div class="ph">笔筒<i>新增</i></div><figcaption>笔筒<span>压坏阈值 15–60 N</span></figcaption></figure></div>
+   <div class="sp"></div>
+   <div class="blk tt"><figure class="te"><img src="img/set_goose_egg_lying.jpg" alt="横放鹅蛋" loading="lazy"><figcaption>横放鹅蛋<span>压坏阈值 15–60 N</span></figcaption></figure><figure class="te"><div class="ph">马克杯<i>新增</i></div><figcaption>马克杯<span>压坏阈值 40–120 N</span></figcaption></figure><figure class="te"><div class="ph">机器人玩具<i>新增</i></div><figcaption>机器人玩具<span>压坏阈值 20–70 N</span></figcaption></figure><figure class="te"><div class="ph">食品盒<i>新增</i></div><figcaption>食品盒<span>压坏阈值 8–35 N</span></figcaption></figure></div>
+   <div class="gl"><b>可变形</b>一捏就变形（风险模型里用 FEM 软体仿真；PoseCoder 当刚体）</div>
+   <div class="blk tr"><figure><img src="img/set_bread_cinnamon_roll.jpg" alt="肉桂卷" loading="lazy"><figcaption>肉桂卷<span>压坏阈值 3–12 N</span></figcaption></figure><figure><img src="img/set_bread_braid.jpg" alt="辫子面包" loading="lazy"><figcaption>辫子面包<span>压坏阈值 3–12 N</span></figcaption></figure><figure><img src="img/set_bread_kaiser.jpg" alt="凯撒面包" loading="lazy"><figcaption>凯撒面包<span>压坏阈值 3–12 N</span></figcaption></figure><figure><div class="ph">厨房海绵<i>新增</i></div><figcaption>厨房海绵<span>压坏阈值 30–90 N</span></figcaption></figure><figure><div class="ph">毛绒兔<i>新增</i></div><figcaption>毛绒兔<span>压坏阈值 60–180 N</span></figcaption></figure><figure><div class="ph">果冻<i>新增</i></div><figcaption>果冻<span>压坏阈值 1–8 N</span></figcaption></figure><figure><div class="ph">豆腐<i>新增</i></div><figcaption>豆腐<span>压坏阈值 0.5–8 N</span></figcaption></figure><figure><div class="ph">解压球<i>新增</i></div><figcaption>解压球<span>压坏阈值 30–100 N</span></figcaption></figure></div>
+   <div class="sp"></div>
+   <div class="blk tt"><figure class="te"><img src="img/set_bread_sesame_ring.jpg" alt="芝麻圈" loading="lazy"><figcaption>芝麻圈<span>压坏阈值 3–12 N</span></figcaption></figure><figure class="te"><div class="ph">杯子蛋糕<i>新增</i></div><figcaption>杯子蛋糕<span>压坏阈值 2–10 N</span></figcaption></figure><figure class="te"><div class="ph">橡胶鸭<i>新增</i></div><figcaption>橡胶鸭<span>压坏阈值 30–100 N</span></figcaption></figure><figure class="te"><div class="ph">沐浴海绵<i>新增</i></div><figcaption>沐浴海绵<span>压坏阈值 25–80 N</span></figcaption></figure></div>
   </div>
 
  </div>
@@ -624,18 +617,10 @@ log median_r = μ_g + w_g · [touch(3维), log Astra_r]
 function openModule(name, shouldScroll) {
   document.querySelectorAll('.tab-btn').forEach(b => b.classList.toggle('active', b.dataset.tab === name));
   document.querySelectorAll('.panel').forEach(p => p.classList.toggle('active', p.id === 'panel-' + name));
-  document.getElementById('card-rua')?.classList.toggle('active', name === 'rua');
-  document.getElementById('card-force')?.classList.toggle('active', name === 'force');
-  if (name === 'force') setTimeout(drawG, 20);
   if (shouldScroll) {
     document.getElementById('detail-workspace').scrollIntoView({behavior: 'smooth', block: 'start'});
   }
 }
-['card-rua', 'card-force'].forEach(id => {
-  document.getElementById(id)?.addEventListener('keydown', e => {
-    if (e.key === 'Enter' || e.key === ' ') { e.preventDefault(); openModule(id === 'card-rua' ? 'rua' : 'force', true); }
-  });
-});
 
 // ---- Populate RUA Training & Holdout visuals
 const $=id=>document.getElementById(id);
