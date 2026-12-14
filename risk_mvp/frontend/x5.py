@@ -229,6 +229,13 @@ def cmd_stereo(a):
     stereo_loc.main(a.rest)
 
 
+def deformable_ids(path: Path = SPLIT48) -> set:
+    """Sim ids of the deformable group (12): simulated rigid here, so their results are reported apart (their success
+    is judged by deformation, which these runs do not simulate)."""
+    g = json.loads(Path(path).read_text())['groups']['deformable']
+    return {sim_id(e['id']) for k in ('train', 'test') for e in g[k]}
+
+
 def held_rate(records) -> tuple:
     n = len(records)
     return (sum(r['held'] for r in records)/n if n else float('nan')), n
@@ -298,10 +305,12 @@ def cmd_report(a):
 def table(runs) -> dict:
     """Held rate per run (label, results dir) and split, for the old 16 / new 32 / all, and per object."""
     out = dict(table=[], objects={})
+    soft = deformable_ids()
     for label, d in runs:
         res = json.loads((Path(d)/'results.json').read_text())
         recs, sp = res['records'], res['split']
-        for part, keep in (('old 16', lambda o: not o.startswith('new_')), ('new 32', lambda o: o.startswith('new_')),
+        for part, keep in (('rigid 36', lambda o: o not in soft), ('deformable 12 (sim rigid)', lambda o: o in soft),
+                           ('old 16', lambda o: not o.startswith('new_')), ('new 32', lambda o: o.startswith('new_')),
                            ('all 48', lambda o: True)):
             mine = [r for r in recs if keep(r['object'])]
             rate, n = held_rate(mine)
@@ -324,7 +333,7 @@ def cmd_table(a):
     pct = lambda x: '-' if x is None or x != x else f'{x:.0%}'
     md = ['| split | objects | '+' | '.join(labels)+' |', '|'+'---|'*(2+len(labels))]
     for sp in dict.fromkeys(r['split'] for r in t['table']):
-        for part in ('old 16', 'new 32', 'all 48'):
+        for part in ('rigid 36', 'deformable 12 (sim rigid)', 'old 16', 'new 32', 'all 48'):
             cells = {r['policy']: r for r in t['table'] if r['split'] == sp and r['objects'] == part}
             md.append(f'| {sp} | {part} | '+' | '.join(f"{pct(cells[l]['held'])} ({cells[l]['n']})"
                                                         + (f", broke {pct(cells[l]['broke'])}" if cells[l].get('broke') else '')

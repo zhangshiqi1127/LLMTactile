@@ -568,14 +568,16 @@ log median_r = μ_g + w_g · [touch(3维), log Astra_r]
   <div class="sub-h" style="margin-top:30px"><span class="tag lk">新划分 · 48 物体（32 训练 + 16 测试）</span><h3>PoseCoder 当前版（2026-12-14，任务 AC）</h3></div>
   <p>抓取程序可以自己定 12 个手指关节，并能用 <code>kin.py</code> 检查抓法、给抓法打稳度分。力由评价器按真实质量和摩擦给足，只评价手放得好不好（不接 ForceBelief）。<b>拿住 = 抬起并举住没掉</b>：合拢、抬起、举着时滑落都算失败；<b>不判压坏</b>（力按需给足，压坏由端到端实验评价）。训练物体换新种子，每个 24 次；测试物体每个 48 次，编码 agent 没见过。</p>
   <div style="margin:12px 0 16px;max-width:640px"><div class="tw"><table>
-    <thead><tr><th>拿住率</th><th class="n">PoseCoder（任务 AC）</th></tr></thead>
+    <thead><tr><th>拿住率</th><th class="n">训练</th><th class="n">测试</th></tr></thead>
     <tbody>
-      <tr><td>训练物体（32 个，768 次）</td><td class="n">74%</td></tr>
-      <tr><td><b>测试物体（16 个，768 次）</b></td><td class="n"><b>54%</b></td></tr>
+      <tr><td><b>刚体 36 个</b>（训练 24 / 测试 12）</td><td class="n">79%</td><td class="n"><b>67%</b></td></tr>
+      <tr><td class="note">可变形 12 个（训练 8 / 测试 4，仿真里当刚体，不按形变判，仅供参考）</td><td class="n note">60%</td><td class="n note">14%</td></tr>
+      <tr><td class="note">全部 48 个</td><td class="n note">74%</td><td class="n note">54%</td></tr>
     </tbody>
    </table></div></div>
   <ul class="rules">
-   <li><b>最难的物体</b>：测试物体里芝麻面包圈 0%、沐浴海绵 2%、茄子 4%、薄塑料杯 6%；训练物体里香蕉、薄塑料餐盒、粗蛋卷都是 0%。</li>
+   <li><b>软物体单独看</b>：面包、海绵、果冻、豆腐等 12 个可变形物体在这里按刚体仿真，成功应按形变判，所以不计入主结果。</li>
+   <li><b>最难的刚体</b>：测试物体里茄子 4%、薄塑料杯 6%；训练物体里香蕉、薄塑料餐盒、粗蛋卷都是 0%。</li>
    <li><b>稳度打分只有一点用</b>：同一物体内区分拿住 / 掉落的 AUC，<code>eps</code> 0.68、<code>lift_ratio</code> 0.64，其余三项约 0.5。</li>
   </ul>
   <details class="train-fold">
@@ -590,13 +592,15 @@ log median_r = μ_g + w_g · [touch(3维), log Astra_r]
   <div class="sub-h" style="margin-top:30px"><span class="tag lk">新划分 · 48 物体（32 训练 + 16 测试）</span><h3>加上压坏判定：PoseCoder 当前版，用程序自己的力（2026-12-14，任务 AF）</h3></div>
   <p>同上的程序和摆放，打开压坏判定：每个摆放按 v8 范围抽一个隐藏阈值，任一施力手指的力连续 3 帧超过就算压坏。成功 = 拿住且没压坏。</p>
   <div style="margin:12px 0 16px;max-width:760px"><div class="tw"><table>
-    <thead><tr><th>力</th><th class="n">训练 32（768 次）</th><th class="n">测试 16（768 次）</th><th class="n">测试：压坏 / 掉落</th></tr></thead>
+    <thead><tr><th>程序自己的力（模板默认 2 / 1 / 1 N，评价器不给力）</th><th class="n">训练</th><th class="n">测试</th><th class="n">测试：压坏 / 掉落</th></tr></thead>
     <tbody>
-      <tr><td>程序自己的力（模板默认 2 / 1 / 1 N，评价器不给力）</td><td class="n">44%</td><td class="n">35%</td><td class="n">5% / 46%</td></tr>
+      <tr><td><b>刚体 36 个</b></td><td class="n">46%</td><td class="n"><b>44%</b></td><td class="n">7% / 40%</td></tr>
+      <tr><td class="note">可变形 12 个（当刚体仿真，仅供参考）</td><td class="n note">40%</td><td class="n note">9%</td><td class="n note">— / 65%</td></tr>
+      <tr><td class="note">全部 48 个</td><td class="n note">44%</td><td class="n note">35%</td><td class="n note">5% / 46%</td></tr>
     </tbody>
    </table></div></div>
   <ul class="rules">
-   <li><b>主要是托不住</b>：苹果、橙子、罐头、木块、梨都是 0%，鹅蛋 12%；压坏的是最脆的几个（脆筒、薄塑料杯、果冻、纸杯、豆腐）。</li>
+   <li><b>主要是托不住</b>：苹果、橙子、罐头、木块、梨都是 0%，鹅蛋 12%；刚体里压坏的是最脆的几个：脆筒 22/48、薄塑料杯 15/48、纸杯 8/24。</li>
    <li><b>力不看易碎度</b>：要按物体定力，这是 ForceBelief 要解决的；它在 48 划分上的结果等重训（censor-B）。</li>
   </ul>
   <details class="train-fold">
@@ -604,12 +608,13 @@ log median_r = μ_g + w_g · [touch(3维), log Astra_r]
    <div style="margin:12px 0 6px;max-width:760px"><div class="tw"><table>
     <thead><tr><th>力</th><th class="n">训练 32</th><th class="n">测试 16</th><th class="n">测试：压坏 / 掉落</th></tr></thead>
     <tbody>
-      <tr><td>按真实重量和摩擦给足的力（8 倍余量，不看易碎度）</td><td class="n">68%</td><td class="n">50%</td><td class="n">10% / 30%</td></tr>
-      <tr><td class="note">对照：k = 8，不判压坏（任务 AC）</td><td class="n note">74%</td><td class="n note">54%</td><td class="n note">—</td></tr>
+      <tr><td>按真实重量和摩擦给足的力（8 倍余量，不看易碎度），刚体 36</td><td class="n">77%</td><td class="n">62%</td><td class="n">10% / 22%</td></tr>
+      <tr><td class="note">同上，可变形 12（当刚体仿真，仅供参考）</td><td class="n note">41%</td><td class="n note">11%</td><td class="n note">10% / 54%</td></tr>
+      <tr><td class="note">对照：同样的力，不判压坏（任务 AC），刚体 36</td><td class="n note">79%</td><td class="n note">67%</td><td class="n note">— / 27%</td></tr>
     </tbody>
    </table></div></div>
    <ul class="rules">
-    <li><b>力不大，压坏少</b>：力只按重量算，拇指中位数约 3.5 N，多数低于 v8 阈值；只有又重又脆的会坏：豆腐 24 次全坏（251 g，阈值 0.5–8 N），果冻 18/24，脆筒 22/48，杯子蛋糕 18/48。</li>
+    <li><b>力不大，压坏少</b>：力只按重量算，拇指中位数约 3.5 N，多数低于 v8 阈值；刚体里只有又重又脆的会坏：脆筒 22/48、薄塑料杯 15/48、纸杯 8/24、茄子 8/48、彩椒 7/48、番茄 4/24。</li>
     <li><b>掉落不是力不够</b>：掉落时手指的力已达到目标（中位数 1.1 倍），是手指位置不好、物体转出去，或合拢时把物体推走（薄塑料杯 30 次）。</li>
    </ul>
   </details>
