@@ -7,94 +7,12 @@
 
 ---
 
-## 当前任务（两个，按顺序执行：先 AG，再 AH）
-
-### 当前任务 1：2026-12-18-grasp-AG（12 个软物体用 FEM 跑 48 物体评价，按形变判成功）
+## 当前任务：2026-12-19-grasp-AH（真机前的仿真检查：PoseCoder 用相机深度代替真实凸包，6 个物体）
 
 - 发布者：云端 Claude 会话（抓取线）
 - 执行者：5090 上的 agent（或你本人）
 
-### 目的（约 3 小时）
-
-到现在为止，48 物体评价里的 12 个可变形物体都按刚体仿真，成功不看形变。这次让它们用 FEM 软体仿真，材料用 `docs/dataset_48_nominal_parameter_review_v9.json`，按 SoftVTBench 的形变标准判压坏。
-
-- **物体**：48 划分的可变形组，训练 8 个（肉桂卷、编织面包、凯撒面包、厨房海绵、毛绒兔、果冻、豆腐、解压球），测试 4 个（芝麻面包圈、杯子蛋糕、橡胶鸭、沐浴海绵）。
-- **材料**（v9）：E、泊松比 ν、形变容许值 τ、质量（密度 = 质量 / 网格体积）、摩擦 μ。4 个面包的 E 是 100 kPa（用户确认）。
-- **网格**：面包用 `configs/v1/objaverse_assets/<id>`；`new_25`–`new_32` 用 `x5.py prepare` 写的模型（`<assets>/new_NN/google_16k/textured.obj`），体素重建表面后交给 TetGen。
-- **程序**：当前 PoseCoder（`risk_mvp/frontend/policies/agent_AC.py`，MD5 `3a54bdf77e72808ec4c8f90d6af7e04c`）。**不调用编码 agent**。
-- **抓取流程**：`soft_grasp.py` 的软体抓取（力控合拢 → 抬 5 cm → 举 1 s），加任务 W3 的刚体流程（从上方下降；无名指、小指等三指碰到再合拢）。用上 PoseCoder 计划里的抓法、手腕位姿、张手 / 合手姿态和下降方向。
-- **力**：程序自己的力，同任务 AF 的 `own`：AC 没写力，所以是模板默认的拇指 2 N、食指 / 中指 1 N。
-- **没用上的**：计划里的 `press`（soft_grasp 总是三指施力）。PoseCoder 选两指捏（pinch）时 soft_grasp 跑不了，记为 `not run`。
-- **次数**：每个物体 3 个 PoseCoder 计划（观测噪声种子 7 / 8 / 9）× 8 个手掌抖动（±3 mm）= 24 次，每个计划一个 FEM 批次。物体位置和朝向固定（窄边沿抓取方向），不像刚体评价那样随机摆放。
-- **结果**（同任务 W1）：
-  - `pre-touch`：合拢前就碰到；
-  - `broke`：抓取全程最大形变 d > τ；
-  - `ok`：拿住（举住结束时三指都接触，抬起超过 5 cm 的 70%）且没压坏；
-  - `dropped`：其余。
-  - d = 去掉刚体运动后节点位移的均方根 / 包围盒对角线（%），参考形状是放在桌上沉降后的形状。
-- **代码**：新脚本 `risk_mvp/frontend/soft48.py`，运行时打补丁，`soft_grasp.py`、`soft_e2e.py` 和锁定文件都不改；55 个测试通过。
-
-### 规则
-
-1. 先 `git pull`，严格按顺序执行。输出用 `tee` 写进 `outputs/risk_mvp/task_logs_grasp`。某一步失败时**不要修改代码**：记下来，继续其他步骤，最后照常上传。
-2. 不调用编码 agent，不训练。
-3. 第 1 步冒烟测试失败（`AG.txt` 里豆腐 seed 7 是 `not run`）时，不跑第 2 步，直接上传。
-
-### 步骤
-
-```bash
-cd ~/Documents/ChatGPT/Shiqi/tactile-genesis
-git pull --no-rebase --no-edit github main
-git ls-files --error-unmatch configs/v1/objaverse_assets >/dev/null 2>&1 || [ -f configs/v1/objaverse_assets/bread_braid/textured.obj ] || { git checkout f3f3b696ed^ -- configs/v1/objaverse_assets && git reset -q -- configs/v1/objaverse_assets; }   # 仓库不再跟踪这个目录：pull 删掉的模型从历史取回，只留在本机
-L=outputs/risk_mvp/task_logs_grasp; P=outputs/risk_mvp/frontend_AG; V=docs/dataset_48_nominal_parameter_review_v9.json
-POL=risk_mvp/frontend/policies/agent_AC.py
-mkdir -p $L && rm -f $L/*
-rm -rf $P && mkdir -p $P
-md5sum $POL $V | tee $L/0_inputs.txt
-.venv/bin/python -m pytest -q risk_mvp/tests/test_frontend.py 2>&1 | tail -3 | tee $L/0_tests.log
-# 0. 新物体的模型要在（任务 X5 写过）；缺了就重写
-.venv/bin/python -c "from risk_mvp import objects as O; m=[o for o in ['new_25','new_26','new_27','new_28','new_29','new_30','new_31','new_32'] if not O.mesh_path(o).exists()]; print('missing', m)" | tee $L/0_meshes.txt
-grep -q "missing \[\]" $L/0_meshes.txt || .venv/bin/python risk_mvp/frontend/x5.py prepare --out $P/prepare 2>&1 | tee $L/0_prepare.log
-# 1. 冒烟：豆腐一个批次（记下用时）
-date | tee $L/1_smoke.log
-.venv/bin/python risk_mvp/frontend/soft48.py run --objects new_31 --seeds 7 --out $P 2>&1 | tee -a $L/1_smoke.log
-date | tee -a $L/1_smoke.log
-# 2. 全部 12 个，两路并行（已完成的批次会跳过）
-.venv/bin/python risk_mvp/frontend/soft48.py run --objects bread_cinnamon_roll bread_braid bread_kaiser new_25 new_28 new_30 --out $P > $L/2_run_a.log 2>&1 &
-.venv/bin/python risk_mvp/frontend/soft48.py run --objects new_31 new_32 bread_sesame_ring new_27 new_29 new_26 --out $P > $L/2_run_b.log 2>&1 &
-wait
-# 3. 合表
-.venv/bin/python risk_mvp/frontend/soft48.py table --out $P 2>&1 | tee $L/3_table.log
-cp $P/AG.txt $L/3_AG.txt
-git status --porcelain | tee $L/3_git_after.txt
-```
-
-检查：每个批次的 `spec.json` 里材料应和 v9 一致（例如豆腐 E 27000、ν 0.45、τ 5.0）；`posecoder_plan.json` 里应有 `"flow": "rigid"` 和 `approach`。不满足时照常上传，但告诉用户。
-
-### 上传
-
-```bash
-P=outputs/risk_mvp
-DEST=tmp-grasp-results bash risk_mvp/share.sh $P/task_logs_grasp $P/frontend_AG
-```
-
-`share.sh` 默认不传 `grasp_*.npz`（不用加 `NPZ=1`）。上传成功后告诉用户"任务 2026-12-18-grasp-AG 已完成"。
-
-### 我会看什么
-
-1. 12 个软物体按形变判的成功率（训练 8 / 测试 4），和任务 AF 里当刚体跑的结果（`own`：训练 40%、测试 9%）比。
-2. 失败是压坏（d > τ）还是掉落、合拢前碰到；哪些物体 PoseCoder 选了两指捏而跑不了。
-3. 每个物体的最大形变 d 和 τ 差多少：τ 除了 5 个借点心的，其余都是估计值。
-
-
----
-
-### 当前任务 2：2026-12-19-grasp-AH（真机前的仿真检查：PoseCoder 用相机深度代替真实凸包，6 个物体）
-
-- 发布者：云端 Claude 会话（抓取线）
-- 执行者：5090 上的 agent（或你本人）。**AG 跑完再跑**，不要和 AG 同时占 GPU。
-
-#### 目的（约 1 小时）
+### 目的（约 1 小时）
 
 真机上要用新的 PoseCoder 去抓仿真里成功率最高的物体。仿真评价给 PoseCoder 的是真实凸包加噪声，真机只有深度图。这次先在仿真里换成深度图，看成功率掉多少，并把"深度图 → 计划 → 关节轨迹"整条链路跑一遍。
 
@@ -110,12 +28,12 @@ DEST=tmp-grasp-results bash risk_mvp/share.sh $P/task_logs_grasp $P/frontend_AG
   - 再用 `real_traj.py` 在仿真里把计划回放在"观测凸包"重建的物体上，记录每个 60 Hz 的关节目标，并检查：拿住、IK 误差 ≤ 5 mm、合拢前没碰到、没压桌面、机械臂速度 ≤ 1 rad/s。
 - **代码**：新脚本 `depth_obs.py`、`real_traj.py`，`x5.py` 加了 `depth` 子命令；锁定文件和风险线文件都不改；57 个测试通过。
 
-#### 规则
+### 规则
 
-1. 先 `git pull`，严格按顺序执行。输出用 `tee` 写进 `outputs/risk_mvp/task_logs_grasp_AH`（不要清空 AG 的日志目录）。某一步失败时**不要修改代码**：记下来，继续其他步骤，最后照常上传。
+1. 先 `git pull`，严格按顺序执行。输出用 `tee` 写进 `outputs/risk_mvp/task_logs_grasp_AH`。某一步失败时**不要修改代码**：记下来，继续其他步骤，最后照常上传。
 2. 不调用编码 agent，不训练，不连真机。
 
-#### 步骤
+### 步骤
 
 ```bash
 cd ~/Documents/ChatGPT/Shiqi/tactile-genesis
@@ -148,7 +66,7 @@ git status --porcelain | tee $L/3_git_after.txt
 
 不满足时照常上传，但告诉用户。
 
-#### 上传
+### 上传
 
 ```bash
 P=outputs/risk_mvp
@@ -157,10 +75,91 @@ DEST=tmp-grasp-results bash risk_mvp/share.sh $P/task_logs_grasp_AH $P/frontend_
 
 上传成功后告诉用户"任务 2026-12-19-grasp-AH 已完成"。
 
-#### 我会看什么
+### 我会看什么
 
 1. 6 个物体用深度观测的成功率，和 AF 用真实凸包的结果比（网球、泡沫块、柠檬、纸筒、马克杯 100%，薄纸盒 98%）；中心误差多大。
 2. 冒烟：真机入口能不能出计划，`real_traj` 的检查有没有通过、哪一项没过，每段的机械臂速度。
+
+---
+
+## 暂停的任务（不要执行）
+
+### 2026-12-18-grasp-AG（暂停：用户决定等新物体做好后再跑；12 个软物体用 FEM 跑 48 物体评价，按形变判成功）
+
+- 发布者：云端 Claude 会话（抓取线）
+- 执行者：5090 上的 agent（或你本人）
+
+#### 目的（约 3 小时）
+
+到现在为止，48 物体评价里的 12 个可变形物体都按刚体仿真，成功不看形变。这次让它们用 FEM 软体仿真，材料用 `docs/dataset_48_nominal_parameter_review_v9.json`，按 SoftVTBench 的形变标准判压坏。
+
+- **物体**：48 划分的可变形组，训练 8 个（肉桂卷、编织面包、凯撒面包、厨房海绵、毛绒兔、果冻、豆腐、解压球），测试 4 个（芝麻面包圈、杯子蛋糕、橡胶鸭、沐浴海绵）。
+- **材料**（v9）：E、泊松比 ν、形变容许值 τ、质量（密度 = 质量 / 网格体积）、摩擦 μ。4 个面包的 E 是 100 kPa（用户确认）。
+- **网格**：面包用 `configs/v1/objaverse_assets/<id>`；`new_25`–`new_32` 用 `x5.py prepare` 写的模型（`<assets>/new_NN/google_16k/textured.obj`），体素重建表面后交给 TetGen。
+- **程序**：当前 PoseCoder（`risk_mvp/frontend/policies/agent_AC.py`，MD5 `3a54bdf77e72808ec4c8f90d6af7e04c`）。**不调用编码 agent**。
+- **抓取流程**：`soft_grasp.py` 的软体抓取（力控合拢 → 抬 5 cm → 举 1 s），加任务 W3 的刚体流程（从上方下降；无名指、小指等三指碰到再合拢）。用上 PoseCoder 计划里的抓法、手腕位姿、张手 / 合手姿态和下降方向。
+- **力**：程序自己的力，同任务 AF 的 `own`：AC 没写力，所以是模板默认的拇指 2 N、食指 / 中指 1 N。
+- **没用上的**：计划里的 `press`（soft_grasp 总是三指施力）。PoseCoder 选两指捏（pinch）时 soft_grasp 跑不了，记为 `not run`。
+- **次数**：每个物体 3 个 PoseCoder 计划（观测噪声种子 7 / 8 / 9）× 8 个手掌抖动（±3 mm）= 24 次，每个计划一个 FEM 批次。物体位置和朝向固定（窄边沿抓取方向），不像刚体评价那样随机摆放。
+- **结果**（同任务 W1）：
+  - `pre-touch`：合拢前就碰到；
+  - `broke`：抓取全程最大形变 d > τ；
+  - `ok`：拿住（举住结束时三指都接触，抬起超过 5 cm 的 70%）且没压坏；
+  - `dropped`：其余。
+  - d = 去掉刚体运动后节点位移的均方根 / 包围盒对角线（%），参考形状是放在桌上沉降后的形状。
+- **代码**：新脚本 `risk_mvp/frontend/soft48.py`，运行时打补丁，`soft_grasp.py`、`soft_e2e.py` 和锁定文件都不改；55 个测试通过。
+
+#### 规则
+
+1. 先 `git pull`，严格按顺序执行。输出用 `tee` 写进 `outputs/risk_mvp/task_logs_grasp`。某一步失败时**不要修改代码**：记下来，继续其他步骤，最后照常上传。
+2. 不调用编码 agent，不训练。
+3. 第 1 步冒烟测试失败（`AG.txt` 里豆腐 seed 7 是 `not run`）时，不跑第 2 步，直接上传。
+
+#### 步骤
+
+```bash
+cd ~/Documents/ChatGPT/Shiqi/tactile-genesis
+git pull --no-rebase --no-edit github main
+git ls-files --error-unmatch configs/v1/objaverse_assets >/dev/null 2>&1 || [ -f configs/v1/objaverse_assets/bread_braid/textured.obj ] || { git checkout f3f3b696ed^ -- configs/v1/objaverse_assets && git reset -q -- configs/v1/objaverse_assets; }   # 仓库不再跟踪这个目录：pull 删掉的模型从历史取回，只留在本机
+L=outputs/risk_mvp/task_logs_grasp; P=outputs/risk_mvp/frontend_AG; V=docs/dataset_48_nominal_parameter_review_v9.json
+POL=risk_mvp/frontend/policies/agent_AC.py
+mkdir -p $L && rm -f $L/*
+rm -rf $P && mkdir -p $P
+md5sum $POL $V | tee $L/0_inputs.txt
+.venv/bin/python -m pytest -q risk_mvp/tests/test_frontend.py 2>&1 | tail -3 | tee $L/0_tests.log
+# 0. 新物体的模型要在（任务 X5 写过）；缺了就重写
+.venv/bin/python -c "from risk_mvp import objects as O; m=[o for o in ['new_25','new_26','new_27','new_28','new_29','new_30','new_31','new_32'] if not O.mesh_path(o).exists()]; print('missing', m)" | tee $L/0_meshes.txt
+grep -q "missing \[\]" $L/0_meshes.txt || .venv/bin/python risk_mvp/frontend/x5.py prepare --out $P/prepare 2>&1 | tee $L/0_prepare.log
+# 1. 冒烟：豆腐一个批次（记下用时）
+date | tee $L/1_smoke.log
+.venv/bin/python risk_mvp/frontend/soft48.py run --objects new_31 --seeds 7 --out $P 2>&1 | tee -a $L/1_smoke.log
+date | tee -a $L/1_smoke.log
+# 2. 全部 12 个，两路并行（已完成的批次会跳过）
+.venv/bin/python risk_mvp/frontend/soft48.py run --objects bread_cinnamon_roll bread_braid bread_kaiser new_25 new_28 new_30 --out $P > $L/2_run_a.log 2>&1 &
+.venv/bin/python risk_mvp/frontend/soft48.py run --objects new_31 new_32 bread_sesame_ring new_27 new_29 new_26 --out $P > $L/2_run_b.log 2>&1 &
+wait
+# 3. 合表
+.venv/bin/python risk_mvp/frontend/soft48.py table --out $P 2>&1 | tee $L/3_table.log
+cp $P/AG.txt $L/3_AG.txt
+git status --porcelain | tee $L/3_git_after.txt
+```
+
+检查：每个批次的 `spec.json` 里材料应和 v9 一致（例如豆腐 E 27000、ν 0.45、τ 5.0）；`posecoder_plan.json` 里应有 `"flow": "rigid"` 和 `approach`。不满足时照常上传，但告诉用户。
+
+#### 上传
+
+```bash
+P=outputs/risk_mvp
+DEST=tmp-grasp-results bash risk_mvp/share.sh $P/task_logs_grasp $P/frontend_AG
+```
+
+`share.sh` 默认不传 `grasp_*.npz`（不用加 `NPZ=1`）。上传成功后告诉用户"任务 2026-12-18-grasp-AG 已完成"。
+
+#### 我会看什么
+
+1. 12 个软物体按形变判的成功率（训练 8 / 测试 4），和任务 AF 里当刚体跑的结果（`own`：训练 40%、测试 9%）比。
+2. 失败是压坏（d > τ）还是掉落、合拢前碰到；哪些物体 PoseCoder 选了两指捏而跑不了。
+3. 每个物体的最大形变 d 和 τ 差多少：τ 除了 5 个借点心的，其余都是估计值。
 
 ---
 
