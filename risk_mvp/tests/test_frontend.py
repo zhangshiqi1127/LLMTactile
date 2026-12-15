@@ -1316,3 +1316,31 @@ def test_real_traj_speed_and_checks():
     assert not R.checks(row, 'lost_lift', sp)['held'] and not R.checks(row, 'held', {'x': 2.})['arm_speed']
     pts = np.random.default_rng(0).uniform(-.03, .03, (200, 3))
     assert R.hull_mesh(pts).is_watertight
+
+
+def test_real_exec_schedule_and_force_close():
+    """real_exec (robot side, no robot here): phases from real_traj's markers, 60 Hz targets resampled to the robot's
+    rate and stretched, a speed-limited premove, and the force-stopped close: a finger stops when its tared force
+    reaches the target, else at CLOSE_OVERSHOOT x the simulation's travel."""
+    from risk_mvp.frontend import real_exec as X
+    seg = X.segments(['start', 'after_approach', 'after_descend', 'after_close', 'after_lift', 'after_hold'],
+                     [0, 60, 120, 200, 260, 320])
+    assert seg['descend'] == (60, 120) and seg['close'] == (120, 200) and seg['hold'] == (260, 320)
+    T = np.arange(320, dtype=float)[:, None]*np.ones((1, 18))
+    r = X.resample(T, 60, 120, hz=15, slow=3.)
+    assert len(r) == 45 and r[-1, 0] == 119 and np.all(np.diff(r[:, 0]) >= 0)
+    q0, q1 = np.zeros(18), np.r_[np.full(6, .3), np.full(12, .5)]
+    p = X.ramp(q0, q1, hz=15)
+    assert np.allclose(p[-1], q1) and np.abs(np.diff(np.vstack([q0, p])[:, :6], axis=0)).max()*15 <= X.PREMOVE_RAD_S+1e-9
+    start, goal = np.zeros(12), np.zeros(12)
+    goal[[1, 2, 4, 5]] = 1.
+    fc = X.ForceClose(start, goal, ['thumb', 'index'], hz=15)
+    f = dict(thumb=.3, index=.3)                      # sensor offsets: tared away
+    for _ in range(200):
+        h = fc.step(f)
+        if h[1] > .5:
+            f['thumb'] = .3+2.1                         # thumb touches past half its travel
+        if fc.finished():
+            break
+    assert fc.finished() and .5 < fc.s['thumb'] < .6 and fc.s['index'] == pytest.approx(X.CLOSE_OVERSHOOT)
+    assert h[4] == pytest.approx(X.CLOSE_OVERSHOOT) and h[0] == 0. and h[6] == 0.
