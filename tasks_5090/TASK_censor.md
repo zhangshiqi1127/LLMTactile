@@ -1,6 +1,7 @@
 # 5090 任务：ForceBelief 线（新物体）
 
 > 本文件放 ForceBelief（CensorBayes + 分配器）在 48 个物体上的任务。老的风险模型线任务在 `tasks_5090/TASK_risk.md`（不改），抓取线在 `tasks_5090/TASK_grasp.md`。
+> **2026-12-15 起仓库不再跟踪 `configs/v1/objaverse_assets/`**（13 个 Objaverse 模型，约 40 MB，提交 f3f3b69）。`git pull` 会把这些文件从工作目录删掉；任务里 pull 之后加一行（同 `TASK_grasp.md`），从上一个提交把它们取回本机（取回后仍不被跟踪）。软体抓取和面包、纸杯、玻璃杯、茶杯、灯泡、鹅蛋都要用它们。
 > 编号带 `censor`。结果上传到 `tmp-censor-results/`（`DEST=tmp-censor-results bash risk_mvp/share.sh ...`），日志放 `outputs/risk_mvp/task_logs_censor`。文件开头是**当前任务**，执行这一节即可；后面的"已完成任务"只是记录，不要再执行。
 
 ---

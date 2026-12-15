@@ -1,6 +1,7 @@
 # 5090 任务：抓取选择线
 
 > 本文件只放抓取选择（`risk_mvp/grasp/`，Astra 选择抓法）这条线的任务。风险模型线（CensorBayes / CensorFormer）的任务在 `tasks_5090/TASK_risk.md`，两者互不覆盖。
+> **2026-12-15 起仓库不再跟踪 `configs/v1/objaverse_assets/`**（13 个 Objaverse 模型，约 40 MB，提交 f3f3b69）。`git pull` 会把这些文件从工作目录删掉；每个任务的 pull 后面都跟着一行，从上一个提交把它们取回本机（取回后仍不被跟踪）。软体抓取和面包、纸杯、玻璃杯、茶杯、灯泡、鹅蛋都要用它们。
 > 编号带 `grasp`，和风险模型线的编号区分。从任务 D 起，结果上传到 `tmp-grasp-results/`（风险模型线仍用 `tmp_results/`）。文件开头是**当前任务**，执行这一节即可；后面的"已完成任务"只是记录，不要再执行。
 > 48 物体结果一律把刚体 36 个和可变形 12 个分开报（`x5.py table` 已自动分开）：可变形物体在 x5 评价里按刚体仿真，成功应按形变判，只作参考。
 
@@ -44,6 +45,7 @@
 ```bash
 cd ~/Documents/ChatGPT/Shiqi/tactile-genesis
 git pull --no-rebase --no-edit github main
+git ls-files --error-unmatch configs/v1/objaverse_assets >/dev/null 2>&1 || [ -f configs/v1/objaverse_assets/bread_braid/textured.obj ] || { git checkout f3f3b696ed^ -- configs/v1/objaverse_assets && git reset -q -- configs/v1/objaverse_assets; }   # 仓库不再跟踪这个目录：pull 删掉的模型从历史取回，只留在本机
 L=outputs/risk_mvp/task_logs_grasp; P=outputs/risk_mvp/frontend_AG; V=docs/dataset_48_nominal_parameter_review_v9.json
 POL=risk_mvp/frontend/policies/agent_AC.py
 mkdir -p $L && rm -f $L/*
@@ -118,6 +120,7 @@ DEST=tmp-grasp-results bash risk_mvp/share.sh $P/task_logs_grasp $P/frontend_AG
 ```bash
 cd ~/Documents/ChatGPT/Shiqi/tactile-genesis
 git pull --no-rebase --no-edit github main
+git ls-files --error-unmatch configs/v1/objaverse_assets >/dev/null 2>&1 || [ -f configs/v1/objaverse_assets/bread_braid/textured.obj ] || { git checkout f3f3b696ed^ -- configs/v1/objaverse_assets && git reset -q -- configs/v1/objaverse_assets; }   # 仓库不再跟踪这个目录：pull 删掉的模型从历史取回，只留在本机
 L=outputs/risk_mvp/task_logs_grasp_AH; P=outputs/risk_mvp/frontend_AH; V=docs/dataset_48_nominal_parameter_review_v8.json
 POL=risk_mvp/frontend/policies/agent_AC.py
 TR="056_tennis_ball 061_foam_brick 014_lemon new_10"; TE="new_23 new_09"
