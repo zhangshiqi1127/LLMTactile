@@ -1,0 +1,4399 @@
+{
+ "version": "nominal_parameter_review_v9",
+ "enabled": false,
+ "status": "v8 + 12 个软体的泊松比 ν 与形变容许值 τ 候选；未接入仿真",
+ "warnings": [
+  "48 个损伤范围全部为经验场景候选，不是对应实物或 XHand 的测量破坏力。",
+  "软硬的整体按压组是顺序标签，只有 12 个软体含拟议 FEM 模量，其他当前刚体不发生材料形变。",
+  "脆筒范围依据用户指定粗蛋卷类比，原已撤回物理占位不能视为重新验证。",
+  "鹅蛋用户排序导致的新范围不同于平板短轴破裂均值；接触条件不同但不能据此声称拟合了该实验。",
+  "12 个软体的 ν、τ 为候选：5 个借 SoftVTBench 点心，7 个按材料估计（海绵、毛绒兔、解压球、橡胶鸭、果冻、豆腐），τ 无公开实测来源。"
+ ],
+ "baseline": "docs/dataset_48_nominal_parameter_review_v8.json",
+ "objects": [
+  {
+   "id": "012_strawberry",
+   "name": "草莓",
+   "group": "局部易损",
+   "bbox_mm": [
+    45.22,
+    45.29,
+    45.68
+   ],
+   "size_choice": "existing model bbox at scale 1.0; not midpoint of an empirical size interval",
+   "mass_g": {
+    "value": 43.0,
+    "prior_range": [
+     12,
+     35
+    ],
+    "choice": "用户确认的尺寸与体积对应质量候选，非实测",
+    "evidence_match": "B",
+    "needs_geometry_review": false,
+    "previous_value_v1": 23.5,
+    "outside_v1_prior_range": true
+   },
+   "friction_mu": {
+    "value": 0.82,
+    "prior_range": [
+     0.45,
+     1.0
+    ],
+    "evidence_match": "用户相对判断与经验点值；非 XHand 实测",
+    "reason": "按用户确认的果蔬相对排序选点；非实测",
+    "relatively_supported": false,
+    "previous_value_v1": 0.73,
+    "previous_reason_v1": "v3 候选范围的中点；非实测；仍需用户审阅和仿真验证",
+    "surface_assumption": "水果表皮（草莓）",
+    "outside_v3_range": false,
+    "previous_value_v2": 0.76,
+    "previous_value_v3": 0.76,
+    "review_confidence": "经验估计",
+    "review_anchor": null,
+    "previous_value_v4": 0.76,
+    "user_review_status": "已认可为本轮暂定候选，待仿真及实物验证"
+   },
+   "softness": {
+    "whole_object_subjective_score_1_9": 6,
+    "status": "用户给出的轻压整体变形分组；仅作排序，组内不排序，不是材料模量",
+    "includes_user_pairwise_judgment": true,
+    "young_modulus_kPa": 29.55,
+    "young_modulus_role": "仅描述性背景；当前刚体不生效",
+    "young_modulus_evidence_match": "B",
+    "young_modulus_reason": "一次草莓样本约 29.55 kPa；当前刚体代理不使用",
+    "relatively_supported_E": true,
+    "previous_subjective_score_v1": 7,
+    "coarse_order_review_confidence": "用户分组/经验判断，待验证",
+    "fem_E_review_anchor": null,
+    "user_review_status": "已认可该分组及 FEM 候选，实际响应待验证",
+    "simulation_effect": "当前为刚体，整体按压组及背景 E 不会使其形变"
+   },
+   "damage": {
+    "scenario_force_N": [
+     3,
+     12
+    ],
+    "interval_midpoint_N_for_review": 7.5,
+    "criterion": "表皮明显压伤",
+    "evidence_match": "C：合成场景候选，非 XHand 实测",
+    "is_previously_retracted_cone_placeholder": false,
+    "physical_threshold_range": null,
+    "source_keys": [
+     "strawberry_damage"
+    ],
+    "reason": "按结构、失效方式及用户类别排序构造的单接触区域力阈值候选，非物理测量区间；未接入",
+    "previous_scenario_force_N_v2": [
+     3,
+     12
+    ],
+    "enabled": false,
+    "review_confidence": "低：范围未验证",
+    "related_experiment": {
+     "description": "草莓 15 mm 探头、100 mm/min、7 N 压伤工况；不验证区间端点",
+     "url": "https://www.jstage.jst.go.jp/article/ecb/60/2/60_137/_pdf"
+    },
+    "previous_scenario_force_N_v4": [
+     3,
+     12
+    ],
+    "audit_status": "用户要求的有范围场景候选；非实测或最终标定",
+    "audit_reason": "缺少与该接触方式、损伤定义匹配的标定；不同区间不可仅凭中点严格排序。",
+    "previous_scenario_force_N_v5": [
+     3,
+     12
+    ],
+    "v6_selection_reason": "保留上一版的经验场景候选，数值未经本接触方式验证"
+   },
+   "enabled": false
+  },
+  {
+   "id": "015_peach",
+   "name": "桃子",
+   "group": "局部易损",
+   "bbox_mm": [
+    62.12,
+    62.63,
+    58.64
+   ],
+   "size_choice": "existing model bbox at scale 1.0; not midpoint of an empirical size interval",
+   "mass_g": {
+    "value": 117.0,
+    "prior_range": [
+     105,
+     165
+    ],
+    "choice": "用户确认的尺寸与体积对应质量候选，非实测",
+    "evidence_match": "B",
+    "needs_geometry_review": false,
+    "previous_value_v1": 135.0,
+    "outside_v1_prior_range": false
+   },
+   "friction_mu": {
+    "value": 0.82,
+    "prior_range": [
+     0.4,
+     1.4
+    ],
+    "evidence_match": "经验排序，非实测",
+    "reason": "按假定接触表面分组的经验候选；仍需同条件验证",
+    "relatively_supported": false,
+    "previous_value_v1": 1.15,
+    "previous_reason_v1": "参考同类桃—硅胶约 1.044–1.328，1.15 为待验证代理",
+    "surface_assumption": "水果绒皮（桃）",
+    "outside_v3_range": false,
+    "evidence_caution": "新点值与已有相近物体—硅胶实验数值不一致；实验工况和材料不同，不能直接认定该点已被实验支持。",
+    "previous_value_v2": 0.82,
+    "previous_value_v3": 0.82,
+    "review_confidence": "经验估计",
+    "review_anchor": null,
+    "previous_value_v4": 0.82,
+    "user_review_status": "已认可为本轮暂定候选，待仿真及实物验证"
+   },
+   "softness": {
+    "whole_object_subjective_score_1_9": 4,
+    "status": "用户给出的轻压整体变形分组；仅作排序，组内不排序，不是材料模量",
+    "includes_user_pairwise_judgment": true,
+    "young_modulus_kPa": 290,
+    "young_modulus_role": "仅描述性背景；当前刚体不生效",
+    "young_modulus_evidence_match": "B",
+    "young_modulus_reason": "整果平板测试样本约 290 kPa；当前刚体代理不使用",
+    "relatively_supported_E": true,
+    "previous_subjective_score_v1": 4,
+    "coarse_order_review_confidence": "用户分组/经验判断，待验证",
+    "fem_E_review_anchor": null,
+    "user_review_status": "已认可该分组及 FEM 候选，实际响应待验证",
+    "simulation_effect": "当前为刚体，整体按压组及背景 E 不会使其形变"
+   },
+   "damage": {
+    "scenario_force_N": [
+     4,
+     20
+    ],
+    "interval_midpoint_N_for_review": 12.0,
+    "criterion": "表皮明显压伤",
+    "evidence_match": "C：合成场景候选，非 XHand 实测",
+    "is_previously_retracted_cone_placeholder": false,
+    "physical_threshold_range": null,
+    "source_keys": [
+     "fruit_modulus"
+    ],
+    "reason": "按结构、失效方式及用户类别排序构造的单接触区域力阈值候选，非物理测量区间；未接入",
+    "previous_scenario_force_N_v2": [
+     4,
+     20
+    ],
+    "enabled": false,
+    "review_confidence": "低：范围未验证",
+    "related_experiment": null,
+    "previous_scenario_force_N_v4": [
+     4,
+     20
+    ],
+    "audit_status": "用户要求的有范围场景候选；非实测或最终标定",
+    "audit_reason": "缺少与该接触方式、损伤定义匹配的标定；不同区间不可仅凭中点严格排序。",
+    "previous_scenario_force_N_v5": [
+     4,
+     20
+    ],
+    "v6_selection_reason": "保留上一版的经验场景候选，数值未经本接触方式验证"
+   },
+   "enabled": false
+  },
+  {
+   "id": "014_lemon",
+   "name": "柠檬",
+   "group": "局部易损",
+   "bbox_mm": [
+    60.59,
+    59.3,
+    53.02
+   ],
+   "size_choice": "existing model bbox at scale 1.0; not midpoint of an empirical size interval",
+   "mass_g": {
+    "value": 95.0,
+    "prior_range": [
+     60,
+     130
+    ],
+    "choice": "midpoint",
+    "evidence_match": "C",
+    "needs_geometry_review": false
+   },
+   "friction_mu": {
+    "value": 0.82,
+    "prior_range": [
+     0.4,
+     0.9
+    ],
+    "evidence_match": "用户相对判断与经验点值；非 XHand 实测",
+    "reason": "按用户确认的果蔬相对排序选点；非实测",
+    "relatively_supported": false,
+    "previous_value_v1": 0.65,
+    "previous_reason_v1": "v3 候选范围的中点；非实测；仍需用户审阅和仿真验证",
+    "surface_assumption": "水果表皮（柠檬）",
+    "outside_v3_range": false,
+    "previous_value_v2": 0.73,
+    "previous_value_v3": 0.73,
+    "review_confidence": "经验估计",
+    "review_anchor": null,
+    "previous_value_v4": 0.73,
+    "user_review_status": "已认可为本轮暂定候选，待仿真及实物验证"
+   },
+   "softness": {
+    "whole_object_subjective_score_1_9": 3,
+    "status": "用户给出的轻压整体变形分组；仅作排序，组内不排序，不是材料模量",
+    "includes_user_pairwise_judgment": true,
+    "young_modulus_kPa": 675.0,
+    "young_modulus_role": "仅描述性背景；当前刚体不生效",
+    "young_modulus_evidence_match": "C",
+    "young_modulus_reason": "v3 杨氏模量范围中点；非该物体实测",
+    "relatively_supported_E": false,
+    "previous_subjective_score_v1": 2,
+    "coarse_order_review_confidence": "用户分组/经验判断，待验证",
+    "fem_E_review_anchor": null,
+    "user_review_status": "已认可该分组及 FEM 候选，实际响应待验证",
+    "simulation_effect": "当前为刚体，整体按压组及背景 E 不会使其形变"
+   },
+   "damage": {
+    "scenario_force_N": [
+     10,
+     35
+    ],
+    "interval_midpoint_N_for_review": 22.5,
+    "criterion": "明显压伤或破皮",
+    "evidence_match": "C：合成场景候选，非 XHand 实测",
+    "is_previously_retracted_cone_placeholder": false,
+    "physical_threshold_range": null,
+    "source_keys": [],
+    "reason": "按结构、失效方式及用户类别排序构造的单接触区域力阈值候选，非物理测量区间；未接入",
+    "previous_scenario_force_N_v2": [
+     10,
+     40
+    ],
+    "enabled": false,
+    "review_confidence": "低：范围未验证",
+    "related_experiment": null,
+    "previous_scenario_force_N_v4": [
+     10,
+     35
+    ],
+    "audit_status": "用户要求的有范围场景候选；非实测或最终标定",
+    "audit_reason": "缺少与该接触方式、损伤定义匹配的标定；不同区间不可仅凭中点严格排序。",
+    "previous_scenario_force_N_v5": [
+     10,
+     35
+    ],
+    "v6_selection_reason": "保留上一版的经验场景候选，数值未经本接触方式验证"
+   },
+   "enabled": false
+  },
+  {
+   "id": "018_plum",
+   "name": "李子",
+   "group": "局部易损",
+   "bbox_mm": [
+    57.19,
+    54.94,
+    53.04
+   ],
+   "size_choice": "existing model bbox at scale 1.0; not midpoint of an empirical size interval",
+   "mass_g": {
+    "value": 62.5,
+    "prior_range": [
+     40,
+     85
+    ],
+    "choice": "midpoint",
+    "evidence_match": "C",
+    "needs_geometry_review": false
+   },
+   "friction_mu": {
+    "value": 0.76,
+    "prior_range": [
+     0.3,
+     0.8
+    ],
+    "evidence_match": "经验排序，非实测",
+    "reason": "按假定接触表面分组的经验候选；仍需同条件验证",
+    "relatively_supported": false,
+    "previous_value_v1": 0.55,
+    "previous_reason_v1": "v3 候选范围的中点；非实测；仍需用户审阅和仿真验证",
+    "surface_assumption": "水果表皮（李子）",
+    "outside_v3_range": false,
+    "previous_value_v2": 0.76,
+    "previous_value_v3": 0.76,
+    "review_confidence": "经验估计",
+    "review_anchor": null,
+    "previous_value_v4": 0.76,
+    "user_review_status": "已认可为本轮暂定候选，待仿真及实物验证"
+   },
+   "softness": {
+    "whole_object_subjective_score_1_9": 5,
+    "status": "用户给出的轻压整体变形分组；仅作排序，组内不排序，不是材料模量",
+    "includes_user_pairwise_judgment": true,
+    "young_modulus_kPa": 170.0,
+    "young_modulus_role": "仅描述性背景；当前刚体不生效",
+    "young_modulus_evidence_match": "C",
+    "young_modulus_reason": "v3 杨氏模量范围中点；非该物体实测",
+    "relatively_supported_E": false,
+    "previous_subjective_score_v1": 5,
+    "coarse_order_review_confidence": "用户分组/经验判断，待验证",
+    "fem_E_review_anchor": null,
+    "user_review_status": "已认可该分组及 FEM 候选，实际响应待验证",
+    "simulation_effect": "当前为刚体，整体按压组及背景 E 不会使其形变"
+   },
+   "damage": {
+    "scenario_force_N": [
+     4,
+     16
+    ],
+    "interval_midpoint_N_for_review": 10.0,
+    "criterion": "明显压伤或破皮",
+    "evidence_match": "C：合成场景候选，非 XHand 实测",
+    "is_previously_retracted_cone_placeholder": false,
+    "physical_threshold_range": null,
+    "source_keys": [],
+    "reason": "按结构、失效方式及用户类别排序构造的单接触区域力阈值候选，非物理测量区间；未接入",
+    "previous_scenario_force_N_v2": [
+     4,
+     20
+    ],
+    "enabled": false,
+    "review_confidence": "低：范围未验证",
+    "related_experiment": null,
+    "previous_scenario_force_N_v4": [
+     4,
+     16
+    ],
+    "audit_status": "用户要求的有范围场景候选；非实测或最终标定",
+    "audit_reason": "缺少与该接触方式、损伤定义匹配的标定；不同区间不可仅凭中点严格排序。",
+    "previous_scenario_force_N_v5": [
+     4,
+     16
+    ],
+    "v6_selection_reason": "保留上一版的经验场景候选，数值未经本接触方式验证"
+   },
+   "enabled": false
+  },
+  {
+   "id": "paper_cup",
+   "name": "纸杯",
+   "group": "薄壁与脆弱结构",
+   "bbox_mm": [
+    68.5,
+    68.5,
+    82.0
+   ],
+   "size_choice": "existing model bbox at scale 1.0; not midpoint of an empirical size interval",
+   "mass_g": {
+    "value": 9.0,
+    "prior_range": [
+     3,
+     15
+    ],
+    "choice": "midpoint",
+    "evidence_match": "B",
+    "needs_geometry_review": false
+   },
+   "friction_mu": {
+    "value": 0.86,
+    "prior_range": [
+     0.4,
+     0.9
+    ],
+    "evidence_match": "经验排序，非实测",
+    "reason": "用户提出的塑料 < 水果 < 纸表面排序下的经验候选；未测量",
+    "relatively_supported": false,
+    "previous_value_v1": 0.65,
+    "previous_reason_v1": "v3 候选范围的中点；非实测；仍需用户审阅和仿真验证",
+    "surface_assumption": "干燥纸质外层（假设指腹接触处无光滑覆膜；待核）",
+    "outside_v3_range": false,
+    "previous_value_v2": 0.63,
+    "previous_value_v3": 0.63,
+    "review_confidence": "经验估计",
+    "review_anchor": null,
+    "previous_value_v4": 0.86,
+    "user_review_status": "已认可为本轮暂定候选，待仿真及实物验证"
+   },
+   "softness": {
+    "whole_object_subjective_score_1_9": 5,
+    "status": "用户给出的轻压整体变形分组；仅作排序，组内不排序，不是材料模量",
+    "includes_user_pairwise_judgment": true,
+    "young_modulus_kPa": null,
+    "young_modulus_role": "未设；整体刚度取决于结构",
+    "young_modulus_evidence_match": "NA",
+    "young_modulus_reason": "没有可比较的整体 E",
+    "relatively_supported_E": false,
+    "previous_subjective_score_v1": 4,
+    "coarse_order_review_confidence": "用户分组/经验判断，待验证",
+    "fem_E_review_anchor": null,
+    "user_review_status": "已认可该分组及 FEM 候选，实际响应待验证",
+    "simulation_effect": "当前为刚体，整体按压组及背景 E 不会使其形变"
+   },
+   "damage": {
+    "scenario_force_N": [
+     1,
+     6
+    ],
+    "interval_midpoint_N_for_review": 3.5,
+    "criterion": "不可恢复折痕",
+    "evidence_match": "C：合成场景候选，非 XHand 实测",
+    "is_previously_retracted_cone_placeholder": false,
+    "physical_threshold_range": null,
+    "source_keys": [],
+    "reason": "按结构、失效方式及用户类别排序构造的单接触区域力阈值候选，非物理测量区间；未接入",
+    "previous_scenario_force_N_v2": [
+     1,
+     8
+    ],
+    "enabled": false,
+    "review_confidence": "低：范围未验证",
+    "related_experiment": null,
+    "previous_scenario_force_N_v4": [
+     1,
+     6
+    ],
+    "audit_status": "用户要求的有范围场景候选；非实测或最终标定",
+    "audit_reason": "缺少与该接触方式、损伤定义匹配的标定；不同区间不可仅凭中点严格排序。",
+    "previous_scenario_force_N_v5": [
+     1,
+     6
+    ],
+    "v6_selection_reason": "保留上一版的经验场景候选，数值未经本接触方式验证"
+   },
+   "enabled": false
+  },
+  {
+   "id": "glass_cup",
+   "name": "玻璃杯",
+   "group": "薄壁与脆弱结构",
+   "bbox_mm": [
+    56.05,
+    56.05,
+    100.0
+   ],
+   "size_choice": "existing model bbox at scale 1.0; not midpoint of an empirical size interval",
+   "mass_g": {
+    "value": 155.0,
+    "prior_range": [
+     90,
+     220
+    ],
+    "choice": "midpoint",
+    "evidence_match": "B",
+    "needs_geometry_review": false
+   },
+   "friction_mu": {
+    "value": 0.44,
+    "prior_range": [
+     0.25,
+     0.75
+    ],
+    "evidence_match": "相近硅胶—玻璃实验参考；非 XHand 实测",
+    "reason": "用户材质与表面状态排序下的有效接触系数候选；非 XHand 实测",
+    "relatively_supported": true,
+    "previous_value_v1": 0.44,
+    "previous_reason_v1": "同类玻璃瓶—硅胶指尖静摩擦实验约 0.44；非 XHand 或同一杯",
+    "surface_assumption": "光滑玻璃",
+    "outside_v3_range": false,
+    "previous_value_v2": 0.44,
+    "previous_value_v3": 0.44,
+    "review_confidence": "相对有参照",
+    "review_anchor": {
+     "description": "某硅胶指尖—玻璃瓶约 0.44，静摩擦；非 XHand、非本杯",
+     "url": "https://www.sciencedirect.com/science/article/abs/pii/S092188902500315X"
+    },
+    "previous_value_v4": 0.44,
+    "user_review_status": "已认可为本轮暂定候选，待仿真及实物验证"
+   },
+   "softness": {
+    "whole_object_subjective_score_1_9": 1,
+    "status": "用户给出的轻压整体变形分组；仅作排序，组内不排序，不是材料模量",
+    "includes_user_pairwise_judgment": true,
+    "young_modulus_kPa": null,
+    "young_modulus_role": "未设；整体刚度取决于结构",
+    "young_modulus_evidence_match": "NA",
+    "young_modulus_reason": "没有可比较的整体 E",
+    "relatively_supported_E": false,
+    "previous_subjective_score_v1": 1,
+    "coarse_order_review_confidence": "粗分组较有把握",
+    "fem_E_review_anchor": null,
+    "user_review_status": "已认可该分组及 FEM 候选，实际响应待验证",
+    "simulation_effect": "当前为刚体，整体按压组及背景 E 不会使其形变"
+   },
+   "damage": {
+    "scenario_force_N": [
+     15,
+     60
+    ],
+    "interval_midpoint_N_for_review": 37.5,
+    "criterion": "杯壁开裂",
+    "evidence_match": "C：合成场景候选，非 XHand 实测",
+    "is_previously_retracted_cone_placeholder": false,
+    "physical_threshold_range": null,
+    "source_keys": [],
+    "reason": "按结构、失效方式及用户类别排序构造的单接触区域力阈值候选，非物理测量区间；未接入",
+    "previous_scenario_force_N_v2": [
+     8,
+     40
+    ],
+    "enabled": false,
+    "review_confidence": "低：范围未验证",
+    "related_experiment": null,
+    "previous_scenario_force_N_v4": [
+     15,
+     60
+    ],
+    "audit_status": "用户要求的有范围场景候选；非实测或最终标定",
+    "audit_reason": "缺少与该接触方式、损伤定义匹配的标定；不同区间不可仅凭中点严格排序。",
+    "previous_scenario_force_N_v5": [
+     15,
+     60
+    ],
+    "v6_selection_reason": "保留上一版的经验场景候选，数值未经本接触方式验证"
+   },
+   "enabled": false
+  },
+  {
+   "id": "teacup",
+   "name": "陶瓷茶杯",
+   "group": "薄壁与脆弱结构",
+   "bbox_mm": [
+    95.13,
+    77.98,
+    65.0
+   ],
+   "size_choice": "existing model bbox at scale 1.0; not midpoint of an empirical size interval",
+   "mass_g": {
+    "value": 160.0,
+    "prior_range": [
+     100,
+     220
+    ],
+    "choice": "midpoint",
+    "evidence_match": "B",
+    "needs_geometry_review": false
+   },
+   "friction_mu": {
+    "value": 0.49,
+    "prior_range": [
+     0.25,
+     0.75
+    ],
+    "evidence_match": "用户定性判断与经验点值；非实测",
+    "reason": "用户材质与表面状态排序下的有效接触系数候选；非 XHand 实测",
+    "relatively_supported": false,
+    "previous_value_v1": 0.5,
+    "previous_reason_v1": "v3 候选范围的中点；非实测；仍需用户审阅和仿真验证",
+    "surface_assumption": "光滑陶瓷釉面",
+    "outside_v3_range": false,
+    "previous_value_v2": 0.49,
+    "previous_value_v3": 0.49,
+    "review_confidence": "经验估计",
+    "review_anchor": null,
+    "previous_value_v4": 0.49,
+    "user_review_status": "已认可为本轮暂定候选，待仿真及实物验证"
+   },
+   "softness": {
+    "whole_object_subjective_score_1_9": 1,
+    "status": "用户给出的轻压整体变形分组；仅作排序，组内不排序，不是材料模量",
+    "includes_user_pairwise_judgment": true,
+    "young_modulus_kPa": null,
+    "young_modulus_role": "未设；整体刚度取决于结构",
+    "young_modulus_evidence_match": "NA",
+    "young_modulus_reason": "没有可比较的整体 E",
+    "relatively_supported_E": false,
+    "previous_subjective_score_v1": 1,
+    "coarse_order_review_confidence": "粗分组较有把握",
+    "fem_E_review_anchor": null,
+    "user_review_status": "已认可该分组及 FEM 候选，实际响应待验证",
+    "simulation_effect": "当前为刚体，整体按压组及背景 E 不会使其形变"
+   },
+   "damage": {
+    "scenario_force_N": [
+     40,
+     120
+    ],
+    "interval_midpoint_N_for_review": 80.0,
+    "criterion": "杯壁开裂或明显缺口",
+    "evidence_match": "C：合成场景候选，非 XHand 实测",
+    "is_previously_retracted_cone_placeholder": false,
+    "physical_threshold_range": null,
+    "source_keys": [],
+    "reason": "按结构、失效方式及用户类别排序构造的单接触区域力阈值候选，非物理测量区间；未接入",
+    "previous_scenario_force_N_v2": [
+     10,
+     60
+    ],
+    "enabled": false,
+    "review_confidence": "低：范围未验证",
+    "related_experiment": null,
+    "previous_scenario_force_N_v4": [
+     20,
+     80
+    ],
+    "audit_status": "用户要求的有范围场景候选；非实测或最终标定",
+    "audit_reason": "缺少与该接触方式、损伤定义匹配的标定；不同区间不可仅凭中点严格排序。",
+    "previous_scenario_force_N_v5": [
+     20,
+     80
+    ],
+    "v6_selection_reason": "按用户要求上调相对排序；假设杯壁开裂或明显缺口，壁厚和接触条件未标定"
+   },
+   "enabled": false
+  },
+  {
+   "id": "lightbulb",
+   "name": "灯泡",
+   "group": "薄壁与脆弱结构",
+   "bbox_mm": [
+    65.91,
+    65.91,
+    110.0
+   ],
+   "size_choice": "existing model bbox at scale 1.0; not midpoint of an empirical size interval",
+   "mass_g": {
+    "value": 35.0,
+    "prior_range": [
+     20,
+     50
+    ],
+    "choice": "midpoint",
+    "evidence_match": "B",
+    "needs_geometry_review": false
+   },
+   "friction_mu": {
+    "value": 0.44,
+    "prior_range": [
+     0.25,
+     0.75
+    ],
+    "evidence_match": "用户定性判断与经验点值；非实测",
+    "reason": "用户材质与表面状态排序下的有效接触系数候选；非 XHand 实测",
+    "relatively_supported": false,
+    "previous_value_v1": 0.5,
+    "previous_reason_v1": "v3 候选范围的中点；非实测；仍需用户审阅和仿真验证",
+    "surface_assumption": "光滑玻璃",
+    "outside_v3_range": false,
+    "previous_value_v2": 0.46,
+    "previous_value_v3": 0.44,
+    "review_confidence": "经验估计",
+    "review_anchor": null,
+    "previous_value_v4": 0.44,
+    "user_review_status": "已认可为本轮暂定候选，待仿真及实物验证"
+   },
+   "softness": {
+    "whole_object_subjective_score_1_9": 1,
+    "status": "用户给出的轻压整体变形分组；仅作排序，组内不排序，不是材料模量",
+    "includes_user_pairwise_judgment": true,
+    "young_modulus_kPa": null,
+    "young_modulus_role": "未设；整体刚度取决于结构",
+    "young_modulus_evidence_match": "NA",
+    "young_modulus_reason": "没有可比较的整体 E",
+    "relatively_supported_E": false,
+    "previous_subjective_score_v1": 1,
+    "coarse_order_review_confidence": "粗分组较有把握",
+    "fem_E_review_anchor": null,
+    "user_review_status": "已认可该分组及 FEM 候选，实际响应待验证",
+    "simulation_effect": "当前为刚体，整体按压组及背景 E 不会使其形变"
+   },
+   "damage": {
+    "scenario_force_N": [
+     10,
+     60
+    ],
+    "interval_midpoint_N_for_review": 35,
+    "criterion": "薄玻璃破裂",
+    "evidence_match": "C：合成场景候选，非 XHand 实测",
+    "is_previously_retracted_cone_placeholder": false,
+    "physical_threshold_range": null,
+    "source_keys": [],
+    "reason": "按结构、失效方式及用户类别排序构造的单接触区域力阈值候选，非物理测量区间；未接入",
+    "previous_scenario_force_N_v2": [
+     3,
+     20
+    ],
+    "enabled": false,
+    "review_confidence": "低：范围未验证",
+    "related_experiment": null,
+    "previous_scenario_force_N_v4": [
+     3,
+     15
+    ],
+    "audit_status": "用户认可的经验场景候选，非实测或标定",
+    "audit_reason": "灯泡可能为薄玻璃或塑料罩，真实破裂阈值缺资料；不凭外观判断高于或低于面包。",
+    "previous_scenario_force_N_v5": null,
+    "v6_selection_reason": "假设薄玻璃壳开裂；型号、壁厚和受力部位未定，极低把握",
+    "previous_scenario_force_N_v6": [
+     6,
+     20
+    ],
+    "v7_selection_reason": "用户要求紧邻玻璃杯之前；按中点定位设置，非实测，和玻璃杯区间重叠"
+   },
+   "enabled": false
+  },
+  {
+   "id": "056_tennis_ball",
+   "name": "网球",
+   "group": "坚固物体",
+   "bbox_mm": [
+    66.98,
+    67.03,
+    66.46
+   ],
+   "size_choice": "existing model bbox at scale 1.0; not midpoint of an empirical size interval",
+   "mass_g": {
+    "value": 57.5,
+    "prior_range": [
+     55,
+     60
+    ],
+    "choice": "midpoint",
+    "evidence_match": "A",
+    "needs_geometry_review": false
+   },
+   "friction_mu": {
+    "value": 0.84,
+    "prior_range": [
+     0.55,
+     1.1
+    ],
+    "evidence_match": "经验排序，非实测",
+    "reason": "按假定接触表面分组的经验候选；仍需同条件验证",
+    "relatively_supported": false,
+    "previous_value_v1": 0.83,
+    "previous_reason_v1": "v3 候选范围的中点；非实测；仍需用户审阅和仿真验证",
+    "surface_assumption": "网球绒面",
+    "outside_v3_range": false,
+    "previous_value_v2": 0.84,
+    "previous_value_v3": 0.84,
+    "review_confidence": "经验估计",
+    "review_anchor": null,
+    "previous_value_v4": 0.84,
+    "user_review_status": "已认可为本轮暂定候选，待仿真及实物验证"
+   },
+   "softness": {
+    "whole_object_subjective_score_1_9": 3,
+    "status": "用户给出的轻压整体变形分组；仅作排序，组内不排序，不是材料模量",
+    "includes_user_pairwise_judgment": true,
+    "young_modulus_kPa": null,
+    "young_modulus_role": "未设；整体刚度取决于结构",
+    "young_modulus_evidence_match": "NA",
+    "young_modulus_reason": "没有可比较的整体 E",
+    "relatively_supported_E": false,
+    "previous_subjective_score_v1": 4,
+    "coarse_order_review_confidence": "用户分组/经验判断，待验证",
+    "fem_E_review_anchor": null,
+    "user_review_status": "已认可该分组及 FEM 候选，实际响应待验证",
+    "simulation_effect": "当前为刚体，整体按压组及背景 E 不会使其形变"
+   },
+   "damage": {
+    "scenario_force_N": [
+     40,
+     100
+    ],
+    "interval_midpoint_N_for_review": 70.0,
+    "criterion": "破裂或不可恢复损坏",
+    "evidence_match": "C：合成场景候选，非 XHand 实测",
+    "is_previously_retracted_cone_placeholder": false,
+    "physical_threshold_range": null,
+    "source_keys": [],
+    "reason": "按结构、失效方式及用户类别排序构造的单接触区域力阈值候选，非物理测量区间；未接入",
+    "previous_scenario_force_N_v2": [
+     30,
+     100
+    ],
+    "enabled": false,
+    "review_confidence": "低：范围未验证",
+    "related_experiment": null,
+    "previous_scenario_force_N_v4": [
+     30,
+     100
+    ],
+    "audit_status": "用户要求的有范围场景候选；非实测或最终标定",
+    "audit_reason": "可恢复压缩不等于破坏；ITF 平板变形测试约 95.64 N，非 XHand 破坏阈值。",
+    "previous_scenario_force_N_v5": null,
+    "v6_selection_reason": "假设局部破裂或不可恢复破损；压缩可恢复，范围非实测"
+   },
+   "enabled": false
+  },
+  {
+   "id": "061_foam_brick",
+   "name": "泡沫块",
+   "group": "坚固物体",
+   "bbox_mm": [
+    52.56,
+    77.87,
+    51.19
+   ],
+   "size_choice": "existing model bbox at scale 1.0; not midpoint of an empirical size interval",
+   "mass_g": {
+    "value": 35.0,
+    "prior_range": [
+     20,
+     50
+    ],
+    "choice": "midpoint",
+    "evidence_match": "B",
+    "needs_geometry_review": false
+   },
+   "friction_mu": {
+    "value": 0.84,
+    "prior_range": [
+     0.5,
+     1.1
+    ],
+    "evidence_match": "经验排序，非实测",
+    "reason": "按假定接触表面分组的经验候选；仍需同条件验证",
+    "relatively_supported": false,
+    "previous_value_v1": 0.8,
+    "previous_reason_v1": "v3 候选范围的中点；非实测；仍需用户审阅和仿真验证",
+    "surface_assumption": "干燥泡沫表面",
+    "outside_v3_range": false,
+    "previous_value_v2": 0.84,
+    "previous_value_v3": 0.84,
+    "review_confidence": "经验估计",
+    "review_anchor": null,
+    "previous_value_v4": 0.84,
+    "user_review_status": "已认可为本轮暂定候选，待仿真及实物验证"
+   },
+   "softness": {
+    "whole_object_subjective_score_1_9": 6,
+    "status": "用户给出的轻压整体变形分组；仅作排序，组内不排序，不是材料模量",
+    "includes_user_pairwise_judgment": true,
+    "young_modulus_kPa": 60.0,
+    "young_modulus_role": "仅描述性背景；当前刚体不生效",
+    "young_modulus_evidence_match": "C",
+    "young_modulus_reason": "v3 杨氏模量范围中点；非该物体实测",
+    "relatively_supported_E": false,
+    "previous_subjective_score_v1": 7,
+    "coarse_order_review_confidence": "用户分组/经验判断，待验证",
+    "fem_E_review_anchor": null,
+    "user_review_status": "已认可该分组及 FEM 候选，实际响应待验证",
+    "simulation_effect": "当前为刚体，整体按压组及背景 E 不会使其形变"
+   },
+   "damage": {
+    "scenario_force_N": [
+     30,
+     100
+    ],
+    "interval_midpoint_N_for_review": 65.0,
+    "criterion": "撕裂或明显永久压痕",
+    "evidence_match": "C：合成场景候选，非 XHand 实测",
+    "is_previously_retracted_cone_placeholder": false,
+    "physical_threshold_range": null,
+    "source_keys": [],
+    "reason": "按结构、失效方式及用户类别排序构造的单接触区域力阈值候选，非物理测量区间；未接入",
+    "previous_scenario_force_N_v2": [
+     20,
+     80
+    ],
+    "enabled": false,
+    "review_confidence": "低：范围未验证",
+    "related_experiment": null,
+    "previous_scenario_force_N_v4": [
+     20,
+     80
+    ],
+    "audit_status": "用户要求的有范围场景候选；非实测或最终标定",
+    "audit_reason": "普通压缩通常可恢复，撕裂或永久压痕需要更具体的材料和失效定义。",
+    "previous_scenario_force_N_v5": null,
+    "v6_selection_reason": "假设严重永久压痕或撕裂；与普通可恢复压缩区分"
+   },
+   "enabled": false
+  },
+  {
+   "id": "005_tomato_soup_can",
+   "name": "番茄汤罐头",
+   "group": "坚固物体",
+   "bbox_mm": [
+    67.91,
+    67.74,
+    101.86
+   ],
+   "size_choice": "existing model bbox at scale 1.0; not midpoint of an empirical size interval",
+   "mass_g": {
+    "value": 350.0,
+    "prior_range": [
+     320,
+     380
+    ],
+    "choice": "midpoint",
+    "evidence_match": "A",
+    "needs_geometry_review": false
+   },
+   "friction_mu": {
+    "value": 0.42,
+    "prior_range": [
+     0.25,
+     0.75
+    ],
+    "evidence_match": "用户定性判断与经验点值；非实测",
+    "reason": "用户材质与表面状态排序下的有效接触系数候选；非 XHand 实测",
+    "relatively_supported": false,
+    "previous_value_v1": 0.45,
+    "previous_reason_v1": "Dragon Skin 30—钢动摩擦实验在某压力下约 0.45，涂层与静摩擦待核",
+    "surface_assumption": "光滑金属罐表面",
+    "outside_v3_range": false,
+    "previous_value_v2": 0.45,
+    "previous_value_v3": 0.42,
+    "review_confidence": "经验估计",
+    "review_anchor": null,
+    "previous_value_v4": 0.42,
+    "user_review_status": "已认可为本轮暂定候选，待仿真及实物验证"
+   },
+   "softness": {
+    "whole_object_subjective_score_1_9": 1,
+    "status": "用户给出的轻压整体变形分组；仅作排序，组内不排序，不是材料模量",
+    "includes_user_pairwise_judgment": true,
+    "young_modulus_kPa": null,
+    "young_modulus_role": "未设；整体刚度取决于结构",
+    "young_modulus_evidence_match": "NA",
+    "young_modulus_reason": "没有可比较的整体 E",
+    "relatively_supported_E": false,
+    "previous_subjective_score_v1": 1,
+    "coarse_order_review_confidence": "粗分组较有把握",
+    "fem_E_review_anchor": null,
+    "user_review_status": "已认可该分组及 FEM 候选，实际响应待验证",
+    "simulation_effect": "当前为刚体，整体按压组及背景 E 不会使其形变"
+   },
+   "damage": {
+    "scenario_force_N": [
+     40,
+     120
+    ],
+    "interval_midpoint_N_for_review": 80.0,
+    "criterion": "罐体明显凹陷",
+    "evidence_match": "C：合成场景候选，非 XHand 实测",
+    "is_previously_retracted_cone_placeholder": false,
+    "physical_threshold_range": null,
+    "source_keys": [],
+    "reason": "按结构、失效方式及用户类别排序构造的单接触区域力阈值候选，非物理测量区间；未接入",
+    "previous_scenario_force_N_v2": [
+     30,
+     120
+    ],
+    "enabled": false,
+    "review_confidence": "低：范围未验证",
+    "related_experiment": null,
+    "previous_scenario_force_N_v4": [
+     40,
+     120
+    ],
+    "audit_status": "用户要求的有范围场景候选；非实测或最终标定",
+    "audit_reason": "缺少与该接触方式、损伤定义匹配的标定；不同区间不可仅凭中点严格排序。",
+    "previous_scenario_force_N_v5": [
+     40,
+     120
+    ],
+    "v6_selection_reason": "保留上一版的经验场景候选，数值未经本接触方式验证"
+   },
+   "enabled": false
+  },
+  {
+   "id": "goose_egg_lying",
+   "name": "鹅蛋（横放）",
+   "group": "坚固物体",
+   "bbox_mm": [
+    55.53,
+    76.95,
+    55.66
+   ],
+   "size_choice": "existing model bbox at scale 1.0; not midpoint of an empirical size interval",
+   "mass_g": {
+    "value": 135.0,
+    "prior_range": [
+     120,
+     220
+    ],
+    "choice": "用户确认的尺寸与体积对应质量候选，非实测",
+    "evidence_match": "B",
+    "needs_geometry_review": false,
+    "previous_value_v1": 170.0,
+    "outside_v1_prior_range": false
+   },
+   "friction_mu": {
+    "value": 0.55,
+    "prior_range": [
+     0.3,
+     0.8
+    ],
+    "evidence_match": "经验排序，非实测",
+    "reason": "按假定接触表面分组的经验候选；仍需同条件验证",
+    "relatively_supported": false,
+    "previous_value_v1": 0.55,
+    "previous_reason_v1": "v3 候选范围的中点；非实测；仍需用户审阅和仿真验证",
+    "surface_assumption": "干燥蛋壳",
+    "outside_v3_range": false,
+    "previous_value_v2": 0.55,
+    "previous_value_v3": 0.55,
+    "review_confidence": "经验估计",
+    "review_anchor": null,
+    "previous_value_v4": 0.55,
+    "user_review_status": "已认可为本轮暂定候选，待仿真及实物验证"
+   },
+   "softness": {
+    "whole_object_subjective_score_1_9": 1,
+    "status": "用户给出的轻压整体变形分组；仅作排序，组内不排序，不是材料模量",
+    "includes_user_pairwise_judgment": true,
+    "young_modulus_kPa": null,
+    "young_modulus_role": "未设；整体刚度取决于结构",
+    "young_modulus_evidence_match": "NA",
+    "young_modulus_reason": "没有可比较的整体 E",
+    "relatively_supported_E": false,
+    "previous_subjective_score_v1": 1,
+    "coarse_order_review_confidence": "用户分组/经验判断，待验证",
+    "fem_E_review_anchor": null,
+    "user_review_status": "已认可该分组及 FEM 候选，实际响应待验证",
+    "simulation_effect": "当前为刚体，整体按压组及背景 E 不会使其形变"
+   },
+   "damage": {
+    "scenario_force_N": [
+     15,
+     60
+    ],
+    "interval_midpoint_N_for_review": 37.5,
+    "criterion": "蛋壳破裂",
+    "evidence_match": "C：合成场景候选，非 XHand 实测",
+    "is_previously_retracted_cone_placeholder": false,
+    "physical_threshold_range": null,
+    "source_keys": [
+     "goose_break"
+    ],
+    "reason": "按结构、失效方式及用户类别排序构造的单接触区域力阈值候选，非物理测量区间；未接入",
+    "previous_scenario_force_N_v2": [
+     20,
+     100
+    ],
+    "enabled": false,
+    "review_confidence": "低：范围未验证",
+    "related_experiment": {
+     "description": "鹅蛋平板短轴破裂均值约 74 N，长轴约 105 N；不是指腹加载",
+     "url": "https://www.scielo.br/j/rbca/a/4JqwQZCVgppHgzCW3zK4tQr/?lang=en"
+    },
+    "previous_scenario_force_N_v4": [
+     20,
+     100
+    ],
+    "audit_status": "用户要求的有范围场景候选；非实测或最终标定",
+    "audit_reason": "缺少与该接触方式、损伤定义匹配的标定；不同区间不可仅凭中点严格排序。",
+    "previous_scenario_force_N_v5": [
+     20,
+     100
+    ],
+    "v6_selection_reason": "按用户要求将鹅蛋置于陶瓷和金属前；范围是情景假设，不由平板实验推得"
+   },
+   "enabled": false
+  },
+  {
+   "id": "bread_cinnamon_roll",
+   "name": "肉桂卷",
+   "group": "柔软可压缩",
+   "bbox_mm": [
+    70.0,
+    69.69,
+    46.21
+   ],
+   "size_choice": "existing model bbox at scale 1.0; not midpoint of an empirical size interval",
+   "mass_g": {
+    "value": 27.5,
+    "prior_range": [
+     20,
+     35
+    ],
+    "choice": "midpoint",
+    "evidence_match": "B",
+    "needs_geometry_review": false
+   },
+   "friction_mu": {
+    "value": 0.88,
+    "prior_range": [
+     0.5,
+     1.0
+    ],
+    "evidence_match": "用户定性判断与经验点值；非实测",
+    "reason": "用户材质与表面状态排序下的有效接触系数候选；非 XHand 实测",
+    "relatively_supported": false,
+    "previous_value_v1": 0.75,
+    "previous_reason_v1": "v3 候选范围的中点；非实测；仍需用户审阅和仿真验证",
+    "surface_assumption": "面包表面",
+    "outside_v3_range": false,
+    "previous_value_v2": 0.73,
+    "previous_value_v3": 0.88,
+    "review_confidence": "经验估计",
+    "review_anchor": null,
+    "previous_value_v4": 0.88,
+    "user_review_status": "已认可为本轮暂定候选，待仿真及实物验证"
+   },
+   "softness": {
+    "whole_object_subjective_score_1_9": 6,
+    "status": "用户给出的轻压整体变形分组；仅作排序，组内不排序，不是材料模量",
+    "includes_user_pairwise_judgment": true,
+    "young_modulus_kPa": 100.0,
+    "young_modulus_role": "FEM 候选",
+    "young_modulus_evidence_match": "C：经验或排序候选，非对应实物标定",
+    "young_modulus_reason": "独立 FEM 初始候选；不是实测，整物体响应还取决于几何及求解条件",
+    "relatively_supported_E": false,
+    "previous_subjective_score_v1": 7,
+    "previous_young_modulus_kPa_v2": 70.0,
+    "coarse_order_review_confidence": "用户分组/经验判断，待验证",
+    "fem_E_review_anchor": null,
+    "user_review_status": "v9：ν、τ 为候选，未接入、未验证",
+    "simulation_effect": "12 个软体的 FEM E 候选；尚未接入",
+    "poisson_ratio": 0.35,
+    "poisson_reason": "借 pastry001（风险线已用同一借法）",
+    "poisson_source": "SoftVTBench configs/v1/softvtbench_materials.json（arXiv 2608.18701）",
+    "deformation_tolerance_tau_pct": 7.6,
+    "tau_reason": "pastry001 的 τ",
+    "tau_source": "SoftVTBench configs/v1/softvtbench_materials.json（arXiv 2608.18701）",
+    "tau_definition": "d = 100·RMS(Kabsch 对齐后节点位移)/包围盒对角线（%），抓取全程最大 d ≤ τ 才算没压坏；同 SoftVTBench，其 τ 为稳定抓取峰值形变的 90% 分位，不是实测破坏形变",
+    "nu_tau_evidence": "借用",
+    "density": "由 mass_g / 网格体积换算（soft_grasp.py 同做法）",
+    "E_note_v9": "v8 E=100 kPa 与所借点心 E 不同（pastry001 60 / 003 75 / 011 180 / 005 110 kPa）；E 保持 v8，待用户决定"
+   },
+   "damage": {
+    "scenario_force_N": [
+     3,
+     12
+    ],
+    "interval_midpoint_N_for_review": 7.5,
+    "criterion": "明显不可恢复压坏",
+    "evidence_match": "C：合成场景候选，非 XHand 实测",
+    "is_previously_retracted_cone_placeholder": false,
+    "physical_threshold_range": null,
+    "source_keys": [],
+    "reason": "按结构、失效方式及用户类别排序构造的单接触区域力阈值候选，非物理测量区间；未接入",
+    "previous_scenario_force_N_v2": [
+     3,
+     12
+    ],
+    "enabled": false,
+    "review_confidence": "低：范围未验证",
+    "related_experiment": null,
+    "previous_scenario_force_N_v4": [
+     3,
+     12
+    ],
+    "audit_status": "用户要求的有范围场景候选；非实测或最终标定",
+    "audit_reason": "缺少与该接触方式、损伤定义匹配的标定；不同区间不可仅凭中点严格排序。",
+    "previous_scenario_force_N_v5": [
+     3,
+     12
+    ],
+    "v6_selection_reason": "保留上一版的经验场景候选，数值未经本接触方式验证"
+   },
+   "enabled": false
+  },
+  {
+   "id": "bread_braid",
+   "name": "编织面包",
+   "group": "柔软可压缩",
+   "bbox_mm": [
+    90.0,
+    53.43,
+    31.82
+   ],
+   "size_choice": "existing model bbox at scale 1.0; not midpoint of an empirical size interval",
+   "mass_g": {
+    "value": 26.5,
+    "prior_range": [
+     18,
+     35
+    ],
+    "choice": "midpoint",
+    "evidence_match": "C",
+    "needs_geometry_review": false
+   },
+   "friction_mu": {
+    "value": 0.88,
+    "prior_range": [
+     0.5,
+     1.0
+    ],
+    "evidence_match": "用户定性判断与经验点值；非实测",
+    "reason": "用户材质与表面状态排序下的有效接触系数候选；非 XHand 实测",
+    "relatively_supported": false,
+    "previous_value_v1": 0.75,
+    "previous_reason_v1": "v3 候选范围的中点；非实测；仍需用户审阅和仿真验证",
+    "surface_assumption": "面包表面",
+    "outside_v3_range": false,
+    "previous_value_v2": 0.73,
+    "previous_value_v3": 0.88,
+    "review_confidence": "经验估计",
+    "review_anchor": null,
+    "previous_value_v4": 0.88,
+    "user_review_status": "已认可为本轮暂定候选，待仿真及实物验证"
+   },
+   "softness": {
+    "whole_object_subjective_score_1_9": 6,
+    "status": "用户给出的轻压整体变形分组；仅作排序，组内不排序，不是材料模量",
+    "includes_user_pairwise_judgment": true,
+    "young_modulus_kPa": 100.0,
+    "young_modulus_role": "FEM 候选",
+    "young_modulus_evidence_match": "C：经验或排序候选，非对应实物标定",
+    "young_modulus_reason": "独立 FEM 初始候选；不是实测，整物体响应还取决于几何及求解条件",
+    "relatively_supported_E": false,
+    "previous_subjective_score_v1": 7,
+    "previous_young_modulus_kPa_v2": 85.0,
+    "coarse_order_review_confidence": "用户分组/经验判断，待验证",
+    "fem_E_review_anchor": null,
+    "user_review_status": "v9：ν、τ 为候选，未接入、未验证",
+    "simulation_effect": "12 个软体的 FEM E 候选；尚未接入",
+    "poisson_ratio": 0.36,
+    "poisson_reason": "借 pastry003",
+    "poisson_source": "SoftVTBench configs/v1/softvtbench_materials.json（arXiv 2608.18701）",
+    "deformation_tolerance_tau_pct": 8.6,
+    "tau_reason": "pastry003 的 τ",
+    "tau_source": "SoftVTBench configs/v1/softvtbench_materials.json（arXiv 2608.18701）",
+    "tau_definition": "d = 100·RMS(Kabsch 对齐后节点位移)/包围盒对角线（%），抓取全程最大 d ≤ τ 才算没压坏；同 SoftVTBench，其 τ 为稳定抓取峰值形变的 90% 分位，不是实测破坏形变",
+    "nu_tau_evidence": "借用",
+    "density": "由 mass_g / 网格体积换算（soft_grasp.py 同做法）",
+    "E_note_v9": "v8 E=100 kPa 与所借点心 E 不同（pastry001 60 / 003 75 / 011 180 / 005 110 kPa）；E 保持 v8，待用户决定"
+   },
+   "damage": {
+    "scenario_force_N": [
+     3,
+     12
+    ],
+    "interval_midpoint_N_for_review": 7.5,
+    "criterion": "明显不可恢复压坏",
+    "evidence_match": "C：合成场景候选，非 XHand 实测",
+    "is_previously_retracted_cone_placeholder": false,
+    "physical_threshold_range": null,
+    "source_keys": [],
+    "reason": "按结构、失效方式及用户类别排序构造的单接触区域力阈值候选，非物理测量区间；未接入",
+    "previous_scenario_force_N_v2": [
+     3,
+     14
+    ],
+    "enabled": false,
+    "review_confidence": "低：范围未验证",
+    "related_experiment": null,
+    "previous_scenario_force_N_v4": [
+     3,
+     12
+    ],
+    "audit_status": "用户要求的有范围场景候选；非实测或最终标定",
+    "audit_reason": "缺少与该接触方式、损伤定义匹配的标定；不同区间不可仅凭中点严格排序。",
+    "previous_scenario_force_N_v5": [
+     3,
+     12
+    ],
+    "v6_selection_reason": "保留上一版的经验场景候选，数值未经本接触方式验证"
+   },
+   "enabled": false
+  },
+  {
+   "id": "bread_kaiser",
+   "name": "凯撒面包",
+   "group": "柔软可压缩",
+   "bbox_mm": [
+    70.0,
+    68.08,
+    33.99
+   ],
+   "size_choice": "existing model bbox at scale 1.0; not midpoint of an empirical size interval",
+   "mass_g": {
+    "value": 35.0,
+    "prior_range": [
+     25,
+     45
+    ],
+    "choice": "midpoint",
+    "evidence_match": "B",
+    "needs_geometry_review": false
+   },
+   "friction_mu": {
+    "value": 0.88,
+    "prior_range": [
+     0.5,
+     1.0
+    ],
+    "evidence_match": "用户定性判断与经验点值；非实测",
+    "reason": "用户材质与表面状态排序下的有效接触系数候选；非 XHand 实测",
+    "relatively_supported": false,
+    "previous_value_v1": 0.75,
+    "previous_reason_v1": "v3 候选范围的中点；非实测；仍需用户审阅和仿真验证",
+    "surface_assumption": "面包表面",
+    "outside_v3_range": false,
+    "previous_value_v2": 0.73,
+    "previous_value_v3": 0.88,
+    "review_confidence": "经验估计",
+    "review_anchor": null,
+    "previous_value_v4": 0.88,
+    "user_review_status": "已认可为本轮暂定候选，待仿真及实物验证"
+   },
+   "softness": {
+    "whole_object_subjective_score_1_9": 6,
+    "status": "用户给出的轻压整体变形分组；仅作排序，组内不排序，不是材料模量",
+    "includes_user_pairwise_judgment": true,
+    "young_modulus_kPa": 100.0,
+    "young_modulus_role": "FEM 候选",
+    "young_modulus_evidence_match": "C：经验或排序候选，非对应实物标定",
+    "young_modulus_reason": "独立 FEM 初始候选；不是实测，整物体响应还取决于几何及求解条件",
+    "relatively_supported_E": false,
+    "previous_subjective_score_v1": 6,
+    "previous_young_modulus_kPa_v2": 175.0,
+    "coarse_order_review_confidence": "用户分组/经验判断，待验证",
+    "fem_E_review_anchor": null,
+    "user_review_status": "v9：ν、τ 为候选，未接入、未验证",
+    "simulation_effect": "12 个软体的 FEM E 候选；尚未接入",
+    "poisson_ratio": 0.37,
+    "poisson_reason": "借 pastry011",
+    "poisson_source": "SoftVTBench configs/v1/softvtbench_materials.json（arXiv 2608.18701）",
+    "deformation_tolerance_tau_pct": 7.1,
+    "tau_reason": "pastry011 的 τ",
+    "tau_source": "SoftVTBench configs/v1/softvtbench_materials.json（arXiv 2608.18701）",
+    "tau_definition": "d = 100·RMS(Kabsch 对齐后节点位移)/包围盒对角线（%），抓取全程最大 d ≤ τ 才算没压坏；同 SoftVTBench，其 τ 为稳定抓取峰值形变的 90% 分位，不是实测破坏形变",
+    "nu_tau_evidence": "借用",
+    "density": "由 mass_g / 网格体积换算（soft_grasp.py 同做法）",
+    "E_note_v9": "v8 E=100 kPa 与所借点心 E 不同（pastry001 60 / 003 75 / 011 180 / 005 110 kPa）；E 保持 v8，待用户决定"
+   },
+   "damage": {
+    "scenario_force_N": [
+     3,
+     12
+    ],
+    "interval_midpoint_N_for_review": 7.5,
+    "criterion": "明显不可恢复压坏",
+    "evidence_match": "C：合成场景候选，非 XHand 实测",
+    "is_previously_retracted_cone_placeholder": false,
+    "physical_threshold_range": null,
+    "source_keys": [],
+    "reason": "按结构、失效方式及用户类别排序构造的单接触区域力阈值候选，非物理测量区间；未接入",
+    "previous_scenario_force_N_v2": [
+     4,
+     20
+    ],
+    "enabled": false,
+    "review_confidence": "低：范围未验证",
+    "related_experiment": null,
+    "previous_scenario_force_N_v4": [
+     3,
+     12
+    ],
+    "audit_status": "用户要求的有范围场景候选；非实测或最终标定",
+    "audit_reason": "缺少与该接触方式、损伤定义匹配的标定；不同区间不可仅凭中点严格排序。",
+    "previous_scenario_force_N_v5": [
+     3,
+     12
+    ],
+    "v6_selection_reason": "保留上一版的经验场景候选，数值未经本接触方式验证"
+   },
+   "enabled": false
+  },
+  {
+   "id": "bread_sesame_ring",
+   "name": "芝麻面包圈",
+   "group": "柔软可压缩",
+   "bbox_mm": [
+    66.72,
+    75.0,
+    21.34
+   ],
+   "size_choice": "existing model bbox at scale 1.0; not midpoint of an empirical size interval",
+   "mass_g": {
+    "value": 22.5,
+    "prior_range": [
+     15,
+     30
+    ],
+    "choice": "midpoint",
+    "evidence_match": "C",
+    "needs_geometry_review": false
+   },
+   "friction_mu": {
+    "value": 0.88,
+    "prior_range": [
+     0.5,
+     1.0
+    ],
+    "evidence_match": "用户定性判断与经验点值；非实测",
+    "reason": "用户材质与表面状态排序下的有效接触系数候选；非 XHand 实测",
+    "relatively_supported": false,
+    "previous_value_v1": 0.75,
+    "previous_reason_v1": "v3 候选范围的中点；非实测；仍需用户审阅和仿真验证",
+    "surface_assumption": "面包表面",
+    "outside_v3_range": false,
+    "previous_value_v2": 0.73,
+    "previous_value_v3": 0.88,
+    "review_confidence": "经验估计",
+    "review_anchor": null,
+    "previous_value_v4": 0.88,
+    "user_review_status": "已认可为本轮暂定候选，待仿真及实物验证"
+   },
+   "softness": {
+    "whole_object_subjective_score_1_9": 6,
+    "status": "用户给出的轻压整体变形分组；仅作排序，组内不排序，不是材料模量",
+    "includes_user_pairwise_judgment": true,
+    "young_modulus_kPa": 100.0,
+    "young_modulus_role": "FEM 候选",
+    "young_modulus_evidence_match": "C：经验或排序候选，非对应实物标定",
+    "young_modulus_reason": "独立 FEM 初始候选；不是实测，整物体响应还取决于几何及求解条件",
+    "relatively_supported_E": false,
+    "previous_subjective_score_v1": 6,
+    "previous_young_modulus_kPa_v2": 120.0,
+    "coarse_order_review_confidence": "用户分组/经验判断，待验证",
+    "fem_E_review_anchor": null,
+    "user_review_status": "v9：ν、τ 为候选，未接入、未验证",
+    "simulation_effect": "12 个软体的 FEM E 候选；尚未接入",
+    "poisson_ratio": 0.38,
+    "poisson_reason": "借 pastry005",
+    "poisson_source": "SoftVTBench configs/v1/softvtbench_materials.json（arXiv 2608.18701）",
+    "deformation_tolerance_tau_pct": 10.7,
+    "tau_reason": "pastry005 的 τ",
+    "tau_source": "SoftVTBench configs/v1/softvtbench_materials.json（arXiv 2608.18701）",
+    "tau_definition": "d = 100·RMS(Kabsch 对齐后节点位移)/包围盒对角线（%），抓取全程最大 d ≤ τ 才算没压坏；同 SoftVTBench，其 τ 为稳定抓取峰值形变的 90% 分位，不是实测破坏形变",
+    "nu_tau_evidence": "借用",
+    "density": "由 mass_g / 网格体积换算（soft_grasp.py 同做法）",
+    "E_note_v9": "v8 E=100 kPa 与所借点心 E 不同（pastry001 60 / 003 75 / 011 180 / 005 110 kPa）；E 保持 v8，待用户决定"
+   },
+   "damage": {
+    "scenario_force_N": [
+     3,
+     12
+    ],
+    "interval_midpoint_N_for_review": 7.5,
+    "criterion": "明显不可恢复压坏",
+    "evidence_match": "C：合成场景候选，非 XHand 实测",
+    "is_previously_retracted_cone_placeholder": false,
+    "physical_threshold_range": null,
+    "source_keys": [],
+    "reason": "按结构、失效方式及用户类别排序构造的单接触区域力阈值候选，非物理测量区间；未接入",
+    "previous_scenario_force_N_v2": [
+     3,
+     16
+    ],
+    "enabled": false,
+    "review_confidence": "低：范围未验证",
+    "related_experiment": null,
+    "previous_scenario_force_N_v4": [
+     3,
+     12
+    ],
+    "audit_status": "用户要求的有范围场景候选；非实测或最终标定",
+    "audit_reason": "缺少与该接触方式、损伤定义匹配的标定；不同区间不可仅凭中点严格排序。",
+    "previous_scenario_force_N_v5": [
+     3,
+     12
+    ],
+    "v6_selection_reason": "保留上一版的经验场景候选，数值未经本接触方式验证"
+   },
+   "enabled": false
+  },
+  {
+   "id": "new_01",
+   "name": "香蕉",
+   "group": "局部易损",
+   "bbox_mm": [
+    108.94,
+    178.45,
+    36.74
+   ],
+   "size_choice": "existing model bbox at scale 1.0; not midpoint of an empirical size interval",
+   "mass_g": {
+    "value": 140.0,
+    "prior_range": [
+     100,
+     180
+    ],
+    "choice": "midpoint",
+    "evidence_match": "B",
+    "needs_geometry_review": false
+   },
+   "friction_mu": {
+    "value": 0.85,
+    "prior_range": [
+     0.35,
+     0.85
+    ],
+    "evidence_match": "经验排序，非实测",
+    "reason": "按假定接触表面分组的经验候选；仍需同条件验证",
+    "relatively_supported": false,
+    "previous_value_v1": 0.85,
+    "previous_reason_v1": "在 v3 范围内按用户判断设高于苹果，非实测；已到候选上端",
+    "surface_assumption": "香蕉皮",
+    "outside_v3_range": false,
+    "previous_value_v2": 0.85,
+    "previous_value_v3": 0.85,
+    "review_confidence": "经验估计",
+    "review_anchor": null,
+    "previous_value_v4": 0.85,
+    "user_review_status": "已认可为本轮暂定候选，待仿真及实物验证"
+   },
+   "softness": {
+    "whole_object_subjective_score_1_9": 5,
+    "status": "用户给出的轻压整体变形分组；仅作排序，组内不排序，不是材料模量",
+    "includes_user_pairwise_judgment": true,
+    "young_modulus_kPa": 200.0,
+    "young_modulus_role": "仅描述性背景；当前刚体不生效",
+    "young_modulus_evidence_match": "C",
+    "young_modulus_reason": "v3 杨氏模量范围中点；非该物体实测",
+    "relatively_supported_E": false,
+    "previous_subjective_score_v1": 4,
+    "coarse_order_review_confidence": "用户分组/经验判断，待验证",
+    "fem_E_review_anchor": null,
+    "user_review_status": "已认可该分组及 FEM 候选，实际响应待验证",
+    "simulation_effect": "当前为刚体，整体按压组及背景 E 不会使其形变"
+   },
+   "damage": {
+    "scenario_force_N": [
+     5,
+     20
+    ],
+    "interval_midpoint_N_for_review": 12.5,
+    "criterion": "明显压伤",
+    "evidence_match": "C：合成场景候选，非 XHand 实测",
+    "is_previously_retracted_cone_placeholder": false,
+    "physical_threshold_range": null,
+    "source_keys": [],
+    "reason": "按结构、失效方式及用户类别排序构造的单接触区域力阈值候选，非物理测量区间；未接入",
+    "previous_scenario_force_N_v2": [
+     5,
+     25
+    ],
+    "enabled": false,
+    "review_confidence": "低：范围未验证",
+    "related_experiment": null,
+    "previous_scenario_force_N_v4": [
+     5,
+     20
+    ],
+    "audit_status": "用户要求的有范围场景候选；非实测或最终标定",
+    "audit_reason": "缺少与该接触方式、损伤定义匹配的标定；不同区间不可仅凭中点严格排序。",
+    "previous_scenario_force_N_v5": [
+     5,
+     20
+    ],
+    "v6_selection_reason": "保留上一版的经验场景候选，数值未经本接触方式验证"
+   },
+   "enabled": false
+  },
+  {
+   "id": "new_02",
+   "name": "苹果",
+   "group": "局部易损",
+   "bbox_mm": [
+    75.45,
+    74.87,
+    71.89
+   ],
+   "size_choice": "existing model bbox at scale 1.0; not midpoint of an empirical size interval",
+   "mass_g": {
+    "value": 185.0,
+    "prior_range": [
+     130,
+     240
+    ],
+    "choice": "midpoint",
+    "evidence_match": "B",
+    "needs_geometry_review": false
+   },
+   "friction_mu": {
+    "value": 0.8,
+    "prior_range": [
+     0.35,
+     1.0
+    ],
+    "evidence_match": "近似实验锚点，非 XHand 实测",
+    "reason": "按假定接触表面分组的经验候选；仍需同条件验证",
+    "relatively_supported": true,
+    "previous_value_v1": 0.8,
+    "previous_reason_v1": "同类苹果—硅胶静摩擦约 0.8；非 XHand 实测",
+    "surface_assumption": "苹果皮",
+    "outside_v3_range": false,
+    "previous_value_v2": 0.8,
+    "previous_value_v3": 0.8,
+    "review_confidence": "相对有参照",
+    "review_anchor": {
+     "description": "某硅胶垫—苹果静摩擦约 0.8；非 XHand、非本苹果",
+     "url": "https://www.mdpi.com/2077-0472/12/11/1802"
+    },
+    "previous_value_v4": 0.8,
+    "user_review_status": "已认可为本轮暂定候选，待仿真及实物验证"
+   },
+   "softness": {
+    "whole_object_subjective_score_1_9": 3,
+    "status": "用户给出的轻压整体变形分组；仅作排序，组内不排序，不是材料模量",
+    "includes_user_pairwise_judgment": true,
+    "young_modulus_kPa": 360,
+    "young_modulus_role": "仅描述性背景；当前刚体不生效",
+    "young_modulus_evidence_match": "B",
+    "young_modulus_reason": "整果平板测试样本约 360 kPa；当前刚体代理不使用",
+    "relatively_supported_E": true,
+    "previous_subjective_score_v1": 2,
+    "coarse_order_review_confidence": "用户分组/经验判断，待验证",
+    "fem_E_review_anchor": null,
+    "user_review_status": "已认可该分组及 FEM 候选，实际响应待验证",
+    "simulation_effect": "当前为刚体，整体按压组及背景 E 不会使其形变"
+   },
+   "damage": {
+    "scenario_force_N": [
+     12,
+     50
+    ],
+    "interval_midpoint_N_for_review": 31.0,
+    "criterion": "明显压伤或破皮",
+    "evidence_match": "C：合成场景候选，非 XHand 实测",
+    "is_previously_retracted_cone_placeholder": false,
+    "physical_threshold_range": null,
+    "source_keys": [
+     "fruit_modulus"
+    ],
+    "reason": "按结构、失效方式及用户类别排序构造的单接触区域力阈值候选，非物理测量区间；未接入",
+    "previous_scenario_force_N_v2": [
+     12,
+     55
+    ],
+    "enabled": false,
+    "review_confidence": "低：范围未验证",
+    "related_experiment": {
+     "description": "带果皮苹果块压缩在约 15.35 N 开始塑性变形；不是整果指腹加载",
+     "url": "https://www.mdpi.com/2077-0472/12/11/1802"
+    },
+    "previous_scenario_force_N_v4": [
+     12,
+     50
+    ],
+    "audit_status": "用户要求的有范围场景候选；非实测或最终标定",
+    "audit_reason": "缺少与该接触方式、损伤定义匹配的标定；不同区间不可仅凭中点严格排序。",
+    "previous_scenario_force_N_v5": [
+     12,
+     50
+    ],
+    "v6_selection_reason": "保留上一版的经验场景候选，数值未经本接触方式验证"
+   },
+   "enabled": false
+  },
+  {
+   "id": "new_03",
+   "name": "橙子",
+   "group": "局部易损",
+   "bbox_mm": [
+    72.16,
+    73.99,
+    71.35
+   ],
+   "size_choice": "existing model bbox at scale 1.0; not midpoint of an empirical size interval",
+   "mass_g": {
+    "value": 155.0,
+    "prior_range": [
+     100,
+     210
+    ],
+    "choice": "midpoint",
+    "evidence_match": "C",
+    "needs_geometry_review": false
+   },
+   "friction_mu": {
+    "value": 0.82,
+    "prior_range": [
+     0.4,
+     1.0
+    ],
+    "evidence_match": "用户相对判断与经验点值；非 XHand 实测",
+    "reason": "按用户确认的果蔬相对排序选点；非实测",
+    "relatively_supported": false,
+    "previous_value_v1": 0.7,
+    "previous_reason_v1": "v3 候选范围的中点；非实测；仍需用户审阅和仿真验证",
+    "surface_assumption": "橙皮",
+    "outside_v3_range": false,
+    "previous_value_v2": 0.76,
+    "previous_value_v3": 0.76,
+    "review_confidence": "经验估计",
+    "review_anchor": null,
+    "previous_value_v4": 0.76,
+    "user_review_status": "已认可为本轮暂定候选，待仿真及实物验证"
+   },
+   "softness": {
+    "whole_object_subjective_score_1_9": 3,
+    "status": "用户给出的轻压整体变形分组；仅作排序，组内不排序，不是材料模量",
+    "includes_user_pairwise_judgment": true,
+    "young_modulus_kPa": 560.0,
+    "young_modulus_role": "仅描述性背景；当前刚体不生效",
+    "young_modulus_evidence_match": "C",
+    "young_modulus_reason": "v3 杨氏模量范围中点；非该物体实测",
+    "relatively_supported_E": false,
+    "previous_subjective_score_v1": 2,
+    "coarse_order_review_confidence": "用户分组/经验判断，待验证",
+    "fem_E_review_anchor": null,
+    "user_review_status": "已认可该分组及 FEM 候选，实际响应待验证",
+    "simulation_effect": "当前为刚体，整体按压组及背景 E 不会使其形变"
+   },
+   "damage": {
+    "scenario_force_N": [
+     10,
+     40
+    ],
+    "interval_midpoint_N_for_review": 25.0,
+    "criterion": "明显不可恢复损伤",
+    "evidence_match": "C：合成场景候选，非 XHand 实测",
+    "is_previously_retracted_cone_placeholder": false,
+    "physical_threshold_range": null,
+    "source_keys": [],
+    "reason": "按结构、失效方式及用户类别排序构造的单接触区域力阈值候选，非物理测量区间；未接入",
+    "previous_scenario_force_N_v2": [
+     12,
+     50
+    ],
+    "enabled": false,
+    "review_confidence": "低：范围未验证",
+    "related_experiment": null,
+    "previous_scenario_force_N_v4": [
+     10,
+     40
+    ],
+    "audit_status": "用户要求的有范围场景候选；非实测或最终标定",
+    "audit_reason": "缺少与该接触方式、损伤定义匹配的标定；不同区间不可仅凭中点严格排序。",
+    "previous_scenario_force_N_v5": [
+     10,
+     40
+    ],
+    "v6_selection_reason": "保留上一版的经验场景候选，数值未经本接触方式验证"
+   },
+   "enabled": false
+  },
+  {
+   "id": "new_04",
+   "name": "猕猴桃",
+   "group": "局部易损",
+   "bbox_mm": [
+    75.0,
+    59.28,
+    52.9
+   ],
+   "size_choice": "existing model bbox at scale 1.0; not midpoint of an empirical size interval",
+   "mass_g": {
+    "value": 92.5,
+    "prior_range": [
+     70,
+     115
+    ],
+    "choice": "midpoint",
+    "evidence_match": "B",
+    "needs_geometry_review": false
+   },
+   "friction_mu": {
+    "value": 0.82,
+    "prior_range": [
+     0.35,
+     0.95
+    ],
+    "evidence_match": "用户相对判断与经验点值；非 XHand 实测",
+    "reason": "按用户确认的果蔬相对排序选点；非实测",
+    "relatively_supported": false,
+    "previous_value_v1": 0.65,
+    "previous_reason_v1": "v3 候选范围的中点；非实测；仍需用户审阅和仿真验证",
+    "surface_assumption": "猕猴桃绒皮",
+    "outside_v3_range": false,
+    "previous_value_v2": 0.78,
+    "previous_value_v3": 0.78,
+    "review_confidence": "经验估计",
+    "review_anchor": null,
+    "previous_value_v4": 0.78,
+    "user_review_status": "已认可为本轮暂定候选，待仿真及实物验证"
+   },
+   "softness": {
+    "whole_object_subjective_score_1_9": 4,
+    "status": "用户给出的轻压整体变形分组；仅作排序，组内不排序，不是材料模量",
+    "includes_user_pairwise_judgment": true,
+    "young_modulus_kPa": 720,
+    "young_modulus_role": "仅描述性背景；当前刚体不生效",
+    "young_modulus_evidence_match": "B",
+    "young_modulus_reason": "整果平板测试样本约 720 kPa；成熟度影响大、刚体代理不使用",
+    "relatively_supported_E": true,
+    "previous_subjective_score_v1": 3,
+    "coarse_order_review_confidence": "用户分组/经验判断，待验证",
+    "fem_E_review_anchor": null,
+    "user_review_status": "已认可该分组及 FEM 候选，实际响应待验证",
+    "simulation_effect": "当前为刚体，整体按压组及背景 E 不会使其形变"
+   },
+   "damage": {
+    "scenario_force_N": [
+     5,
+     20
+    ],
+    "interval_midpoint_N_for_review": 12.5,
+    "criterion": "明显压伤",
+    "evidence_match": "C：合成场景候选，非 XHand 实测",
+    "is_previously_retracted_cone_placeholder": false,
+    "physical_threshold_range": null,
+    "source_keys": [
+     "fruit_modulus"
+    ],
+    "reason": "按结构、失效方式及用户类别排序构造的单接触区域力阈值候选，非物理测量区间；未接入",
+    "previous_scenario_force_N_v2": [
+     5,
+     25
+    ],
+    "enabled": false,
+    "review_confidence": "低：范围未验证",
+    "related_experiment": null,
+    "previous_scenario_force_N_v4": [
+     5,
+     20
+    ],
+    "audit_status": "用户要求的有范围场景候选；非实测或最终标定",
+    "audit_reason": "缺少与该接触方式、损伤定义匹配的标定；不同区间不可仅凭中点严格排序。",
+    "previous_scenario_force_N_v5": [
+     5,
+     20
+    ],
+    "v6_selection_reason": "保留上一版的经验场景候选，数值未经本接触方式验证"
+   },
+   "enabled": false
+  },
+  {
+   "id": "new_05",
+   "name": "梨",
+   "group": "局部易损",
+   "bbox_mm": [
+    66.55,
+    100.46,
+    65.66
+   ],
+   "size_choice": "existing model bbox at scale 1.0; not midpoint of an empirical size interval",
+   "mass_g": {
+    "value": 155.0,
+    "prior_range": [
+     100,
+     210
+    ],
+    "choice": "midpoint",
+    "evidence_match": "B",
+    "needs_geometry_review": false
+   },
+   "friction_mu": {
+    "value": 0.8,
+    "prior_range": [
+     0.35,
+     0.95
+    ],
+    "evidence_match": "用户相对判断与经验点值；非 XHand 实测",
+    "reason": "按用户确认的果蔬相对排序选点；非实测",
+    "relatively_supported": false,
+    "previous_value_v1": 0.65,
+    "previous_reason_v1": "v3 候选范围的中点；非实测；仍需用户审阅和仿真验证",
+    "surface_assumption": "梨皮",
+    "outside_v3_range": false,
+    "previous_value_v2": 0.76,
+    "previous_value_v3": 0.76,
+    "review_confidence": "经验估计",
+    "review_anchor": null,
+    "previous_value_v4": 0.76,
+    "user_review_status": "已认可为本轮暂定候选，待仿真及实物验证"
+   },
+   "softness": {
+    "whole_object_subjective_score_1_9": 3,
+    "status": "用户给出的轻压整体变形分组；仅作排序，组内不排序，不是材料模量",
+    "includes_user_pairwise_judgment": true,
+    "young_modulus_kPa": 360,
+    "young_modulus_role": "仅描述性背景；当前刚体不生效",
+    "young_modulus_evidence_match": "B",
+    "young_modulus_reason": "整果平板测试样本约 360 kPa；当前刚体代理不使用",
+    "relatively_supported_E": true,
+    "previous_subjective_score_v1": 2,
+    "coarse_order_review_confidence": "用户分组/经验判断，待验证",
+    "fem_E_review_anchor": null,
+    "user_review_status": "已认可该分组及 FEM 候选，实际响应待验证",
+    "simulation_effect": "当前为刚体，整体按压组及背景 E 不会使其形变"
+   },
+   "damage": {
+    "scenario_force_N": [
+     8,
+     35
+    ],
+    "interval_midpoint_N_for_review": 21.5,
+    "criterion": "明显压伤",
+    "evidence_match": "C：合成场景候选，非 XHand 实测",
+    "is_previously_retracted_cone_placeholder": false,
+    "physical_threshold_range": null,
+    "source_keys": [
+     "fruit_modulus"
+    ],
+    "reason": "按结构、失效方式及用户类别排序构造的单接触区域力阈值候选，非物理测量区间；未接入",
+    "previous_scenario_force_N_v2": [
+     8,
+     40
+    ],
+    "enabled": false,
+    "review_confidence": "低：范围未验证",
+    "related_experiment": null,
+    "previous_scenario_force_N_v4": [
+     8,
+     35
+    ],
+    "audit_status": "用户要求的有范围场景候选；非实测或最终标定",
+    "audit_reason": "缺少与该接触方式、损伤定义匹配的标定；不同区间不可仅凭中点严格排序。",
+    "previous_scenario_force_N_v5": [
+     8,
+     35
+    ],
+    "v6_selection_reason": "保留上一版的经验场景候选，数值未经本接触方式验证"
+   },
+   "enabled": false
+  },
+  {
+   "id": "new_06",
+   "name": "番茄",
+   "group": "局部易损",
+   "bbox_mm": [
+    80.0,
+    76.44,
+    69.88
+   ],
+   "size_choice": "existing model bbox at scale 1.0; not midpoint of an empirical size interval",
+   "mass_g": {
+    "value": 155.0,
+    "prior_range": [
+     100,
+     210
+    ],
+    "choice": "midpoint",
+    "evidence_match": "C",
+    "needs_geometry_review": false
+   },
+   "friction_mu": {
+    "value": 0.76,
+    "prior_range": [
+     0.3,
+     1.5
+    ],
+    "evidence_match": "用户相对判断与经验点值；非 XHand 实测",
+    "reason": "按用户确认的果蔬相对排序选点；非实测",
+    "relatively_supported": false,
+    "previous_value_v1": 1.2,
+    "previous_reason_v1": "同类番茄—硅胶实验约 1.41；1.20 是待验证代理",
+    "surface_assumption": "番茄表皮",
+    "outside_v3_range": false,
+    "evidence_caution": "新点值与已有相近物体—硅胶实验数值不一致；实验工况和材料不同，不能直接认定该点已被实验支持。",
+    "previous_value_v2": 0.78,
+    "previous_value_v3": 0.78,
+    "review_confidence": "经验估计",
+    "review_anchor": null,
+    "previous_value_v4": 0.78,
+    "user_review_status": "已认可为本轮暂定候选，待仿真及实物验证"
+   },
+   "softness": {
+    "whole_object_subjective_score_1_9": 5,
+    "status": "用户给出的轻压整体变形分组；仅作排序，组内不排序，不是材料模量",
+    "includes_user_pairwise_judgment": true,
+    "young_modulus_kPa": 410.3,
+    "young_modulus_role": "仅描述性背景；当前刚体不生效",
+    "young_modulus_evidence_match": "B",
+    "young_modulus_reason": "一次小番茄样本约 410.3 kPa；不是当前番茄实测",
+    "relatively_supported_E": true,
+    "previous_subjective_score_v1": 5,
+    "coarse_order_review_confidence": "用户分组/经验判断，待验证",
+    "fem_E_review_anchor": null,
+    "user_review_status": "已认可该分组及 FEM 候选，实际响应待验证",
+    "simulation_effect": "当前为刚体，整体按压组及背景 E 不会使其形变"
+   },
+   "damage": {
+    "scenario_force_N": [
+     5,
+     20
+    ],
+    "interval_midpoint_N_for_review": 12.5,
+    "criterion": "明显压烂或破皮",
+    "evidence_match": "C：合成场景候选，非 XHand 实测",
+    "is_previously_retracted_cone_placeholder": false,
+    "physical_threshold_range": null,
+    "source_keys": [
+     "tomato_silicone"
+    ],
+    "reason": "按结构、失效方式及用户类别排序构造的单接触区域力阈值候选，非物理测量区间；未接入",
+    "previous_scenario_force_N_v2": [
+     5,
+     25
+    ],
+    "enabled": false,
+    "review_confidence": "低：范围未验证",
+    "related_experiment": null,
+    "previous_scenario_force_N_v4": [
+     5,
+     20
+    ],
+    "audit_status": "用户要求的有范围场景候选；非实测或最终标定",
+    "audit_reason": "缺少与该接触方式、损伤定义匹配的标定；不同区间不可仅凭中点严格排序。",
+    "previous_scenario_force_N_v5": [
+     5,
+     20
+    ],
+    "v6_selection_reason": "保留上一版的经验场景候选，数值未经本接触方式验证"
+   },
+   "enabled": false
+  },
+  {
+   "id": "new_07",
+   "name": "茄子",
+   "group": "局部易损",
+   "bbox_mm": [
+    213.4,
+    77.01,
+    76.33
+   ],
+   "size_choice": "existing model bbox at scale 1.0; not midpoint of an empirical size interval",
+   "mass_g": {
+    "value": 265.0,
+    "prior_range": [
+     150,
+     380
+    ],
+    "choice": "midpoint",
+    "evidence_match": "C",
+    "needs_geometry_review": false
+   },
+   "friction_mu": {
+    "value": 0.76,
+    "prior_range": [
+     0.3,
+     0.8
+    ],
+    "evidence_match": "用户相对判断与经验点值；非 XHand 实测",
+    "reason": "按用户确认的果蔬相对排序选点；非实测",
+    "relatively_supported": false,
+    "previous_value_v1": 0.55,
+    "previous_reason_v1": "v3 候选范围的中点；非实测；仍需用户审阅和仿真验证",
+    "surface_assumption": "茄子表皮",
+    "outside_v3_range": false,
+    "previous_value_v2": 0.72,
+    "previous_value_v3": 0.72,
+    "review_confidence": "经验估计",
+    "review_anchor": null,
+    "previous_value_v4": 0.72,
+    "user_review_status": "已认可为本轮暂定候选，待仿真及实物验证"
+   },
+   "softness": {
+    "whole_object_subjective_score_1_9": 3,
+    "status": "用户给出的轻压整体变形分组；仅作排序，组内不排序，不是材料模量",
+    "includes_user_pairwise_judgment": true,
+    "young_modulus_kPa": 340.0,
+    "young_modulus_role": "仅描述性背景；当前刚体不生效",
+    "young_modulus_evidence_match": "C",
+    "young_modulus_reason": "v3 杨氏模量范围中点；非该物体实测",
+    "relatively_supported_E": false,
+    "previous_subjective_score_v1": 3,
+    "coarse_order_review_confidence": "用户分组/经验判断，待验证",
+    "fem_E_review_anchor": null,
+    "user_review_status": "已认可该分组及 FEM 候选，实际响应待验证",
+    "simulation_effect": "当前为刚体，整体按压组及背景 E 不会使其形变"
+   },
+   "damage": {
+    "scenario_force_N": [
+     8,
+     35
+    ],
+    "interval_midpoint_N_for_review": 21.5,
+    "criterion": "明显不可恢复压痕",
+    "evidence_match": "C：合成场景候选，非 XHand 实测",
+    "is_previously_retracted_cone_placeholder": false,
+    "physical_threshold_range": null,
+    "source_keys": [],
+    "reason": "按结构、失效方式及用户类别排序构造的单接触区域力阈值候选，非物理测量区间；未接入",
+    "previous_scenario_force_N_v2": [
+     8,
+     40
+    ],
+    "enabled": false,
+    "review_confidence": "低：范围未验证",
+    "related_experiment": null,
+    "previous_scenario_force_N_v4": [
+     8,
+     35
+    ],
+    "audit_status": "用户要求的有范围场景候选；非实测或最终标定",
+    "audit_reason": "缺少与该接触方式、损伤定义匹配的标定；不同区间不可仅凭中点严格排序。",
+    "previous_scenario_force_N_v5": [
+     8,
+     35
+    ],
+    "v6_selection_reason": "保留上一版的经验场景候选，数值未经本接触方式验证"
+   },
+   "enabled": false
+  },
+  {
+   "id": "new_08",
+   "name": "彩椒",
+   "group": "局部易损",
+   "bbox_mm": [
+    85.62,
+    90.0,
+    66.35
+   ],
+   "size_choice": "existing model bbox at scale 1.0; not midpoint of an empirical size interval",
+   "mass_g": {
+    "value": 140.0,
+    "prior_range": [
+     90,
+     190
+    ],
+    "choice": "midpoint",
+    "evidence_match": "C",
+    "needs_geometry_review": false
+   },
+   "friction_mu": {
+    "value": 0.72,
+    "prior_range": [
+     0.3,
+     0.85
+    ],
+    "evidence_match": "经验排序，非实测",
+    "reason": "按假定接触表面分组的经验候选；仍需同条件验证",
+    "relatively_supported": false,
+    "previous_value_v1": 0.58,
+    "previous_reason_v1": "v3 候选范围的中点；非实测；仍需用户审阅和仿真验证",
+    "surface_assumption": "彩椒表皮",
+    "outside_v3_range": false,
+    "previous_value_v2": 0.72,
+    "previous_value_v3": 0.72,
+    "review_confidence": "经验估计",
+    "review_anchor": null,
+    "previous_value_v4": 0.72,
+    "user_review_status": "已认可为本轮暂定候选，待仿真及实物验证"
+   },
+   "softness": {
+    "whole_object_subjective_score_1_9": 4,
+    "status": "用户给出的轻压整体变形分组；仅作排序，组内不排序，不是材料模量",
+    "includes_user_pairwise_judgment": true,
+    "young_modulus_kPa": 166,
+    "young_modulus_role": "仅描述性背景；当前刚体不生效",
+    "young_modulus_evidence_match": "B",
+    "young_modulus_reason": "一次青椒样本约 166 kPa；不一定匹配当前彩椒",
+    "relatively_supported_E": true,
+    "previous_subjective_score_v1": 3,
+    "coarse_order_review_confidence": "用户分组/经验判断，待验证",
+    "fem_E_review_anchor": null,
+    "user_review_status": "已认可该分组及 FEM 候选，实际响应待验证",
+    "simulation_effect": "当前为刚体，整体按压组及背景 E 不会使其形变"
+   },
+   "damage": {
+    "scenario_force_N": [
+     6,
+     25
+    ],
+    "interval_midpoint_N_for_review": 15.5,
+    "criterion": "裂开或不可恢复压瘪",
+    "evidence_match": "C：合成场景候选，非 XHand 实测",
+    "is_previously_retracted_cone_placeholder": false,
+    "physical_threshold_range": null,
+    "source_keys": [],
+    "reason": "按结构、失效方式及用户类别排序构造的单接触区域力阈值候选，非物理测量区间；未接入",
+    "previous_scenario_force_N_v2": [
+     7,
+     35
+    ],
+    "enabled": false,
+    "review_confidence": "低：范围未验证",
+    "related_experiment": null,
+    "previous_scenario_force_N_v4": [
+     6,
+     25
+    ],
+    "audit_status": "用户要求的有范围场景候选；非实测或最终标定",
+    "audit_reason": "缺少与该接触方式、损伤定义匹配的标定；不同区间不可仅凭中点严格排序。",
+    "previous_scenario_force_N_v5": [
+     6,
+     25
+    ],
+    "v6_selection_reason": "保留上一版的经验场景候选，数值未经本接触方式验证"
+   },
+   "enabled": false
+  },
+  {
+   "id": "new_09",
+   "name": "薄纸盒",
+   "group": "薄壁与脆弱结构",
+   "bbox_mm": [
+    74.02,
+    29.61,
+    116.6
+   ],
+   "size_choice": "existing model bbox at scale 1.0; not midpoint of an empirical size interval",
+   "mass_g": {
+    "value": 21.5,
+    "prior_range": [
+     8,
+     35
+    ],
+    "choice": "midpoint",
+    "evidence_match": "C",
+    "needs_geometry_review": false
+   },
+   "friction_mu": {
+    "value": 0.88,
+    "prior_range": [
+     0.4,
+     0.9
+    ],
+    "evidence_match": "经验排序，非实测",
+    "reason": "用户提出的塑料 < 水果 < 纸表面排序下的经验候选；未测量",
+    "relatively_supported": false,
+    "previous_value_v1": 0.65,
+    "previous_reason_v1": "v3 候选范围的中点；非实测；仍需用户审阅和仿真验证",
+    "surface_assumption": "干燥纸质外层（假设指腹接触处无光滑覆膜；待核）",
+    "outside_v3_range": false,
+    "previous_value_v2": 0.64,
+    "previous_value_v3": 0.64,
+    "review_confidence": "经验估计",
+    "review_anchor": null,
+    "previous_value_v4": 0.88,
+    "user_review_status": "已认可为本轮暂定候选，待仿真及实物验证"
+   },
+   "softness": {
+    "whole_object_subjective_score_1_9": 5,
+    "status": "用户给出的轻压整体变形分组；仅作排序，组内不排序，不是材料模量",
+    "includes_user_pairwise_judgment": true,
+    "young_modulus_kPa": null,
+    "young_modulus_role": "未设；整体刚度取决于结构",
+    "young_modulus_evidence_match": "NA",
+    "young_modulus_reason": "没有可比较的整体 E",
+    "relatively_supported_E": false,
+    "previous_subjective_score_v1": 4,
+    "coarse_order_review_confidence": "用户分组/经验判断，待验证",
+    "fem_E_review_anchor": null,
+    "user_review_status": "已认可该分组及 FEM 候选，实际响应待验证",
+    "simulation_effect": "当前为刚体，整体按压组及背景 E 不会使其形变"
+   },
+   "damage": {
+    "scenario_force_N": [
+     2,
+     12
+    ],
+    "interval_midpoint_N_for_review": 7.0,
+    "criterion": "不可恢复折痕",
+    "evidence_match": "C：合成场景候选，非 XHand 实测",
+    "is_previously_retracted_cone_placeholder": false,
+    "physical_threshold_range": null,
+    "source_keys": [],
+    "reason": "按结构、失效方式及用户类别排序构造的单接触区域力阈值候选，非物理测量区间；未接入",
+    "previous_scenario_force_N_v2": [
+     2,
+     15
+    ],
+    "enabled": false,
+    "review_confidence": "低：范围未验证",
+    "related_experiment": null,
+    "previous_scenario_force_N_v4": [
+     2,
+     12
+    ],
+    "audit_status": "用户要求的有范围场景候选；非实测或最终标定",
+    "audit_reason": "缺少与该接触方式、损伤定义匹配的标定；不同区间不可仅凭中点严格排序。",
+    "previous_scenario_force_N_v5": [
+     2,
+     12
+    ],
+    "v6_selection_reason": "保留上一版的经验场景候选，数值未经本接触方式验证"
+   },
+   "enabled": false
+  },
+  {
+   "id": "new_10",
+   "name": "纸筒",
+   "group": "薄壁与脆弱结构",
+   "bbox_mm": [
+    50.0,
+    50.0,
+    100.0
+   ],
+   "size_choice": "existing model bbox at scale 1.0; not midpoint of an empirical size interval",
+   "mass_g": {
+    "value": 19.0,
+    "prior_range": [
+     8,
+     30
+    ],
+    "choice": "midpoint",
+    "evidence_match": "C",
+    "needs_geometry_review": false
+   },
+   "friction_mu": {
+    "value": 0.9,
+    "prior_range": [
+     0.4,
+     0.95
+    ],
+    "evidence_match": "经验排序，非实测",
+    "reason": "用户提出的塑料 < 水果 < 纸表面排序下的经验候选；未测量",
+    "relatively_supported": false,
+    "previous_value_v1": 0.68,
+    "previous_reason_v1": "v3 候选范围的中点；非实测；仍需用户审阅和仿真验证",
+    "surface_assumption": "干燥纸质外层（假设指腹接触处无光滑覆膜；待核）",
+    "outside_v3_range": false,
+    "previous_value_v2": 0.65,
+    "previous_value_v3": 0.65,
+    "review_confidence": "经验估计",
+    "review_anchor": null,
+    "previous_value_v4": 0.9,
+    "user_review_status": "已认可为本轮暂定候选，待仿真及实物验证"
+   },
+   "softness": {
+    "whole_object_subjective_score_1_9": 5,
+    "status": "用户给出的轻压整体变形分组；仅作排序，组内不排序，不是材料模量",
+    "includes_user_pairwise_judgment": true,
+    "young_modulus_kPa": null,
+    "young_modulus_role": "未设；整体刚度取决于结构",
+    "young_modulus_evidence_match": "NA",
+    "young_modulus_reason": "没有可比较的整体 E",
+    "relatively_supported_E": false,
+    "previous_subjective_score_v1": 3,
+    "coarse_order_review_confidence": "用户分组/经验判断，待验证",
+    "fem_E_review_anchor": null,
+    "user_review_status": "已认可该分组及 FEM 候选，实际响应待验证",
+    "simulation_effect": "当前为刚体，整体按压组及背景 E 不会使其形变"
+   },
+   "damage": {
+    "scenario_force_N": [
+     3,
+     18
+    ],
+    "interval_midpoint_N_for_review": 10.5,
+    "criterion": "不可恢复屈曲",
+    "evidence_match": "C：合成场景候选，非 XHand 实测",
+    "is_previously_retracted_cone_placeholder": false,
+    "physical_threshold_range": null,
+    "source_keys": [],
+    "reason": "按结构、失效方式及用户类别排序构造的单接触区域力阈值候选，非物理测量区间；未接入",
+    "previous_scenario_force_N_v2": [
+     3,
+     20
+    ],
+    "enabled": false,
+    "review_confidence": "低：范围未验证",
+    "related_experiment": null,
+    "previous_scenario_force_N_v4": [
+     3,
+     18
+    ],
+    "audit_status": "用户要求的有范围场景候选；非实测或最终标定",
+    "audit_reason": "缺少与该接触方式、损伤定义匹配的标定；不同区间不可仅凭中点严格排序。",
+    "previous_scenario_force_N_v5": [
+     3,
+     18
+    ],
+    "v6_selection_reason": "保留上一版的经验场景候选，数值未经本接触方式验证"
+   },
+   "enabled": false
+  },
+  {
+   "id": "new_11",
+   "name": "空薄塑料瓶",
+   "group": "薄壁与脆弱结构",
+   "bbox_mm": [
+    51.28,
+    51.28,
+    200.0
+   ],
+   "size_choice": "existing model bbox at scale 1.0; not midpoint of an empirical size interval",
+   "mass_g": {
+    "value": 22.5,
+    "prior_range": [
+     10,
+     35
+    ],
+    "choice": "midpoint",
+    "evidence_match": "B",
+    "needs_geometry_review": false
+   },
+   "friction_mu": {
+    "value": 0.55,
+    "prior_range": [
+     0.3,
+     0.8
+    ],
+    "evidence_match": "经验排序，非实测",
+    "reason": "按假定接触表面分组的经验候选；仍需同条件验证",
+    "relatively_supported": false,
+    "previous_value_v1": 0.55,
+    "previous_reason_v1": "v3 候选范围的中点；非实测；仍需用户审阅和仿真验证",
+    "surface_assumption": "空薄塑料瓶表面",
+    "outside_v3_range": false,
+    "previous_value_v2": 0.55,
+    "previous_value_v3": 0.55,
+    "review_confidence": "经验估计",
+    "review_anchor": null,
+    "previous_value_v4": 0.55,
+    "user_review_status": "已认可为本轮暂定候选，待仿真及实物验证"
+   },
+   "softness": {
+    "whole_object_subjective_score_1_9": 5,
+    "status": "用户给出的轻压整体变形分组；仅作排序，组内不排序，不是材料模量",
+    "includes_user_pairwise_judgment": true,
+    "young_modulus_kPa": null,
+    "young_modulus_role": "未设；整体刚度取决于结构",
+    "young_modulus_evidence_match": "NA",
+    "young_modulus_reason": "没有可比较的整体 E",
+    "relatively_supported_E": false,
+    "previous_subjective_score_v1": 6,
+    "coarse_order_review_confidence": "用户分组/经验判断，待验证",
+    "fem_E_review_anchor": null,
+    "user_review_status": "已认可该分组及 FEM 候选，实际响应待验证",
+    "simulation_effect": "当前为刚体，整体按压组及背景 E 不会使其形变"
+   },
+   "damage": {
+    "scenario_force_N": [
+     2,
+     10
+    ],
+    "interval_midpoint_N_for_review": 6.0,
+    "criterion": "不可恢复压瘪",
+    "evidence_match": "C：合成场景候选，非 XHand 实测",
+    "is_previously_retracted_cone_placeholder": false,
+    "physical_threshold_range": null,
+    "source_keys": [],
+    "reason": "按结构、失效方式及用户类别排序构造的单接触区域力阈值候选，非物理测量区间；未接入",
+    "previous_scenario_force_N_v2": [
+     2,
+     12
+    ],
+    "enabled": false,
+    "review_confidence": "低：范围未验证",
+    "related_experiment": null,
+    "previous_scenario_force_N_v4": [
+     2,
+     10
+    ],
+    "audit_status": "用户要求的有范围场景候选；非实测或最终标定",
+    "audit_reason": "缺少与该接触方式、损伤定义匹配的标定；不同区间不可仅凭中点严格排序。",
+    "previous_scenario_force_N_v5": [
+     2,
+     10
+    ],
+    "v6_selection_reason": "保留上一版的经验场景候选，数值未经本接触方式验证"
+   },
+   "enabled": false
+  },
+  {
+   "id": "new_12",
+   "name": "薄塑料餐盒",
+   "group": "薄壁与脆弱结构",
+   "bbox_mm": [
+    148.05,
+    152.4,
+    51.01
+   ],
+   "size_choice": "existing model bbox at scale 1.0; not midpoint of an empirical size interval",
+   "mass_g": {
+    "value": 30.0,
+    "prior_range": [
+     15,
+     45
+    ],
+    "choice": "midpoint",
+    "evidence_match": "C",
+    "needs_geometry_review": false
+   },
+   "friction_mu": {
+    "value": 0.56,
+    "prior_range": [
+     0.3,
+     0.8
+    ],
+    "evidence_match": "经验排序，非实测",
+    "reason": "按假定接触表面分组的经验候选；仍需同条件验证",
+    "relatively_supported": false,
+    "previous_value_v1": 0.55,
+    "previous_reason_v1": "v3 候选范围的中点；非实测；仍需用户审阅和仿真验证",
+    "surface_assumption": "薄塑料餐盒表面",
+    "outside_v3_range": false,
+    "previous_value_v2": 0.56,
+    "previous_value_v3": 0.56,
+    "review_confidence": "经验估计",
+    "review_anchor": null,
+    "previous_value_v4": 0.56,
+    "user_review_status": "已认可为本轮暂定候选，待仿真及实物验证"
+   },
+   "softness": {
+    "whole_object_subjective_score_1_9": 5,
+    "status": "用户给出的轻压整体变形分组；仅作排序，组内不排序，不是材料模量",
+    "includes_user_pairwise_judgment": true,
+    "young_modulus_kPa": null,
+    "young_modulus_role": "未设；整体刚度取决于结构",
+    "young_modulus_evidence_match": "NA",
+    "young_modulus_reason": "没有可比较的整体 E",
+    "relatively_supported_E": false,
+    "previous_subjective_score_v1": 5,
+    "coarse_order_review_confidence": "用户分组/经验判断，待验证",
+    "fem_E_review_anchor": null,
+    "user_review_status": "已认可该分组及 FEM 候选，实际响应待验证",
+    "simulation_effect": "当前为刚体，整体按压组及背景 E 不会使其形变"
+   },
+   "damage": {
+    "scenario_force_N": [
+     3,
+     15
+    ],
+    "interval_midpoint_N_for_review": 9.0,
+    "criterion": "不可恢复折痕",
+    "evidence_match": "C：合成场景候选，非 XHand 实测",
+    "is_previously_retracted_cone_placeholder": false,
+    "physical_threshold_range": null,
+    "source_keys": [],
+    "reason": "按结构、失效方式及用户类别排序构造的单接触区域力阈值候选，非物理测量区间；未接入",
+    "previous_scenario_force_N_v2": [
+     3,
+     18
+    ],
+    "enabled": false,
+    "review_confidence": "低：范围未验证",
+    "related_experiment": null,
+    "previous_scenario_force_N_v4": [
+     3,
+     15
+    ],
+    "audit_status": "用户要求的有范围场景候选；非实测或最终标定",
+    "audit_reason": "缺少与该接触方式、损伤定义匹配的标定；不同区间不可仅凭中点严格排序。",
+    "previous_scenario_force_N_v5": [
+     3,
+     15
+    ],
+    "v6_selection_reason": "保留上一版的经验场景候选，数值未经本接触方式验证"
+   },
+   "enabled": false
+  },
+  {
+   "id": "new_13",
+   "name": "薄塑料杯",
+   "group": "薄壁与脆弱结构",
+   "bbox_mm": [
+    90.18,
+    90.18,
+    100.0
+   ],
+   "size_choice": "existing model bbox at scale 1.0; not midpoint of an empirical size interval",
+   "mass_g": {
+    "value": 11.5,
+    "prior_range": [
+     5,
+     18
+    ],
+    "choice": "midpoint",
+    "evidence_match": "B",
+    "needs_geometry_review": false
+   },
+   "friction_mu": {
+    "value": 0.54,
+    "prior_range": [
+     0.3,
+     0.8
+    ],
+    "evidence_match": "经验排序，非实测",
+    "reason": "按假定接触表面分组的经验候选；仍需同条件验证",
+    "relatively_supported": false,
+    "previous_value_v1": 0.55,
+    "previous_reason_v1": "v3 候选范围的中点；非实测；仍需用户审阅和仿真验证",
+    "surface_assumption": "薄塑料杯表面",
+    "outside_v3_range": false,
+    "previous_value_v2": 0.54,
+    "previous_value_v3": 0.54,
+    "review_confidence": "经验估计",
+    "review_anchor": null,
+    "previous_value_v4": 0.54,
+    "user_review_status": "已认可为本轮暂定候选，待仿真及实物验证"
+   },
+   "softness": {
+    "whole_object_subjective_score_1_9": 5,
+    "status": "用户给出的轻压整体变形分组；仅作排序，组内不排序，不是材料模量",
+    "includes_user_pairwise_judgment": true,
+    "young_modulus_kPa": null,
+    "young_modulus_role": "未设；整体刚度取决于结构",
+    "young_modulus_evidence_match": "NA",
+    "young_modulus_reason": "没有可比较的整体 E",
+    "relatively_supported_E": false,
+    "previous_subjective_score_v1": 5,
+    "coarse_order_review_confidence": "用户分组/经验判断，待验证",
+    "fem_E_review_anchor": null,
+    "user_review_status": "已认可该分组及 FEM 候选，实际响应待验证",
+    "simulation_effect": "当前为刚体，整体按压组及背景 E 不会使其形变"
+   },
+   "damage": {
+    "scenario_force_N": [
+     1,
+     8
+    ],
+    "interval_midpoint_N_for_review": 4.5,
+    "criterion": "不可恢复折痕",
+    "evidence_match": "C：合成场景候选，非 XHand 实测",
+    "is_previously_retracted_cone_placeholder": false,
+    "physical_threshold_range": null,
+    "source_keys": [],
+    "reason": "按结构、失效方式及用户类别排序构造的单接触区域力阈值候选，非物理测量区间；未接入",
+    "previous_scenario_force_N_v2": [
+     1,
+     8
+    ],
+    "enabled": false,
+    "review_confidence": "低：范围未验证",
+    "related_experiment": null,
+    "previous_scenario_force_N_v4": [
+     1,
+     8
+    ],
+    "audit_status": "用户要求的有范围场景候选；非实测或最终标定",
+    "audit_reason": "缺少与该接触方式、损伤定义匹配的标定；不同区间不可仅凭中点严格排序。",
+    "previous_scenario_force_N_v5": [
+     1,
+     8
+    ],
+    "v6_selection_reason": "保留上一版的经验场景候选，数值未经本接触方式验证"
+   },
+   "enabled": false
+  },
+  {
+   "id": "new_14",
+   "name": "粗蛋卷",
+   "group": "薄壁与脆弱结构",
+   "bbox_mm": [
+    38.15,
+    36.24,
+    93.49
+   ],
+   "size_choice": "existing model bbox at scale 1.0; not midpoint of an empirical size interval",
+   "mass_g": {
+    "value": 7.25,
+    "prior_range": [
+     2.5,
+     12
+    ],
+    "choice": "midpoint",
+    "evidence_match": "B",
+    "needs_geometry_review": false
+   },
+   "friction_mu": {
+    "value": 0.87,
+    "prior_range": [
+     0.4,
+     0.9
+    ],
+    "evidence_match": "用户定性判断与经验点值；非实测",
+    "reason": "用户材质与表面状态排序下的有效接触系数候选；非 XHand 实测",
+    "relatively_supported": false,
+    "previous_value_v1": 0.65,
+    "previous_reason_v1": "v3 候选范围的中点；非实测；仍需用户审阅和仿真验证",
+    "surface_assumption": "粗蛋卷烘焙表面",
+    "outside_v3_range": false,
+    "previous_value_v2": 0.67,
+    "previous_value_v3": 0.87,
+    "review_confidence": "经验估计",
+    "review_anchor": null,
+    "previous_value_v4": 0.87,
+    "user_review_status": "已认可为本轮暂定候选，待仿真及实物验证"
+   },
+   "softness": {
+    "whole_object_subjective_score_1_9": 1,
+    "status": "用户给出的轻压整体变形分组；仅作排序，组内不排序，不是材料模量",
+    "includes_user_pairwise_judgment": true,
+    "young_modulus_kPa": null,
+    "young_modulus_role": "未设；整体刚度取决于结构",
+    "young_modulus_evidence_match": "NA",
+    "young_modulus_reason": "没有可比较的整体 E",
+    "relatively_supported_E": false,
+    "previous_subjective_score_v1": 1,
+    "coarse_order_review_confidence": "用户分组/经验判断，待验证",
+    "fem_E_review_anchor": null,
+    "user_review_status": "已认可该分组及 FEM 候选，实际响应待验证",
+    "simulation_effect": "当前为刚体，整体按压组及背景 E 不会使其形变"
+   },
+   "damage": {
+    "scenario_force_N": [
+     0.5,
+     5
+    ],
+    "interval_midpoint_N_for_review": 2.75,
+    "criterion": "蛋卷首次断裂",
+    "evidence_match": "C：合成场景候选，非 XHand 实测",
+    "is_previously_retracted_cone_placeholder": false,
+    "physical_threshold_range": null,
+    "source_keys": [],
+    "reason": "按结构、失效方式及用户类别排序构造的单接触区域力阈值候选，非物理测量区间；未接入",
+    "previous_scenario_force_N_v2": [
+     0.5,
+     5
+    ],
+    "enabled": false,
+    "review_confidence": "低：范围未验证",
+    "related_experiment": null,
+    "previous_scenario_force_N_v4": [
+     0.5,
+     5
+    ],
+    "audit_status": "用户要求的有范围场景候选；非实测或最终标定",
+    "audit_reason": "缺少与该接触方式、损伤定义匹配的标定；不同区间不可仅凭中点严格排序。",
+    "previous_scenario_force_N_v5": [
+     0.5,
+     5
+    ],
+    "v6_selection_reason": "保留上一版的经验场景候选，数值未经本接触方式验证"
+   },
+   "enabled": false
+  },
+  {
+   "id": "new_15",
+   "name": "空冰淇淋脆筒",
+   "group": "薄壁与脆弱结构",
+   "bbox_mm": [
+    62.97,
+    62.97,
+    100.0
+   ],
+   "size_choice": "existing model bbox at scale 1.0; not midpoint of an empirical size interval",
+   "mass_g": {
+    "value": 11.0,
+    "prior_range": [
+     4,
+     18
+    ],
+    "choice": "midpoint",
+    "evidence_match": "B",
+    "needs_geometry_review": false
+   },
+   "friction_mu": {
+    "value": 0.87,
+    "prior_range": [
+     0.4,
+     0.95
+    ],
+    "evidence_match": "用户定性判断与经验点值；非实测",
+    "reason": "用户材质与表面状态排序下的有效接触系数候选；非 XHand 实测",
+    "relatively_supported": false,
+    "previous_value_v1": 0.68,
+    "previous_reason_v1": "v3 候选范围的中点；非实测；仍需用户审阅和仿真验证",
+    "surface_assumption": "脆筒烘焙表面",
+    "outside_v3_range": false,
+    "previous_value_v2": 0.67,
+    "previous_value_v3": 0.87,
+    "review_confidence": "经验估计",
+    "review_anchor": null,
+    "previous_value_v4": 0.87,
+    "user_review_status": "已认可为本轮暂定候选，待仿真及实物验证"
+   },
+   "softness": {
+    "whole_object_subjective_score_1_9": 1,
+    "status": "用户给出的轻压整体变形分组；仅作排序，组内不排序，不是材料模量",
+    "includes_user_pairwise_judgment": true,
+    "young_modulus_kPa": null,
+    "young_modulus_role": "未设；整体刚度取决于结构",
+    "young_modulus_evidence_match": "NA",
+    "young_modulus_reason": "没有可比较的整体 E",
+    "relatively_supported_E": false,
+    "previous_subjective_score_v1": 1,
+    "coarse_order_review_confidence": "用户分组/经验判断，待验证",
+    "fem_E_review_anchor": null,
+    "user_review_status": "已认可该分组及 FEM 候选，实际响应待验证",
+    "simulation_effect": "当前为刚体，整体按压组及背景 E 不会使其形变"
+   },
+   "damage": {
+    "scenario_force_N": [
+     0.5,
+     5
+    ],
+    "interval_midpoint_N_for_review": 2.75,
+    "criterion": "脆筒首次开裂",
+    "evidence_match": "C：合成场景候选，非 XHand 实测",
+    "is_previously_retracted_cone_placeholder": true,
+    "physical_threshold_range": null,
+    "source_keys": [
+     "cone_force"
+    ],
+    "reason": "按结构、失效方式及用户类别排序构造的单接触区域力阈值候选，非物理测量区间；未接入；与先前撤回的 0.5–6 N 占位数相同，首次裂纹物理阈值仍未知，未恢复为物理证据。",
+    "previous_scenario_force_N_v2": [
+     0.5,
+     6
+    ],
+    "enabled": false,
+    "review_confidence": "低：范围未验证",
+    "related_experiment": null,
+    "previous_scenario_force_N_v4": [
+     0.5,
+     6
+    ],
+    "audit_status": "用户要求的有范围场景候选；非实测或最终标定",
+    "audit_reason": "先前 0.5–6 N 已撤回为物理阈值；文献压缩峰值不是首次开裂力。",
+    "previous_scenario_force_N_v5": null,
+    "v6_selection_reason": "依用户要求与粗蛋卷相同；旧脆筒物理占位已撤回，此处仅是新情景假设",
+    "restored_by_user_as_heuristic": true
+   },
+   "enabled": false
+  },
+  {
+   "id": "new_16",
+   "name": "薄壁花盆",
+   "group": "薄壁与脆弱结构",
+   "bbox_mm": [
+    94.11,
+    94.21,
+    86.44
+   ],
+   "size_choice": "existing model bbox at scale 1.0; not midpoint of an empirical size interval",
+   "mass_g": {
+    "value": 50.0,
+    "prior_range": [
+     20,
+     80
+    ],
+    "choice": "midpoint",
+    "evidence_match": "B",
+    "needs_geometry_review": false
+   },
+   "friction_mu": {
+    "value": 0.57,
+    "prior_range": [
+     0.35,
+     0.85
+    ],
+    "evidence_match": "经验排序，非实测",
+    "reason": "按假定接触表面分组的经验候选；仍需同条件验证",
+    "relatively_supported": false,
+    "previous_value_v1": 0.6,
+    "previous_reason_v1": "v3 候选范围的中点；非实测；仍需用户审阅和仿真验证",
+    "surface_assumption": "薄壁塑料花盆表面",
+    "outside_v3_range": false,
+    "previous_value_v2": 0.57,
+    "previous_value_v3": 0.57,
+    "review_confidence": "经验估计",
+    "review_anchor": null,
+    "previous_value_v4": 0.57,
+    "user_review_status": "已认可为本轮暂定候选，待仿真及实物验证"
+   },
+   "softness": {
+    "whole_object_subjective_score_1_9": 5,
+    "status": "用户给出的轻压整体变形分组；仅作排序，组内不排序，不是材料模量",
+    "includes_user_pairwise_judgment": true,
+    "young_modulus_kPa": null,
+    "young_modulus_role": "未设；整体刚度取决于结构",
+    "young_modulus_evidence_match": "NA",
+    "young_modulus_reason": "没有可比较的整体 E",
+    "relatively_supported_E": false,
+    "previous_subjective_score_v1": 4,
+    "coarse_order_review_confidence": "用户分组/经验判断，待验证",
+    "fem_E_review_anchor": null,
+    "user_review_status": "已认可该分组及 FEM 候选，实际响应待验证",
+    "simulation_effect": "当前为刚体，整体按压组及背景 E 不会使其形变"
+   },
+   "damage": {
+    "scenario_force_N": [
+     4,
+     25
+    ],
+    "interval_midpoint_N_for_review": 14.5,
+    "criterion": "破裂或不可恢复屈曲",
+    "evidence_match": "C：合成场景候选，非 XHand 实测",
+    "is_previously_retracted_cone_placeholder": false,
+    "physical_threshold_range": null,
+    "source_keys": [],
+    "reason": "按结构、失效方式及用户类别排序构造的单接触区域力阈值候选，非物理测量区间；未接入",
+    "previous_scenario_force_N_v2": [
+     4,
+     25
+    ],
+    "enabled": false,
+    "review_confidence": "低：范围未验证",
+    "related_experiment": null,
+    "previous_scenario_force_N_v4": [
+     4,
+     25
+    ],
+    "audit_status": "用户要求的有范围场景候选；非实测或最终标定",
+    "audit_reason": "缺少与该接触方式、损伤定义匹配的标定；不同区间不可仅凭中点严格排序。",
+    "previous_scenario_force_N_v5": [
+     4,
+     25
+    ],
+    "v6_selection_reason": "保留上一版的经验场景候选，数值未经本接触方式验证"
+   },
+   "enabled": false
+  },
+  {
+   "id": "new_17",
+   "name": "金枪鱼罐头",
+   "group": "坚固物体",
+   "bbox_mm": [
+    85.56,
+    85.54,
+    33.54
+   ],
+   "size_choice": "existing model bbox at scale 1.0; not midpoint of an empirical size interval",
+   "mass_g": {
+    "value": 175.0,
+    "prior_range": [
+     140,
+     210
+    ],
+    "choice": "midpoint",
+    "evidence_match": "A",
+    "needs_geometry_review": false
+   },
+   "friction_mu": {
+    "value": 0.42,
+    "prior_range": [
+     0.25,
+     0.75
+    ],
+    "evidence_match": "用户定性判断与经验点值；非实测",
+    "reason": "用户材质与表面状态排序下的有效接触系数候选；非 XHand 实测",
+    "relatively_supported": false,
+    "previous_value_v1": 0.45,
+    "previous_reason_v1": "同钢表面近似；罐表面涂层可能不同",
+    "surface_assumption": "光滑金属罐表面",
+    "outside_v3_range": false,
+    "previous_value_v2": 0.45,
+    "previous_value_v3": 0.42,
+    "review_confidence": "经验估计",
+    "review_anchor": null,
+    "previous_value_v4": 0.42,
+    "user_review_status": "已认可为本轮暂定候选，待仿真及实物验证"
+   },
+   "softness": {
+    "whole_object_subjective_score_1_9": 1,
+    "status": "用户给出的轻压整体变形分组；仅作排序，组内不排序，不是材料模量",
+    "includes_user_pairwise_judgment": true,
+    "young_modulus_kPa": null,
+    "young_modulus_role": "未设；整体刚度取决于结构",
+    "young_modulus_evidence_match": "NA",
+    "young_modulus_reason": "没有可比较的整体 E",
+    "relatively_supported_E": false,
+    "previous_subjective_score_v1": 1,
+    "coarse_order_review_confidence": "粗分组较有把握",
+    "fem_E_review_anchor": null,
+    "user_review_status": "已认可该分组及 FEM 候选，实际响应待验证",
+    "simulation_effect": "当前为刚体，整体按压组及背景 E 不会使其形变"
+   },
+   "damage": {
+    "scenario_force_N": [
+     40,
+     120
+    ],
+    "interval_midpoint_N_for_review": 80.0,
+    "criterion": "罐体明显凹陷",
+    "evidence_match": "C：合成场景候选，非 XHand 实测",
+    "is_previously_retracted_cone_placeholder": false,
+    "physical_threshold_range": null,
+    "source_keys": [],
+    "reason": "按结构、失效方式及用户类别排序构造的单接触区域力阈值候选，非物理测量区间；未接入",
+    "previous_scenario_force_N_v2": [
+     30,
+     120
+    ],
+    "enabled": false,
+    "review_confidence": "低：范围未验证",
+    "related_experiment": null,
+    "previous_scenario_force_N_v4": [
+     40,
+     120
+    ],
+    "audit_status": "用户要求的有范围场景候选；非实测或最终标定",
+    "audit_reason": "缺少与该接触方式、损伤定义匹配的标定；不同区间不可仅凭中点严格排序。",
+    "previous_scenario_force_N_v5": [
+     40,
+     120
+    ],
+    "v6_selection_reason": "保留上一版的经验场景候选，数值未经本接触方式验证"
+   },
+   "enabled": false
+  },
+  {
+   "id": "new_18",
+   "name": "小食品盒",
+   "group": "坚固物体",
+   "bbox_mm": [
+    89.4,
+    101.11,
+    30.07
+   ],
+   "size_choice": "existing model bbox at scale 1.0; not midpoint of an empirical size interval",
+   "mass_g": {
+    "value": 95.0,
+    "prior_range": [
+     60,
+     130
+    ],
+    "choice": "midpoint",
+    "evidence_match": "A",
+    "needs_geometry_review": false
+   },
+   "friction_mu": {
+    "value": 0.86,
+    "prior_range": [
+     0.4,
+     0.9
+    ],
+    "evidence_match": "经验排序，非实测",
+    "reason": "用户提出的塑料 < 水果 < 纸表面排序下的经验候选；未测量",
+    "relatively_supported": false,
+    "previous_value_v1": 0.65,
+    "previous_reason_v1": "v3 候选范围的中点；非实测；仍需用户审阅和仿真验证",
+    "surface_assumption": "干燥纸质外层（假设指腹接触处无光滑覆膜；待核）",
+    "outside_v3_range": false,
+    "previous_value_v2": 0.62,
+    "previous_value_v3": 0.62,
+    "review_confidence": "经验估计",
+    "review_anchor": null,
+    "previous_value_v4": 0.86,
+    "user_review_status": "已认可为本轮暂定候选，待仿真及实物验证"
+   },
+   "softness": {
+    "whole_object_subjective_score_1_9": 4,
+    "status": "用户给出的轻压整体变形分组；仅作排序，组内不排序，不是材料模量",
+    "includes_user_pairwise_judgment": true,
+    "young_modulus_kPa": null,
+    "young_modulus_role": "未设；整体刚度取决于结构",
+    "young_modulus_evidence_match": "NA",
+    "young_modulus_reason": "没有可比较的整体 E",
+    "relatively_supported_E": false,
+    "previous_subjective_score_v1": 3,
+    "coarse_order_review_confidence": "用户分组/经验判断，待验证",
+    "fem_E_review_anchor": null,
+    "user_review_status": "已认可该分组及 FEM 候选，实际响应待验证",
+    "simulation_effect": "当前为刚体，整体按压组及背景 E 不会使其形变"
+   },
+   "damage": {
+    "scenario_force_N": [
+     8,
+     35
+    ],
+    "interval_midpoint_N_for_review": 21.5,
+    "criterion": "显著压坏",
+    "evidence_match": "C：合成场景候选，非 XHand 实测",
+    "is_previously_retracted_cone_placeholder": false,
+    "physical_threshold_range": null,
+    "source_keys": [],
+    "reason": "按结构、失效方式及用户类别排序构造的单接触区域力阈值候选，非物理测量区间；未接入",
+    "previous_scenario_force_N_v2": [
+     10,
+     45
+    ],
+    "enabled": false,
+    "review_confidence": "低：范围未验证",
+    "related_experiment": null,
+    "previous_scenario_force_N_v4": [
+     8,
+     35
+    ],
+    "audit_status": "用户要求的有范围场景候选；非实测或最终标定",
+    "audit_reason": "缺少与该接触方式、损伤定义匹配的标定；不同区间不可仅凭中点严格排序。",
+    "previous_scenario_force_N_v5": [
+     8,
+     35
+    ],
+    "v6_selection_reason": "保留上一版的经验场景候选，数值未经本接触方式验证"
+   },
+   "enabled": false
+  },
+  {
+   "id": "new_19",
+   "name": "木块",
+   "group": "坚固物体",
+   "bbox_mm": [
+    73.14,
+    72.83,
+    145.0
+   ],
+   "size_choice": "existing model bbox at scale 1.0; not midpoint of an empirical size interval",
+   "mass_g": {
+    "value": 450.0,
+    "prior_range": [
+     250,
+     650
+    ],
+    "choice": "midpoint",
+    "evidence_match": "B",
+    "needs_geometry_review": false
+   },
+   "friction_mu": {
+    "value": 0.8,
+    "prior_range": [
+     0.4,
+     1.0
+    ],
+    "evidence_match": "近似实验锚点，非 XHand 实测",
+    "reason": "按假定接触表面分组的经验候选；仍需同条件验证",
+    "relatively_supported": true,
+    "previous_value_v1": 0.8,
+    "previous_reason_v1": "Ecoflex—木材动摩擦样本约 0.82，0.80 为待验证近似",
+    "surface_assumption": "干燥木材表面",
+    "outside_v3_range": false,
+    "previous_value_v2": 0.8,
+    "previous_value_v3": 0.8,
+    "review_confidence": "相对有参照",
+    "review_anchor": {
+     "description": "某 Ecoflex—木材动摩擦约 0.82；材种及工况不完全匹配",
+     "url": "https://link.springer.com/content/pdf/10.1007/s11012-023-01719-5.pdf#page=8"
+    },
+    "previous_value_v4": 0.8,
+    "user_review_status": "已认可为本轮暂定候选，待仿真及实物验证"
+   },
+   "softness": {
+    "whole_object_subjective_score_1_9": 1,
+    "status": "用户给出的轻压整体变形分组；仅作排序，组内不排序，不是材料模量",
+    "includes_user_pairwise_judgment": true,
+    "young_modulus_kPa": null,
+    "young_modulus_role": "未设；整体刚度取决于结构",
+    "young_modulus_evidence_match": "NA",
+    "young_modulus_reason": "没有可比较的整体 E",
+    "relatively_supported_E": false,
+    "previous_subjective_score_v1": 1,
+    "coarse_order_review_confidence": "粗分组较有把握",
+    "fem_E_review_anchor": null,
+    "user_review_status": "已认可该分组及 FEM 候选，实际响应待验证",
+    "simulation_effect": "当前为刚体，整体按压组及背景 E 不会使其形变"
+   },
+   "damage": {
+    "scenario_force_N": [
+     40,
+     120
+    ],
+    "interval_midpoint_N_for_review": 80.0,
+    "criterion": "明显永久压痕或破坏",
+    "evidence_match": "C：合成场景候选，非 XHand 实测",
+    "is_previously_retracted_cone_placeholder": false,
+    "physical_threshold_range": null,
+    "source_keys": [],
+    "reason": "按结构、失效方式及用户类别排序构造的单接触区域力阈值候选，非物理测量区间；未接入",
+    "previous_scenario_force_N_v2": [
+     30,
+     120
+    ],
+    "enabled": false,
+    "review_confidence": "低：范围未验证",
+    "related_experiment": null,
+    "previous_scenario_force_N_v4": [
+     40,
+     120
+    ],
+    "audit_status": "用户要求的有范围场景候选；非实测或最终标定",
+    "audit_reason": "缺少与该接触方式、损伤定义匹配的标定；不同区间不可仅凭中点严格排序。",
+    "previous_scenario_force_N_v5": [
+     40,
+     120
+    ],
+    "v6_selection_reason": "保留上一版的经验场景候选，数值未经本接触方式验证"
+   },
+   "enabled": false
+  },
+  {
+   "id": "new_20",
+   "name": "塑料机器人玩具",
+   "group": "坚固物体",
+   "bbox_mm": [
+    69.47,
+    45.81,
+    79.18
+   ],
+   "size_choice": "existing model bbox at scale 1.0; not midpoint of an empirical size interval",
+   "mass_g": {
+    "value": 75.0,
+    "prior_range": [
+     30,
+     120
+    ],
+    "choice": "midpoint",
+    "evidence_match": "C",
+    "needs_geometry_review": false
+   },
+   "friction_mu": {
+    "value": 0.58,
+    "prior_range": [
+     0.3,
+     0.9
+    ],
+    "evidence_match": "经验排序，非实测",
+    "reason": "按假定接触表面分组的经验候选；仍需同条件验证",
+    "relatively_supported": false,
+    "previous_value_v1": 0.6,
+    "previous_reason_v1": "v3 候选范围的中点；非实测；仍需用户审阅和仿真验证",
+    "surface_assumption": "硬塑料玩具表面",
+    "outside_v3_range": false,
+    "previous_value_v2": 0.58,
+    "previous_value_v3": 0.58,
+    "review_confidence": "经验估计",
+    "review_anchor": null,
+    "previous_value_v4": 0.58,
+    "user_review_status": "已认可为本轮暂定候选，待仿真及实物验证"
+   },
+   "softness": {
+    "whole_object_subjective_score_1_9": 2,
+    "status": "用户给出的轻压整体变形分组；仅作排序，组内不排序，不是材料模量",
+    "includes_user_pairwise_judgment": true,
+    "young_modulus_kPa": null,
+    "young_modulus_role": "未设；整体刚度取决于结构",
+    "young_modulus_evidence_match": "NA",
+    "young_modulus_reason": "没有可比较的整体 E",
+    "relatively_supported_E": false,
+    "previous_subjective_score_v1": 2,
+    "coarse_order_review_confidence": "用户分组/经验判断，待验证",
+    "fem_E_review_anchor": null,
+    "user_review_status": "已认可该分组及 FEM 候选，实际响应待验证",
+    "simulation_effect": "当前为刚体，整体按压组及背景 E 不会使其形变"
+   },
+   "damage": {
+    "scenario_force_N": [
+     20,
+     70
+    ],
+    "interval_midpoint_N_for_review": 45.0,
+    "criterion": "裂开或明显永久变形",
+    "evidence_match": "C：合成场景候选，非 XHand 实测",
+    "is_previously_retracted_cone_placeholder": false,
+    "physical_threshold_range": null,
+    "source_keys": [],
+    "reason": "按结构、失效方式及用户类别排序构造的单接触区域力阈值候选，非物理测量区间；未接入",
+    "previous_scenario_force_N_v2": [
+     20,
+     80
+    ],
+    "enabled": false,
+    "review_confidence": "低：范围未验证",
+    "related_experiment": null,
+    "previous_scenario_force_N_v4": [
+     20,
+     70
+    ],
+    "audit_status": "用户要求的有范围场景候选；非实测或最终标定",
+    "audit_reason": "缺少与该接触方式、损伤定义匹配的标定；不同区间不可仅凭中点严格排序。",
+    "previous_scenario_force_N_v5": [
+     20,
+     70
+    ],
+    "v6_selection_reason": "保留上一版的经验场景候选，数值未经本接触方式验证"
+   },
+   "enabled": false
+  },
+  {
+   "id": "new_21",
+   "name": "洗护瓶",
+   "group": "坚固物体",
+   "bbox_mm": [
+    51.07,
+    32.4,
+    160.0
+   ],
+   "size_choice": "existing model bbox at scale 1.0; not midpoint of an empirical size interval",
+   "mass_g": {
+    "value": 175.0,
+    "prior_range": [
+     100,
+     250
+    ],
+    "choice": "midpoint",
+    "evidence_match": "C",
+    "needs_geometry_review": false
+   },
+   "friction_mu": {
+    "value": 0.57,
+    "prior_range": [
+     0.3,
+     0.85
+    ],
+    "evidence_match": "经验排序，非实测",
+    "reason": "按假定接触表面分组的经验候选；仍需同条件验证",
+    "relatively_supported": false,
+    "previous_value_v1": 0.58,
+    "previous_reason_v1": "v3 候选范围的中点；非实测；仍需用户审阅和仿真验证",
+    "surface_assumption": "洗护瓶塑料表面",
+    "outside_v3_range": false,
+    "previous_value_v2": 0.57,
+    "previous_value_v3": 0.57,
+    "review_confidence": "经验估计",
+    "review_anchor": null,
+    "previous_value_v4": 0.57,
+    "user_review_status": "已认可为本轮暂定候选，待仿真及实物验证"
+   },
+   "softness": {
+    "whole_object_subjective_score_1_9": 2,
+    "status": "用户给出的轻压整体变形分组；仅作排序，组内不排序，不是材料模量",
+    "includes_user_pairwise_judgment": true,
+    "young_modulus_kPa": null,
+    "young_modulus_role": "未设；整体刚度取决于结构",
+    "young_modulus_evidence_match": "NA",
+    "young_modulus_reason": "没有可比较的整体 E",
+    "relatively_supported_E": false,
+    "previous_subjective_score_v1": 3,
+    "coarse_order_review_confidence": "用户分组/经验判断，待验证",
+    "fem_E_review_anchor": null,
+    "user_review_status": "已认可该分组及 FEM 候选，实际响应待验证",
+    "simulation_effect": "当前为刚体，整体按压组及背景 E 不会使其形变"
+   },
+   "damage": {
+    "scenario_force_N": [
+     15,
+     60
+    ],
+    "interval_midpoint_N_for_review": 37.5,
+    "criterion": "明显压坏",
+    "evidence_match": "C：合成场景候选，非 XHand 实测",
+    "is_previously_retracted_cone_placeholder": false,
+    "physical_threshold_range": null,
+    "source_keys": [],
+    "reason": "按结构、失效方式及用户类别排序构造的单接触区域力阈值候选，非物理测量区间；未接入",
+    "previous_scenario_force_N_v2": [
+     15,
+     70
+    ],
+    "enabled": false,
+    "review_confidence": "低：范围未验证",
+    "related_experiment": null,
+    "previous_scenario_force_N_v4": [
+     15,
+     60
+    ],
+    "audit_status": "用户要求的有范围场景候选；非实测或最终标定",
+    "audit_reason": "缺少与该接触方式、损伤定义匹配的标定；不同区间不可仅凭中点严格排序。",
+    "previous_scenario_force_N_v5": [
+     15,
+     60
+    ],
+    "v6_selection_reason": "保留上一版的经验场景候选，数值未经本接触方式验证"
+   },
+   "enabled": false
+  },
+  {
+   "id": "new_22",
+   "name": "金属文具盒",
+   "group": "坚固物体",
+   "bbox_mm": [
+    231.3,
+    99.3,
+    34.0
+   ],
+   "size_choice": "existing model bbox at scale 1.0; not midpoint of an empirical size interval",
+   "mass_g": {
+    "value": 165.0,
+    "prior_range": [
+     80,
+     250
+    ],
+    "choice": "midpoint",
+    "evidence_match": "C",
+    "needs_geometry_review": false
+   },
+   "friction_mu": {
+    "value": 0.42,
+    "prior_range": [
+     0.25,
+     0.8
+    ],
+    "evidence_match": "用户定性判断与经验点值；非实测",
+    "reason": "用户材质与表面状态排序下的有效接触系数候选；非 XHand 实测",
+    "relatively_supported": false,
+    "previous_value_v1": 0.53,
+    "previous_reason_v1": "v3 候选范围的中点；非实测；仍需用户审阅和仿真验证",
+    "surface_assumption": "金属文具盒表面",
+    "outside_v3_range": false,
+    "previous_value_v2": 0.47,
+    "previous_value_v3": 0.42,
+    "review_confidence": "经验估计",
+    "review_anchor": null,
+    "previous_value_v4": 0.42,
+    "user_review_status": "已认可为本轮暂定候选，待仿真及实物验证"
+   },
+   "softness": {
+    "whole_object_subjective_score_1_9": 1,
+    "status": "用户给出的轻压整体变形分组；仅作排序，组内不排序，不是材料模量",
+    "includes_user_pairwise_judgment": true,
+    "young_modulus_kPa": null,
+    "young_modulus_role": "未设；整体刚度取决于结构",
+    "young_modulus_evidence_match": "NA",
+    "young_modulus_reason": "没有可比较的整体 E",
+    "relatively_supported_E": false,
+    "previous_subjective_score_v1": 2,
+    "coarse_order_review_confidence": "用户分组/经验判断，待验证",
+    "fem_E_review_anchor": null,
+    "user_review_status": "已认可该分组及 FEM 候选，实际响应待验证",
+    "simulation_effect": "当前为刚体，整体按压组及背景 E 不会使其形变"
+   },
+   "damage": {
+    "scenario_force_N": [
+     40,
+     120
+    ],
+    "interval_midpoint_N_for_review": 80.0,
+    "criterion": "薄金属壁明显凹陷",
+    "evidence_match": "C：合成场景候选，非 XHand 实测",
+    "is_previously_retracted_cone_placeholder": false,
+    "physical_threshold_range": null,
+    "source_keys": [],
+    "reason": "按结构、失效方式及用户类别排序构造的单接触区域力阈值候选，非物理测量区间；未接入",
+    "previous_scenario_force_N_v2": [
+     25,
+     100
+    ],
+    "enabled": false,
+    "review_confidence": "低：范围未验证",
+    "related_experiment": null,
+    "previous_scenario_force_N_v4": [
+     20,
+     70
+    ],
+    "audit_status": "用户要求的有范围场景候选；非实测或最终标定",
+    "audit_reason": "缺少与该接触方式、损伤定义匹配的标定；不同区间不可仅凭中点严格排序。",
+    "previous_scenario_force_N_v5": [
+     20,
+     70
+    ],
+    "v6_selection_reason": "按用户要求上调金属文具盒相对排序；薄壁凹陷依壳厚及位置变化"
+   },
+   "enabled": false
+  },
+  {
+   "id": "new_23",
+   "name": "马克杯",
+   "group": "坚固物体",
+   "bbox_mm": [
+    116.98,
+    93.13,
+    81.3
+   ],
+   "size_choice": "existing model bbox at scale 1.0; not midpoint of an empirical size interval",
+   "mass_g": {
+    "value": 150.0,
+    "prior_range": [
+     100,
+     200
+    ],
+    "choice": "midpoint",
+    "evidence_match": "A",
+    "needs_geometry_review": false
+   },
+   "friction_mu": {
+    "value": 0.42,
+    "prior_range": [
+     0.25,
+     0.8
+    ],
+    "evidence_match": "用户定性判断与经验点值；非实测",
+    "reason": "用户材质与表面状态排序下的有效接触系数候选；非 XHand 实测",
+    "relatively_supported": false,
+    "previous_value_v1": 0.53,
+    "previous_reason_v1": "v3 候选范围的中点；非实测；仍需用户审阅和仿真验证",
+    "surface_assumption": "光滑金属杯表面（可能带涂层）",
+    "outside_v3_range": false,
+    "previous_value_v2": 0.49,
+    "previous_value_v3": 0.42,
+    "review_confidence": "经验估计",
+    "review_anchor": null,
+    "previous_value_v4": 0.42,
+    "user_review_status": "已认可为本轮暂定候选，待仿真及实物验证"
+   },
+   "softness": {
+    "whole_object_subjective_score_1_9": 1,
+    "status": "用户给出的轻压整体变形分组；仅作排序，组内不排序，不是材料模量",
+    "includes_user_pairwise_judgment": true,
+    "young_modulus_kPa": null,
+    "young_modulus_role": "未设；整体刚度取决于结构",
+    "young_modulus_evidence_match": "NA",
+    "young_modulus_reason": "没有可比较的整体 E",
+    "relatively_supported_E": false,
+    "previous_subjective_score_v1": 1,
+    "coarse_order_review_confidence": "粗分组较有把握",
+    "fem_E_review_anchor": null,
+    "user_review_status": "已认可该分组及 FEM 候选，实际响应待验证",
+    "simulation_effect": "当前为刚体，整体按压组及背景 E 不会使其形变"
+   },
+   "damage": {
+    "scenario_force_N": [
+     40,
+     120
+    ],
+    "interval_midpoint_N_for_review": 80.0,
+    "criterion": "金属杯体明显凹陷",
+    "evidence_match": "C：合成场景候选，非 XHand 实测",
+    "is_previously_retracted_cone_placeholder": false,
+    "physical_threshold_range": null,
+    "source_keys": [],
+    "reason": "按结构、失效方式及用户类别排序构造的单接触区域力阈值候选，非物理测量区间；未接入",
+    "previous_scenario_force_N_v2": [
+     20,
+     100
+    ],
+    "enabled": false,
+    "review_confidence": "低：范围未验证",
+    "related_experiment": null,
+    "previous_scenario_force_N_v4": [
+     40,
+     120
+    ],
+    "audit_status": "用户要求的有范围场景候选；非实测或最终标定",
+    "audit_reason": "缺少与该接触方式、损伤定义匹配的标定；不同区间不可仅凭中点严格排序。",
+    "previous_scenario_force_N_v5": [
+     40,
+     120
+    ],
+    "v6_selection_reason": "保留上一版的经验场景候选，数值未经本接触方式验证"
+   },
+   "enabled": false
+  },
+  {
+   "id": "new_24",
+   "name": "笔筒",
+   "group": "坚固物体",
+   "bbox_mm": [
+    100.0,
+    100.0,
+    100.0
+   ],
+   "size_choice": "existing model bbox at scale 1.0; not midpoint of an empirical size interval",
+   "mass_g": {
+    "value": 107.5,
+    "prior_range": [
+     35,
+     180
+    ],
+    "choice": "midpoint",
+    "evidence_match": "B",
+    "needs_geometry_review": false
+   },
+   "friction_mu": {
+    "value": 0.58,
+    "prior_range": [
+     0.3,
+     0.85
+    ],
+    "evidence_match": "经验排序，非实测",
+    "reason": "按假定接触表面分组的经验候选；仍需同条件验证",
+    "relatively_supported": false,
+    "previous_value_v1": 0.58,
+    "previous_reason_v1": "v3 候选范围的中点；非实测；仍需用户审阅和仿真验证",
+    "surface_assumption": "假设硬塑料笔筒表面，材质待核",
+    "outside_v3_range": false,
+    "previous_value_v2": 0.58,
+    "previous_value_v3": 0.58,
+    "review_confidence": "经验估计",
+    "review_anchor": null,
+    "previous_value_v4": 0.58,
+    "user_review_status": "已认可为本轮暂定候选，待仿真及实物验证"
+   },
+   "softness": {
+    "whole_object_subjective_score_1_9": 1,
+    "status": "用户给出的轻压整体变形分组；仅作排序，组内不排序，不是材料模量",
+    "includes_user_pairwise_judgment": true,
+    "young_modulus_kPa": null,
+    "young_modulus_role": "未设；整体刚度取决于结构",
+    "young_modulus_evidence_match": "NA",
+    "young_modulus_reason": "没有可比较的整体 E",
+    "relatively_supported_E": false,
+    "previous_subjective_score_v1": 2,
+    "coarse_order_review_confidence": "用户分组/经验判断，待验证",
+    "fem_E_review_anchor": null,
+    "user_review_status": "已认可该分组及 FEM 候选，实际响应待验证",
+    "simulation_effect": "当前为刚体，整体按压组及背景 E 不会使其形变"
+   },
+   "damage": {
+    "scenario_force_N": [
+     15,
+     60
+    ],
+    "interval_midpoint_N_for_review": 37.5,
+    "criterion": "明显永久形变",
+    "evidence_match": "C：合成场景候选，非 XHand 实测",
+    "is_previously_retracted_cone_placeholder": false,
+    "physical_threshold_range": null,
+    "source_keys": [],
+    "reason": "按结构、失效方式及用户类别排序构造的单接触区域力阈值候选，非物理测量区间；未接入",
+    "previous_scenario_force_N_v2": [
+     15,
+     70
+    ],
+    "enabled": false,
+    "review_confidence": "低：范围未验证",
+    "related_experiment": null,
+    "previous_scenario_force_N_v4": [
+     15,
+     60
+    ],
+    "audit_status": "用户要求的有范围场景候选；非实测或最终标定",
+    "audit_reason": "缺少与该接触方式、损伤定义匹配的标定；不同区间不可仅凭中点严格排序。",
+    "previous_scenario_force_N_v5": [
+     15,
+     60
+    ],
+    "v6_selection_reason": "保留上一版的经验场景候选，数值未经本接触方式验证"
+   },
+   "enabled": false
+  },
+  {
+   "id": "new_25",
+   "name": "厨房海绵",
+   "group": "柔软可压缩",
+   "bbox_mm": [
+    110.0,
+    73.53,
+    27.5
+   ],
+   "size_choice": "existing model bbox at scale 1.0; not midpoint of an empirical size interval",
+   "mass_g": {
+    "value": 12.0,
+    "prior_range": [
+     4,
+     20
+    ],
+    "choice": "midpoint",
+    "evidence_match": "B",
+    "needs_geometry_review": false
+   },
+   "friction_mu": {
+    "value": 0.87,
+    "prior_range": [
+     0.5,
+     1.2
+    ],
+    "evidence_match": "经验排序，非实测",
+    "reason": "按假定接触表面分组的经验候选；仍需同条件验证",
+    "relatively_supported": false,
+    "previous_value_v1": 0.85,
+    "previous_reason_v1": "v3 候选范围的中点；非实测；仍需用户审阅和仿真验证",
+    "surface_assumption": "干燥厨房海绵表面",
+    "outside_v3_range": false,
+    "previous_value_v2": 0.87,
+    "previous_value_v3": 0.87,
+    "review_confidence": "经验估计",
+    "review_anchor": null,
+    "previous_value_v4": 0.87,
+    "user_review_status": "已认可为本轮暂定候选，待仿真及实物验证"
+   },
+   "softness": {
+    "whole_object_subjective_score_1_9": 8,
+    "status": "用户给出的轻压整体变形分组；仅作排序，组内不排序，不是材料模量",
+    "includes_user_pairwise_judgment": true,
+    "young_modulus_kPa": 39.0,
+    "young_modulus_role": "FEM 候选",
+    "young_modulus_evidence_match": "B",
+    "young_modulus_reason": "独立 FEM 初始候选；不是实测，整物体响应还取决于几何及求解条件；相近材料实验可作背景，但非本物体实测",
+    "relatively_supported_E": true,
+    "previous_subjective_score_v1": 9,
+    "previous_young_modulus_kPa_v2": 39,
+    "coarse_order_review_confidence": "粗分组较有把握",
+    "fem_E_review_anchor": {
+     "description": "指定 PU 海绵压缩模量约 39 kPa，不保证对应本体",
+     "url": "https://www.mdpi.com/2079-4991/10/12/2365"
+    },
+    "user_review_status": "v9：ν、τ 为候选，未接入、未验证",
+    "simulation_effect": "12 个软体的 FEM E 候选；尚未接入",
+    "poisson_ratio": 0.25,
+    "poisson_reason": "PU 海绵，取泡沫 0–0.3 区间中上",
+    "poisson_source": "各向同性泡沫 ν≈0.3，开孔泡沫受压接近 0（Lakes, lakeslab.ep.wisc.edu/PoissonPolyeth.pdf）",
+    "deformation_tolerance_tau_pct": 15.0,
+    "tau_reason": "正常抓取就明显变形，取高于几何体 9.7–11.2%",
+    "tau_source": "无文献，估计",
+    "tau_definition": "d = 100·RMS(Kabsch 对齐后节点位移)/包围盒对角线（%），抓取全程最大 d ≤ τ 才算没压坏；同 SoftVTBench，其 τ 为稳定抓取峰值形变的 90% 分位，不是实测破坏形变",
+    "nu_tau_evidence": "估计",
+    "density": "由 mass_g / 网格体积换算（soft_grasp.py 同做法）"
+   },
+   "damage": {
+    "scenario_force_N": [
+     30,
+     90
+    ],
+    "interval_midpoint_N_for_review": 60.0,
+    "criterion": "撕裂或显著不可恢复压痕",
+    "evidence_match": "C：合成场景候选，非 XHand 实测",
+    "is_previously_retracted_cone_placeholder": false,
+    "physical_threshold_range": null,
+    "source_keys": [],
+    "reason": "按结构、失效方式及用户类别排序构造的单接触区域力阈值候选，非物理测量区间；未接入",
+    "previous_scenario_force_N_v2": [
+     10,
+     45
+    ],
+    "enabled": false,
+    "review_confidence": "低：范围未验证",
+    "related_experiment": null,
+    "previous_scenario_force_N_v4": [
+     10,
+     45
+    ],
+    "audit_status": "用户要求的有范围场景候选；非实测或最终标定",
+    "audit_reason": "普通压缩与撕裂/永久压痕不同，缺少对应失效与载荷资料。",
+    "previous_scenario_force_N_v5": null,
+    "v6_selection_reason": "假设撕裂或严重永久压痕；非普通可恢复压缩"
+   },
+   "enabled": false
+  },
+  {
+   "id": "new_26",
+   "name": "天然沐浴海绵",
+   "group": "柔软可压缩",
+   "bbox_mm": [
+    120.0,
+    79.21,
+    77.22
+   ],
+   "size_choice": "existing model bbox at scale 1.0; not midpoint of an empirical size interval",
+   "mass_g": {
+    "value": 21.5,
+    "prior_range": [
+     8,
+     35
+    ],
+    "choice": "midpoint",
+    "evidence_match": "C",
+    "needs_geometry_review": false
+   },
+   "friction_mu": {
+    "value": 0.85,
+    "prior_range": [
+     0.55,
+     1.2
+    ],
+    "evidence_match": "经验排序，非实测",
+    "reason": "按假定接触表面分组的经验候选；仍需同条件验证",
+    "relatively_supported": false,
+    "previous_value_v1": 0.88,
+    "previous_reason_v1": "v3 候选范围的中点；非实测；仍需用户审阅和仿真验证",
+    "surface_assumption": "假设干燥天然海绵表面",
+    "outside_v3_range": false,
+    "previous_value_v2": 0.85,
+    "previous_value_v3": 0.85,
+    "review_confidence": "经验估计",
+    "review_anchor": null,
+    "previous_value_v4": 0.85,
+    "user_review_status": "已认可为本轮暂定候选，待仿真及实物验证"
+   },
+   "softness": {
+    "whole_object_subjective_score_1_9": 5,
+    "status": "干燥天然海绵暂放 5 组；经验推测，待确认；湿润时可能更软",
+    "includes_user_pairwise_judgment": false,
+    "young_modulus_kPa": 45.0,
+    "young_modulus_role": "FEM 候选",
+    "young_modulus_evidence_match": "C",
+    "young_modulus_reason": "独立 FEM 初始候选；不是实测，整物体响应还取决于几何及求解条件",
+    "relatively_supported_E": false,
+    "previous_subjective_score_v1": 8,
+    "previous_young_modulus_kPa_v2": 45.0,
+    "coarse_order_review_confidence": "用户分组/经验判断，待验证",
+    "fem_E_review_anchor": null,
+    "user_review_status": "v9：ν、τ 为候选，未接入、未验证",
+    "simulation_effect": "12 个软体的 FEM E 候选；尚未接入",
+    "poisson_ratio": 0.25,
+    "poisson_reason": "天然海绵按开孔泡沫处理",
+    "poisson_source": "各向同性泡沫 ν≈0.3，开孔泡沫受压接近 0（Lakes, lakeslab.ep.wisc.edu/PoissonPolyeth.pdf）",
+    "deformation_tolerance_tau_pct": 15.0,
+    "tau_reason": "同厨房海绵",
+    "tau_source": "无文献，估计",
+    "tau_definition": "d = 100·RMS(Kabsch 对齐后节点位移)/包围盒对角线（%），抓取全程最大 d ≤ τ 才算没压坏；同 SoftVTBench，其 τ 为稳定抓取峰值形变的 90% 分位，不是实测破坏形变",
+    "nu_tau_evidence": "估计",
+    "density": "由 mass_g / 网格体积换算（soft_grasp.py 同做法）"
+   },
+   "damage": {
+    "scenario_force_N": [
+     25,
+     80
+    ],
+    "interval_midpoint_N_for_review": 52.5,
+    "criterion": "撕裂或明显不可恢复损坏",
+    "evidence_match": "C：合成场景候选，非 XHand 实测",
+    "is_previously_retracted_cone_placeholder": false,
+    "physical_threshold_range": null,
+    "source_keys": [],
+    "reason": "按结构、失效方式及用户类别排序构造的单接触区域力阈值候选，非物理测量区间；未接入",
+    "previous_scenario_force_N_v2": [
+     8,
+     40
+    ],
+    "enabled": false,
+    "review_confidence": "低：范围未验证",
+    "related_experiment": null,
+    "previous_scenario_force_N_v4": [
+     8,
+     40
+    ],
+    "audit_status": "用户要求的有范围场景候选；非实测或最终标定",
+    "audit_reason": "干湿影响与撕裂/永久变形阈值缺少对应实物资料。",
+    "previous_scenario_force_N_v5": null,
+    "v6_selection_reason": "假设干态下撕裂或严重永久变形；干湿状态影响大"
+   },
+   "enabled": false
+  },
+  {
+   "id": "new_27",
+   "name": "杯子蛋糕",
+   "group": "柔软可压缩",
+   "bbox_mm": [
+    86.33,
+    87.16,
+    90.0
+   ],
+   "size_choice": "existing model bbox at scale 1.0; not midpoint of an empirical size interval",
+   "mass_g": {
+    "value": 72.5,
+    "prior_range": [
+     45,
+     100
+    ],
+    "choice": "midpoint",
+    "evidence_match": "C",
+    "needs_geometry_review": false
+   },
+   "friction_mu": {
+    "value": 0.88,
+    "prior_range": [
+     0.5,
+     1.0
+    ],
+    "evidence_match": "用户定性判断与经验点值；非实测",
+    "reason": "用户材质与表面状态排序下的有效接触系数候选；非 XHand 实测",
+    "relatively_supported": false,
+    "previous_value_v1": 0.75,
+    "previous_reason_v1": "v3 候选范围的中点；非实测；仍需用户审阅和仿真验证",
+    "surface_assumption": "杯子蛋糕烘焙表面",
+    "outside_v3_range": false,
+    "previous_value_v2": 0.73,
+    "previous_value_v3": 0.88,
+    "review_confidence": "经验估计",
+    "review_anchor": null,
+    "previous_value_v4": 0.88,
+    "user_review_status": "已认可为本轮暂定候选，待仿真及实物验证"
+   },
+   "softness": {
+    "whole_object_subjective_score_1_9": 6,
+    "status": "用户给出的轻压整体变形分组；仅作排序，组内不排序，不是材料模量",
+    "includes_user_pairwise_judgment": true,
+    "young_modulus_kPa": 85.0,
+    "young_modulus_role": "FEM 候选",
+    "young_modulus_evidence_match": "经验候选，非对应实物标定",
+    "young_modulus_reason": "用户希望与面包接近，在指定 80–90 kPa 区间内取 85 kPa；未经实测和仿真按压验证",
+    "relatively_supported_E": false,
+    "previous_subjective_score_v1": 7,
+    "previous_young_modulus_kPa_v2": 42.5,
+    "coarse_order_review_confidence": "用户分组/经验判断，待验证",
+    "fem_E_review_anchor": null,
+    "user_review_status": "v9：ν、τ 为候选，未接入、未验证",
+    "simulation_effect": "12 个软体的 FEM E 候选；尚未接入",
+    "previous_young_modulus_kPa_v7": 42.5,
+    "poisson_ratio": 0.37,
+    "poisson_reason": "借 pastry009（E 90 kPa，最接近 v8 的 85）",
+    "poisson_source": "SoftVTBench configs/v1/softvtbench_materials.json（arXiv 2608.18701）",
+    "deformation_tolerance_tau_pct": 8.5,
+    "tau_reason": "pastry009 无 τ，取 SoftVTBench 6 个有 τ 的点心的中位数（8.45%）",
+    "tau_source": "SoftVTBench configs/v1/softvtbench_materials.json（arXiv 2608.18701）",
+    "tau_definition": "d = 100·RMS(Kabsch 对齐后节点位移)/包围盒对角线（%），抓取全程最大 d ≤ τ 才算没压坏；同 SoftVTBench，其 τ 为稳定抓取峰值形变的 90% 分位，不是实测破坏形变",
+    "nu_tau_evidence": "借用",
+    "density": "由 mass_g / 网格体积换算（soft_grasp.py 同做法）"
+   },
+   "damage": {
+    "scenario_force_N": [
+     2,
+     10
+    ],
+    "interval_midpoint_N_for_review": 6.0,
+    "criterion": "明显压坏",
+    "evidence_match": "C：合成场景候选，非 XHand 实测",
+    "is_previously_retracted_cone_placeholder": false,
+    "physical_threshold_range": null,
+    "source_keys": [],
+    "reason": "按结构、失效方式及用户类别排序构造的单接触区域力阈值候选，非物理测量区间；未接入",
+    "previous_scenario_force_N_v2": [
+     2,
+     12
+    ],
+    "enabled": false,
+    "review_confidence": "低：范围未验证",
+    "related_experiment": null,
+    "previous_scenario_force_N_v4": [
+     2,
+     10
+    ],
+    "audit_status": "用户要求的有范围场景候选；非实测或最终标定",
+    "audit_reason": "缺少与该接触方式、损伤定义匹配的标定；不同区间不可仅凭中点严格排序。",
+    "previous_scenario_force_N_v5": [
+     2,
+     10
+    ],
+    "v6_selection_reason": "保留上一版的经验场景候选，数值未经本接触方式验证"
+   },
+   "enabled": false
+  },
+  {
+   "id": "new_28",
+   "name": "小毛绒兔",
+   "group": "柔软可压缩",
+   "bbox_mm": [
+    80.43,
+    90.25,
+    130.0
+   ],
+   "size_choice": "existing model bbox at scale 1.0; not midpoint of an empirical size interval",
+   "mass_g": {
+    "value": 45.0,
+    "prior_range": [
+     20,
+     70
+    ],
+    "choice": "midpoint",
+    "evidence_match": "B",
+    "needs_geometry_review": false
+   },
+   "friction_mu": {
+    "value": 0.88,
+    "prior_range": [
+     0.5,
+     1.1
+    ],
+    "evidence_match": "经验排序，非实测",
+    "reason": "按假定接触表面分组的经验候选；仍需同条件验证",
+    "relatively_supported": false,
+    "previous_value_v1": 0.8,
+    "previous_reason_v1": "v3 候选范围的中点；非实测；仍需用户审阅和仿真验证",
+    "surface_assumption": "干燥毛绒织物表面",
+    "outside_v3_range": false,
+    "previous_value_v2": 0.88,
+    "previous_value_v3": 0.88,
+    "review_confidence": "经验估计",
+    "review_anchor": null,
+    "previous_value_v4": 0.88,
+    "user_review_status": "已认可为本轮暂定候选，待仿真及实物验证"
+   },
+   "softness": {
+    "whole_object_subjective_score_1_9": 8,
+    "status": "用户给出的轻压整体变形分组；仅作排序，组内不排序，不是材料模量",
+    "includes_user_pairwise_judgment": true,
+    "young_modulus_kPa": 30.0,
+    "young_modulus_role": "FEM 候选",
+    "young_modulus_evidence_match": "C：经验或排序候选，非对应实物标定",
+    "young_modulus_reason": "独立 FEM 初始候选；不是实测，整物体响应还取决于几何及求解条件",
+    "relatively_supported_E": false,
+    "previous_subjective_score_v1": 9,
+    "previous_young_modulus_kPa_v2": 55.0,
+    "coarse_order_review_confidence": "粗分组较有把握",
+    "fem_E_review_anchor": null,
+    "user_review_status": "v9：ν、τ 为候选，未接入、未验证",
+    "simulation_effect": "12 个软体的 FEM E 候选；尚未接入",
+    "poisson_ratio": 0.25,
+    "poisson_reason": "纤维填充，无文献，按泡沫处理",
+    "poisson_source": "无文献",
+    "deformation_tolerance_tau_pct": 15.0,
+    "tau_reason": "同厨房海绵",
+    "tau_source": "无文献，估计",
+    "tau_definition": "d = 100·RMS(Kabsch 对齐后节点位移)/包围盒对角线（%），抓取全程最大 d ≤ τ 才算没压坏；同 SoftVTBench，其 τ 为稳定抓取峰值形变的 90% 分位，不是实测破坏形变",
+    "nu_tau_evidence": "估计，无依据",
+    "density": "由 mass_g / 网格体积换算（soft_grasp.py 同做法）"
+   },
+   "damage": {
+    "scenario_force_N": [
+     60,
+     180
+    ],
+    "interval_midpoint_N_for_review": 120.0,
+    "criterion": "撕裂或明显永久变形",
+    "evidence_match": "C：合成场景候选，非 XHand 实测",
+    "is_previously_retracted_cone_placeholder": false,
+    "physical_threshold_range": null,
+    "source_keys": [],
+    "reason": "按结构、失效方式及用户类别排序构造的单接触区域力阈值候选，非物理测量区间；未接入",
+    "previous_scenario_force_N_v2": [
+     15,
+     60
+    ],
+    "enabled": false,
+    "review_confidence": "低：范围未验证",
+    "related_experiment": null,
+    "previous_scenario_force_N_v4": [
+     15,
+     60
+    ],
+    "audit_status": "用户要求的有范围场景候选；非实测或最终标定",
+    "audit_reason": "普通挤压大多可恢复，撕裂涉及面料、缝线及拉扯方式，旧区间没有依据。",
+    "previous_scenario_force_N_v5": null,
+    "v6_selection_reason": "假设严重撕裂/不可恢复损坏；普通挤压应可恢复；上下限没有材料实测"
+   },
+   "enabled": false
+  },
+  {
+   "id": "new_29",
+   "name": "橡胶鸭",
+   "group": "柔软可压缩",
+   "bbox_mm": [
+    69.19,
+    90.0,
+    75.52
+   ],
+   "size_choice": "existing model bbox at scale 1.0; not midpoint of an empirical size interval",
+   "mass_g": {
+    "value": 45.0,
+    "prior_range": [
+     25,
+     65
+    ],
+    "choice": "midpoint",
+    "evidence_match": "B",
+    "needs_geometry_review": false
+   },
+   "friction_mu": {
+    "value": 0.95,
+    "prior_range": [
+     0.45,
+     1.1
+    ],
+    "evidence_match": "经验排序，非实测",
+    "reason": "按假定接触表面分组的经验候选；仍需同条件验证",
+    "relatively_supported": false,
+    "previous_value_v1": 0.78,
+    "previous_reason_v1": "v3 候选范围的中点；非实测；仍需用户审阅和仿真验证",
+    "surface_assumption": "假设橡胶质软鸭表面，实际可能是 PVC，待核",
+    "outside_v3_range": false,
+    "previous_value_v2": 0.95,
+    "previous_value_v3": 0.95,
+    "review_confidence": "经验估计",
+    "review_anchor": null,
+    "previous_value_v4": 0.95,
+    "user_review_status": "已认可为本轮暂定候选，待仿真及实物验证"
+   },
+   "softness": {
+    "whole_object_subjective_score_1_9": 6,
+    "status": "用户给出的轻压整体变形分组；仅作排序，组内不排序，不是材料模量",
+    "includes_user_pairwise_judgment": true,
+    "young_modulus_kPa": 100.0,
+    "young_modulus_role": "FEM 候选",
+    "young_modulus_evidence_match": "C：经验或排序候选，非对应实物标定",
+    "young_modulus_reason": "独立 FEM 初始候选；不是实测，整物体响应还取决于几何及求解条件",
+    "relatively_supported_E": false,
+    "previous_subjective_score_v1": 7,
+    "previous_young_modulus_kPa_v2": 115.0,
+    "coarse_order_review_confidence": "用户分组/经验判断，待验证",
+    "fem_E_review_anchor": null,
+    "user_review_status": "v9：ν、τ 为候选，未接入、未验证",
+    "simulation_effect": "12 个软体的 FEM E 候选；尚未接入",
+    "poisson_ratio": 0.45,
+    "poisson_reason": "橡胶",
+    "poisson_source": "橡胶近不可压缩 ν≈0.5；仿真封顶 0.45",
+    "deformation_tolerance_tau_pct": 10.0,
+    "tau_reason": "取 SoftVTBench 几何体 τ 中间值",
+    "tau_source": "无文献，估计",
+    "tau_definition": "d = 100·RMS(Kabsch 对齐后节点位移)/包围盒对角线（%），抓取全程最大 d ≤ τ 才算没压坏；同 SoftVTBench，其 τ 为稳定抓取峰值形变的 90% 分位，不是实测破坏形变",
+    "nu_tau_evidence": "估计",
+    "density": "由 mass_g / 网格体积换算（soft_grasp.py 同做法）"
+   },
+   "damage": {
+    "scenario_force_N": [
+     30,
+     100
+    ],
+    "interval_midpoint_N_for_review": 65.0,
+    "criterion": "撕裂或明显永久变形",
+    "evidence_match": "C：合成场景候选，非 XHand 实测",
+    "is_previously_retracted_cone_placeholder": false,
+    "physical_threshold_range": null,
+    "source_keys": [],
+    "reason": "按结构、失效方式及用户类别排序构造的单接触区域力阈值候选，非物理测量区间；未接入",
+    "previous_scenario_force_N_v2": [
+     15,
+     80
+    ],
+    "enabled": false,
+    "review_confidence": "低：范围未验证",
+    "related_experiment": null,
+    "previous_scenario_force_N_v4": [
+     15,
+     80
+    ],
+    "audit_status": "用户要求的有范围场景候选；非实测或最终标定",
+    "audit_reason": "实际可能是中空 PVC/橡胶鸭，压缩和破裂受壳厚、内部空气及漏气情况影响。",
+    "previous_scenario_force_N_v5": null,
+    "v6_selection_reason": "假设壳体撕裂或严重永久变形；中空结构和 PVC/橡胶材质未知"
+   },
+   "enabled": false
+  },
+  {
+   "id": "new_30",
+   "name": "大果冻",
+   "group": "柔软可压缩",
+   "bbox_mm": [
+    85.0,
+    84.78,
+    52.98
+   ],
+   "size_choice": "existing model bbox at scale 1.0; not midpoint of an empirical size interval",
+   "mass_g": {
+    "value": 68.5,
+    "prior_range": [
+     65,
+     72
+    ],
+    "choice": "midpoint",
+    "evidence_match": "B",
+    "needs_geometry_review": true
+   },
+   "friction_mu": {
+    "value": 0.35,
+    "prior_range": [
+     0.25,
+     0.85
+    ],
+    "evidence_match": "用户定性判断与经验点值；非实测",
+    "reason": "用户材质与表面状态排序下的有效接触系数候选；非 XHand 实测",
+    "relatively_supported": false,
+    "previous_value_v1": 0.55,
+    "previous_reason_v1": "v3 候选范围的中点；非实测；仍需用户审阅和仿真验证",
+    "surface_assumption": "湿润表面；低摩擦假设，液膜状态待核",
+    "outside_v3_range": false,
+    "previous_value_v2": 0.55,
+    "previous_value_v3": 0.35,
+    "review_confidence": "经验估计",
+    "review_anchor": null,
+    "previous_value_v4": 0.35,
+    "user_review_status": "已认可为本轮暂定候选，待仿真及实物验证"
+   },
+   "softness": {
+    "whole_object_subjective_score_1_9": 5,
+    "status": "用户给出的轻压整体变形分组；仅作排序，组内不排序，不是材料模量",
+    "includes_user_pairwise_judgment": true,
+    "young_modulus_kPa": 35.0,
+    "young_modulus_role": "FEM 候选",
+    "young_modulus_evidence_match": "C：经验或排序候选，非对应实物标定",
+    "young_modulus_reason": "独立 FEM 初始候选；不是实测，整物体响应还取决于几何及求解条件",
+    "relatively_supported_E": false,
+    "previous_subjective_score_v1": 8,
+    "previous_young_modulus_kPa_v2": 21.5,
+    "coarse_order_review_confidence": "用户分组/经验判断，待验证",
+    "fem_E_review_anchor": null,
+    "user_review_status": "v9：ν、τ 为候选，未接入、未验证",
+    "simulation_effect": "12 个软体的 FEM E 候选；尚未接入",
+    "poisson_ratio": 0.45,
+    "poisson_reason": "明胶凝胶",
+    "poisson_source": "明胶常按近不可压缩处理，ν≈0.49（arXiv 2207.03900）；仿真线性共旋模型 ν 太接近 0.5 会锁死，封顶 0.45",
+    "deformation_tolerance_tau_pct": 5.0,
+    "tau_reason": "脆性断裂，形变不大就裂，取低于点心",
+    "tau_source": "无文献，估计",
+    "tau_definition": "d = 100·RMS(Kabsch 对齐后节点位移)/包围盒对角线（%），抓取全程最大 d ≤ τ 才算没压坏；同 SoftVTBench，其 τ 为稳定抓取峰值形变的 90% 分位，不是实测破坏形变",
+    "nu_tau_evidence": "估计",
+    "density": "由 mass_g / 网格体积换算（soft_grasp.py 同做法）"
+   },
+   "damage": {
+    "scenario_force_N": [
+     1,
+     8
+    ],
+    "interval_midpoint_N_for_review": 4.5,
+    "criterion": "明显破裂",
+    "evidence_match": "C：合成场景候选，非 XHand 实测",
+    "is_previously_retracted_cone_placeholder": false,
+    "physical_threshold_range": null,
+    "source_keys": [],
+    "reason": "按结构、失效方式及用户类别排序构造的单接触区域力阈值候选，非物理测量区间；未接入",
+    "previous_scenario_force_N_v2": [
+     1,
+     8
+    ],
+    "enabled": false,
+    "review_confidence": "低：范围未验证",
+    "related_experiment": null,
+    "previous_scenario_force_N_v4": [
+     1,
+     8
+    ],
+    "audit_status": "用户要求的有范围场景候选；非实测或最终标定",
+    "audit_reason": "缺少与该接触方式、损伤定义匹配的标定；不同区间不可仅凭中点严格排序。",
+    "previous_scenario_force_N_v5": [
+     1,
+     8
+    ],
+    "v6_selection_reason": "保留上一版的经验场景候选，数值未经本接触方式验证"
+   },
+   "enabled": false
+  },
+  {
+   "id": "new_31",
+   "name": "豆腐块",
+   "group": "柔软可压缩",
+   "bbox_mm": [
+    80.0,
+    70.0,
+    45.0
+   ],
+   "size_choice": "existing model bbox at scale 1.0; not midpoint of an empirical size interval",
+   "mass_g": {
+    "value": 251.0,
+    "prior_range": [
+     245,
+     257
+    ],
+    "choice": "midpoint",
+    "evidence_match": "B",
+    "needs_geometry_review": false
+   },
+   "friction_mu": {
+    "value": 0.35,
+    "prior_range": [
+     0.3,
+     0.85
+    ],
+    "evidence_match": "用户定性判断与经验点值；非实测",
+    "reason": "用户材质与表面状态排序下的有效接触系数候选；非 XHand 实测",
+    "relatively_supported": false,
+    "previous_value_v1": 0.58,
+    "previous_reason_v1": "v3 候选范围的中点；非实测；仍需用户审阅和仿真验证",
+    "surface_assumption": "湿润表面；低摩擦假设，液膜状态待核",
+    "outside_v3_range": false,
+    "previous_value_v2": 0.57,
+    "previous_value_v3": 0.35,
+    "review_confidence": "经验估计",
+    "review_anchor": null,
+    "previous_value_v4": 0.35,
+    "user_review_status": "已认可为本轮暂定候选，待仿真及实物验证"
+   },
+   "softness": {
+    "whole_object_subjective_score_1_9": 6,
+    "status": "用户给出的轻压整体变形分组；仅作排序，组内不排序，不是材料模量",
+    "includes_user_pairwise_judgment": true,
+    "young_modulus_kPa": 27.0,
+    "young_modulus_role": "FEM 候选",
+    "young_modulus_evidence_match": "B",
+    "young_modulus_reason": "独立 FEM 初始候选；不是实测，整物体响应还取决于几何及求解条件；相近材料实验可作背景，但非本物体实测",
+    "relatively_supported_E": true,
+    "previous_subjective_score_v1": 8,
+    "previous_young_modulus_kPa_v2": 27,
+    "coarse_order_review_confidence": "用户分组/经验判断，待验证",
+    "fem_E_review_anchor": {
+     "description": "两种豆腐换算 E 约 26.5–27.1 kPa，不保证对应本体",
+     "url": "https://www.nature.com/articles/s41538-024-00330-6"
+    },
+    "user_review_status": "v9：ν、τ 为候选，未接入、未验证",
+    "simulation_effect": "12 个软体的 FEM E 候选；尚未接入",
+    "poisson_ratio": 0.45,
+    "poisson_reason": "含水凝胶，按明胶推断（未查到豆腐实测 ν）",
+    "poisson_source": "明胶常按近不可压缩处理，ν≈0.49（arXiv 2207.03900）；仿真线性共旋模型 ν 太接近 0.5 会锁死，封顶 0.45",
+    "deformation_tolerance_tau_pct": 5.0,
+    "tau_reason": "易碎，同果冻",
+    "tau_source": "无文献，估计",
+    "tau_definition": "d = 100·RMS(Kabsch 对齐后节点位移)/包围盒对角线（%），抓取全程最大 d ≤ τ 才算没压坏；同 SoftVTBench，其 τ 为稳定抓取峰值形变的 90% 分位，不是实测破坏形变",
+    "nu_tau_evidence": "估计",
+    "density": "由 mass_g / 网格体积换算（soft_grasp.py 同做法）"
+   },
+   "damage": {
+    "scenario_force_N": [
+     0.5,
+     8
+    ],
+    "interval_midpoint_N_for_review": 4.25,
+    "criterion": "明显碎裂",
+    "evidence_match": "C：合成场景候选，非 XHand 实测",
+    "is_previously_retracted_cone_placeholder": false,
+    "physical_threshold_range": null,
+    "source_keys": [
+     "tofu_force"
+    ],
+    "reason": "按结构、失效方式及用户类别排序构造的单接触区域力阈值候选，非物理测量区间；未接入",
+    "previous_scenario_force_N_v2": [
+     0.5,
+     8
+    ],
+    "enabled": false,
+    "review_confidence": "低：范围未验证",
+    "related_experiment": null,
+    "previous_scenario_force_N_v4": [
+     0.5,
+     8
+    ],
+    "audit_status": "用户要求的有范围场景候选；非实测或最终标定",
+    "audit_reason": "缺少与该接触方式、损伤定义匹配的标定；不同区间不可仅凭中点严格排序。",
+    "previous_scenario_force_N_v5": [
+     0.5,
+     8
+    ],
+    "v6_selection_reason": "保留上一版的经验场景候选，数值未经本接触方式验证"
+   },
+   "enabled": false
+  },
+  {
+   "id": "new_32",
+   "name": "软解压球",
+   "group": "柔软可压缩",
+   "bbox_mm": [
+    70.0,
+    70.0,
+    70.0
+   ],
+   "size_choice": "existing model bbox at scale 1.0; not midpoint of an empirical size interval",
+   "mass_g": {
+    "value": 27.5,
+    "prior_range": [
+     20,
+     35
+    ],
+    "choice": "midpoint",
+    "evidence_match": "B",
+    "needs_geometry_review": false
+   },
+   "friction_mu": {
+    "value": 0.9,
+    "prior_range": [
+     0.45,
+     1.1
+    ],
+    "evidence_match": "经验排序，非实测",
+    "reason": "按假定接触表面分组的经验候选；仍需同条件验证",
+    "relatively_supported": false,
+    "previous_value_v1": 0.78,
+    "previous_reason_v1": "v3 候选范围的中点；非实测；仍需用户审阅和仿真验证",
+    "surface_assumption": "假设干燥软泡沫解压球表面，材质待核",
+    "outside_v3_range": false,
+    "previous_value_v2": 0.9,
+    "previous_value_v3": 0.9,
+    "review_confidence": "经验估计",
+    "review_anchor": null,
+    "previous_value_v4": 0.9,
+    "user_review_status": "已认可为本轮暂定候选，待仿真及实物验证"
+   },
+   "softness": {
+    "whole_object_subjective_score_1_9": 8,
+    "status": "用户给出的轻压整体变形分组；仅作排序，组内不排序，不是材料模量",
+    "includes_user_pairwise_judgment": true,
+    "young_modulus_kPa": 35.0,
+    "young_modulus_role": "FEM 候选",
+    "young_modulus_evidence_match": "C：经验或排序候选，非对应实物标定",
+    "young_modulus_reason": "独立 FEM 初始候选；不是实测，整物体响应还取决于几何及求解条件",
+    "relatively_supported_E": false,
+    "previous_subjective_score_v1": 8,
+    "previous_young_modulus_kPa_v2": 67.5,
+    "coarse_order_review_confidence": "粗分组较有把握",
+    "fem_E_review_anchor": null,
+    "user_review_status": "v9：ν、τ 为候选，未接入、未验证",
+    "simulation_effect": "12 个软体的 FEM E 候选；尚未接入",
+    "poisson_ratio": 0.3,
+    "poisson_reason": "无文献；按泡沫上沿",
+    "poisson_source": "无文献",
+    "deformation_tolerance_tau_pct": 12.0,
+    "tau_reason": "本身用于捏压，取几何体 τ 上沿",
+    "tau_source": "无文献，估计",
+    "tau_definition": "d = 100·RMS(Kabsch 对齐后节点位移)/包围盒对角线（%），抓取全程最大 d ≤ τ 才算没压坏；同 SoftVTBench，其 τ 为稳定抓取峰值形变的 90% 分位，不是实测破坏形变",
+    "nu_tau_evidence": "估计，无依据",
+    "density": "由 mass_g / 网格体积换算（soft_grasp.py 同做法）"
+   },
+   "damage": {
+    "scenario_force_N": [
+     30,
+     100
+    ],
+    "interval_midpoint_N_for_review": 65.0,
+    "criterion": "破裂或明显永久变形",
+    "evidence_match": "C：合成场景候选，非 XHand 实测",
+    "is_previously_retracted_cone_placeholder": false,
+    "physical_threshold_range": null,
+    "source_keys": [],
+    "reason": "按结构、失效方式及用户类别排序构造的单接触区域力阈值候选，非物理测量区间；未接入",
+    "previous_scenario_force_N_v2": [
+     15,
+     70
+    ],
+    "enabled": false,
+    "review_confidence": "低：范围未验证",
+    "related_experiment": null,
+    "previous_scenario_force_N_v4": [
+     15,
+     70
+    ],
+    "audit_status": "用户要求的有范围场景候选；非实测或最终标定",
+    "audit_reason": "弹性压缩不等于破坏，泡沫球与液体填充球失效方式不同。",
+    "previous_scenario_force_N_v5": null,
+    "v6_selection_reason": "假设破裂或严重永久变形，普通可恢复压缩不判损"
+   },
+   "enabled": false
+  }
+ ],
+ "user_review": {
+  "friction": "用户已认可为当前候选；未标定",
+  "softness": "用户认可软硬分组，并将杯子蛋糕 E 候选调整至 85 kPa；实际响应未验证",
+  "damage": "用户确认全部区间作为当前候选；灯泡紧邻玻璃杯之前；尚非实测",
+  "nu_tau": "用户要求参照 SoftVTBench 列候选并写入 v9；数值未验证"
+ }
+}
