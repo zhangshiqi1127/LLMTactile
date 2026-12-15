@@ -1261,3 +1261,58 @@ def test_soft48_materials_split_and_outcome():
     assert S.outcome(dict(e, success=False), 5.) == 'dropped' and S.outcome(dict(e, pre_touch=True), 5.) == 'pre-touch'
     o = S.offsets('new_25', 7)
     assert len(o) == S.ENVS and o == S.offsets('new_25', 7) and o != S.offsets('new_25', 8)
+
+
+def _render_box_depth(K, pos, R, res, box_lo, box_hi, table_z):
+    """z-depth image (pixel centres) of an axis-aligned box on an infinite table, by ray casting."""
+    w, h = res
+    v, u = np.mgrid[0:h, 0:w]
+    d = np.stack([(u+.5-K[0][2])/K[0][0], (v+.5-K[1][2])/K[1][1], np.ones_like(u, float)], -1)@np.asarray(R).T
+    t_best = np.full((h, w), np.inf)
+    with np.errstate(divide='ignore', invalid='ignore'):
+        t = (table_z-pos[2])/d[..., 2]
+        t_best = np.where(t > 0, t, np.inf)
+        lo, hi = np.asarray(box_lo), np.asarray(box_hi)
+        t1, t2 = (lo-pos)/d, (hi-pos)/d
+        tn, tf = np.minimum(t1, t2).max(-1), np.maximum(t1, t2).min(-1)
+        hit = (tn <= tf) & (tn > 0)
+    t_best = np.where(hit & (tn < t_best), tn, t_best)
+    return t_best  # z-depth = t, since the ray's optical z component is 1
+
+
+def test_depth_obs_box_from_two_cameras():
+    """depth_obs: two calibrated scene cameras see a box on the table; back-projection, table cut, crop, cluster and
+    extrusion give its centre within a few mm and its height; a stray point is dropped."""
+    from risk_mvp.frontend import depth_obs as D
+    from risk_mvp.scene import OBJECT_XY, TABLE_TOP_Z
+    vs = D.views()
+    lo = np.array([OBJECT_XY[0]-.03, OBJECT_XY[1]-.02, TABLE_TOP_Z])
+    hi = np.array([OBJECT_XY[0]+.03, OBJECT_XY[1]+.02, TABLE_TOP_Z+.06])
+    clouds = []
+    for c in D.CAMERAS:
+        pos, R = D.cam_pose(vs[c])
+        assert np.allclose(R.T@R, np.eye(3), atol=1e-9) and np.allclose(pos+R[:, 2], vs[c]['lookat_m'])
+        dep = _render_box_depth(vs[c]['intrinsics'], pos, R, vs[c]['resolution'], lo, hi, TABLE_TOP_Z)
+        clouds.append(D.backproject(dep, vs[c]['intrinsics'], pos, R, pixel_centre=.5))
+    stray = np.array([[OBJECT_XY[0]+.12, OBJECT_XY[1]+.12, TABLE_TOP_Z+.05]])      # a lone point: not the cluster
+    o, info = D.observe_depth(clouds+[stray], TABLE_TOP_Z+.004, np.asarray(OBJECT_XY))
+    assert o is not None and info['points_object'] > 200
+    assert abs(info['table_z_est']-TABLE_TOP_Z) < 1e-6
+    assert np.linalg.norm(o['center']-(lo+hi)/2) < .006 and abs(o['height']-.06) < .003
+    assert len(o['points']) <= 256 and np.all(np.ptp(o['points'], 0) < np.array([.07, .05, .065]))
+
+
+def test_real_traj_speed_and_checks():
+    """real_traj: arm speed per phase from 60 Hz targets; the plan is rejected unless held, IK ok, no early touch,
+    no table push and slow enough; the hull of the observation is watertight."""
+    from risk_mvp.frontend import real_traj as R
+    T = np.zeros((7, 18))
+    T[3:, 0] = np.arange(4)*.01                       # 0.6 rad/s on joint 0 from tick 3
+    sp = R.arm_speed(T, [('start', 0), ('after_approach', 3)])
+    assert sp['start'] == pytest.approx(0.) and sp['after_approach'] == pytest.approx(.6)
+    row = dict(ik_err_pre=.001, ik_err_align=.002, pre_touch=False, table_N_before_close=0.)
+    assert all(R.checks(row, 'held', sp).values())
+    assert not R.checks(dict(row, ik_err_align=.01), 'held', sp)['ik']
+    assert not R.checks(row, 'lost_lift', sp)['held'] and not R.checks(row, 'held', {'x': 2.})['arm_speed']
+    pts = np.random.default_rng(0).uniform(-.03, .03, (200, 3))
+    assert R.hull_mesh(pts).is_watertight

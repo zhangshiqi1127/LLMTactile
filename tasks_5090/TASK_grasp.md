@@ -6,7 +6,9 @@
 
 ---
 
-## 当前任务：2026-12-18-grasp-AG（12 个软物体用 FEM 跑 48 物体评价，按形变判成功）
+## 当前任务（两个，按顺序执行：先 AG，再 AH）
+
+### 当前任务 1：2026-12-18-grasp-AG（12 个软物体用 FEM 跑 48 物体评价，按形变判成功）
 
 - 发布者：云端 Claude 会话（抓取线）
 - 执行者：5090 上的 agent（或你本人）
@@ -81,6 +83,81 @@ DEST=tmp-grasp-results bash risk_mvp/share.sh $P/task_logs_grasp $P/frontend_AG
 1. 12 个软物体按形变判的成功率（训练 8 / 测试 4），和任务 AF 里当刚体跑的结果（`own`：训练 40%、测试 9%）比。
 2. 失败是压坏（d > τ）还是掉落、合拢前碰到；哪些物体 PoseCoder 选了两指捏而跑不了。
 3. 每个物体的最大形变 d 和 τ 差多少：τ 除了 5 个借点心的，其余都是估计值。
+
+
+---
+
+### 当前任务 2：2026-12-19-grasp-AH（真机前的仿真检查：PoseCoder 用相机深度代替真实凸包，6 个物体）
+
+- 发布者：云端 Claude 会话（抓取线）
+- 执行者：5090 上的 agent（或你本人）。**AG 跑完再跑**，不要和 AG 同时占 GPU。
+
+#### 目的（约 1 小时）
+
+真机上要用新的 PoseCoder 去抓仿真里成功率最高的物体。仿真评价给 PoseCoder 的是真实凸包加噪声，真机只有深度图。这次先在仿真里换成深度图，看成功率掉多少，并把"深度图 → 计划 → 关节轨迹"整条链路跑一遍。
+
+- **物体**（第一批真机物体）：训练 4 个（网球、泡沫块、柠檬、纸筒 `new_10`），测试 2 个（马克杯 `new_23`、薄纸盒 `new_09`）。任务 AF 里它们用程序自己的力都是 98–100%。
+- **观测**（`risk_mvp/frontend/depth_obs.py`，**不用分割模型**）：
+  - 场景前、左两路相机渲染深度，位姿和内参用 `ur7e_xhand_sim/cameras.py`，和真机一致；
+  - 反投影到世界坐标，切掉桌面（高于桌面 6 mm 以上才算物体，桌面高度由点重新估计）；
+  - 在物体标称位置 ±15 cm 的方框里裁剪，保留最大的连通点团；
+  - 相机只看到上面和侧面，所以把点往下拉伸到桌面，再取凸包当观测，最多 256 个点。
+- **评价**：和任务 AF 的 `own` 一样（程序自己的力 2 / 1 / 1 N，v8 压坏阈值，同样的种子和摆放），只是把观测换成上面的深度观测。直接和 AF 的逐物体结果比，不用重跑真实凸包。
+- **链路冒烟**（`real_traj.py`）：
+  - 把网球第 0 个摆放的仿真深度存成和真机采集一样的格式（`sim-capture`），走真机入口 `depth_obs.py real` 得到计划；
+  - 再用 `real_traj.py` 在仿真里把计划回放在"观测凸包"重建的物体上，记录每个 60 Hz 的关节目标，并检查：拿住、IK 误差 ≤ 5 mm、合拢前没碰到、没压桌面、机械臂速度 ≤ 1 rad/s。
+- **代码**：新脚本 `depth_obs.py`、`real_traj.py`，`x5.py` 加了 `depth` 子命令；锁定文件和风险线文件都不改；57 个测试通过。
+
+#### 规则
+
+1. 先 `git pull`，严格按顺序执行。输出用 `tee` 写进 `outputs/risk_mvp/task_logs_grasp_AH`（不要清空 AG 的日志目录）。某一步失败时**不要修改代码**：记下来，继续其他步骤，最后照常上传。
+2. 不调用编码 agent，不训练，不连真机。
+
+#### 步骤
+
+```bash
+cd ~/Documents/ChatGPT/Shiqi/tactile-genesis
+git pull --no-rebase --no-edit github main
+L=outputs/risk_mvp/task_logs_grasp_AH; P=outputs/risk_mvp/frontend_AH; V=docs/dataset_48_nominal_parameter_review_v8.json
+POL=risk_mvp/frontend/policies/agent_AC.py
+TR="056_tennis_ball 061_foam_brick 014_lemon new_10"; TE="new_23 new_09"
+mkdir -p $L && rm -f $L/*
+rm -rf $P && mkdir -p $P
+md5sum $POL $V | tee $L/0_inputs.txt
+.venv/bin/python -m pytest -q risk_mvp/tests/test_frontend.py 2>&1 | tail -3 | tee $L/0_tests.log
+# 1. 深度观测（每个摆放渲染前、左两路深度）
+.venv/bin/python risk_mvp/frontend/x5.py depth -- locate --split train --seed 7 --layouts 24 --objects $TR --out $P/est_train 2>&1 | tee $L/1_locate_train.log
+FRONTEND_HOLDOUT=1 .venv/bin/python risk_mvp/frontend/x5.py depth -- locate --split holdout --layouts 48 --objects $TE --out $P/est_holdout 2>&1 | tee $L/1_locate_holdout.log
+# 2. 用深度观测评价（同 AF 的 own）
+.venv/bin/python risk_mvp/frontend/x5.py depth --damage-ranges $V -- grasp --estimates $P/est_train -- run --policy $POL --split train --seed 7 --objects $TR --hold plan --damage --out $P/depth_train 2>&1 | tee $L/2_grasp_train.log
+FRONTEND_HOLDOUT=1 .venv/bin/python risk_mvp/frontend/x5.py depth --damage-ranges $V -- grasp --estimates $P/est_holdout -- run --policy $POL --split holdout --layouts 48 --objects $TE --hold plan --damage --out $P/depth_holdout 2>&1 | tee $L/2_grasp_holdout.log
+# 3. 链路冒烟：仿真深度 -> 真机入口 -> 计划 -> 轨迹
+.venv/bin/python risk_mvp/frontend/depth_obs.py sim-capture --depth $P/est_train/depth/056_tennis_ball_0.npz --out $P/smoke/capture 2>&1 | tee $L/3_smoke.log
+.venv/bin/python risk_mvp/frontend/depth_obs.py real --capture $P/smoke/capture --out $P/smoke/plan 2>&1 | tee -a $L/3_smoke.log
+.venv/bin/python risk_mvp/frontend/real_traj.py --plan $P/smoke/plan/plan.json --mass-g 58 --out $P/smoke/traj 2>&1 | tee -a $L/3_smoke.log
+git status --porcelain | tee $L/3_git_after.txt
+```
+
+检查：
+- 第 1 步每个物体打印 `observed N/N, centre error mean ... mm`。
+- 第 2 步日志末尾有 `depth observations ... not observed 0`，`summary.txt` 里写着 `damage judged`。
+- 第 3 步最后一行是 `real_traj` 的 `status`。
+
+不满足时照常上传，但告诉用户。
+
+#### 上传
+
+```bash
+P=outputs/risk_mvp
+DEST=tmp-grasp-results bash risk_mvp/share.sh $P/task_logs_grasp_AH $P/frontend_AH
+```
+
+上传成功后告诉用户"任务 2026-12-19-grasp-AH 已完成"。
+
+#### 我会看什么
+
+1. 6 个物体用深度观测的成功率，和 AF 用真实凸包的结果比（网球、泡沫块、柠檬、纸筒、马克杯 100%，薄纸盒 98%）；中心误差多大。
+2. 冒烟：真机入口能不能出计划，`real_traj` 的检查有没有通过、哪一项没过，每段的机械臂速度。
 
 ---
 

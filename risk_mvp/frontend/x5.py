@@ -229,6 +229,13 @@ def cmd_stereo(a):
     stereo_loc.main(a.rest)
 
 
+def cmd_depth(a):
+    """depth_obs.py (PoseCoder's observation from the scene cameras' depth) with the 48 objects installed."""
+    install(a.review, a.damage_ranges)
+    from risk_mvp.frontend import depth_obs
+    depth_obs.main(a.rest)
+
+
 def deformable_ids(path: Path = SPLIT48) -> set:
     """Sim ids of the deformable group (12): simulated rigid here, so their results are reported apart (their success
     is judged by deformation, which these runs do not simulate)."""
@@ -385,7 +392,7 @@ def main(argv=None):
     p.add_argument('--objects', nargs='*')
     p.add_argument('--no-settle', action='store_true')
     p.add_argument('--backend', default='gpu')
-    for name in ('eval', 'stereo'):
+    for name in ('eval', 'stereo', 'depth'):
         s = sub.add_parser(name)
         s.add_argument('--damage-ranges', type=Path, default=None,
                        help='task grasp-AF: per-object damage ranges from this review (pass --damage to run)')
@@ -400,9 +407,9 @@ def main(argv=None):
     t.add_argument('runs', nargs='+')
     t.add_argument('--out', type=Path, required=True)
     a = ap.parse_args(argv)
-    if a.cmd in ('eval', 'stereo') and a.rest[:1] == ['--']:
+    if a.cmd in ('eval', 'stereo', 'depth') and a.rest[:1] == ['--']:
         a.rest = a.rest[1:]
-    dict(prepare=cmd_prepare, eval=cmd_eval, stereo=cmd_stereo, report=cmd_report, table=cmd_table, aperture=cmd_aperture)[a.cmd](a)
+    dict(prepare=cmd_prepare, eval=cmd_eval, stereo=cmd_stereo, depth=cmd_depth, report=cmd_report, table=cmd_table, aperture=cmd_aperture)[a.cmd](a)
 
 
 if __name__ == '__main__':
