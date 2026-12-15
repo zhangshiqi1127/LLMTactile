@@ -1245,3 +1245,19 @@ def test_x5_review_damage_ranges():
                 O.CATALOG[o]['category'] = cat_of[o]
             else:
                 O.CATALOG.pop(o)
+
+
+def test_soft48_materials_split_and_outcome():
+    """Task grasp-AG: the 12 deformable objects get E / nu / tau / mass / mu from the v9 review, 8 train + 4 test,
+    and each grasp's outcome follows task W1 (pre-touch, then d > tau, then held)."""
+    from risk_mvp.frontend import soft48 as S
+    m = S.materials()
+    sp = S.split()
+    assert len(m) == 12 and sorted(m) == sorted(sp['train']+sp['test']) and len(sp['test']) == 4
+    assert m['new_31']['E_Pa'] == 27e3 and m['new_31']['nu'] == .45 and m['new_31']['tau_pct'] == 5.
+    assert m['bread_kaiser']['E_Pa'] == 1e5 and m['bread_kaiser']['tau_pct'] == 7.1
+    e = dict(pre_touch=False, d_peak_pct=4., success=True)
+    assert S.outcome(e, 5.) == 'ok' and S.outcome(dict(e, d_peak_pct=6.), 5.) == 'broke'
+    assert S.outcome(dict(e, success=False), 5.) == 'dropped' and S.outcome(dict(e, pre_touch=True), 5.) == 'pre-touch'
+    o = S.offsets('new_25', 7)
+    assert len(o) == S.ENVS and o == S.offsets('new_25', 7) and o != S.offsets('new_25', 8)
