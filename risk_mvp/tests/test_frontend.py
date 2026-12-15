@@ -1309,7 +1309,7 @@ def test_real_traj_speed_and_checks():
     T = np.zeros((7, 18))
     T[3:, 0] = np.arange(4)*.01                       # 0.6 rad/s on joint 0 from tick 3
     sp = R.arm_speed(T, [('start', 0), ('after_approach', 3)])
-    assert sp['start'] == pytest.approx(0.) and sp['after_approach'] == pytest.approx(.6)
+    assert sp['approach'] == pytest.approx(0.) and sp['rest'] == pytest.approx(.6)
     row = dict(ik_err_pre=.001, ik_err_align=.002, pre_touch=False, table_N_before_close=0.)
     assert all(R.checks(row, 'held', sp).values())
     assert not R.checks(dict(row, ik_err_align=.01), 'held', sp)['ik']

@@ -12,12 +12,13 @@ Imports only numpy, json and, per command, pyrealsense2 / lerobot; none of the s
            depth_obs.py real. The robot must not be in the cameras' view of the table.
   run      a real_traj.py output (traj.npz + report.json with status 'ok'):
              0. move slowly from the current joints to the trajectory's first target (<= PREMOVE_RAD_S);
-             1. approach and descend: the simulation's targets, time stretched by --slow;
+             1. approach, descend and the arm's correction before the close ('correct'): the simulation's targets,
+                time stretched by --slow;
              2. close: the pressing fingers (thumb, index, middle) move from the hand's posture at the end of the
                 descent toward the simulation's closed posture (and up to CLOSE_OVERSHOOT x further); each finger
                 stops when its fingertip force (|calc_force|, tared at the start of the close) reaches its target
                 (thumb 2 N, index / middle 1 N: the plan's own, the template default); the other hand joints
-                follow the simulation's close targets;
+                and the arm follow the simulation's close targets;
              3. lift: the simulation's arm targets, the hand held where the close stopped;
              4. hold HOLD_S, then (unless --no-place) put the object back: lower again, open, retreat up.
            --dry-run: connect and read, print every phase, send nothing. --step: ENTER before each phase.
@@ -236,7 +237,8 @@ def cmd_run(a):
     fingers = [f for f in (plan.get('press') or ('thumb', 'index', 'middle')) if f in PRESS]
     targets = dict(TARGET_N, **{f: float(v) for f, v in (plan.get('forces') or {}).items() if f in PRESS})
     sensor = dict(SENSOR, **dict(zip(('thumb', 'index', 'middle'), a.sensors)))
-    approach = resample(T, 0, seg['descend'][1], a.hz, a.slow)        # settle + approach + descend
+    pre_end = seg['correct'][1] if 'correct' in seg else seg['descend'][1]
+    approach = resample(T, 0, pre_end, a.hz, a.slow)                  # settle + approach + descend (+ correct)
     c0, c1 = seg['close']
     close_ref = resample(T, c0, c1, a.hz, a.slow)                       # the other hand joints during the close
     lift = resample(T, *seg['lift'], a.hz, a.slow)
@@ -297,6 +299,7 @@ def cmd_run(a):
             ref = close_ref[min(k, len(close_ref)-1)]
             h = ref[6:].copy()
             h[[j for fi in fingers for j in PRESS[fi]]] = fc.step(f)[[j for fi in fingers for j in PRESS[fi]]]
+            arm = ref[:6].copy()
             tick(np.r_[arm, h], 'close', obs)
             k += 1
         reached = {fi: fc.done[fi] and fc.s[fi] < CLOSE_OVERSHOOT for fi in fingers}

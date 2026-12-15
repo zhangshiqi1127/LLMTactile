@@ -58,13 +58,16 @@ def register_hull(points, mass_kg: float):
 
 
 def arm_speed(targets, phases, dt=DT):
-    """Max |d target / dt| of the arm joints per phase (rad/s)."""
+    """Max |d target / dt| of the arm joints per phase (rad/s). phases: real_traj's markers, ('start', 0) then
+    ('after_X', i) where phase X ends; the ticks after the last marker are 'rest'."""
     v = np.abs(np.diff(np.asarray(targets, float)[:, :6], axis=0))/dt
     out = {}
-    for i, (name, s) in enumerate(phases):
-        e = phases[i+1][1] if i+1 < len(phases) else len(targets)
+    bounds = [s for _, s in phases]+[len(targets)]
+    names = [n.removeprefix('after_') for n, _ in phases[1:]]+['rest']
+    for name, s, e in zip(names, bounds[:-1], bounds[1:]):
         seg = v[max(s-1, 0):max(e-1, s)]
-        out[name] = float(seg.max()) if len(seg) else 0.
+        if name != 'rest' or len(seg):
+            out[name] = float(seg.max()) if len(seg) else 0.
     return out
 
 
