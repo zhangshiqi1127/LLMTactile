@@ -1,5 +1,30 @@
 # 4060 任务：真机抓取（UR7e + XHand）
 
+## 先做：给 4060 上的 Claude 装仿真环境（发给它的原话）
+
+4060 上没有 Genesis 环境，也没有仿真用的机器人模型文件（`ur7e_xhand_sim/sources/` 下的 URDF 和网格只在 5090 上，不在 GitHub 上）。把下面这段发给 4060 上的 Claude（`<仓库路径>`、`<5090用户>@<5090地址>` 换成实际的）：
+
+```text
+请在这台机器（RTX 4060，连着 UR7e + XHand 真机）上为仓库 <仓库路径> 装一个仿真用的 Python 环境，不要动现有的 LeRobot 部署环境。
+
+1. 在仓库根目录用 uv 建 .venv（Python 3.12），装 CUDA 版 PyTorch（这张卡是 sm_89，用 cu128 或 cu126 的 wheel），然后：
+   uv pip install --python .venv/bin/python -e ./Genesis
+   uv pip install --python .venv/bin/python trimesh scipy matplotlib pillow pyyaml pytest
+2. 从 5090 把整个 ur7e_xhand_sim/sources/ 目录拷到本机仓库同一位置（只补本机缺的文件，不覆盖 git 跟踪的文件）：
+   rsync -av --ignore-existing <5090用户>@<5090地址>:~/Documents/ChatGPT/Shiqi/tactile-genesis/ur7e_xhand_sim/sources/ ur7e_xhand_sim/sources/
+   如果你没有 5090 的 ssh 权限，停下来告诉我，我来拷。
+3. 检查，每一步的输出都给我：
+   .venv/bin/python -c "import genesis as gs; gs.init(backend=gs.gpu); print('genesis ok')"
+   .venv/bin/python -c "import sys; sys.path.insert(0,'ur7e_xhand_sim'); from build_assets import build; print(build()[0])"
+   ls ur7e_xhand_sim/sources/xhand/meshes | head -3
+   .venv/bin/python -m pytest -q risk_mvp/tests/test_frontend.py 2>&1 | tail -3
+4. 不要修改仓库里的任何代码，不要 git commit / push。遇到报错先停下来把完整报错给我。
+```
+
+装好后有两个环境：新建的 `.venv`（下文的 `$GP`）跑 `depth_obs.py real` 和 `real_traj.py`；原来的 LeRobot 环境（下文的 `$LR`）跑 `real_exec.py`（读状态、采深度、执行），两者分开，免得把控制机器人的环境搞坏。
+
+---
+
 > 本文件只放在**连着机器人的 4060** 上执行的任务；仿真任务在 `TASK_grasp.md`（5090），两边互不执行对方的任务。编号带 `real`。文件开头是**当前任务**，执行这一节即可。
 > 真机每一步都要人在旁边，手放在急停上。机器人动作的每个阶段前都要按 ENTER（`--step`），任何时候 Ctrl+C 停止。
 > 仓库不再跟踪 `configs/v1/objaverse_assets/`；真机任务用不到它。
@@ -33,10 +58,9 @@
 ### 第 0 步：准备（只做一次）
 
 ```bash
-R=<4060 上本仓库的路径>; LR=<LeRobot 环境的 python>; GP=<仿真环境的 python>
-cd $R && git pull --no-rebase --no-edit github main
-# 手的碰撞网格（PoseCoder 的 kin.py 要用），从 5090 拷过来：
-#   5090: ~/Documents/ChatGPT/Shiqi/tactile-genesis/ur7e_xhand_sim/sources/xhand/meshes  ->  $R/ur7e_xhand_sim/sources/xhand/meshes
+R=<4060 上本仓库的路径>; LR=<LeRobot 环境的 python>; GP=$R/.venv/bin/python   # .venv 见文件开头
+cd $R && git pull
+# 手的碰撞网格已随 ur7e_xhand_sim/sources/ 从 5090 拷来（文件开头第 2 步）
 ls ur7e_xhand_sim/sources/xhand/meshes | head -3
 $GP -c "import genesis, trimesh, scipy; print('sim env ok')"
 $LR -c "import lerobot.robots.ur7e_xhand.ur7e_xhand, pyrealsense2; print('robot env ok')"
