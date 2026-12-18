@@ -1,0 +1,13 @@
+import json,sys
+from pathlib import Path
+root=Path('outputs/risk_mvp/frontend/dev')
+def read(name):return json.loads((root/name/'results.json').read_text())
+for seed,name in enumerate(sys.argv[1:]):
+ r=read(name); bs=[read(x) for x in (('run00_template','run00_agent_AC') if seed==0 else ('baseline_template_seed1','baseline_AC_seed1'))]
+ s=r['summary']['all'];print(name,'held',round(s['held']*100,2),'first',round(s['first_held']*100,2),'gain',round(100*(s['held']-bs[1]['summary']['all']['held']),2))
+ bad=[]
+ for o,v in r['summary']['per_object'].items():
+  best=max(b['summary']['per_object'][o]['held'] for b in bs);delta=v['held']-best
+  print(o,round(v['held']*24),'/24',f'{delta*100:+.1f} pp')
+  if delta<-.15-1e-8:bad.append(o)
+ print('FAILURES',bad,'locked match',r['locked_md5']==bs[1]['locked_md5'])

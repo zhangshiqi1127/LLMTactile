@@ -1,0 +1,10 @@
+import pickle,time,json,numpy as np
+from risk_mvp.frontend import policy
+obs=pickle.load(open('outputs/risk_mvp/frontend/obs_train_seed0.pkl','rb'))['obs']
+rows=[]
+for name,oo in obs.items():
+ durations=[]
+ for o in oo[:3]:
+  t=time.perf_counter();policy.plan(o);durations.append(time.perf_counter()-t)
+ rows.append(dict(object=name,seconds=durations));print(name,[round(x,3) for x in durations],flush=True)
+json.dump(rows,open('outputs/risk_mvp/frontend/dev/work/runtime.json','w'),indent=2)

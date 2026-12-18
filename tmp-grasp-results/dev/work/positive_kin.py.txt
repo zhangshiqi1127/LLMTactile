@@ -1,0 +1,11 @@
+import pickle,numpy as np
+from risk_mvp.frontend import policy as P,kin
+from risk_mvp.frontend.api import library_pose,hand_template
+obs=pickle.load(open('outputs/risk_mvp/frontend/obs_train_seed0.pkl','rb'))['obs']
+for name in ('ph_banana','ph_cookie','ph_crisps','ph_pencil_case','ph_sponge'):
+ o=obs[name][0];pts,c,w,y,e=P.geometry(o);axis=np.array([np.cos(np.deg2rad(y)),np.sin(np.deg2rad(y)),0.])
+ print(name,flush=True)
+ for tilt in (-30,-15,0,15,30,45):
+  for inward in (.015,.035):
+   p=library_pose(dict(o,points=pts-c),'wrap',y,tilt,'M');p['offset']+=c-inward*axis;r=kin.check(o,p);dz=max(0,.008-r['gap_table_m']);p['offset'][2]+=dz;r=kin.check(o,p)
+   print(tilt,inward,round(P.grasp_score(r),2),r['predicted'],round(dz,3),'opp',r.get('opposition'),'close',r['table_while_closing'],flush=True)

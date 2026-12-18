@@ -1,0 +1,22 @@
+import ast,pickle,collections,json,sys,time
+path=sys.argv[2] if len(sys.argv)>2 else 'risk_mvp/frontend/policy.py'
+src=open(path).read(); tree=ast.parse(src); counts=collections.defaultdict(lambda:collections.Counter()); labels={}
+class Tr(ast.NodeTransformer):
+ def visit_If(self,n):
+  self.generic_visit(n); labels[n.lineno]=ast.unparse(n.test); n.test=ast.Call(func=ast.Name(id='_audit',ctx=ast.Load()),args=[ast.Constant(n.lineno),n.test],keywords=[]);return n
+Tr.visit_IfExp = Tr.visit_If
+tr=Tr().visit(tree);ast.fix_missing_locations(tr)
+def audit(line,value):
+ if value and line not in seen:
+  counts[line][object_id]+=1
+  seen.add(line)
+ return value
+ns={'_audit':audit};exec(compile(tr,path,'exec'),ns)
+obs=pickle.load(open('outputs/risk_mvp/frontend/obs_train_seed0.pkl','rb'))['obs']
+for object_id,oo in obs.items():
+ for o in oo:
+  seen=set(); ns['plan'](o)
+ print('done',object_id,flush=True)
+result={str(k):dict(condition=v,triggered=dict(counts[k])) for k,v in labels.items()}
+json.dump(result,open(sys.argv[1],'w'),indent=2)
+print(json.dumps(result,indent=2),flush=True)
