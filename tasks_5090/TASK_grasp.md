@@ -10,95 +10,7 @@
 
 ## 当前任务
 
-### 2026-12-18-grasp-AI：15 个手机重建物体上测 ForceBelief + 滑移反射（重物掉落）
-
-> **重跑（第 2 次）**：第 1 次（结果 6ae0e63）按规则停在第 1 步：资产包、61 个测试、15 个物体的尺寸都通过，但灯泡、苹果、猕猴桃、软捏捏玩具放到桌上会滚 / 倒（倾斜 15–33°，移动 7–18 mm）。用户决定改成**放稳姿态**：`prepare` 现在把滚 / 倒的物体转到它落稳的姿态再放一次（最多 3 轮），模型就按这个姿态写出；质量、尺寸、压坏区间不变。整个任务从头再跑一遍（第 0 步的解压用 `unzip -n`，已解压的文件不会被覆盖）。
-
-- 发布者：云端 Claude 会话（抓取线）
-- 执行者：5090 上的 agent（或你本人）
-
-#### 目的（约 1 小时）
-
-现在抓重物掉得多：一次抓取里力是定死的，滑了也不会加力。这次把 ForceBelief（Astra 估计 → 信念 → 分力器）接进抓取评价，并加滑移反射，先在 51 物体数据集里 15 个手机重建的物体上小范围测试。
-
-- **物体**：`dataset_release/51/manifest.json` 里模型在 `phone_capture_dataset_v1` 下的 15 个（刚体 5：灯泡、金属文具盒、薯片筒、漱口水瓶、单片薯片；软体 10 个在这里按刚体仿真，和刚体一起报、在表里标注）。仿真 id 是 `ph_<文件夹名>`，和 48 物体的旧模型不冲突。质量用清单的称重值，压坏区间用 `damage_force_N`（用户审阅的排序）；摩擦照旧每个摆放 0.6–1.0（清单的摩擦只是视觉先验）。划分 `docs/dataset_phone15_split.json`（用户要求随机分）：训练 12 个（`phone_train`，种子 3000），测试 3 个（`phone_test`，种子 4000：灯泡、漱口水瓶、橘子；和 48 的测试集一样要 `FRONTEND_HOLDOUT=1`）；每个物体 24 个摆放。
-- **程序**：当前 PoseCoder（`risk_mvp/frontend/policies/agent_AC.py`，MD5 `3a54bdf77e72808ec4c8f90d6af7e04c`）。抓法不变，只换力。
-- **2 种力**（都判压坏，`--damage`；用户决定这次只跑这两种，不跑 `own`、`k8`）：
-  - `fb`：ForceBelief，不加反射。Astra 只看照片给质量和安全力范围（`astra_props.py`），信念是一个区域的对数正态；三指都碰到后分力器在"压坏概率 ≤ 5%"下分配力，物体还在桌上时就预紧到这个力，提起和保持时每 4 步按当前姿态重解；
-  - `fb_slip`：`fb` + 滑移反射（`slip_reflex.py`）：提起和保持时读每根手指的切向 / 法向力，超过 0.45 就调低摩擦估计、分力器立刻重解加力；加力会超过压坏预算就不加，继续滑 3 步记为**安全放弃**（`abort`，真机上会放下）；提起分两段（先抬 5 mm 停 0.5 s，再抬到 5 cm）。
-- **不改锁定文件**：`harness.py`、`eval_stages.py`、`grasp/episode.py`、`allocator.py` 都不动，`slip_reflex.py` 在本进程里替换 / 包装。
-
-#### 规则
-
-1. 只做下面的步骤，不加别的实验。
-2. 不调用编码 agent（Astra 估计用 `astra_props.py`，和任务 H 一样走 codex），不训练。
-3. 第 2 步 `prepare.txt` 最后一行 `not usable` 不是 `none` 时：**不跑第 3 步以后**，直接上传，告诉用户哪些物体尺寸 / 朝向对不上或放不稳。
-
-#### 步骤
-
-```bash
-cd ~/Documents/ChatGPT/Shiqi/tactile-genesis
-git pull --no-rebase --no-edit github main
-git ls-files --error-unmatch configs/v1/objaverse_assets >/dev/null 2>&1 || [ -f configs/v1/objaverse_assets/bread_braid/textured.obj ] || { git checkout f3f3b696ed^ -- configs/v1/objaverse_assets && git reset -q -- configs/v1/objaverse_assets; }   # 仓库不再跟踪这个目录：pull 删掉的模型从历史取回，只留在本机
-L=outputs/risk_mvp/task_logs_grasp; P=outputs/risk_mvp/frontend_AI
-POL=risk_mvp/frontend/policies/agent_AC.py
-mkdir -p $L && rm -f $L/*
-rm -rf $P && mkdir -p $P
-md5sum $POL | tee $L/0_inputs.txt
-# 0. 51 物体资产包（Git LFS，约 400 MB；解压出的文件都在 .gitignore 里，不要提交）
-git lfs install && git lfs pull --include='dataset_release/51/*.zip'
-python3 dataset_release/51/verify_package.py 2>&1 | tee $L/0_package.log
-unzip -n -q dataset_release/51/dataset_51_assets_parameters_v1.zip -d .
-python3 dataset_release/51/verify_package.py --extracted 2>&1 | tee -a $L/0_package.log
-.venv/bin/python -m pytest -q risk_mvp/tests/test_frontend.py 2>&1 | tail -3 | tee $L/0_tests.log
-```
-
-```bash
-# 1. 接入 15 个物体：转模型、按清单尺寸选朝向和单位、放到桌上看稳不稳
-.venv/bin/python risk_mvp/frontend/phone15.py prepare --out $P/prepare 2>&1 | tee $L/1_prepare.log
-tail -1 $P/prepare/prepare.txt        # 应为 not usable: none；否则停在这里上传（转过姿态的物体行尾有 rest pose）
-```
-
-```bash
-# 2. Astra 估计（照片 → 质量、安全力范围）
-IDS=$(.venv/bin/python -c "import sys; sys.path.insert(0,'.'); from risk_mvp.frontend import phone15 as P; print(' '.join(P.phone_objects()))")
-.venv/bin/python risk_mvp/frontend/phone15.py astra -- render --objects $IDS --out $P/astra 2>&1 | tee $L/2_astra_render.log
-.venv/bin/python risk_mvp/frontend/phone15.py astra -- ask --objects $IDS --out $P/astra --props $P/astra_props.json 2>&1 | tee $L/2_astra_ask.log
-```
-
-```bash
-# 3. 两种力 x 训练 12 / 测试 3（每个物体 24 摆放），四路并行
-R="--policy $POL --layouts 24 --damage --astra $P/astra_props.json"
-for H in moduleB_fb moduleB_fb_slip; do n=${H#moduleB_}
-  .venv/bin/python risk_mvp/frontend/phone15.py eval -- run $R --split phone_train --hold $H --out $P/${n}_train > $L/3_${n}_train.log 2>&1 &
-  FRONTEND_HOLDOUT=1 .venv/bin/python risk_mvp/frontend/phone15.py eval -- run $R --split phone_test --hold $H --out $P/${n}_test > $L/3_${n}_test.log 2>&1 &
-done
-wait
-tail -3 $L/3_*.log
-```
-
-```bash
-# 4. 汇总（15 个一起，软体标注按刚体仿真；每个物体按质量从重到轻）
-.venv/bin/python risk_mvp/frontend/phone15.py table --runs fb_train=$P/fb_train fb_slip_train=$P/fb_slip_train fb_test=$P/fb_test fb_slip_test=$P/fb_slip_test --out $P/table 2>&1 | tee $L/4_table.log
-```
-
-检查：`fb_slip_train/results.json` 里每条记录的 `force_module` 应有 `mode: moduleB_fb_slip`、`allocated: true`（大多数）、`solves` > 0；`astra_props.json` 应有 15 个物体。不满足时照常上传，但告诉用户。
-
-#### 上传
-
-```bash
-P=outputs/risk_mvp
-DEST=tmp-grasp-results bash risk_mvp/share.sh $P/task_logs_grasp $P/frontend_AI
-```
-
-上传成功后告诉用户"任务 2026-12-18-grasp-AI 已完成"。
-
-#### 我会看什么
-
-1. 重物（漱口水瓶 273 g、苹果 205 g、橘子、香蕉、文具盒、猕猴桃）的掉落：`fb` → `fb_slip` 降了多少。
-2. 反射有没有乱加力：压坏是否变多，`fb_slip` 里拿住的抓取有多少也被触发（误报）。
-3. 掉落的抓取里，反射在掉之前几步触发（`lead_ticks`），以及多少是到了压坏预算上限还滑（`abort`）。
-4. Astra 的质量估计差多少（`astra_props.json` 对清单称重）。
+无（等用户确认下一步；真机任务在 `TASK_real.md`）
 
 ---
 
@@ -184,6 +96,24 @@ DEST=tmp-grasp-results bash risk_mvp/share.sh $P/task_logs_grasp $P/frontend_AG
 ---
 
 ## 已完成任务（记录，不要再执行）
+
+### 2026-12-18-grasp-AI（已完成）
+
+结果在 `tmp-grasp-results/frontend_AI/`（提交 57203af，源码 60c3234）。15 个手机重建物体，训练 12 / 测试 3，每个 24 个摆放，判压坏；4 个会滚的物体转成了放稳姿态（之后都稳）。软体按刚体仿真，和刚体一起报。
+
+| 做法 | 拿住 | 压坏 | 掉落 | 安全放弃 | 没抓到 |
+|---|---|---|---|---|---|
+| 训练 `fb` | 35% | 9% | 16% | 0% | 40% |
+| 训练 `fb_slip` | 34% | 9% | 6% | 14% | 38% |
+| 测试 `fb` | 43% | 0% | 57% | 0% | 0% |
+| 测试 `fb_slip` | 42% | 0% | 10% | 49% | 0% |
+
+- **拿住没有变多**：反射把掉落几乎都变成了"安全放弃"。
+- **加不上力的原因是 Astra 的易碎度估计太悲观**：真实压坏区间比 Astra 给的安全范围高 3–10 倍（苹果 12–50 N vs 3.1–8.2 N，橘子 8–32 vs 3.6–9.8，猕猴桃 5–20 vs 1.9–4.7，软捏捏 30–90 vs 3.5–13.9）。苹果、香蕉、猕猴桃、咖啡盒、饼干、小面包的第一次分配就已超出 5% 预算（压坏概率界 0.6–0.99），漱口水瓶、灯泡正好卡在 5%，所以反射一要加力就被预算拒绝（训练 100 次放弃全部有被拒的加力）。质量也常估低：橘子 87 vs 135 g，文具盒 62 vs 116 g，猕猴桃 66 vs 108 g。
+- **检测很早，但误报多**：测试集首次触发中位数在提起后 8 步，比掉落早约 60 步；但拿住的抓取里训练 48/98、测试 28/30 也触发了，其中训练 37、测试 21 次会被判"放弃"。真机上真的放下的话，拿住率会掉到约 21% / 13%。
+- **没抓到 40% 是 PoseCoder 在新物体上的问题**：扁平物体手碰到桌面（香蕉 15、饼干 15、单片薯片 18、文具盒 21–23、海绵 21 次 `table`）。
+- 真正压坏的主要是空蛋糕纸托（15/24）和袋装饼干（8/24）。
+
 
 ### 2026-12-19-grasp-AH（已完成）
 
