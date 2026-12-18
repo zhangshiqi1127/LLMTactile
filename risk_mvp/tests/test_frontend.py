@@ -1344,3 +1344,91 @@ def test_real_exec_schedule_and_force_close():
             break
     assert fc.finished() and .5 < fc.s['thumb'] < .6 and fc.s['index'] == pytest.approx(X.CLOSE_OVERSHOOT)
     assert h[4] == pytest.approx(X.CLOSE_OVERSHOOT) and h[0] == 0. and h[6] == 0.
+
+
+class _FakeScene:
+    """Object at the origin, upright; thumb at +x pressing in -x, index / middle at -x pressing in +x."""
+    def __init__(self, E=2):
+        self.E = E
+
+    def object_pose(self):
+        return np.zeros((self.E, 3)), np.tile(np.eye(3), (self.E, 1, 1))
+
+
+def _contacts(E, fn, ft):
+    pts = dict(thumb=(.03, 0, 0), index=(-.03, .01, 0), middle=(-.03, -.01, 0))
+    nrm = dict(thumb=(-1., 0, 0), index=(1., 0, 0), middle=(1., 0, 0))
+    return {f: dict(point=np.tile(pts[f], (E, 1)), normal=np.tile(nrm[f], (E, 1)), has=np.ones(E, bool),
+                    fn=np.full(E, fn[f]), tangential=np.full(E, ft[f])) for f in pts}
+
+
+def test_slip_reflex_allocates_and_lowers_friction_on_slip():
+    """slip_reflex (task grasp-AI): after the close's ramp the allocator holds Astra's mass under the damage budget;
+    on high friction use during the lift the slip mode lowers its friction estimate and grips harder, the plain mode
+    does not; a correction the damage budget does not allow is refused and, slipping on, ends in 'abort'."""
+    from risk_mvp.frontend import slip_reflex as S
+    from risk_mvp.grasp.episode import RAMP_TICKS
+    fingers = ('thumb', 'index', 'middle')
+    hz = S.object_hazard([20., 60.])
+    loops = {}
+    for slip in (False, True):
+        E = 2
+        tg = {f: np.full(E, 2. if f == 'thumb' else 1.) for f in fingers}
+        lp = S.FBLoop(_FakeScene(E), fingers, tg, .2, hz, slip=slip)
+        att = np.zeros(E, int)
+        quiet = _contacts(E, {f: 2. for f in fingers}, {f: .3 for f in fingers})
+        for _ in range(RAMP_TICKS+S.PRELOAD_TICKS+5):
+            lp.update(quiet, 'close', att)
+        assert lp.alloc[0] is not None and lp.solves[0] > 0
+        base = tg['thumb'][0]
+        assert base >= .2*1.1*9.81/2/(S.MU_HAT/S.MIN_SAFETY)-1e-6     # the weight within the hard cone
+        slipping = _contacts(E, {f: 2. for f in fingers}, {f: 1.4 for f in fingers})    # r = 0.7
+        for _ in range(3):
+            lp.update(slipping, 'lift', att)
+        loops[slip] = (lp, base, tg['thumb'][0])
+    lp, base, now = loops[False]
+    assert lp.k[0] == 1. and lp.corrections[0] == 0
+    lp, base, now = loops[True]
+    assert lp.k[0] < 1. and lp.corrections[0] >= 1 and now > base*1.2 and lp.abort[0] < 0
+    # a fragile belief: the first correction already breaks the budget -> at limit, then abort
+    E = 1
+    tg = {f: np.full(E, 2. if f == 'thumb' else 1.) for f in fingers}
+    lp = S.FBLoop(_FakeScene(E), fingers, tg, .2, S.object_hazard([1., 3.]), slip=True)
+    quiet = _contacts(E, {f: 2. for f in fingers}, {f: .3 for f in fingers})
+    for _ in range(RAMP_TICKS+S.PRELOAD_TICKS+5):
+        lp.update(quiet, 'close', np.zeros(E, int))
+    slipping = _contacts(E, {f: 2. for f in fingers}, {f: 1.4 for f in fingers})
+    for _ in range(S.ABORT_TICKS+2):
+        lp.update(slipping, 'lift', np.zeros(E, int))
+    assert lp.at_limit[0] and lp.abort[0] > 0 and lp.aborted_first(0) and lp.summary(0)['abort']
+
+
+def test_slip_reflex_lift_profile_and_abort_outcome():
+    from risk_mvp.frontend import slip_reflex as S
+    a, b, c = S.LIFT_STAGES
+    prof = [S.lift_profile(i) for i in range(1, a+b+c+1)]
+    assert np.all(np.diff(prof) >= -1e-12) and prof[-1] == pytest.approx(1.)
+    assert prof[a-1] == pytest.approx(S.LIFT_FRAC1) and prof[a+b-1] == pytest.approx(S.LIFT_FRAC1)
+    S.install()
+    assert 'moduleB_fb_slip' in H.HOLD_MODES and 'abort' in H.OUTCOMES
+    row = dict(success=False, lift_m=.0, pre_touch=False, hold_contact_frac=dict(thumb=0.),
+               first_loss=('thumb', 'lost during lift'), fb_abort=True)
+    lost = H.outcome_of(dict(row, fb_abort=False))
+    assert lost.startswith(('lost', 'no_lift')) and H.outcome_of(row) == 'abort'
+    assert H.outcome_of(dict(row, broke=True)) == 'broke'
+
+
+def test_phone15_manifest_and_frame():
+    """phone15 (task grasp-AI): the 15 phone objects of the 51-object manifest, 10 deformable, each with a damage range;
+    the GLB frame is chosen by the manifest's bbox (y up and millimetres are recognised)."""
+    import trimesh
+    from risk_mvp.frontend import phone15 as P
+    objs = P.phone_objects()
+    assert len(objs) == 15 and len(P.deformable_ids(objs)) == 10
+    assert all(e['damage_N'] and e['mass_g'] > 0 for e in objs.values())
+    assert objs['ph_mouthwash']['mass_g'] == pytest.approx(272.75)
+    box = trimesh.creation.box(extents=(58., 125., 40.))          # y up, mm
+    scale, name, S, err, ok = P.choose_frame(box, [40., 58., 125.])
+    assert ok and scale == .001 and name in ('rx+90', 'rx-90') and err < 1e-6
+    scale, name, S, err, ok = P.choose_frame(trimesh.creation.box(extents=(.04, .058, .125)), [58., 40., 125.])
+    assert ok and scale == 1. and name == 'identity'

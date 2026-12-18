@@ -1,0 +1,301 @@
+"""Task grasp-AI: ForceBelief inside the grasp episode of the 48 / 51-object evaluation, with and without a slip reflex.
+
+The evaluation (eval_stages -> harness.SimRunner -> grasp/episode.run_grasp_episode) gives every finger a fixed force
+for the whole grasp. Here ForceBelief sets the forces instead, tick by tick, and in 'moduleB_fb_slip' it also reacts to
+slip. Nothing locked is edited: harness.SimRunner is replaced by a subclass and run_grasp_episode is wrapped for the
+duration of one episode (its on_tick hook may edit the force targets in place, as the earlier force modules did).
+
+  belief     Astra's object-level estimate (astra_props.json: safe_force_N, mass_kg), one region: log-normal damage
+             threshold, median = geometric mean of the range, log-sd SIGMA (moduleb.py's belief) -> cumulative hazard
+             (prior.lognormal_hazard). The objects have no Astra region labels yet.
+  allocator  risk_mvp/allocator.Allocator, mode 'risk', as eval_seq runs it: gravity of Astra's mass x (1 + MASS_MARGIN)
+             in the current object frame, hard friction cone MU_HAT / MIN_SAFETY, soft cone at MU_HAT / SAFETY,
+             damage probability <= EPS, each finger <= FMAX_N. Built per env from the contacts once all pressing fingers
+             touch and the close's force ramp is done (points and inward normals in the object frame), re-solved every
+             ALLOC_EVERY ticks with the current object orientation. Before that the plan's forces hold.
+  preload    the forces ramp from the plan's to the allocation over PRELOAD_TICKS while the object is still on the
+             table (the close goes on after all fingers touch), so the lift starts at the allocated grip.
+Slip reflex ('moduleB_fb_slip' only), during the lift and the hold:
+  observe    friction use r = max over pressing fingers in contact (fn > FN_MIN) of tangential / normal force: task K
+             measured ~0.2-0.4 on grasps that held and ~0.5-0.7 on those that came loose.
+  correct    r > R_TARGET: the friction estimate is lowered, k <- k x max(1 / STEP_MAX, R_TARGET / r) (k >= K_MIN), and the
+             allocator re-solves at once with MU_HAT x k. The allocator decides the new forces, under the damage budget.
+  limit      a corrected solution whose damage probability exceeds max(EPS, that of the uncorrected one) is not taken:
+             the grip stays, the env is 'at limit'. Slipping on for ABORT_TICKS ticks at the limit sets 'abort' (safe
+             give-up: on the robot the arm would set the object down). An attempt that ends lost after an abort that
+             came before the first loss of contact is counted 'abort', apart from dropped and broken.
+  lift       two stages: up LIFT_STAGES[0] ticks to LIFT_FRAC1 of the 5 cm, still for LIFT_STAGES[1] ticks, then the rest
+             in LIFT_STAGES[2] ticks (instead of one 60-tick lift): task K saw objects come loose 7-29 ticks into the
+             lift, too soon to react; the pause lets the reflex correct the grip with the object 5 mm up.
+"""
+from __future__ import annotations
+
+import contextlib
+from typing import Optional
+
+import numpy as np
+
+FB_MODES = ('moduleB_fb', 'moduleB_fb_slip')
+MU_HAT, MIN_SAFETY, SAFETY = .5, 1.3, 2.          # eval_seq's defaults
+EPS, MARGIN_N, MASS_MARGIN, FMAX_N, SIGMA = .05, .1, .1, 25., .5
+ALLOC_EVERY, PRELOAD_TICKS = 4, 30
+R_TARGET, STEP_MAX, K_MIN, FN_MIN, ABORT_TICKS = .45, 1.3, .2, .05, 3
+LIFT_STAGES, LIFT_FRAC1 = (30, 30, 60), .1
+G = 9.81
+
+
+def object_hazard(safe_force_N, k: int = 1, sigma: float = SIGMA) -> np.ndarray:
+    from risk_mvp.prior import lognormal_hazard
+    lo, hi = (float(x) for x in safe_force_N)
+    return lognormal_hazard(np.full(k, np.sqrt(max(lo, 1e-3)*max(hi, 1e-3))), np.full(k, float(sigma)))
+
+
+def lift_profile(i: int) -> float:
+    """Fraction of the lift height at lift tick i (1-based) of the staged lift."""
+    a, b, c = LIFT_STAGES
+
+    def sm(x):
+        x = min(max(x, 0.), 1.)
+        return x*x*(3-2*x)
+    if i <= a:
+        return LIFT_FRAC1*sm(i/a)
+    if i <= a+b:
+        return LIFT_FRAC1
+    return LIFT_FRAC1+(1-LIFT_FRAC1)*sm((i-a-b)/c)
+
+
+class FBLoop:
+    """ForceBelief for the E envs of one episode; update() is the episode's on_tick (edits targets in place)."""
+
+    def __init__(self, sc, fingers, targets: dict, mass_hat: float, hazard: np.ndarray, slip: bool, com_obj=None):
+        from risk_mvp.grasp.episode import RAMP_TICKS
+        self.sc, self.fingers, self.targets = sc, tuple(fingers), targets
+        self.mass_hat, self.hazard, self.slip = float(mass_hat), np.asarray(hazard, float), bool(slip)
+        self.com = com_obj
+        self.ramp_ticks = RAMP_TICKS
+        E = self.E = sc.E
+        n = len(self.fingers)
+        self.start = np.stack([np.asarray(targets[f], float).copy() for f in self.fingers], 1)   # plan forces
+        self.alloc = [None]*E
+        self.t0 = np.full(E, -1)                   # tick the allocator was built (preload start)
+        self.fn = np.full((E, n), np.nan)          # latest allocation
+        self.k = np.ones(E)
+        self.p_ref = np.full(E, EPS)
+        self.at_limit = np.zeros(E, bool)
+        self.slip_run = np.zeros(E, int)
+        self.abort = np.full(E, -1)
+        self.loss = np.full(E, -1)
+        self.first_trigger = np.full(E, -1)
+        self.corrections = np.zeros(E, int)
+        self.rejected = np.zeros(E, int)
+        self.solves = np.zeros(E, int)
+        self.solve_fail = np.zeros(E, int)
+        self.infeasible = np.zeros(E, int)
+        self.r_max = np.zeros(E)
+        self.p_last = np.full(E, np.nan)
+        self.max_target = np.zeros((E, n))
+        self.tick = 0
+        self.lift_tick0 = -1
+        self.phase = None
+
+    # ------------------------------------------------------------ allocator
+    def _build(self, e, c, center, R):
+        from risk_mvp.allocator import Allocator, Contacts
+        from risk_mvp.episode import safe_normal
+        pos, nrm = [], []
+        for f in self.fingers:
+            p = R[e].T@(np.asarray(c[f]['point'][e], float)-center[e])
+            nrm.append(safe_normal(R[e].T@np.asarray(c[f]['normal'][e], float), p))
+            pos.append(p)
+        self.alloc[e] = Allocator(Contacts(np.array(pos), np.array(nrm), np.zeros(len(pos), int), list(self.fingers)),
+                                  1, mode='risk')
+        self.t0[e] = self.tick
+
+    def _solve(self, e, R, k: float) -> Optional[dict]:
+        from risk_mvp.allocator import gravity_wrench
+        w = gravity_wrench(self.mass_hat*(1+MASS_MARGIN), R[e], com=self.com)
+        try:
+            rep = self.alloc[e].solve(w_ext=w, mu=MU_HAT*k/MIN_SAFETY, fmax=FMAX_N, margin=MARGIN_N,
+                                      safety=max(1., SAFETY/MIN_SAFETY), hazard=self.hazard, eps=EPS)
+        except Exception:                                  # noqa: BLE001  (solver failure: keep the last forces)
+            self.solve_fail[e] += 1
+            return None
+        self.solves[e] += 1
+        if rep.get('f') is None or not np.all(np.isfinite(rep['fn'])):
+            self.solve_fail[e] += 1
+            return None
+        if not rep['feasible']:
+            self.infeasible[e] += 1
+        return rep
+
+    def _take(self, e, rep):
+        self.fn[e] = [max(0., rep['finger_normal'][f]) for f in self.fingers]
+        self.p_last[e] = rep.get('damage_prob_bound', np.nan)
+
+    # ------------------------------------------------------------ on_tick
+    def update(self, c, phase, all_touch_tick):
+        n_prev = self.tick                       # hand ticks before this one (the episode's tick_no)
+        self.tick += 1
+        self.phase = phase
+        if phase == 'lift' and self.lift_tick0 < 0:
+            self.lift_tick0 = self.tick
+        center, R = self.sc.object_pose()
+        lifting = phase in ('lift', 'hold')
+        has = np.stack([np.asarray(c[f]['has'], bool) for f in self.fingers], 1)
+        fn = np.stack([np.asarray(c[f]['fn'], float) for f in self.fingers], 1)
+        ft = np.stack([np.asarray(c[f]['tangential'], float) for f in self.fingers], 1)
+        if lifting:
+            lost = ~has.all(1) & (self.loss < 0)
+            self.loss[lost] = self.tick
+        for e in range(self.E):
+            if self.alloc[e] is None:
+                ready = all_touch_tick[e] >= 0 and n_prev-all_touch_tick[e] >= self.ramp_ticks and has[e].all()
+                if not ready:
+                    continue
+                self._build(e, c, center, R)
+            due = (self.tick-self.t0[e]) % ALLOC_EVERY == 0
+            if self.slip and lifting and self.abort[e] < 0:
+                ok = has[e] & (fn[e] > FN_MIN)
+                r = float(np.max(ft[e][ok]/fn[e][ok])) if ok.any() else 0.
+                self.r_max[e] = max(self.r_max[e], r)
+                if r > R_TARGET:
+                    if self.first_trigger[e] < 0:
+                        self.first_trigger[e] = self.tick
+                    if not self.at_limit[e]:
+                        k_try = max(K_MIN, self.k[e]*max(1/STEP_MAX, R_TARGET/r))
+                        if k_try < self.k[e]-1e-9:
+                            rep = self._solve(e, R, k_try)
+                            if rep is not None and rep.get('damage_prob_bound', 1.) <= max(EPS, self.p_ref[e])+1e-4:
+                                self.k[e] = k_try
+                                self.corrections[e] += 1
+                                self._take(e, rep)
+                                due = False
+                            else:
+                                self.rejected[e] += 1
+                                self.at_limit[e] = True
+                                due = True             # re-solve at the kept estimate (restores the warm start)
+                        else:
+                            self.at_limit[e] = True
+                    if self.at_limit[e]:
+                        self.slip_run[e] += 1
+                        if self.slip_run[e] >= ABORT_TICKS:
+                            self.abort[e] = self.tick
+                else:
+                    self.slip_run[e] = 0
+            if due:
+                rep = self._solve(e, R, self.k[e])
+                if rep is not None:
+                    if self.k[e] >= 1.:
+                        self.p_ref[e] = rep.get('damage_prob_bound', EPS)
+                    self._take(e, rep)
+            if np.all(np.isfinite(self.fn[e])):
+                a = min(1., (self.tick-self.t0[e]+1)/PRELOAD_TICKS)
+                for i, f in enumerate(self.fingers):
+                    self.targets[f][e] = self.start[e, i]+a*(self.fn[e, i]-self.start[e, i])
+                    self.max_target[e, i] = max(self.max_target[e, i], self.targets[f][e])
+
+    def aborted_first(self, e) -> bool:
+        return bool(self.abort[e] >= 0 and (self.loss[e] < 0 or self.abort[e] <= self.loss[e]))
+
+    def summary(self, e) -> dict:
+        rel = (lambda t: int(t-self.lift_tick0) if t >= 0 and self.lift_tick0 >= 0 else None)
+        return dict(mode='moduleB_fb_slip' if self.slip else 'moduleB_fb', mass_hat_kg=round(self.mass_hat, 4),
+                    allocated=self.alloc[e] is not None, solves=int(self.solves[e]), solve_fail=int(self.solve_fail[e]),
+                    infeasible_solves=int(self.infeasible[e]), damage_prob_bound=None if np.isnan(self.p_last[e])
+                    else round(float(self.p_last[e]), 4),
+                    final_forces={f: round(float(self.targets[f][e]), 3) for f in self.fingers},
+                    max_forces={f: round(float(self.max_target[e, i]), 3) for i, f in enumerate(self.fingers)},
+                    mu_factor=round(float(self.k[e]), 3), corrections=int(self.corrections[e]),
+                    rejected=int(self.rejected[e]), at_limit=bool(self.at_limit[e]), r_max=round(float(self.r_max[e]), 3),
+                    first_trigger_tick=rel(self.first_trigger[e]), abort_tick=rel(self.abort[e]),
+                    loss_tick=rel(self.loss[e]), abort=self.aborted_first(e))
+
+
+@contextlib.contextmanager
+def staged_lift(sc, loop: FBLoop):
+    """Replace the episode's one-stage lift by lift_profile (sc.step / sc.ik wrapped, grasp/episode.PHASE_TICKS['lift']
+    set to the staged length) for one episode."""
+    from risk_mvp.grasp import episode as GE
+    orig_ik, orig_step, orig_ticks = sc.ik, sc.step, GE.PHASE_TICKS['lift']
+    st = dict(last_ik=None, i=0, q_from=None, q_to=None)
+
+    def ik(*a, **kw):
+        out = orig_ik(*a, **kw)
+        st['last_ik'] = np.asarray(out[0], float)
+        return out
+
+    def step(target, ticks=1):
+        if loop.phase == 'lift':
+            st['i'] += 1
+            if st['i'] == 1:
+                st['q_from'], st['q_to'] = np.asarray(sc.target[:, :6], float).copy(), st['last_ik']
+            target = np.array(target, float, copy=True)
+            target[:, :6] = st['q_from']+lift_profile(st['i'])*(st['q_to']-st['q_from'])
+        return orig_step(target, ticks)
+    sc.ik, sc.step = ik, step
+    GE.PHASE_TICKS['lift'] = int(sum(LIFT_STAGES))
+    try:
+        yield
+    finally:
+        GE.PHASE_TICKS['lift'] = orig_ticks
+        for name in ('ik', 'step'):                 # back to the class methods
+            sc.__dict__.pop(name, None)
+
+
+def install():
+    """Add the two hold modes to harness (this process only): eval_stages --hold moduleB_fb / moduleB_fb_slip --astra
+    <astra_props.json> --damage. Outcome 'abort' as described above."""
+    from risk_mvp.frontend import harness as H
+    if getattr(H, '_slip_reflex', False):
+        return
+    H._slip_reflex = True
+    H.HOLD_MODES = tuple(H.HOLD_MODES)+FB_MODES
+    H.OUTCOMES = tuple(H.OUTCOMES)+('abort',)
+    base_outcome, Base = H.outcome_of, H.SimRunner
+
+    def outcome_of(row):
+        o = base_outcome(row)
+        return 'abort' if row.get('fb_abort') and o in ('lost_lift', 'lost_hold', 'no_lift', 'lost_close') else o
+
+    class FBRunner(Base):
+        def __init__(self, oid, lays, backend='gpu', hold='sufficient', hold_k=H.HOLD_K, damage=False, astra=None,
+                     trace=False):
+            self.fb = hold if hold in FB_MODES else None
+            if self.fb and astra is None:
+                raise ValueError(f'{hold} needs the Astra estimate (--astra)')
+            super().__init__(oid, lays, backend=backend, hold='plan' if self.fb else hold, hold_k=hold_k,
+                             damage=damage, astra=astra, trace=trace)
+            if self.fb:
+                self.hold_name = hold
+
+        def run(self, plans, on_phase_end=None):
+            if not self.fb:
+                return super().run(plans, on_phase_end)
+            from risk_mvp.grasp import episode as GE
+            orig = GE.run_grasp_episode
+            runner = self
+            info = getattr(self.sc, 'info', None)
+            com = np.asarray(info['mesh'].convex_hull.center_mass, float) if info and 'mesh' in info else None
+
+            def wrapped(sc, spec, rel, quats, fingers=None, targets=None, on_tick=None, **kw):
+                loop = FBLoop(sc, fingers, targets, runner.astra['mass_kg'], object_hazard(runner.astra['safe_force_N']),
+                              slip=runner.fb == 'moduleB_fb_slip', com_obj=com)
+
+                def tick(c, phase, att):
+                    loop.update(c, phase, att)
+                    if on_tick is not None:
+                        on_tick(c, phase, att)
+                ctx = staged_lift(sc, loop) if loop.slip else contextlib.nullcontext()
+                with ctx:
+                    rows, extra = orig(sc, spec, rel, quats, fingers=fingers, targets=targets, on_tick=tick, **kw)
+                for e, row in enumerate(rows):
+                    row['force_module'] = loop.summary(e)
+                    row['fb_abort'] = loop.aborted_first(e)
+                return rows, extra
+            GE.run_grasp_episode = wrapped
+            try:
+                return super().run(plans, on_phase_end)
+            finally:
+                GE.run_grasp_episode = orig
+
+    H.outcome_of, H.SimRunner = outcome_of, FBRunner

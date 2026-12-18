@@ -1,0 +1,296 @@
+"""Task grasp-AI: the 15 phone-reconstructed objects of the 51-object dataset in the grasp evaluation, and the slip reflex
+test on them (slip_reflex.py).
+
+Objects: the entries of dataset_release/51/manifest.json whose model is under risk_mvp/assets/phone_capture_dataset_v1
+(7 replace an object of the 48, 8 are new). Each becomes a rigid object of the grasp line under its own id ph_<folder>
+(the 48-object ids keep their old models):
+  mesh    the manifest's 'path' GLB, written as <assets>/ph_<folder>/google_16k/textured.obj (what objects.load reads;
+          physics uses its convex hull). The file's axes and unit are not stated: of scale 1 / 0.001 and the rotations
+          identity, +90 deg / -90 deg about x (glTF is y up), the first whose extents match the manifest's bbox_mm
+          (height = z, the two others in any order) within SIZE_TOL is used; none: the object is reported, not used.
+  mass    parameters.mass_g (weighed); per layout x0.8-1.2 like every object (harness.layouts).
+  damage  parameters.damage_force_N (the user-reviewed ranges, dataset_release/51/damage-ranking.md), a category
+          'phone:<id>': each layout's hidden threshold is log-uniform in it (eval_stages --damage).
+  friction  per layout 0.6-1.0 like every object. The manifest's reference_friction is a visual prior, not the XHand's
+          friction (dataset_release/51/README.md), so it is not used.
+  soft    the 10 deformable ones are rigid here; reported apart from the 5 rigid ones.
+Split 'phone' (all 15, seed 3000) in harness.SPLITS for this process only.
+
+  python risk_mvp/frontend/phone15.py prepare --out $P/prepare                 # convert + size / settle check
+  python risk_mvp/frontend/phone15.py astra -- render --objects ... --out $P/astra   (astra_props.py, the 15 installed)
+  python risk_mvp/frontend/phone15.py eval -- run --policy $POL --split phone --hold ... --damage --out $P/<run>
+  python risk_mvp/frontend/phone15.py table --runs own=$P/own k8=$P/k8 fb=$P/fb fb_slip=$P/fb_slip --out $P/table
+"""
+from __future__ import annotations
+
+import argparse
+import json
+import sys
+from collections import Counter
+from pathlib import Path
+
+import numpy as np
+
+ROOT = Path(__file__).resolve().parents[2]
+sys.path.insert(0, str(ROOT))
+
+MANIFEST = ROOT/'dataset_release/51/manifest.json'
+PHONE_DIR = 'phone_capture_dataset_v1'
+SPLIT, SPLIT_SEED = 'phone', 3000
+SIZE_TOL_MM, SIZE_TOL_REL = 3., .03
+SETTLE_STEPS = 100
+UNSTABLE_TILT_DEG, UNSTABLE_DRIFT_MM = 10., 10.
+GROUP_CATEGORY = {'局部易损': 'soft_fruit', '薄壁与脆弱结构': 'paper_cup', '坚固物体': 'sturdy', '柔软可压缩': 'bread'}
+
+
+# ---------------------------------------------------------------- objects
+def resolve(rel: str) -> Path:
+    """Asset path as the dataset README says: under risk_mvp/assets/dataset_44_snapshot_v1/ first, else the repo root."""
+    p = Path(rel)
+    if p.is_absolute():
+        return p
+    snap = ROOT/'risk_mvp/assets/dataset_44_snapshot_v1'/p
+    return snap if snap.exists() else ROOT/p
+
+
+def phone_objects(manifest: Path = MANIFEST) -> dict:
+    """{sim id: entry} of the 15 phone objects; entry = dict(dataset_id, name, group, deformable, glb, mass_g, bbox_mm,
+    damage_N)."""
+    out = {}
+    for o in json.loads(Path(manifest).read_text())['objects']:
+        path = (o.get('asset_paths') or {}).get('path') or ''
+        if f'/{PHONE_DIR}/' not in path:
+            continue
+        p = o['parameters']
+        dmg = (p.get('damage_force_N') or {}).get('value')
+        sid = 'ph_'+Path(path).parent.name.lower()
+        out[sid] = dict(dataset_id=o['id'], name=o['name'], group=o['group'],
+                        deformable=o['representation'] == 'deformable_candidate', glb=path,
+                        mass_g=float(p['mass_g']['value']), bbox_mm=[float(x) for x in p['bbox_mm']['value']],
+                        damage_N=[float(x) for x in dmg] if dmg else None)
+    return out
+
+
+def deformable_ids(objs: dict = None) -> set:
+    objs = objs or phone_objects()
+    return {s for s, e in objs.items() if e['deformable']}
+
+
+def install(manifest: Path = MANIFEST) -> dict:
+    """objects.CATALOG entries, damage categories and split 'phone' (this process only), and the slip-reflex hold
+    modes. Raises if an object has no damage range."""
+    from risk_mvp import objects as O
+    from risk_mvp.frontend import harness as H, slip_reflex
+    import risk_mvp.grasp  # noqa: F401
+    objs = phone_objects(manifest)
+    missing = [s for s, e in objs.items() if not e['damage_N']]
+    if missing:
+        raise SystemExit(f'no damage_force_N in the manifest for {missing}')
+    for sid, e in objs.items():
+        cat = f'phone:{sid}'
+        O.CATEGORIES[cat] = tuple(sorted(e['damage_N']))
+        O.CATALOG[sid] = dict(category=cat, mass_kg=e['mass_g']/1000., cue='crease', group=e['group'],
+                              conditions=('plain',), mass_mode='catalog')
+    H.SPLITS[SPLIT] = tuple(objs)
+    H.SPLIT_SEED[SPLIT] = SPLIT_SEED
+    slip_reflex.install()
+    return objs
+
+
+# ---------------------------------------------------------------- conversion
+def _rx(deg):
+    a = np.radians(deg)
+    T = np.eye(4)
+    T[1:3, 1:3] = [[np.cos(a), -np.sin(a)], [np.sin(a), np.cos(a)]]
+    return T
+
+
+def size_error_mm(extent_mm, bbox_mm) -> float:
+    """Height (z) against bbox z, the two horizontal extents against the other two in any order."""
+    e, b = np.asarray(extent_mm, float), np.asarray(bbox_mm, float)
+    return float(max(abs(e[2]-b[2]), *np.abs(np.sort(e[:2])-np.sort(b[:2]))))
+
+
+def choose_frame(mesh, bbox_mm):
+    """(scale, rotation name, 4x4, error mm) of the first candidate frame that matches bbox_mm, else the best one."""
+    cands = []
+    for scale in (1., .001):
+        for name, T in (('identity', np.eye(4)), ('rx+90', _rx(90)), ('rx-90', _rx(-90))):
+            S = np.diag([scale, scale, scale, 1.])@T
+            v = (np.c_[mesh.vertices, np.ones(len(mesh.vertices))]@S.T)[:, :3]
+            ext = (v.max(0)-v.min(0))*1000
+            err = size_error_mm(ext, bbox_mm)
+            cands.append((scale, name, S, err))
+            if err <= max(SIZE_TOL_MM, SIZE_TOL_REL*max(bbox_mm)):
+                return scale, name, S, err, True
+    best = min(cands, key=lambda c: c[3])
+    return (*best, False)
+
+
+def convert(sid: str, glb: Path, bbox_mm, assets: Path = None) -> dict:
+    """<assets>/<sid>/google_16k/textured.obj (+ mtl, texture) from the GLB in the chosen frame, bottom at z = 0."""
+    import trimesh
+    from risk_mvp import objects as O
+    m = trimesh.load(str(glb), force='mesh')
+    scale, name, S, err, ok = choose_frame(m, bbox_mm)
+    m.apply_transform(S)
+    m.apply_translation([-m.bounds.mean(0)[0], -m.bounds.mean(0)[1], -m.bounds[0, 2]])
+    out = Path(assets or O.ASSETS)/sid/'google_16k'
+    out.mkdir(parents=True, exist_ok=True)
+    text, files = trimesh.exchange.obj.export_obj(m, include_texture=True, mtl_name='textured.mtl', return_texture=True)
+    (out/'textured.obj').write_text(text)
+    for fname, data in files.items():
+        if fname.endswith('.mtl'):                     # full-strength texture, as x5.convert
+            data = b'\n'.join(l for l in data.split(b'\n') if not l.startswith((b'Ka', b'Kd', b'Ks')))
+            data = data.replace(b'newmtl material_0', b'newmtl material_0\nKa 1 1 1\nKd 1 1 1\nKs 0 0 0')
+        (out/fname).write_bytes(data)
+    return dict(obj=str(out/'textured.obj'), scale=scale, rotation=name, size_err_mm=round(err, 2), size_ok=bool(ok),
+                extent_mm=np.round((m.bounds[1]-m.bounds[0])*1000, 1).tolist())
+
+
+def cmd_prepare(a):
+    from risk_mvp import objects as O
+    objs = install(a.manifest)
+    a.out.mkdir(parents=True, exist_ok=True)
+    rows = {}
+    for sid, e in objs.items():
+        glb = resolve(e['glb'])
+        if not glb.exists():
+            rows[sid] = dict(name=e['name'], error=f'missing {glb} (git lfs pull + unzip the dataset package)')
+            continue
+        rows[sid] = dict(name=e['name'], dataset_id=e['dataset_id'], deformable=e['deformable'], mass_g=e['mass_g'],
+                         bbox_mm=e['bbox_mm'], damage_N=e['damage_N'], **convert(sid, glb, e['bbox_mm']))
+    if not a.no_settle:
+        from risk_mvp.scene import GraspScene
+        for sid, r in rows.items():
+            if 'error' in r or not r['size_ok']:
+                continue
+            sc = GraspScene(sid, 1, backend=a.backend)
+            sc.reset()
+            sc.step(sc.target, SETTLE_STEPS)
+            p, R = sc.object_pose()
+            r.update(drift_mm=round(float(np.linalg.norm(p[0, :2]-sc.center0[:2])*1000), 2),
+                     dz_mm=round(float((p[0, 2]-sc.center0[2])*1000), 2),
+                     tilt_deg=round(float(np.degrees(np.arccos(np.clip(R[0, 2, 2], -1, 1)))), 2))
+            r['stable'] = bool(r['tilt_deg'] <= UNSTABLE_TILT_DEG and r['drift_mm'] <= UNSTABLE_DRIFT_MM)
+            try:
+                sc.scene.destroy()
+            except Exception:                           # noqa: BLE001
+                pass
+    (a.out/'prepare.json').write_text(json.dumps(rows, indent=1, ensure_ascii=False)+'\n')
+    lines = [f'{"id":22s} {"name":10s} {"soft":>4s} {"mass g":>7s} {"frame":>14s} {"extent mm":>18s} {"err":>5s} '
+             f'{"drift":>6s} {"tilt":>6s}']
+    for sid, r in rows.items():
+        if 'error' in r:
+            lines.append(f'{sid:22s} {r["name"]:10s} ERROR {r["error"]}')
+            continue
+        lines.append(f"{sid:22s} {r['name']:10s} {'yes' if r['deformable'] else 'no':>4s} {r['mass_g']:7.1f} "
+                     f"{r['rotation']+' x'+format(r['scale'], 'g'):>14s} {'x'.join(f'{x:.0f}' for x in r['extent_mm']):>18s} "
+                     f"{r['size_err_mm']:5.1f} {r.get('drift_mm', float('nan')):6.1f} {r.get('tilt_deg', float('nan')):6.1f}"
+                     + ('' if r['size_ok'] else '  SIZE') + ('  UNSTABLE' if r.get('stable') is False else ''))
+    bad = [s for s, r in rows.items() if 'error' in r or not r['size_ok'] or r.get('stable') is False]
+    lines.append(f'not usable: {bad or "none"}')
+    (a.out/'prepare.txt').write_text('\n'.join(lines)+'\n')
+    print('\n'.join(lines))
+
+
+# ---------------------------------------------------------------- runs
+def cmd_eval(a):
+    install(a.manifest)
+    from risk_mvp.frontend import eval_stages
+    sys.argv = ['eval_stages.py']+a.rest
+    eval_stages.main()
+
+
+def cmd_astra(a):
+    install(a.manifest)
+    from risk_mvp.frontend import astra_props
+    sys.argv = ['astra_props.py']+a.rest
+    astra_props.main()
+
+
+LOST = ('lost_lift', 'lost_hold', 'no_lift', 'lost_close')
+
+
+def rates(recs) -> dict:
+    n = len(recs)
+    if not n:
+        return dict(n=0)
+    c = Counter(r['final'] for r in recs)
+    return dict(n=n, held=c['held']/n, broke=c['broke']/n, dropped=sum(c[o] for o in LOST)/n, abort=c['abort']/n,
+                no_grasp=(n-c['held']-c['broke']-c['abort']-sum(c[o] for o in LOST))/n)
+
+
+def reflex_stats(recs) -> dict:
+    fm = [r['attempts'][-1].get('force_module') for r in recs if r['attempts']]
+    fm = [f for f in fm if f and f.get('mode') == 'moduleB_fb_slip']
+    if not fm:
+        return {}
+    trig = [f for f in fm if f['first_trigger_tick'] is not None]
+    lead = [f['loss_tick']-f['first_trigger_tick'] for f in trig if f['loss_tick'] is not None]
+    return dict(triggered=len(trig)/len(fm), corrected=sum(f['corrections'] > 0 for f in fm)/len(fm),
+                at_limit=sum(f['at_limit'] for f in fm)/len(fm),
+                first_trigger_tick_median=float(np.median([f['first_trigger_tick'] for f in trig])) if trig else None,
+                lead_ticks_median=float(np.median(lead)) if lead else None, n_lost_after_trigger=len(lead))
+
+
+def cmd_table(a):
+    objs = phone_objects(a.manifest)
+    soft = deformable_ids(objs)
+    runs = {}
+    for spec in a.runs:
+        label, d = spec.split('=', 1)
+        runs[label] = json.loads((Path(d)/'results.json').read_text())['records']
+    out = dict(groups={}, objects={})
+    lines = [f'{"run":10s} {"group":16s} {"n":>4s} {"held":>6s} {"broke":>6s} {"drop":>6s} {"abort":>6s} {"no grasp":>8s}']
+    for label, recs in runs.items():
+        for gname, sel in (('rigid 5', lambda o: o not in soft), ('deformable 10 (sim rigid)', lambda o: o in soft)):
+            r = rates([x for x in recs if sel(x['object'])])
+            out['groups'][f'{label}/{gname}'] = r
+            if r['n']:
+                lines.append(f"{label:10s} {gname:16s} {r['n']:4d} {r['held']:6.0%} {r['broke']:6.0%} {r['dropped']:6.0%} "
+                             f"{r['abort']:6.0%} {r['no_grasp']:8.0%}")
+        st = reflex_stats(recs)
+        if st:
+            out['groups'][f'{label}/reflex'] = st
+            lines.append(f'{label:10s} reflex: ' + ', '.join(f'{k} {v:.2f}' if isinstance(v, float) else f'{k} {v}'
+                                                            for k, v in st.items()))
+    lines.append('')
+    lines.append(f'{"object":22s} {"name":10s} {"mass g":>7s} ' + ' '.join(f'{l:>22s}' for l in runs))
+    for sid, e in sorted(objs.items(), key=lambda kv: -kv[1]['mass_g']):
+        cells = []
+        for label, recs in runs.items():
+            r = rates([x for x in recs if x['object'] == sid])
+            out['objects'].setdefault(sid, {})[label] = r
+            cells.append(f"{r['held']:4.0%}/{r['broke']:3.0%}/{r['dropped']:3.0%}/{r['abort']:3.0%}" if r['n'] else '-')
+        lines.append(f"{sid:22s} {e['name']:10s} {e['mass_g']:7.1f} " + ' '.join(f'{c:>22s}' for c in cells)
+                     + ('  (soft)' if sid in soft else ''))
+    lines.append('cells: held / broke / dropped / abort')
+    a.out.mkdir(parents=True, exist_ok=True)
+    (a.out/'table.json').write_text(json.dumps(out, indent=1, ensure_ascii=False)+'\n')
+    (a.out/'table.txt').write_text('\n'.join(lines)+'\n')
+    print('\n'.join(lines))
+
+
+def main(argv=None):
+    ap = argparse.ArgumentParser(description=__doc__, formatter_class=argparse.RawDescriptionHelpFormatter)
+    ap.add_argument('--manifest', type=Path, default=MANIFEST)
+    sub = ap.add_subparsers(dest='cmd', required=True)
+    p = sub.add_parser('prepare')
+    p.add_argument('--out', type=Path, required=True)
+    p.add_argument('--backend', default='gpu')
+    p.add_argument('--no-settle', action='store_true')
+    for name in ('eval', 'astra'):
+        s = sub.add_parser(name)
+        s.add_argument('rest', nargs=argparse.REMAINDER)
+    t = sub.add_parser('table')
+    t.add_argument('--runs', nargs='+', required=True, help='label=results_dir')
+    t.add_argument('--out', type=Path, required=True)
+    a = ap.parse_args(argv)
+    if getattr(a, 'rest', None) and a.rest[0] == '--':
+        a.rest = a.rest[1:]
+    dict(prepare=cmd_prepare, eval=cmd_eval, astra=cmd_astra, table=cmd_table)[a.cmd](a)
+
+
+if __name__ == '__main__':
+    main()
