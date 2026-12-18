@@ -13,7 +13,7 @@ Objects: the entries of dataset_release/51/manifest.json whose model is under ri
           'phone:<id>': each layout's hidden threshold is log-uniform in it (eval_stages --damage).
   friction  per layout 0.6-1.0 like every object. The manifest's reference_friction is a visual prior, not the XHand's
           friction (dataset_release/51/README.md), so it is not used.
-  soft    the 10 deformable ones are rigid here; reported apart from the 5 rigid ones.
+  soft    the 10 deformable ones are rigid here; reported together with the rigid ones, marked (user's decision).
 Split 'phone' (all 15, seed 3000) in harness.SPLITS for this process only.
 
   python risk_mvp/frontend/phone15.py prepare --out $P/prepare                 # convert + size / settle check
@@ -244,7 +244,7 @@ def cmd_table(a):
     out = dict(groups={}, objects={})
     lines = [f'{"run":10s} {"group":16s} {"n":>4s} {"held":>6s} {"broke":>6s} {"drop":>6s} {"abort":>6s} {"no grasp":>8s}']
     for label, recs in runs.items():
-        for gname, sel in (('rigid 5', lambda o: o not in soft), ('deformable 10 (sim rigid)', lambda o: o in soft)):
+        for gname, sel in (('all 15', lambda o: True),):
             r = rates([x for x in recs if sel(x['object'])])
             out['groups'][f'{label}/{gname}'] = r
             if r['n']:
@@ -264,8 +264,8 @@ def cmd_table(a):
             out['objects'].setdefault(sid, {})[label] = r
             cells.append(f"{r['held']:4.0%}/{r['broke']:3.0%}/{r['dropped']:3.0%}/{r['abort']:3.0%}" if r['n'] else '-')
         lines.append(f"{sid:22s} {e['name']:10s} {e['mass_g']:7.1f} " + ' '.join(f'{c:>22s}' for c in cells)
-                     + ('  (soft)' if sid in soft else ''))
-    lines.append('cells: held / broke / dropped / abort')
+                     + ('  (soft, simulated rigid)' if sid in soft else ''))
+    lines.append('cells: held / broke / dropped / abort; all 15 together, the 10 soft objects simulated rigid (marked)')
     a.out.mkdir(parents=True, exist_ok=True)
     (a.out/'table.json').write_text(json.dumps(out, indent=1, ensure_ascii=False)+'\n')
     (a.out/'table.txt').write_text('\n'.join(lines)+'\n')
