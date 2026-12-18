@@ -33,17 +33,20 @@ Slip reflex ('moduleB_fb_slip' only), during the lift and the hold:
   lift       two stages: up LIFT_STAGES[0] ticks to LIFT_FRAC1 of the 5 cm, still for LIFT_STAGES[1] ticks, then the rest
              in LIFT_STAGES[2] ticks (instead of one 60-tick lift): task K saw objects come loose 7-29 ticks into the
              lift, too soon to react; the pause lets the reflex correct the grip with the object 5 mm up.
-Per-finger reflex ('moduleB_fb_finger', task grasp-AL), during the lift and the hold, same staged lift, no abort:
+Per-finger reflex ('moduleB_fb_finger', task grasp-AL), during the lift and the hold, same staged lift, no abort.
+Every force comes from the allocator:
+  solve      the allocator re-solves every tick (not every ALLOC_EVERY) with the current object orientation.
   observe    each pressing finger's own friction use r_j = tangential / normal (in contact, fn > FN_MIN). Task AK
              offline: the finger that later slid off was above 0.54 five ticks before in 52% of the cases, while
              a finger of a grasp that held reached its 0.54 in 20% (the max over fingers caught 13%).
-  correct    r_j > R_FINGER: at once (this tick, not at the next 4-tick re-solve) that finger's force and the
-             opposing ones' (the thumb's for index / middle / ...; all the others' for the thumb) go up by BOOST
-             (a factor on the allocator's forces, kept for the rest of the grasp; each finger at most FMAX_N; a
-             finger boosted again only after BOOST_COOLDOWN ticks, the force controller's time to follow).
-  limit      the boosted forces are taken only if the damage probability they carry under the belief
-             (1 - exp(-sum_j H(f_j + MARGIN_N)), per finger region) stays <= max(EPS, that of the unboosted
-             forces): else the grip stays and the env is 'at limit' (logged; no abort in this mode).
+  tighten    r_j > R_FINGER: a lower bound on that finger's normal force, TIGHTEN x its current allocation (<= FMAX_N),
+             is added to the allocator (FloorAllocator: risk_mvp/allocator.Allocator plus fn >= floor, the locked
+             file is not edited) and it re-solves at once: the allocator sets every finger, so the others change to
+             keep the object in balance. The bound stays for the rest of the grasp; a finger is tightened again only
+             after TIGHTEN_COOLDOWN ticks (the force controller's time to follow).
+  limit      the new solution is taken only if the damage probability of its forces under the belief
+             (1 - exp(-sum_j H(f_j + MARGIN_N)), per finger region) stays <= max(EPS, that of the current forces):
+             else the bound is dropped, the env is 'at limit' (logged; no abort in this mode).
 """
 from __future__ import annotations
 
@@ -59,7 +62,7 @@ MIN_N = .3                         # every finger at least this (keeps contact; 
 ALLOC_EVERY, PRELOAD_TICKS = 4, 30
 R_TARGET, STEP_MAX, K_MIN, FN_MIN, ABORT_TICKS = .45, 1.3, .2, .05, 3
 LIFT_STAGES, LIFT_FRAC1 = (30, 30, 60), .1
-R_FINGER, BOOST, BOOST_COOLDOWN = .55, 1.3, 3
+R_FINGER, TIGHTEN, TIGHTEN_COOLDOWN = .55, 1.3, 3
 G = 9.81
 
 
@@ -77,13 +80,33 @@ def damage_prob(forces, hazard, margin: float = MARGIN_N) -> float:
     return float(1-np.exp(-s))
 
 
-def opposing(fingers, j: int) -> list:
-    """Fingers that push against finger j: the thumb for any other finger, all the others for the thumb (and
-    for a grasp without the thumb)."""
-    names = list(fingers)
-    if names[j] != 'thumb' and 'thumb' in names:
-        return [names.index('thumb')]
-    return [i for i in range(len(names)) if i != j]
+_FLOOR_CLS = None
+
+
+def floor_allocator():
+    """risk_mvp/allocator.Allocator with a per-finger lower bound on the normal force (fn >= floor, a parameter, so
+    the problem stays DPP); the class is built here so the locked allocator.py is not edited."""
+    global _FLOOR_CLS
+    if _FLOOR_CLS is None:
+        import cvxpy as cp
+        from risk_mvp.allocator import Allocator
+
+        class FloorAllocator(Allocator):
+            def __init__(self, contacts, n_regions, **kw):
+                super().__init__(contacts, n_regions, **kw)
+                n = len(contacts.pos)
+                self.fn_lb = cp.Parameter(n, nonneg=True)
+                self.fn_lb.value = np.zeros(n)
+                extra = [self.fn_expr >= self.fn_lb]
+                self.prob_first = cp.Problem(self.prob_first.objective, list(self.prob_first.constraints)+extra)
+                self.prob = cp.Problem(self.prob.objective, list(self.prob.constraints)+extra)
+
+            def solve(self, *a, floor=None, **kw):
+                n = len(self.c.pos)
+                self.fn_lb.value = np.zeros(n) if floor is None else np.asarray(floor, float).copy()
+                return super().solve(*a, **kw)
+        _FLOOR_CLS = FloorAllocator
+    return _FLOOR_CLS
 
 
 def lift_profile(i: int) -> float:
@@ -133,12 +156,12 @@ class FBLoop:
         self.r_max = np.zeros(E)
         self.p_last = np.full(E, np.nan)
         self.max_target = np.zeros((E, n))
-        self.boost = np.ones((E, n))               # per-finger factor on the allocation (moduleB_fb_finger)
-        self.boost_tick = np.full((E, n), -10**6)
-        self.boosts = np.zeros(E, int)
-        self.boost_rejected = np.zeros(E, int)
-        self.first_boost = np.full(E, -1)
-        self.boost_finger = [[] for _ in range(E)]  # (tick, finger, r_j) of each boost
+        self.floor = np.zeros((E, n))              # per-finger lower bound in the allocator (moduleB_fb_finger)
+        self.tight_tick = np.full((E, n), -10**6)
+        self.tightens = np.zeros(E, int)
+        self.tighten_rejected = np.zeros(E, int)
+        self.first_tighten = np.full(E, -1)
+        self.tighten_events = [[] for _ in range(E)]   # (lift tick, finger, r_j, new bound N)
         self.r_max_f = np.zeros((E, n))            # per-finger friction use before the first loss
         self.tick = 0
         self.lift_tick0 = -1
@@ -154,15 +177,17 @@ class FBLoop:
             nrm.append(safe_normal(R[e].T@np.asarray(c[f]['normal'][e], float), p))
             pos.append(p)
         n = len(pos)                       # one region per finger: each is judged against a single fingertip's threshold
-        self.alloc[e] = Allocator(Contacts(np.array(pos), np.array(nrm), np.arange(n), list(self.fingers)), n,
+        cls = floor_allocator() if self.finger else Allocator
+        self.alloc[e] = cls(Contacts(np.array(pos), np.array(nrm), np.arange(n), list(self.fingers)), n,
                                   mode='risk')
         self.t0[e] = self.tick
 
-    def _solve(self, e, R, k: float) -> Optional[dict]:
+    def _solve(self, e, R, k: float, floor=None) -> Optional[dict]:
         from risk_mvp.allocator import gravity_wrench
         w = gravity_wrench(self.mass_hat*(1+MASS_MARGIN), R[e], com=self.com)
+        kw = dict(floor=self.floor[e] if floor is None else floor) if self.finger else {}
         try:
-            rep = self.alloc[e].solve(w_ext=w, mu=MU_HAT*k/MIN_SAFETY, fmax=FMAX_N, margin=MARGIN_N,
+            rep = self.alloc[e].solve(w_ext=w, mu=MU_HAT*k/MIN_SAFETY, fmax=FMAX_N, margin=MARGIN_N, **kw,
                                       safety=max(1., SAFETY/MIN_SAFETY), hazard=self.hazard, eps=EPS)
         except Exception:                                  # noqa: BLE001  (solver failure: keep the last forces)
             self.solve_fail[e] += 1
@@ -200,7 +225,7 @@ class FBLoop:
                 if not ready:
                     continue
                 self._build(e, c, center, R)
-            due = (self.tick-self.t0[e]) % ALLOC_EVERY == 0
+            due = self.finger or (self.tick-self.t0[e]) % ALLOC_EVERY == 0      # finger mode: every tick
             r = 0.
             if lifting:                    # friction use, logged in both modes (the plain one: when it would trigger)
                 ok = has[e] & (fn[e] > FN_MIN)
@@ -213,7 +238,8 @@ class FBLoop:
                     rj = np.where(ok, ft[e]/np.maximum(fn[e], 1e-9), 0.)
                     self.r_max_f[e] = np.maximum(self.r_max_f[e], rj)
             if self.finger and lifting and np.all(np.isfinite(self.fn[e])):
-                self._finger_reflex(e, has[e], fn[e], ft[e])
+                if self._finger_reflex(e, R, has[e], fn[e], ft[e]):
+                    due = False                          # just solved with the new bound
             if self.slip and lifting and self.abort[e] < 0:
                 if r > R_TARGET:
                     if not self.at_limit[e]:
@@ -246,36 +272,40 @@ class FBLoop:
             if np.all(np.isfinite(self.fn[e])):
                 a = min(1., (self.tick-self.t0[e]+1)/PRELOAD_TICKS)
                 for i, f in enumerate(self.fingers):
-                    goal = min(FMAX_N, self.fn[e, i]*self.boost[e, i])
-                    self.targets[f][e] = self.start[e, i]+a*(goal-self.start[e, i])
+                    self.targets[f][e] = self.start[e, i]+a*(self.fn[e, i]-self.start[e, i])
                     self.max_target[e, i] = max(self.max_target[e, i], self.targets[f][e])
 
-    def _finger_reflex(self, e, has, fn, ft):
+    def _finger_reflex(self, e, R, has, fn, ft) -> bool:
+        """Tighten the slipping fingers through the allocator; True if a new solution was taken."""
         ok = has & (fn > FN_MIN)
         r = np.where(ok, ft/np.maximum(fn, 1e-9), 0.)
-        for j in np.argsort(-r):
-            if r[j] <= R_FINGER:
-                break
-            if self.tick-self.boost_tick[e, j] < BOOST_COOLDOWN:
+        floor = self.floor[e].copy()
+        hit = []
+        for j in np.flatnonzero(r > R_FINGER):
+            if self.tick-self.tight_tick[e, j] < TIGHTEN_COOLDOWN:
                 continue
-            idx = [j]+opposing(self.fingers, j)
-            new = self.boost[e].copy()
-            new[idx] *= BOOST
-            cur = np.minimum(FMAX_N, self.fn[e]*self.boost[e])
-            nxt = np.minimum(FMAX_N, self.fn[e]*new)
-            if np.allclose(cur, nxt):
-                continue                                   # all at FMAX_N already
-            p_cur, p_new = damage_prob(cur, self.hazard), damage_prob(nxt, self.hazard)
-            if p_new > max(EPS, p_cur)+1e-4:
-                self.boost_rejected[e] += 1
-                self.at_limit[e] = True
-                continue
-            self.boost[e] = new
-            self.boost_tick[e, idx] = self.tick
-            self.boosts[e] += 1
-            if self.first_boost[e] < 0:
-                self.first_boost[e] = self.tick
-            self.boost_finger[e].append((int(self.tick-max(self.lift_tick0, 0)), self.fingers[j], round(float(r[j]), 3)))
+            lb = min(FMAX_N, TIGHTEN*self.fn[e, j])
+            if lb > floor[j]+1e-9:
+                floor[j] = lb
+                hit.append(j)
+        if not hit:
+            return False
+        rep = self._solve(e, R, self.k[e], floor=floor)
+        p_cur = damage_prob(self.fn[e], self.hazard)
+        if rep is None or damage_prob([max(MIN_N, rep['finger_normal'][f]) for f in self.fingers],
+                                      self.hazard) > max(EPS, p_cur)+1e-4:
+            self.tighten_rejected[e] += 1
+            self.at_limit[e] = True
+            return False                                   # the tick's regular solve restores the kept bounds
+        self.floor[e] = floor
+        self.tight_tick[e, hit] = self.tick
+        self.tightens[e] += 1
+        if self.first_tighten[e] < 0:
+            self.first_tighten[e] = self.tick
+        lt = int(self.tick-max(self.lift_tick0, 0))
+        self.tighten_events[e] += [(lt, self.fingers[j], round(float(r[j]), 3), round(float(floor[j]), 3)) for j in hit]
+        self._take(e, rep)
+        return True
 
     def aborted_first(self, e) -> bool:
         return bool(self.abort[e] >= 0 and (self.loss[e] < 0 or self.abort[e] <= self.loss[e]))
@@ -294,10 +324,10 @@ class FBLoop:
                     first_trigger_tick=rel(self.first_trigger[e]), abort_tick=rel(self.abort[e]),
                     loss_tick=rel(self.loss[e]), abort=self.aborted_first(e),
                     r_max_finger={f: round(float(self.r_max_f[e, i]), 3) for i, f in enumerate(self.fingers)},
-                    boosts=int(self.boosts[e]), boost_rejected=int(self.boost_rejected[e]),
-                    first_boost_tick=rel(self.first_boost[e]),
-                    boost_factor={f: round(float(self.boost[e, i]), 3) for i, f in enumerate(self.fingers)},
-                    boost_events=self.boost_finger[e][:20])
+                    tightens=int(self.tightens[e]), tighten_rejected=int(self.tighten_rejected[e]),
+                    first_tighten_tick=rel(self.first_tighten[e]),
+                    force_floor={f: round(float(self.floor[e, i]), 3) for i, f in enumerate(self.fingers)},
+                    tighten_events=self.tighten_events[e][:20])
 
 
 @contextlib.contextmanager

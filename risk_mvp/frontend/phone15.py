@@ -288,10 +288,10 @@ def reflex_stats(recs) -> dict:
                 held_triggered=sum(f['first_trigger_tick'] is not None for f in held)/len(held) if held else None,
                 held_abort_flag=sum(f['abort'] for f in held)/len(held) if held else None,
                 r_max_held_median=med([f['r_max'] for f in held]), r_max_lost_median=med([f['r_max'] for f in lost]),
-                boosted=sum((f.get('boosts') or 0) > 0 for f in fm)/len(fm),
-                boosts_median=med([f.get('boosts') or 0 for f in fm]),
-                held_boosted=sum((f.get('boosts') or 0) > 0 for f in held)/len(held) if held else None,
-                boost_rejected=sum((f.get('boost_rejected') or 0) > 0 for f in fm)/len(fm))
+                tightened=sum((f.get('tightens') or 0) > 0 for f in fm)/len(fm),
+                tightens_median=med([f.get('tightens') or 0 for f in fm]),
+                held_tightened=sum((f.get('tightens') or 0) > 0 for f in held)/len(held) if held else None,
+                tighten_rejected=sum((f.get('tighten_rejected') or 0) > 0 for f in fm)/len(fm))
 
 
 def cmd_table(a):
