@@ -10,14 +10,14 @@
 
 ## 当前任务
 
-### 2026-12-19-grasp-AL：逐指防滑，全部由分力器解（每步解算，哪根手指要滑就给它加力下限并当步重解）
+### 2026-12-19-grasp-AM：逐指防滑，全部由分力器解（每步解算，哪根手指要滑就给它加力下限并当步重解）
 
 - 发布者：云端 Claude 会话（抓取线）
 - 执行者：5090 上的 agent（或你本人）
 
-#### 目的（约 2 小时）
+#### 目的（约 1 小时）
 
-AK 离线分析：旧防滑看"所有手指里最大的摩擦利用率"，提前 5 步只能抓到 13% 的掉落。改成每根手指单独看，要滑开的那根手指提前 5 步超过 0.54 的有 52%（抓稳的抓取有 20% 也会超过）。提前量只有 2–5 步，而分力器每 4 步才重算一次，所以要当步反应。用户决定这次只做逐指防滑（不加基础余量，不加晃动）。
+任务 AL 跑的逐指防滑是在分力器结果上**手动乘 1.3**（不经过分力器）。用户决定：**所有的力都由分力器解**，分力器高频解算，识别滑移后收紧手指。这次只跑新的 `fb_finger` 训练 / 测试两路，`fb`、`fb_slip` 用任务 AL 的结果对照（设置相同，不重跑）。
 
 - **新做法 `moduleB_fb_finger`**（`slip_reflex.py`）：**所有的力都由分力器解**（用户决定）。同 `fb`（真值信念、每指一个区域、每指至少 0.3 N），另外：
   - **每步都解**（`fb` 是每 4 步），用当前物体朝向；
@@ -27,7 +27,7 @@ AK 离线分析：旧防滑看"所有手指里最大的摩擦利用率"，提前
   - 同一根手指 3 步内不重复收紧（等力控跟上）；每指最多 25 N。
   - 分力器文件 `allocator.py` 不改：在 `slip_reflex.py` 里继承它，加上"每指力下限"这一条约束。
   - 提起方式同 `fb_slip`（先抬 5 mm 停 30 步再抬完）。每步都解会慢一些（24 个摆放每步约 0.1 s）。
-- **对照**：`fb`、`fb_slip` 同一批重跑。
+- **对照**：任务 AL 的 `fb`、`fb_slip`、手动乘倍数的 `fb_finger`（5090 上 `outputs/risk_mvp/frontend_AL`）。
 - **报告**：把"掉落"拆成"手指滑开"（物体最后仍被抬在 3.5 cm 以上）和"物体掉了"（`phone15.py table` 新增两列）。
 - 设置同 AK：15 个手机物体，训练 12 / 测试 3，`agent_AC.py`，每个 24 个摆放，`--damage`，录逐步信号；65 个测试通过。
 
@@ -43,7 +43,7 @@ AK 离线分析：旧防滑看"所有手指里最大的摩擦利用率"，提前
 cd ~/Documents/ChatGPT/Shiqi/tactile-genesis
 git pull --no-rebase --no-edit github main
 git ls-files --error-unmatch configs/v1/objaverse_assets >/dev/null 2>&1 || [ -f configs/v1/objaverse_assets/bread_braid/textured.obj ] || { git checkout f3f3b696ed^ -- configs/v1/objaverse_assets && git reset -q -- configs/v1/objaverse_assets; }   # 仓库不再跟踪这个目录：pull 删掉的模型从历史取回，只留在本机
-L=outputs/risk_mvp/task_logs_grasp; P=outputs/risk_mvp/frontend_AL
+L=outputs/risk_mvp/task_logs_grasp; P=outputs/risk_mvp/frontend_AM; AL=outputs/risk_mvp/frontend_AL
 POL=risk_mvp/frontend/policies/agent_AC.py
 mkdir -p $L && rm -f $L/*
 rm -rf $P && mkdir -p $P
@@ -56,23 +56,21 @@ IDS=$(.venv/bin/python -c "import sys; sys.path.insert(0,'.'); from risk_mvp.fro
 ```
 
 ```bash
-# 3. fb / fb_slip / fb_finger x 训练 / 测试，六路并行，录逐步信号
+# 3. 新的 fb_finger x 训练 / 测试，两路并行，录逐步信号
 R="--policy $POL --layouts 24 --damage --trace --astra $P/truth_props.json"
-for H in moduleB_fb moduleB_fb_slip moduleB_fb_finger; do n=${H#moduleB_}
-  .venv/bin/python risk_mvp/frontend/phone15.py eval -- run $R --split phone_train --hold $H --out $P/${n}_train > $L/3_${n}_train.log 2>&1 &
-  FRONTEND_HOLDOUT=1 .venv/bin/python risk_mvp/frontend/phone15.py eval -- run $R --split phone_test --hold $H --out $P/${n}_test > $L/3_${n}_test.log 2>&1 &
-done
+.venv/bin/python risk_mvp/frontend/phone15.py eval -- run $R --split phone_train --hold moduleB_fb_finger --out $P/fb_finger_train > $L/3_fb_finger_train.log 2>&1 &
+FRONTEND_HOLDOUT=1 .venv/bin/python risk_mvp/frontend/phone15.py eval -- run $R --split phone_test --hold moduleB_fb_finger --out $P/fb_finger_test > $L/3_fb_finger_test.log 2>&1 &
 wait
 tail -3 $L/3_*.log
-for n in fb_train fb_test fb_slip_train fb_slip_test fb_finger_train fb_finger_test; do
+for n in fb_finger_train fb_finger_test; do
   .venv/bin/python risk_mvp/frontend/phone15.py signals --run $P/$n 2>&1 | tee -a $L/4_signals.log
 done
 ls -la $P/*/signals.npz | tee -a $L/4_signals.log      # 每个应小于 20 MB（share.sh 的上限）
 ```
 
 ```bash
-# 5. 汇总
-.venv/bin/python risk_mvp/frontend/phone15.py table --runs fb_train=$P/fb_train fb_slip_train=$P/fb_slip_train finger_train=$P/fb_finger_train fb_test=$P/fb_test fb_slip_test=$P/fb_slip_test finger_test=$P/fb_finger_test --out $P/table 2>&1 | tee $L/5_table.log
+# 5. 汇总：这次两路，加任务 AL 的六路作对照（$AL 不在时只留前两项）
+.venv/bin/python risk_mvp/frontend/phone15.py table --runs alloc_train=$P/fb_finger_train alloc_test=$P/fb_finger_test fb_train=$AL/fb_train fb_slip_train=$AL/fb_slip_train mult_train=$AL/fb_finger_train fb_test=$AL/fb_test fb_slip_test=$AL/fb_slip_test mult_test=$AL/fb_finger_test --out $P/table 2>&1 | tee $L/5_table.log
 ```
 
 检查：`fb_finger_train/results.json` 里应有 `force_module.tightens > 0` 的抓取，`mode` 为 `moduleB_fb_finger`。不满足时照常上传，但告诉用户。
@@ -81,17 +79,16 @@ ls -la $P/*/signals.npz | tee -a $L/4_signals.log      # 每个应小于 20 MB�
 
 ```bash
 P=outputs/risk_mvp
-NPZ=1 DEST=tmp-grasp-results bash risk_mvp/share.sh $P/task_logs_grasp $P/frontend_AL
+NPZ=1 DEST=tmp-grasp-results bash risk_mvp/share.sh $P/task_logs_grasp $P/frontend_AM
 ```
 
-`NPZ=1` 是为了带上 6 个 `signals.npz`。上传成功后告诉用户"任务 2026-12-19-grasp-AL 已完成"。
+`NPZ=1` 是为了带上 2 个 `signals.npz`。上传成功后告诉用户"任务 2026-12-19-grasp-AM 已完成"。
 
 #### 我会看什么
 
-1. `fb_finger` 比 `fb`：拿住是否变多，"手指滑开"和"物体掉了"各少了多少，压坏有没有变多。
+1. 分力器版 `fb_finger` 比 `fb` 和手动乘倍数版（AL）：拿住、"手指滑开"、"物体掉了"、压坏各变了多少。
 2. 收紧的时机：第一次收紧在掉之前几步；拿住的抓取里有多少也收紧了（误报）；多少次被压坏预算挡住。
-3. 哪些物体受益（薯片筒的手指滑开、猕猴桃 / 灯泡的真掉）。
-
+3. 薯片筒（AL 手动版 46% → 83%）能否保住，猕猴桃 / 灯泡的真掉有没有改善。
 
 ---
 
@@ -177,6 +174,26 @@ DEST=tmp-grasp-results bash risk_mvp/share.sh $P/task_logs_grasp $P/frontend_AG
 ---
 
 ## 已完成任务（记录，不要再执行）
+
+### 2026-12-19-grasp-AL（已完成）
+
+结果在 `tmp-grasp-results/frontend_AL/`（提交 7dfe20b，源码 94dacf5）。跑的是**手动乘倍数**版逐指防滑：某根手指摩擦利用率 > 0.55，当步把它和对面手指的力乘 1.3（乘在分力器结果上，不经过分力器），压坏概率超预算就不加。同 AK 设置（真值信念）。
+
+| 做法 | 拿住 | 压坏 | 手指滑开 | 物体掉了 | 放弃 | 没抓到 |
+|---|---|---|---|---|---|---|
+| 训练 `fb` | 43% | 6% | 7% | 9% | 0% | 35% |
+| 训练 `fb_slip` | 45% | 9% | 4% | 4% | 7% | 32% |
+| 训练 `fb_finger`（手动乘） | 47% | 9% | 5% | 8% | 0% | 31% |
+| 测试 `fb` | 76% | 0% | 3% | 21% | 0% | 0% |
+| 测试 `fb_slip` | 75% | 0% | 1% | 7% | 17% | 0% |
+| 测试 `fb_finger`（手动乘） | 75% | 0% | 6% | 19% | 0% | 0% |
+
+- **薯片筒明显受益**：46% → 83%（手指滑开 42% → 0%）。文具盒 0% → 21%。
+- **真掉没改善**：猕猴桃 46% → 42%，灯泡 46% → 54%，橘子 92% → 79%。
+- **代价**：袋装饼干压坏 8% → 33%；拿住的抓取里 50%（训练）也加了力（误报）；39% 的抓取有加力被压坏预算挡住。
+- 训练里掉落前加过力的 82 次，加力到掉落中位只有 2 步，来不及。
+- 之后用户决定**所有的力都由分力器解**（任务 AM）。
+
 
 ### 2026-12-19-grasp-AK（已完成）
 
