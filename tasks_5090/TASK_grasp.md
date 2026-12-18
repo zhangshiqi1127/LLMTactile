@@ -12,6 +12,8 @@
 
 ### 2026-12-18-grasp-AI：15 个手机重建物体上测 ForceBelief + 滑移反射（重物掉落）
 
+> **重跑（第 2 次）**：第 1 次（结果 6ae0e63）按规则停在第 1 步：资产包、61 个测试、15 个物体的尺寸都通过，但灯泡、苹果、猕猴桃、软捏捏玩具放到桌上会滚 / 倒（倾斜 15–33°，移动 7–18 mm）。用户决定改成**放稳姿态**：`prepare` 现在把滚 / 倒的物体转到它落稳的姿态再放一次（最多 3 轮），模型就按这个姿态写出；质量、尺寸、压坏区间不变。整个任务从头再跑一遍（第 0 步的解压用 `unzip -n`，已解压的文件不会被覆盖）。
+
 - 发布者：云端 Claude 会话（抓取线）
 - 执行者：5090 上的 agent（或你本人）
 
@@ -54,7 +56,7 @@ python3 dataset_release/51/verify_package.py --extracted 2>&1 | tee -a $L/0_pack
 ```bash
 # 1. 接入 15 个物体：转模型、按清单尺寸选朝向和单位、放到桌上看稳不稳
 .venv/bin/python risk_mvp/frontend/phone15.py prepare --out $P/prepare 2>&1 | tee $L/1_prepare.log
-tail -1 $P/prepare/prepare.txt        # 应为 not usable: none；否则停在这里上传
+tail -1 $P/prepare/prepare.txt        # 应为 not usable: none；否则停在这里上传（转过姿态的物体行尾有 rest pose）
 ```
 
 ```bash

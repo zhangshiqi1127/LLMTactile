@@ -1434,3 +1434,18 @@ def test_phone15_manifest_and_frame():
     assert ok and scale == .001 and name in ('rx+90', 'rx-90') and err < 1e-6
     scale, name, S, err, ok = P.choose_frame(trimesh.creation.box(extents=(.04, .058, .125)), [58., 40., 125.])
     assert ok and scale == 1. and name == 'identity'
+
+
+def test_phone15_convert_rest_pose(tmp_path):
+    """phone15.convert: the chosen frame, then the resting-pose rotation, bottom at z = 0."""
+    import trimesh
+    from risk_mvp.frontend import phone15 as P
+    glb = tmp_path/'box.glb'
+    trimesh.creation.box(extents=(.04, .125, .058)).export(glb)          # y up, metres
+    r = P.convert('ph_test', glb, [40., 58., 125.], assets=tmp_path)
+    assert r['size_ok'] and r['rotation'] in ('rx+90', 'rx-90') and np.allclose(sorted(r['extent_mm']), [40, 58, 125])
+    tip = np.array([[1., 0, 0], [0, 0, -1], [0, 1, 0]])                  # lying down: height becomes 58 mm
+    r2 = P.convert('ph_test', glb, [40., 58., 125.], assets=tmp_path, rest_R=tip)
+    assert abs(r2['extent_mm'][2]-58.) < .5
+    m = trimesh.load(r2['obj'], force='mesh')
+    assert abs(m.bounds[0, 2]) < 1e-6

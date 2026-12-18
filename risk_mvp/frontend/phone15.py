@@ -8,6 +8,9 @@ Objects: the entries of dataset_release/51/manifest.json whose model is under ri
           physics uses its convex hull). The file's axes and unit are not stated: of scale 1 / 0.001 and the rotations
           identity, +90 deg / -90 deg about x (glTF is y up), the first whose extents match the manifest's bbox_mm
           (height = z, the two others in any order) within SIZE_TOL is used; none: the object is reported, not used.
+  rest    prepare drops each object on the table; one that rolls or tips over (> 10 deg or > 10 mm) is turned to the pose
+          it came to rest in and dropped again, up to REST_ROUNDS times (task grasp-AI: bulb, apple, kiwi, squeeze toy
+          rolled from the manifest's pose). The written model is in that resting pose.
   mass    parameters.mass_g (weighed); per layout x0.8-1.2 like every object (harness.layouts).
   damage  parameters.damage_force_N (the user-reviewed ranges, dataset_release/51/damage-ranking.md), a category
           'phone:<id>': each layout's hidden threshold is log-uniform in it (eval_stages --damage).
@@ -42,6 +45,7 @@ SPLIT_SEEDS = dict(phone_train=3000, phone_test=4000)
 SIZE_TOL_MM, SIZE_TOL_REL = 3., .03
 SETTLE_STEPS = 100
 UNSTABLE_TILT_DEG, UNSTABLE_DRIFT_MM = 10., 10.
+REST_ROUNDS = 3
 GROUP_CATEGORY = {'局部易损': 'soft_fruit', '薄壁与脆弱结构': 'paper_cup', '坚固物体': 'sturdy', '柔软可压缩': 'bread'}
 
 
@@ -134,13 +138,18 @@ def choose_frame(mesh, bbox_mm):
     return (*best, False)
 
 
-def convert(sid: str, glb: Path, bbox_mm, assets: Path = None) -> dict:
-    """<assets>/<sid>/google_16k/textured.obj (+ mtl, texture) from the GLB in the chosen frame, bottom at z = 0."""
+def convert(sid: str, glb: Path, bbox_mm, assets: Path = None, rest_R=None) -> dict:
+    """<assets>/<sid>/google_16k/textured.obj (+ mtl, texture) from the GLB in the chosen frame, then turned by rest_R
+    (3x3, the resting pose found by cmd_prepare; None: none), bottom at z = 0."""
     import trimesh
     from risk_mvp import objects as O
     m = trimesh.load(str(glb), force='mesh')
     scale, name, S, err, ok = choose_frame(m, bbox_mm)
     m.apply_transform(S)
+    if rest_R is not None:
+        T = np.eye(4)
+        T[:3, :3] = np.asarray(rest_R, float)
+        m.apply_transform(T)
     m.apply_translation([-m.bounds.mean(0)[0], -m.bounds.mean(0)[1], -m.bounds[0, 2]])
     out = Path(assets or O.ASSETS)/sid/'google_16k'
     out.mkdir(parents=True, exist_ok=True)
@@ -153,6 +162,25 @@ def convert(sid: str, glb: Path, bbox_mm, assets: Path = None) -> dict:
         (out/fname).write_bytes(data)
     return dict(obj=str(out/'textured.obj'), scale=scale, rotation=name, size_err_mm=round(err, 2), size_ok=bool(ok),
                 extent_mm=np.round((m.bounds[1]-m.bounds[0])*1000, 1).tolist())
+
+
+def settle(sid: str, backend: str = 'gpu') -> dict:
+    """Drop the object on the table in the grasp scene (hand at home), SETTLE_STEPS control ticks: drift, sink, tilt,
+    stable, and its settled rotation '_R' (object frame -> world)."""
+    from risk_mvp.scene import GraspScene
+    sc = GraspScene(sid, 1, backend=backend)
+    sc.reset()
+    sc.step(sc.target, SETTLE_STEPS)
+    p, R = sc.object_pose()
+    r = dict(drift_mm=round(float(np.linalg.norm(p[0, :2]-sc.center0[:2])*1000), 2),
+             dz_mm=round(float((p[0, 2]-sc.center0[2])*1000), 2),
+             tilt_deg=round(float(np.degrees(np.arccos(np.clip(R[0, 2, 2], -1, 1)))), 2), _R=R[0].tolist())
+    r['stable'] = bool(r['tilt_deg'] <= UNSTABLE_TILT_DEG and r['drift_mm'] <= UNSTABLE_DRIFT_MM)
+    try:
+        sc.scene.destroy()
+    except Exception:                                   # noqa: BLE001
+        pass
+    return r
 
 
 def cmd_prepare(a):
@@ -168,22 +196,22 @@ def cmd_prepare(a):
         rows[sid] = dict(name=e['name'], dataset_id=e['dataset_id'], deformable=e['deformable'], mass_g=e['mass_g'],
                          bbox_mm=e['bbox_mm'], damage_N=e['damage_N'], **convert(sid, glb, e['bbox_mm']))
     if not a.no_settle:
-        from risk_mvp.scene import GraspScene
         for sid, r in rows.items():
             if 'error' in r or not r['size_ok']:
                 continue
-            sc = GraspScene(sid, 1, backend=a.backend)
-            sc.reset()
-            sc.step(sc.target, SETTLE_STEPS)
-            p, R = sc.object_pose()
-            r.update(drift_mm=round(float(np.linalg.norm(p[0, :2]-sc.center0[:2])*1000), 2),
-                     dz_mm=round(float((p[0, 2]-sc.center0[2])*1000), 2),
-                     tilt_deg=round(float(np.degrees(np.arccos(np.clip(R[0, 2, 2], -1, 1)))), 2))
-            r['stable'] = bool(r['tilt_deg'] <= UNSTABLE_TILT_DEG and r['drift_mm'] <= UNSTABLE_DRIFT_MM)
-            try:
-                sc.scene.destroy()
-            except Exception:                           # noqa: BLE001
-                pass
+            r.update(settle(sid, a.backend))
+            # resting pose (task grasp-AI, user's decision): an object that rolls or tips over on the table is turned to
+            # the pose it settled in, and settled again, up to REST_ROUNDS times. Mass, size, damage range unchanged.
+            rest_R, first = np.eye(3), dict(r)
+            for k in range(REST_ROUNDS):
+                if r['stable']:
+                    break
+                rest_R = np.asarray(r.pop('_R'), float)@rest_R
+                conv = convert(sid, resolve(objs[sid]['glb']), objs[sid]['bbox_mm'], rest_R=rest_R)
+                r.update(extent_mm=conv['extent_mm'], rest_rounds=k+1, rest_R=np.round(rest_R, 5).tolist(),
+                         before_rest={x: first[x] for x in ('drift_mm', 'dz_mm', 'tilt_deg')})
+                r.update(settle(sid, a.backend))
+            r.pop('_R', None)
     (a.out/'prepare.json').write_text(json.dumps(rows, indent=1, ensure_ascii=False)+'\n')
     lines = [f'{"id":22s} {"name":10s} {"soft":>4s} {"mass g":>7s} {"frame":>14s} {"extent mm":>18s} {"err":>5s} '
              f'{"drift":>6s} {"tilt":>6s}']
@@ -194,7 +222,9 @@ def cmd_prepare(a):
         lines.append(f"{sid:22s} {r['name']:10s} {'yes' if r['deformable'] else 'no':>4s} {r['mass_g']:7.1f} "
                      f"{r['rotation']+' x'+format(r['scale'], 'g'):>14s} {'x'.join(f'{x:.0f}' for x in r['extent_mm']):>18s} "
                      f"{r['size_err_mm']:5.1f} {r.get('drift_mm', float('nan')):6.1f} {r.get('tilt_deg', float('nan')):6.1f}"
-                     + ('' if r['size_ok'] else '  SIZE') + ('  UNSTABLE' if r.get('stable') is False else ''))
+                     + ('' if r['size_ok'] else '  SIZE') + ('  UNSTABLE' if r.get('stable') is False else '')
+                     + (f"  rest pose ({r['rest_rounds']} round(s); before: drift {r['before_rest']['drift_mm']:.1f} "
+                        f"tilt {r['before_rest']['tilt_deg']:.1f})" if r.get('rest_rounds') else ''))
     bad = [s for s, r in rows.items() if 'error' in r or not r['size_ok'] or r.get('stable') is False]
     lines.append(f'not usable: {bad or "none"}')
     (a.out/'prepare.txt').write_text('\n'.join(lines)+'\n')
