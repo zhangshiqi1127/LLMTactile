@@ -10,7 +10,77 @@
 
 ## 当前任务
 
-无（等用户确认下一步；真机任务在 `TASK_real.md`）
+### 2026-12-19-grasp-AJ：真值信念下的 ForceBelief + 滑移反射（诊断）
+
+- 发布者：云端 Claude 会话（抓取线）
+- 执行者：5090 上的 agent（或你本人）
+
+#### 目的（约 1 小时）
+
+任务 AI 里反射发现了滑移，但几乎加不上力：Astra 把物体估得比真实脆 3–10 倍，分力器不让加。这次把 Astra 的估计换成**真值**（清单的称重质量和压坏区间，`astra_props.py truth`），看信念准的时候反射能不能把掉落变成拿住。
+
+- **物体、划分、程序、摆放**：和任务 AI 完全一样（15 个手机重建物体，训练 12 / 测试 3，`agent_AC.py`，每个 24 个摆放，`--damage`）。
+- **2 种力 × 2 个划分**：`fb`（不加反射）和 `fb_slip`（加反射），信念都用真值。`fb` 是对照：只有同一信念下比，才看得出反射本身的作用。
+- **新记录**（代码已改，`slip_reflex.py`）：两种力都记每次抓取在掉之前的最大摩擦利用率 `r_max`，以及它第一次超过 0.45 的时间（`fb` 里就是"反射本该触发"的时刻），用来给这批物体重新定阈值。
+
+#### 规则
+
+1. 只做下面的步骤，不加别的实验。
+2. 不调用编码 agent，不问 Astra，不训练。
+3. 第 1 步 `prepare.txt` 最后一行不是 `not usable: none` 时，停在这里上传。
+
+#### 步骤
+
+```bash
+cd ~/Documents/ChatGPT/Shiqi/tactile-genesis
+git pull --no-rebase --no-edit github main
+git ls-files --error-unmatch configs/v1/objaverse_assets >/dev/null 2>&1 || [ -f configs/v1/objaverse_assets/bread_braid/textured.obj ] || { git checkout f3f3b696ed^ -- configs/v1/objaverse_assets && git reset -q -- configs/v1/objaverse_assets; }   # 仓库不再跟踪这个目录：pull 删掉的模型从历史取回，只留在本机
+L=outputs/risk_mvp/task_logs_grasp; P=outputs/risk_mvp/frontend_AJ; AI=outputs/risk_mvp/frontend_AI
+POL=risk_mvp/frontend/policies/agent_AC.py
+mkdir -p $L && rm -f $L/*
+rm -rf $P && mkdir -p $P
+md5sum $POL | tee $L/0_inputs.txt
+.venv/bin/python -m pytest -q risk_mvp/tests/test_frontend.py 2>&1 | tail -3 | tee $L/0_tests.log
+# 1. 15 个物体（同任务 AI 的放稳姿态，重新生成一遍）
+.venv/bin/python risk_mvp/frontend/phone15.py prepare --out $P/prepare 2>&1 | tee $L/1_prepare.log
+tail -1 $P/prepare/prepare.txt        # 应为 not usable: none
+# 2. 真值信念：清单质量 + 压坏区间
+IDS=$(.venv/bin/python -c "import sys; sys.path.insert(0,'.'); from risk_mvp.frontend import phone15 as P; print(' '.join(P.phone_objects()))")
+.venv/bin/python risk_mvp/frontend/phone15.py astra -- truth --objects $IDS --props $P/truth_props.json 2>&1 | tee $L/2_truth.log
+```
+
+```bash
+# 3. fb / fb_slip x 训练 / 测试，四路并行
+R="--policy $POL --layouts 24 --damage --astra $P/truth_props.json"
+for H in moduleB_fb moduleB_fb_slip; do n=${H#moduleB_}
+  .venv/bin/python risk_mvp/frontend/phone15.py eval -- run $R --split phone_train --hold $H --out $P/${n}_train > $L/3_${n}_train.log 2>&1 &
+  FRONTEND_HOLDOUT=1 .venv/bin/python risk_mvp/frontend/phone15.py eval -- run $R --split phone_test --hold $H --out $P/${n}_test > $L/3_${n}_test.log 2>&1 &
+done
+wait
+tail -3 $L/3_*.log
+```
+
+```bash
+# 4. 汇总：真值信念的四次，加任务 AI（Astra 信念）的四次作对照（$AI 不在时去掉后四项）
+.venv/bin/python risk_mvp/frontend/phone15.py table --runs fb_train=$P/fb_train fb_slip_train=$P/fb_slip_train fb_test=$P/fb_test fb_slip_test=$P/fb_slip_test astra_fb_train=$AI/fb_train astra_slip_train=$AI/fb_slip_train astra_fb_test=$AI/fb_test astra_slip_test=$AI/fb_slip_test --out $P/table 2>&1 | tee $L/4_table.log
+```
+
+检查：`truth_props.json` 里漱口水瓶应是 `mass_kg` 0.27275、`safe_force_N` [15, 60]。不对时照常上传，但告诉用户。
+
+#### 上传
+
+```bash
+P=outputs/risk_mvp
+DEST=tmp-grasp-results bash risk_mvp/share.sh $P/task_logs_grasp $P/frontend_AJ
+```
+
+上传成功后告诉用户"任务 2026-12-19-grasp-AJ 已完成"。
+
+#### 我会看什么
+
+1. 真值信念下 `fb` → `fb_slip`：掉落有没有变成拿住（而不是变成放弃），压坏有没有变多。
+2. 拿住的抓取里反射触发 / 放弃的比例（误报），以及拿住和掉落两组的 `r_max`：0.45 这个阈值对这批物体合不合适。
+3. 和任务 AI（Astra 信念）比：差距有多少是信念造成的。
 
 ---
 

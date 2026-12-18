@@ -259,16 +259,26 @@ def rates(recs) -> dict:
 
 
 def reflex_stats(recs) -> dict:
-    fm = [r['attempts'][-1].get('force_module') for r in recs if r['attempts']]
-    fm = [f for f in fm if f and f.get('mode') == 'moduleB_fb_slip']
-    if not fm:
+    """Over the allocated attempts: how often friction use passed R_TARGET (would fire, in moduleB_fb), corrections,
+    at limit, trigger tick after the lift start, lead before the first loss; false alarms = triggers / abort flags on
+    attempts that held; r_max (largest friction use before any loss) on held vs lost attempts."""
+    rows = [(r['final'], r['attempts'][-1].get('force_module')) for r in recs if r['attempts']]
+    rows = [(o, f) for o, f in rows if f and f.get('mode') in ('moduleB_fb', 'moduleB_fb_slip') and f.get('allocated')]
+    if not rows:
         return {}
+    fm = [f for _, f in rows]
     trig = [f for f in fm if f['first_trigger_tick'] is not None]
     lead = [f['loss_tick']-f['first_trigger_tick'] for f in trig if f['loss_tick'] is not None]
+    held = [f for o, f in rows if o == 'held']
+    lost = [f for o, f in rows if o in LOST or o == 'abort']
+    med = (lambda v: round(float(np.median(v)), 3) if v else None)
     return dict(triggered=len(trig)/len(fm), corrected=sum(f['corrections'] > 0 for f in fm)/len(fm),
                 at_limit=sum(f['at_limit'] for f in fm)/len(fm),
-                first_trigger_tick_median=float(np.median([f['first_trigger_tick'] for f in trig])) if trig else None,
-                lead_ticks_median=float(np.median(lead)) if lead else None, n_lost_after_trigger=len(lead))
+                first_trigger_tick_median=med([f['first_trigger_tick'] for f in trig]),
+                lead_ticks_median=med(lead), n_lost_after_trigger=len(lead),
+                held_triggered=sum(f['first_trigger_tick'] is not None for f in held)/len(held) if held else None,
+                held_abort_flag=sum(f['abort'] for f in held)/len(held) if held else None,
+                r_max_held_median=med([f['r_max'] for f in held]), r_max_lost_median=med([f['r_max'] for f in lost]))
 
 
 def cmd_table(a):

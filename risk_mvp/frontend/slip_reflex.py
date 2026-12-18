@@ -20,6 +20,8 @@ Slip reflex ('moduleB_fb_slip' only), during the lift and the hold:
              measured ~0.2-0.4 on grasps that held and ~0.5-0.7 on those that came loose.
   correct    r > R_TARGET: the friction estimate is lowered, k <- k x max(1 / STEP_MAX, R_TARGET / r) (k >= K_MIN), and the
              allocator re-solves at once with MU_HAT x k. The allocator decides the new forces, under the damage budget.
+  logged     in both modes: the largest friction use before the first loss of contact (r_max) and the first tick it
+             exceeds R_TARGET (first_trigger_tick; in 'moduleB_fb' only when the reflex would have fired).
   limit      a corrected solution whose damage probability exceeds max(EPS, that of the uncorrected one) is not taken:
              the grip stays, the env is 'at limit'. Slipping on for ABORT_TICKS ticks at the limit sets 'abort' (safe
              give-up: on the robot the arm would set the object down). An attempt that ends lost after an abort that
@@ -154,13 +156,16 @@ class FBLoop:
                     continue
                 self._build(e, c, center, R)
             due = (self.tick-self.t0[e]) % ALLOC_EVERY == 0
-            if self.slip and lifting and self.abort[e] < 0:
+            r = 0.
+            if lifting:                    # friction use, logged in both modes (the plain one: when it would trigger)
                 ok = has[e] & (fn[e] > FN_MIN)
                 r = float(np.max(ft[e][ok]/fn[e][ok])) if ok.any() else 0.
-                self.r_max[e] = max(self.r_max[e], r)
+                if self.loss[e] < 0:
+                    self.r_max[e] = max(self.r_max[e], r)
+                if r > R_TARGET and self.first_trigger[e] < 0:
+                    self.first_trigger[e] = self.tick
+            if self.slip and lifting and self.abort[e] < 0:
                 if r > R_TARGET:
-                    if self.first_trigger[e] < 0:
-                        self.first_trigger[e] = self.tick
                     if not self.at_limit[e]:
                         k_try = max(K_MIN, self.k[e]*max(1/STEP_MAX, R_TARGET/r))
                         if k_try < self.k[e]-1e-9:
