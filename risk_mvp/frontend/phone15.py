@@ -24,6 +24,13 @@ Splits (docs/dataset_phone15_split.json, random 12 / 3, user's request): 'phone_
   python risk_mvp/frontend/phone15.py astra -- render --objects ... --out $P/astra   (astra_props.py, the 15 installed)
   python risk_mvp/frontend/phone15.py eval -- run --policy $POL --split phone_train --hold ... --damage --out $P/<run>
   python risk_mvp/frontend/phone15.py table --runs own=$P/own k8=$P/k8 fb=$P/fb fb_slip=$P/fb_slip --out $P/table
+The coding agent's view (task grasp-AN, training PoseCoder on the 12 training objects):
+  python risk_mvp/frontend/phone15.py dev -- run --policy risk_mvp/frontend/policy.py --split train --out ...
+  python risk_mvp/frontend/phone15.py dev -- obs --out outputs/risk_mvp/frontend/obs_train_seed0.pkl
+  python risk_mvp/frontend/phone15.py diag -- run --policy ... --seed 0 --out ...     (drop_diag.py)
+  'train' is the 12 training objects at seed 0 by default (the agent: --seed 0 or 1; the task script: phone_train,
+  seed 3000); without FRONTEND_HOLDOUT=1 every other split (phone_test, the 48's holdout / extra) is removed, so
+  it cannot be chosen.
 """
 from __future__ import annotations
 
@@ -239,6 +246,39 @@ def cmd_eval(a):
     eval_stages.main()
 
 
+AGENT_SEEDS = (0, 1)
+
+
+def dev_view(manifest: Path = MANIFEST) -> dict:
+    """install() plus split 'train' = the 12 training objects (seed 0) for the coding agent; without FRONTEND_HOLDOUT=1
+    the other splits are dropped."""
+    import os
+    from risk_mvp.frontend import harness as H
+    objs = install(manifest)
+    H.SPLITS['train'] = H.SPLITS['phone_train']
+    H.SPLIT_SEED['train'] = AGENT_SEEDS[0]
+    if os.environ.get('FRONTEND_HOLDOUT') != '1':
+        for k in [k for k in H.SPLITS if k != 'train']:
+            del H.SPLITS[k]
+    return objs
+
+
+def cmd_dev(a):
+    dev_view(a.manifest)
+    from risk_mvp.frontend import eval_stages
+    sys.argv = ['eval_stages.py']+a.rest
+    eval_stages.main()
+
+
+def cmd_diag(a):
+    """drop_diag.py on the training objects (its x5.install, which would put the 48's split back, is skipped)."""
+    from risk_mvp.frontend import harness as H, drop_diag, x5
+    dev_view(a.manifest)
+    x5.install = lambda *args, **kw: None
+    drop_diag.OBJECTS = tuple(H.SPLITS['train'])
+    drop_diag.main(a.rest)
+
+
 def cmd_astra(a):
     install(a.manifest)
     from risk_mvp.frontend import astra_props
@@ -383,7 +423,7 @@ def main(argv=None):
     p.add_argument('--out', type=Path, required=True)
     p.add_argument('--backend', default='gpu')
     p.add_argument('--no-settle', action='store_true')
-    for name in ('eval', 'astra'):
+    for name in ('eval', 'astra', 'dev', 'diag'):
         s = sub.add_parser(name)
         s.add_argument('rest', nargs=argparse.REMAINDER)
     g = sub.add_parser('signals', help='pack --trace output with outcomes into <run>/signals.npz')
@@ -394,7 +434,8 @@ def main(argv=None):
     a = ap.parse_args(argv)
     if getattr(a, 'rest', None) and a.rest[0] == '--':
         a.rest = a.rest[1:]
-    dict(prepare=cmd_prepare, eval=cmd_eval, astra=cmd_astra, table=cmd_table, signals=cmd_signals)[a.cmd](a)
+    dict(prepare=cmd_prepare, eval=cmd_eval, astra=cmd_astra, table=cmd_table, signals=cmd_signals, dev=cmd_dev,
+         diag=cmd_diag)[a.cmd](a)
 
 
 if __name__ == '__main__':

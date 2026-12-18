@@ -1442,6 +1442,21 @@ def test_slip_reflex_per_finger_tighten():
     assert lp.floor[0].sum() == 0
 
 
+def test_phone15_dev_view_hides_the_test_objects(monkeypatch):
+    """phone15 dev (task grasp-AN): 'train' is the 12 training objects at seed 0; without FRONTEND_HOLDOUT=1 no other
+    split can be chosen."""
+    from risk_mvp.frontend import phone15 as P
+    saved = dict(H.SPLITS), dict(H.SPLIT_SEED)
+    monkeypatch.delenv('FRONTEND_HOLDOUT', raising=False)
+    try:
+        P.dev_view()
+        assert list(H.SPLITS) == ['train'] and len(H.SPLITS['train']) == 12 and H.SPLIT_SEED['train'] == 0
+        sp = json.loads(P.SPLIT_FILE.read_text())
+        assert not set(H.SPLITS['train']) & {e['id'] for e in sp['test']}
+    finally:
+        H.SPLITS.clear(); H.SPLITS.update(saved[0]); H.SPLIT_SEED.clear(); H.SPLIT_SEED.update(saved[1])
+
+
 def test_phone15_rates_split_drops():
     from risk_mvp.frontend import phone15 as P
     recs = [dict(final='held', attempts=[dict(lift_m=.05)]), dict(final='lost_hold', attempts=[dict(lift_m=.049)]),
