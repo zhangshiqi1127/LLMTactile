@@ -319,6 +319,47 @@ def cmd_table(a):
     print('\n'.join(lines))
 
 
+PHASES = ('close', 'lift', 'hold')
+
+
+def cmd_signals(a):
+    """Pack eval_stages --trace output (traces/<object>.pkl: each layout's last attempt, per tick from TRACE_PRE ticks
+    before the lift) with each layout's outcome into <run>/signals.npz, small enough to upload (NPZ=1 share.sh):
+    object, layout, final outcome, phase code per tick (0 close, 1 lift, 2 hold, -1 padding), object position and
+    rotation in the wrist frame, per-finger normal / tangential force and contact; NaN-padded to the longest trace."""
+    import pickle
+    run = Path(a.run)
+    recs = {(r['object'], r['layout']): r for r in json.loads((run/'results.json').read_text())['records']}
+    items = []
+    for f in sorted((run/'traces').glob('*.pkl')):
+        with open(f, 'rb') as fh:
+            tr = pickle.load(fh)
+        for lay, t in tr.items():
+            if t is not None and (f.stem, lay) in recs:
+                items.append((f.stem, lay, t))
+    if not items:
+        raise SystemExit(f'no traces in {run}/traces')
+    T = max(len(t['phase']) for *_, t in items)
+    k = max(np.asarray(t['fn']).shape[1] for *_, t in items)
+    N = len(items)
+    out = dict(object=np.array([o for o, _, _ in items]), layout=np.array([l for _, l, _ in items]),
+               final=np.array([recs[(o, l)]['final'] for o, l, _ in items]),
+               fingers=np.array([','.join(t['fingers']) for *_, t in items]),
+               phase=np.full((N, T), -1, np.int8), rel_pos=np.full((N, T, 3), np.nan, np.float32),
+               rel_R=np.full((N, T, 3, 3), np.nan, np.float32), fn=np.full((N, T, k), np.nan, np.float32),
+               ft=np.full((N, T, k), np.nan, np.float32), has=np.zeros((N, T, k), bool))
+    for i, (_, _, t) in enumerate(items):
+        n = len(t['phase'])
+        out['phase'][i, :n] = [PHASES.index(p) if p in PHASES else -1 for p in t['phase']]
+        for key in ('rel_pos', 'rel_R'):
+            out[key][i, :n] = t[key]
+        m = np.asarray(t['fn']).shape[1]
+        for key in ('fn', 'ft', 'has'):
+            out[key][i, :n, :m] = t[key]
+    np.savez_compressed(run/'signals.npz', **out)
+    print(f'WROTE {run/"signals.npz"} ({N} attempts, {T} ticks)')
+
+
 def main(argv=None):
     ap = argparse.ArgumentParser(description=__doc__, formatter_class=argparse.RawDescriptionHelpFormatter)
     ap.add_argument('--manifest', type=Path, default=MANIFEST)
@@ -330,13 +371,15 @@ def main(argv=None):
     for name in ('eval', 'astra'):
         s = sub.add_parser(name)
         s.add_argument('rest', nargs=argparse.REMAINDER)
+    g = sub.add_parser('signals', help='pack --trace output with outcomes into <run>/signals.npz')
+    g.add_argument('--run', required=True)
     t = sub.add_parser('table')
     t.add_argument('--runs', nargs='+', required=True, help='label=results_dir')
     t.add_argument('--out', type=Path, required=True)
     a = ap.parse_args(argv)
     if getattr(a, 'rest', None) and a.rest[0] == '--':
         a.rest = a.rest[1:]
-    dict(prepare=cmd_prepare, eval=cmd_eval, astra=cmd_astra, table=cmd_table)[a.cmd](a)
+    dict(prepare=cmd_prepare, eval=cmd_eval, astra=cmd_astra, table=cmd_table, signals=cmd_signals)[a.cmd](a)
 
 
 if __name__ == '__main__':

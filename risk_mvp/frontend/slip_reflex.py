@@ -8,11 +8,15 @@ duration of one episode (its on_tick hook may edit the force targets in place, a
   belief     Astra's object-level estimate (astra_props.json: safe_force_N, mass_kg), one region: log-normal damage
              threshold, median = geometric mean of the range, log-sd SIGMA (moduleb.py's belief) -> cumulative hazard
              (prior.lognormal_hazard). The objects have no Astra region labels yet.
+  regions    one per pressing finger, each with the object's hazard (task grasp-AK: the one shared region of tasks AI / AJ
+             summed the three fingers' forces against a single fingertip's threshold, 2-3x too cautious; the
+             simulator judges damage per finger).
   allocator  risk_mvp/allocator.Allocator, mode 'risk', as eval_seq runs it: gravity of Astra's mass x (1 + MASS_MARGIN)
              in the current object frame, hard friction cone MU_HAT / MIN_SAFETY, soft cone at MU_HAT / SAFETY,
              damage probability <= EPS, each finger <= FMAX_N. Built per env from the contacts once all pressing fingers
              touch and the close's force ramp is done (points and inward normals in the object frame), re-solved every
-             ALLOC_EVERY ticks with the current object orientation. Before that the plan's forces hold.
+             ALLOC_EVERY ticks with the current object orientation. Before that the plan's forces hold. Every finger
+             gets at least MIN_N (task AJ: light objects were left at 0-0.06 N).
   preload    the forces ramp from the plan's to the allocation over PRELOAD_TICKS while the object is still on the
              table (the close goes on after all fingers touch), so the lift starts at the allocated grip.
 Slip reflex ('moduleB_fb_slip' only), during the lift and the hold:
@@ -40,6 +44,7 @@ import numpy as np
 FB_MODES = ('moduleB_fb', 'moduleB_fb_slip')
 MU_HAT, MIN_SAFETY, SAFETY = .5, 1.3, 2.          # eval_seq's defaults
 EPS, MARGIN_N, MASS_MARGIN, FMAX_N, SIGMA = .05, .1, .1, 25., .5
+MIN_N = .3                         # every finger at least this (keeps contact; moduleb.MIN_N)
 ALLOC_EVERY, PRELOAD_TICKS = 4, 30
 R_TARGET, STEP_MAX, K_MIN, FN_MIN, ABORT_TICKS = .45, 1.3, .2, .05, 3
 LIFT_STAGES, LIFT_FRAC1 = (30, 30, 60), .1
@@ -72,7 +77,9 @@ class FBLoop:
     def __init__(self, sc, fingers, targets: dict, mass_hat: float, hazard: np.ndarray, slip: bool, com_obj=None):
         from risk_mvp.grasp.episode import RAMP_TICKS
         self.sc, self.fingers, self.targets = sc, tuple(fingers), targets
-        self.mass_hat, self.hazard, self.slip = float(mass_hat), np.asarray(hazard, float), bool(slip)
+        self.mass_hat, self.slip = float(mass_hat), bool(slip)
+        h = np.asarray(hazard, float).reshape(-1, np.asarray(hazard).shape[-1])
+        self.hazard = np.repeat(h[:1], len(self.fingers), 0)          # the object's curve, once per finger
         self.com = com_obj
         self.ramp_ticks = RAMP_TICKS
         E = self.E = sc.E
@@ -109,8 +116,9 @@ class FBLoop:
             p = R[e].T@(np.asarray(c[f]['point'][e], float)-center[e])
             nrm.append(safe_normal(R[e].T@np.asarray(c[f]['normal'][e], float), p))
             pos.append(p)
-        self.alloc[e] = Allocator(Contacts(np.array(pos), np.array(nrm), np.zeros(len(pos), int), list(self.fingers)),
-                                  1, mode='risk')
+        n = len(pos)                       # one region per finger: each is judged against a single fingertip's threshold
+        self.alloc[e] = Allocator(Contacts(np.array(pos), np.array(nrm), np.arange(n), list(self.fingers)), n,
+                                  mode='risk')
         self.t0[e] = self.tick
 
     def _solve(self, e, R, k: float) -> Optional[dict]:
@@ -131,7 +139,7 @@ class FBLoop:
         return rep
 
     def _take(self, e, rep):
-        self.fn[e] = [max(0., rep['finger_normal'][f]) for f in self.fingers]
+        self.fn[e] = [max(MIN_N, rep['finger_normal'][f]) for f in self.fingers]
         self.p_last[e] = rep.get('damage_prob_bound', np.nan)
 
     # ------------------------------------------------------------ on_tick

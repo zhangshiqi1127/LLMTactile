@@ -1382,6 +1382,7 @@ def test_slip_reflex_allocates_and_lowers_friction_on_slip():
         assert lp.alloc[0] is not None and lp.solves[0] > 0
         base = tg['thumb'][0]
         assert base >= .2*1.1*9.81/2/(S.MU_HAT/S.MIN_SAFETY)-1e-6     # the weight within the hard cone
+        assert lp.alloc[0].K == 3 and min(tg[f][0] for f in fingers) >= S.MIN_N-1e-9   # a region per finger, floor
         slipping = _contacts(E, {f: 2. for f in fingers}, {f: 1.4 for f in fingers})    # r = 0.7
         for _ in range(3):
             lp.update(slipping, 'lift', att)
@@ -1393,7 +1394,7 @@ def test_slip_reflex_allocates_and_lowers_friction_on_slip():
     # a fragile belief: the first correction already breaks the budget -> at limit, then abort
     E = 1
     tg = {f: np.full(E, 2. if f == 'thumb' else 1.) for f in fingers}
-    lp = S.FBLoop(_FakeScene(E), fingers, tg, .2, S.object_hazard([1., 3.]), slip=True)
+    lp = S.FBLoop(_FakeScene(E), fingers, tg, .2, S.object_hazard([.5, 1.5]), slip=True)
     quiet = _contacts(E, {f: 2. for f in fingers}, {f: .3 for f in fingers})
     for _ in range(RAMP_TICKS+S.PRELOAD_TICKS+5):
         lp.update(quiet, 'close', np.zeros(E, int))
@@ -1449,3 +1450,22 @@ def test_phone15_convert_rest_pose(tmp_path):
     assert abs(r2['extent_mm'][2]-58.) < .5
     m = trimesh.load(r2['obj'], force='mesh')
     assert abs(m.bounds[0, 2]) < 1e-6
+
+
+def test_phone15_signals_pack(tmp_path):
+    """phone15 signals: --trace pickles + outcomes -> one padded signals.npz."""
+    import pickle
+    from risk_mvp.frontend import phone15 as P
+    (tmp_path/'traces').mkdir()
+    def tr(n, k):
+        return dict(finger_set='tripod', fingers=['thumb', 'index', 'middle'][:k], phase=np.array(['close']*2+['lift']*(n-2)),
+                    rel_pos=np.zeros((n, 3)), rel_R=np.tile(np.eye(3), (n, 1, 1)), fn=np.ones((n, k)),
+                    ft=np.full((n, k), .2), has=np.ones((n, k), bool))
+    with open(tmp_path/'traces'/'ph_a.pkl', 'wb') as f:
+        pickle.dump({0: tr(5, 3), 1: None, 2: tr(3, 2)}, f)
+    recs = [dict(object='ph_a', layout=i, final=o) for i, o in enumerate(('held', 'table', 'lost_lift'))]
+    (tmp_path/'results.json').write_text(json.dumps(dict(records=recs)))
+    P.main(['signals', '--run', str(tmp_path)])
+    d = np.load(tmp_path/'signals.npz')
+    assert list(d['final']) == ['held', 'lost_lift'] and d['fn'].shape == (2, 5, 3)
+    assert d['phase'][1, 3] == -1 and np.isnan(d['fn'][1, 0, 2]) and d['phase'][0, 2] == 1
