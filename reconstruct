@@ -1,0 +1,12 @@
+#!/usr/bin/env bash
+set -eu
+repo="$(cd -- "$(dirname -- "$0")" && pwd)"
+export PYTHONPATH="$repo/outputs/phone_mesh/deps${PYTHONPATH:+:$PYTHONPATH}"
+export OPENBLAS_NUM_THREADS=1 OMP_NUM_THREADS=4
+python_bin="${PHONE_MESH_PYTHON:-$repo/.venv/bin/python}"
+if [[ ! -x "$python_bin" ]]; then python_bin=python3; fi
+if [[ "${1:-}" == "--batch" ]]; then
+  shift
+  exec "$python_bin" -u "$repo/scripts/phone_mesh/batch.py" "$@"
+fi
+exec "$python_bin" -u "$repo/scripts/phone_mesh/auto.py" "$@"

@@ -1,0 +1,142 @@
+<!doctype html><html lang="zh-CN"><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>接触辨识 · 真机证据</title>
+<style>
+*{box-sizing:border-box}body{margin:0;background:#f3f5f4;font:14px/1.55 system-ui,"Noto Sans CJK SC",sans-serif;color:#172c31;font-variant-numeric:tabular-nums}
+main{max-width:1210px;margin:auto;padding:26px 28px 60px}
+header,.bar,.grid,.line,nav{display:flex;justify-content:space-between;align-items:center;gap:12px;flex-wrap:wrap}
+header{padding:6px 0 18px}h1{font-size:27px;letter-spacing:.01em;margin:3px 0}h2{font-size:19px;margin:0}h3{font-size:15px;margin:8px 0}p{margin:5px 0}a{color:#01685e;text-underline-offset:4px}
+small,.note{font-size:13px;color:#536970}strong{font-weight:650}
+.tag{color:#006f66;font-size:12px;letter-spacing:.11em;font-weight:700}.warn{color:#9b4617}.good{color:#006f66}
+section{background:white;border:1px solid #dae3df;border-radius:15px;padding:20px;margin:14px 0}
+.stats{display:grid;grid-template-columns:repeat(4,1fr);border-radius:14px;background:#14383a;padding:20px 0;color:white}
+.stats div{padding:0 22px;border-right:1px solid #406062}.stats div:last-child{border:0}.stats b{font-size:29px;display:block}.stats small{color:#c2dcdb}
+select,button{max-width:100%;color:inherit;background:white;border:1px solid #bdcfcd;border-radius:8px;font:inherit;padding:7px 11px;cursor:pointer}
+button:hover,select:hover{border-color:#008071}button:disabled{opacity:.4;cursor:default}
+#obj{min-width:155px;font-weight:650}#event{flex:1;min-width:150px}
+nav{margin:13px 0;flex-wrap:nowrap}.line{justify-content:flex-start}.grid{display:grid;grid-template-columns:1.32fr 1fr;align-items:start;gap:22px}
+.photos{background:#15282b;color:white;padding:13px;border-radius:10px}.photos svg{display:block;width:100%;margin:6px 0 10px}
+.photos small{color:#bfd4d2}.legend{display:flex;justify-content:space-around;font-size:12px}
+#signals svg{width:100%;display:block}.callout{padding:11px 14px;border-radius:8px;background:#edf6f4;margin:8px 0}
+table{width:100%;border-collapse:collapse;text-align:right;white-space:nowrap}td,th{padding:9px 10px;border-bottom:1px solid #e3e9e7}th{font-weight:500;color:#577075;background:#f3f6f5;font-size:13px}
+td:first-child,th:first-child{text-align:left}tr:last-child td{border:0}td button{border:none;padding:0 4px;color:#096a63;background:none;font-weight:600}
+.scroll{overflow:auto;margin:12px 0}.active{background:#eaf5f1}tbody tr:hover{background:#f5f9f7}summary{cursor:pointer;font-weight:650}details{margin:12px 0}
+.split{display:grid;grid-template-columns:1fr 1fr;gap:18px}.pill{background:#eff2f2;padding:3px 9px;border-radius:6px;font-size:12px}.chart{background:#fafbf9;border-radius:8px}
+@media(max-width:830px){.grid,.split{grid-template-columns:1fr}.stats{grid-template-columns:1fr 1fr;gap:14px}.stats div{padding:0 14px}.stats b{font-size:23px}main{padding:14px 10px}section{padding:13px}.stats small{font-size:12px}h1{font-size:23px}button{padding:7px 8px}nav{gap:5px}}
+</style>
+<main>
+<header><div><div class="tag">XHAND　/　真机遥操作</div><h1>触觉与视觉接触辨识</h1><div class="note" id="lead"></div></div>
+<div class="line"><a href="events.csv">全部窗口 CSV</a><a href="summary.json">参数 JSON</a><a href="protocol.json">实验配置</a></div></header>
+<div class="stats" id="stats"></div>
+<section id="detail">
+<div class="bar"><div class="line"><h2>逐段核查</h2><select id="obj" aria-label="选择物体"></select><span class="pill" id="split"></span></div><a id="link">当前物体原始指标</a></div>
+<nav><button id="prev" aria-label="上一段">←</button><select id="event" aria-label="选择接触窗口"></select><button id="next" aria-label="下一段">→</button></nav>
+<div id="example"></div>
+<div id="fit"></div>
+</section>
+<section>
+<div class="bar"><h2>物体与证据</h2><small>点物体名称查看实拍。相邻重叠窗口按连续接触合并计数。</small></div>
+<div class="scroll"><table><thead><tr><th>物体</th><th>临界候选组</th><th>持续候选组</th><th>横向观测组</th><th>动摩擦拟合 / 留出组</th><th>原参数误差 N</th><th>新误差 N</th><th>ν 低损失范围</th></tr></thead><tbody id="rows"></tbody></table></div>
+<small>误差是同一批留出窗口的切向力平均绝对误差，每次接触等权。— 表示证据不足或不适用。窗口筛选也使用了力信号，不能据此推断事件检出率。</small>
+</section>
+<section id="protocol">
+<h2>怎样判断证据够不够</h2>
+<div id="funnel" class="scroll"></div>
+<details open><summary>滑动与抓紧如何区分</summary>
+<p>先筛选法向载荷连续、未饱和的片段。剪切峰值后回落提示可能开始滑动，稳定且同向的剪切提示可能持续滑动。再检查 120 点阵列的 XY 变化和压力重分布。前视、左视跟踪物体表面，减去同一指腹材料点的投影运动。两视角可用时，检查空间一致性并排除以法向运动为主的片段。</p>
+<p>单视角支持表示只有一个视角通过运动规则。<span id="timing"></span>遮挡、缺乏有色特征或反光会导致放弃判断。滚动、局部形变与相机时延仍可能产生误判。这是指腹与物体间的候选事件，不能推断桌面摩擦。</p></details>
+<details><summary>参数与可信度</summary>
+<p>力比使用整指 XY 合力与 Z 轴压力，法向为近似值。静摩擦取滑动前的峰值，动摩擦取平台中位样本。两种证据齐全才联合约束 μ静 ≥ μ动。单轴扰动 ±10° 只作敏感性检查。触点箭头使用原始 XY 读数，未换算成牛顿。</p>
+<p>弹性使用两指加载曲线和压力分布估计接触范围，在重建实体网格上模拟小形变。双指间距选取近似加载轴，扣除指腹压缩后，与图像上的表观横向伸缩联合拟合。没有横向观测时固定原 ν。低损失范围来自扫描损失曲线，并非统计置信区间。姿态误差、转动和遮挡仍会影响结果。</p>
+<p>至少 3 组拟合和 2 组留出，且敏感性和误差检查通过，才升级为有条件支持。每个物体按连续接触拆分，独立验证物体仅复用冻结算法和标定，物体自身的拟合片段不计入留出结果。所有新值仅供诊断，未写回仿真。</p></details>
+</section></main>
+<script>
+const data=/*RESULTS*/
+const $=id=>document.getElementById(id),O=data.objects,C=data.counts
+const num=(x,n=2)=>x==null?'—':x.toFixed(n),pct=x=>x==null?'—':num(x*100,1)+'%',band=x=>x?x.map(v=>num(v)).join(' – '):'—'
+const kind={onset:'临界滑移',slide:'持续滑动',squeeze:'双指加载'},statusText={single:'单视角支持',paired:'双视角支持',motion:'相对运动不足',array:'阵列证据不足',unseen:'跟踪不足',conflict:'视角不一致',compression:'法向运动为主'}
+const finger=['拇指','食指','中指','无名指','小指'],tier={low:'低',missing:'证据不足',conditional:'有条件支持'}
+const spans=O.flatMap(r=>r.spans),sum=k=>spans.reduce((s,v)=>s+v[k],0)
+$('lead').textContent=O.length+' 个物体 · '+sum('frames').toLocaleString()+' 帧 · 每指 120 点三轴阵列 · 新参数仅供评估'
+$('stats').innerHTML=[['接触帧',sum('contacts').toLocaleString(),'按时间帧计，五指不重复'],...Object.keys(kind).map(k=>[k==='squeeze'?'可观测横向变化':kind[k]+'候选',C[k].groups+' 组',C[k].accepted+' 个窗口 · '+(C[k].paired||0)+' 个双视角支持'])].map(([a,b,c])=>'<div>'+a+'<b>'+b+'</b><small>'+c+'</small></div>').join('')
+const td=x=>'<td>'+x+'</td>',row=a=>'<tr>'+a.map(td).join('')+'</tr>',table=(keys,rows)=>'<table><thead><tr>'+keys.map(k=>'<th>'+k+'</th>').join('')+'</tr></thead><tbody>'+rows.map(row).join('')+'</tbody></table>'
+$('funnel').innerHTML=table(['窗口','总计','阵列不足','跟踪不足','运动不足','视角冲突','法向为主','单视角','双视角'],Object.keys(C).map(k=>[kind[k],...['windows','array','unseen','motion','conflict','compression','single','paired'].map(t=>C[k][t]||0)]))
+$('timing').textContent=['onset','slide'].map(k=>kind[k]+'候选有 '+C[k].timing_stable+' / '+C[k].timing_tested+' 个可检查窗口在指腹轨迹偏移 ±1 帧后仍通过。').join('')
+function chart(t){
+ const h=95,top=Math.max(...t.fn,...t.ft,.1),w=418
+ const points=a=>a.map((v,i)=>(14+390*i/(a.length-1))+','+(100-85*v/top)).join(' ')
+ const line=(a,c)=>'<polyline points="'+points(a)+'" fill="none" stroke="'+c+'" stroke-linejoin="round" stroke-width="2.8"/>'
+ let s='<div class="bar"><b>'+finger[t.finger]+'</b><small><span class="good">Z 峰值 '+num(Math.max(...t.fn),1)+' N</span>　<span class="warn">剪切峰值 '+num(Math.max(...t.ft),1)+' N</span></small></div>'
+ s+='<svg class="chart" viewBox="0 0 418 116"><path d="M14 15H404M14 57H404M14 100H404" stroke="#e0e7e7"/>'+line(t.fn,'#03756e')+line(t.ft,'#c25a1f')+'</svg>'
+ let xy=data.xy[t.finger],min=[0,1].map(i=>Math.min(...xy.map(v=>v[i]))),max=[0,1].map(i=>Math.max(...xy.map(v=>v[i]))),scale=106/Math.max(max[0]-min[0],max[1]-min[1])
+ const peak=Math.max(1,...t.patches.flat().map(v=>v[3]))
+ return s+'<svg viewBox="0 0 420 130">'+t.patches.map((a,j)=>xy.map(([x,y],i)=>{
+ let u=70+140*j+scale*(x-(min[0]+max[0])/2),v=65-scale*(y-(min[1]+max[1])/2)
+ let p=a.find(d=>d[0]===i)
+ let str='<circle cx="'+u+'" cy="'+v+'" r="'+(p?2.4+3*Math.sqrt(p[3]/peak):1.9)+'" fill="'+(p?'#008476':'#d3dfdc')+'"/>'
+ if(p && (p[1]||p[2])){let a=Math.atan2(-p[2],p[1])*180/Math.PI,z=Math.min(16,3+Math.hypot(p[1],p[2])*.8);str+='<g transform="translate('+u+' '+v+') rotate('+a+')"><path d="M0 0H'+z+'l-3 -2m3 2l-3 2" fill="none" stroke="#dc6220" stroke-width="1.5"/></g>'}
+ return str}).join('')).join('')+'</svg>'
+}
+function photos(x){
+ let s='<div class="legend">'+x.times_s.map(t=>'<span>'+num(t)+' s</span>').join('')+'</div>'
+ for(const [k,img] of Object.entries(x.images)){
+ let a=x.views[k],d=a?.relative_px
+ s+='<div class="bar"><strong>'+(k==='front'?'前视':'左视')+'</strong><small>'+(!a?'无可靠跟踪':d?'两段相对位移　'+d.map(v=>num(Math.hypot(...v),1)).join(' / ')+' px':'表观横向变化　'+pct(a.strain))+'</small></div>'
+ s+='<svg viewBox="0 0 600 200"><image href="'+img.path+'" width="600" height="200"/><path d="M200 0V200M400 0V200" stroke="#fff"/>'+img.uv.map(([u,v],i)=>'<circle cx="'+(u+i*200)+'" cy="'+v+'" r="5" stroke="#ffba63" fill="none" stroke-width="1.7"/>').join('')+'</svg>'
+ }
+ return s+'<small>橙圈为指腹跟踪点投影，双指加载时为两指中点。三列与右侧阵列采样时刻一致。</small>'
+}
+function fit(r){
+ const f=r.friction,e=r.elasticity
+ let s='<hr style="border:none;border-top:1px solid #dbe4e2;margin:20px 0"><h2>参数能否复用</h2><div class="scroll">'+table(['摩擦模式','拟合 / 留出组','力比候选','法向偏转 ±10°','原参数误差 N','仅合力 N','加入阵列 N','加入视频 N','可信度'],['onset','slide'].map(k=>{
+ let x=f[k],y=x.errors_N
+ return [k==='slide'?'动摩擦':'静摩擦',x.train+' / '+x.check,x.boundary?'触及搜索边界':num(x.value),band(x.tilt10),num(y.prior),num(y.force),num(y.array),num(y.fusion),tier[x.confidence]]
+ }))+'</div>'
+ let y=f.slide.errors_N
+ s+='<p class="note">原摩擦系数 '+num(r.base.friction)+'。误差列均在同一批留出候选上计算。'+(y.fusion!=null?'加入视频后相对原参数的误差变化为 <b class="'+(y.fusion>y.prior?'warn':'good')+'">'+(y.fusion>y.prior?'+':'')+num(y.fusion-y.prior)+' N</b>。':'缺少成对的拟合与留出证据。')+'</p>'
+ if(e?.E_Pa){
+ let x=e.errors
+ s+='<h3>弹性模型</h3><p>加载拟合 / 留出 '+e.train+' / '+e.check+' 组　·　可用横向观测 '+e.vision+' / '+e.vision_check+' 组</p><div class="scroll">'+table(['对照','E（kPa）','ν','留出指距误差 mm','留出横向应变误差'],[['batch','原参数'],['fixed','固定 ν'],['axial','仅指距'],['fusion',e.vision?'加入横向形变':'缺少横向观测']].map(([k,label])=>[label,num(e.parameters[k][0]/1000,1),num(e.parameters[k][1]),num(x[k]?.gap_mm),pct(x[k]?.strain)]))+'</div>'
+ s+='<p class="note">E 可信度为'+tier[e.confidence_E]+'。'+(e.vision?'ν 低损失范围为 '+band(e.band_nu)+'，可信度为'+tier[e.confidence_nu]+'。':'ν 沿用原参数，未独立辨识。')+'</p>'
+ }else s+='<p class="note">'+(r.base.model==='rigid'?'刚体不拟合弹性。':r.thin?'薄壁件跳过实体压缩估计。':'没有满足实体模型条件的拟合加载段。')+'</p>'
+ return s
+}
+function show(){
+ let r=O[$('obj').selectedIndex],index=$('event').selectedIndex,x=r.examples[index]
+ $('prev').disabled=index<=0
+ $('next').disabled=index>=r.examples.length-1
+ if(!x){$('example').innerHTML='<p>未找到可用的多模态片段，请查看全部窗口记录。</p>';return}
+ let t=x.group[0]+' · 第 '+x.group[1]+' 条 · 接触组 '+x.group[2]+' · 帧 '+x.frames[0]+' – '+x.frames.at(-1)
+ let verdict=x.kind==='squeeze'?(x.reject?'未用于拟合，模型假设不满足。':x.strain==null?'未使用横向形变。':'表观横向应变 '+pct(x.strain)+'。'):'压力重分布 '+pct(x.pressure_tv)+'　·　XY 相对变化 '+num(x.xy_change)+'　·　压力中心移动 '+num(x.cop_mm,1)+'&nbsp;mm'
+ if(x.normal_fraction!=null)verdict+='<br>估计相对位移 '+num(x.relative_mm,1)+' mm，法向分量占 '+pct(x.normal_fraction)+'。'
+ if(x.stable!=null)verdict+='<br>指腹轨迹前后各错开一帧后，'+(x.stable?'仍通过运动检查。':'候选判定会变化。')
+ if(x.kind==='onset'&&x.followed_by_slide!=null)verdict+=x.followed_by_slide?' 同指随后检出持续滑动。':' 随后 6 帧内未检出同指持续滑动。'
+ $('example').innerHTML='<div class="grid"><div class="photos">'+photos(x)+'</div><div id="signals"><div class="note">'+t+'</div><div class="callout"><strong>'+kind[x.kind]+'　·　'+statusText[x.status]+'</strong><br>'+verdict+'</div>'+x.trace.map(chart).join('')+'<div class="note">曲线为整指力。下方圆点大小表示各触点压力，橙箭头表示原始 XY 方向和相对大小。三个时刻共用压力比例。</div></div></div>'
+}
+function choose(i){
+ $('obj').selectedIndex=i
+ let r=O[i],score={paired:0,single:1,compression:2,conflict:3,unseen:4,motion:5}
+ r.examples.sort((a,b)=>score[a.status]-score[b.status]||a.frames[0]-b.frames[0])
+ $('split').textContent=(r.split==='fit'?'开发物体':'独立验证物体')+' · '+(r.base.model==='fem'?'软体':'刚体')
+ $('link').href='objects/'+encodeURIComponent(r.name)+'.json'
+ $('event').replaceChildren(...r.examples.map(x=>new Option(kind[x.kind]+' · '+statusText[x.status]+' · '+(x.part==='fit'?'拟合':'留出')+' · '+x.group[0]+' / '+x.group[1]+' · '+x.frames[0]+' 帧 · '+(x.trace.map(t=>finger[t.finger]).join('+')))))
+ $('event').disabled=!r.examples.length
+ $('fit').innerHTML=fit(r)
+ Array.from($('rows').children).forEach((tr,j)=>tr.classList.toggle('active',j===i))
+ show()
+}
+O.forEach((r,i)=>{
+ $('obj').add(new Option(r.name))
+ let tr=document.createElement('tr'),m=r.friction.slide
+ tr.innerHTML=[...['onset','slide','squeeze'].map(k=>r.counts[k].groups),m.train+' / '+m.check,num(m.errors_N.prior),num(m.errors_N.fusion),band(r.elasticity?.band_nu)].map(td).join('')
+ let cell=tr.insertCell(0),btn=document.createElement('button')
+ btn.textContent=r.name+(r.split==='validation'?' · 验证':'')
+ btn.onclick=()=>{choose(i);$('detail').scrollIntoView()}
+ cell.append(btn)
+ $('rows').append(tr)
+})
+$('obj').onchange=()=>choose($('obj').selectedIndex)
+$('event').onchange=show
+$('prev').onclick=()=>{$('event').selectedIndex--;show()}
+$('next').onclick=()=>{$('event').selectedIndex++;show()}
+choose(Math.max(0,O.findIndex(r=>r.examples.some(x=>x.kind==='slide'&&x.status==='paired'))))
+</script></html>

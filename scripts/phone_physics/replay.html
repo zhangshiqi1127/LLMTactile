@@ -1,0 +1,107 @@
+<!doctype html><html lang="zh-CN"><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>双指抓取回放 · Tactile Genesis</title>
+<style>
+*{box-sizing:border-box}body{margin:0;background:#f2f5f4;color:#173537;font:14px/1.55 system-ui,"Noto Sans CJK SC",sans-serif;font-variant-numeric:tabular-nums}main{max-width:1260px;margin:auto;padding:26px}
+a{color:#006c60;text-underline-offset:4px;text-decoration-color:#7faeac}header,nav,.row,.links{display:flex;align-items:center;gap:12px;flex-wrap:wrap}header,.row{justify-content:space-between}
+h1,h2,p{margin:0}h1{font-size:26px;letter-spacing:.5px}h2{font-size:17px}small,.sub,p{color:#557074;font-size:13px}.brand{letter-spacing:2px;font-size:11px;color:#297b72;font-weight:700}
+section,.card{border:1px solid #d9e3df;background:#fff;border-radius:14px;padding:16px;min-width:0}section{margin-top:14px}
+nav{margin:17px 0 12px}button,select{border:1px solid #cddbd8;background:#fff;color:inherit;border-radius:8px;padding:7px 12px;font:inherit;cursor:pointer;max-width:100%}
+button.on,#play{background:#105e55;color:white;border-color:#105e55}button:hover{border-color:#177c72}input{accent-color:#007d6d;min-width:40px}
+#clips{display:flex;gap:5px;flex-wrap:wrap;align-items:center}#clips button{font-size:13px}
+.pane{display:grid;grid-template-columns:minmax(305px,37%) 1fr;margin-top:12px;gap:14px}
+img{display:block;width:100%;border-radius:9px;margin:9px 0;background:#26373b;aspect-ratio:1.6}
+.controls{display:flex;align-items:center;gap:10px;margin-top:10px}input[type=range]{flex:1}
+#chart{width:100%;display:block;aspect-ratio:680/280;touch-action:none;cursor:crosshair}
+.leg{display:flex;gap:10px;flex-wrap:wrap;margin:6px 0;font-size:13px}.leg b:before{content:"";display:inline-block;width:13px;height:3px;margin-right:5px;vertical-align:middle;background:currentColor}
+#mu{min-width:110px}.tag{font-size:12px;padding:3px 8px;background:#e7f4ef;border-radius:5px;color:#145f55}#why{margin-top:8px;color:#8f5319}
+.scroll{overflow:auto}table{width:100%;border-collapse:collapse;white-space:nowrap;text-align:right}
+th,td{padding:8px 11px;border-bottom:1px solid #e6eeeb}th{color:#577075;background:#f3f7f5;font-size:12px;font-weight:500}th:first-child,td:first-child,th:last-child,td:last-child{text-align:left}td:last-child{color:#66777b;font-size:12px}tr.sel{background:#eaf6f0}td button{padding:0;border:0;background:transparent;color:#006b5b;font-weight:600}
+#comparison,#detail{margin:7px 0}#comparison{color:#125c54}.notice{margin-top:12px}
+@media(max-width:850px){main{padding:14px}.pane{grid-template-columns:1fr}.card,section{padding:12px}img{max-width:470px;margin:8px auto}h1{font-size:22px}nav{gap:6px}.leg{gap:7px;font-size:12px}}
+</style>
+<main>
+<header><div><div class="brand">TACTILE GENESIS　 /　CONTACT LAB</div><h1>双指抓取回放</h1></div><div class="links">__LINKS__<a id="review">逐帧接触记录</a></div></header>
+<p class="notice">从实测关节角还原指尖竖直运动，按触觉读数驱动两侧夹板。物体只能上下移动，转动、形变和滚动未建模。试算 μ 仅用于比较，不写入仿真配置。</p>
+<nav><select id="object" aria-label="物体"></select><select id="backend" aria-label="回放方法"></select><span id="clips"></span></nav>
+<div class="pane">
+<div class="card"><div class="row"><h2>前视　 /　左视</h2><span id="frame" class="tag"></span></div>
+<img id="shot" alt="同步真机画面"><div class="controls"><button id="play">播放</button><input id="seek" type="range" min="0" aria-label="帧"><span id="time"></span></div>
+<p id="evidence" class="notice"></p><p id="why"></p></div>
+<div class="card"><div class="row"><h2>竖直位移　mm</h2><span id="score" class="tag"></span></div>
+<div class="leg" id="legend"></div><canvas width="1360" height="560" id="chart"></canvas>
+<div class="controls"><strong id="value"></strong><input id="mu" type="range" min="0" aria-label="摩擦系数"><button id="reset">恢复</button></div>
+<p class="notice" id="detail"></p></div></div>
+<section><div class="row"><h2>回放误差　 /　平均绝对误差 mm</h2><small>点击物体名切换　·　越小越好</small></div>
+<p id="comparison"></p>
+<div class="scroll"><table><thead><tr><th>物体</th><th>可用 / 总段数</th><th>原 μ</th><th>试算 μ</th><th>低误差范围</th><th>拟合 原 → 试算</th><th>留出 原 → 试算</th><th>留出 共享</th><th>留出 随手</th><th>判定</th></tr></thead><tbody id="list"></tbody></table></div>
+<p class="notice">同次接触先合并，再对组等权平均。低误差范围为拟合误差距最低值 1 mm 内的网格外包区间，不代表置信区间。随手基线假设物体全程跟随指尖。共享 μ 对开发物体逐件留一，对验证物体使用事先冻结的开发值。</p>
+<p>绿色框为跟踪区域，蓝色十字为指尖中点投影。双路位移分歧超过 15 mm 的帧不评分，灰色区域为评分截止后。视频位移来自轮廓估算，包含遮挡和透视误差。SDK 法向读数未作接触面标定，不能将试算 μ 直接解释为材料摩擦系数。</p>
+</section></main>
+<script>
+const data=__DATA__, $=id=>document.getElementById(id),txt=(id,v)=>$(id).textContent=v;
+const fmt=(x,n=2)=>x==null?'—':x.toFixed(n),role=c=>c.skip?'仅回放':c.part==='fit'?'拟合':'留出';
+let r,c,d,u,i,playing=null,active=0,clip=0,mode;
+const el=(kind,label,parent)=>{let e=document.createElement(kind);e.textContent=label;$(parent).append(e);return e};
+data.forEach(x=>el('option',x.name+(x.split==='validation'?'　独立验证':''),'object'));
+function choose(n){
+ active=n;r=data[n];$('object').selectedIndex=n;$('review').href=r.review;
+ $('backend').replaceChildren();
+ if(r.genesis)el('option','Genesis 夹持仿真','backend').value='genesis';
+ el('option','快速冲量模型','backend').value='fast';
+ if(r[mode])$('backend').value=mode;
+ loadClip(0)
+}
+function pause(){clearTimeout(playing);playing=null;txt('play','播放')}
+function loadClip(k){
+ pause();clip=k;c=r.clips[k];mode=$('backend').value;d=r[mode];$('clips').replaceChildren();
+ r.clips.forEach((x,j)=>{let b=el('button',(j+1)+' · '+role(x),'clips');b.className=j===k?'on':'';b.onclick=()=>loadClip(j)});
+ $('seek').max=c.z.length-1;$('mu').max=d.grid.length-1;
+ txt('evidence',c.group[0]+' / #'+c.group[1]+'　'+fmt(r.mass_kg*1000,1)+' g　'+(c.landmark==='top'?'上沿':'中心')+'跟踪　'+c.tracked+' / '+c.stop+' 帧一致');
+ txt('why',c.skip||[c.weak_hold?'弱读数下仍悬停':'',c.hold_ratio!=null?'静持 mg / ΣN 最高 '+fmt(c.hold_ratio):'',c.descent?'相对下移待复核 '+c.descent.join('–')+' 帧':'',c.saturation_fraction>.1?'触觉存在饱和':''].filter(Boolean).join('　'));
+ i=Math.floor(c.stop*.55);reset();table()
+}
+function reset(){
+ let m=r.split==='validation'&&d.transfer?d.transfer.trial:d.trial;
+ u=m==null?d.grid.findIndex(x=>x>=d.baseline_mu):d.grid.indexOf(m);
+ if(u<0)u=d.grid.length-1;$('mu').value=u;paint()
+}
+function paint(){
+ $('seek').value=i;$('shot').src='data:image/jpeg;base64,'+r.media[clip][i];
+ txt('time',fmt(c.t[i],1)+' s');txt('frame','#'+(c.start+i)+'　'+fmt(c.N[i],1)+' N');
+ const p=c[mode],x=d.grid[u],s=p.scores;
+ txt('score',s?'本段原值 '+fmt(s.base_mm)+' → 当前 '+fmt(s.grid_mae_mm[u])+' mm':'仅回放 · 未评分');
+ txt('value','μ = '+fmt(x,3));
+ txt('detail',(d.trial==null?'未得到单件候选':'单件试算 '+d.trial+'　'+d.status)+(d.transfer?'　共享 '+d.transfer.trial+'（'+d.transfer.objects+' 件）':'')+(r.split==='validation'?'　验证请看冻结共享值，单件试算只作事后诊断。':''));
+ let curves=[[c.z,'指尖','#879799'],[p.base,'原值','#b67722'],[p.bank[u],'当前','#6853bc'],[c.obs,'双视角','#007d68']];
+ $('legend').replaceChildren();for(let [q,name,color] of curves)el('b',name+' '+fmt(q[i],1),'legend').style.color=color;
+ let ctx=$('chart').getContext('2d');ctx.setTransform(2,0,0,2,0,0);ctx.clearRect(0,0,680,280);
+ let vals=curves.flatMap(a=>a[0]).filter(v=>v!=null),lo=Math.floor(Math.min(...vals,0)/10)*10,hi=Math.ceil(Math.max(...vals,10)/10)*10;
+ const X=j=>45+c.t[j]/c.t.at(-1)*615,Y=y=>242-(y-lo)*220/(hi-lo);
+ ctx.font='14px sans-serif';ctx.fillStyle='#f3f5f5';if(c.stop<c.t.length)ctx.fillRect(X(c.stop),8,660-X(c.stop),236);
+ for(let j=0;j<=4;j++){let y=lo+(hi-lo)*j/4;ctx.fillStyle='#dfe9e6';ctx.fillRect(45,Y(y),615,1);ctx.fillStyle='#53696c';ctx.fillText(Math.round(y),6,Y(y)+5);ctx.fillText(fmt(c.t.at(-1)*j/4,1)+'s',32+615*j/4,269)}
+ for(let [q,name,color] of curves){
+ ctx.beginPath();ctx.strokeStyle=color;ctx.lineWidth=name==='双视角'?3:2.3;
+ ctx.setLineDash(name==='原值'?[6,3]:[]);q.forEach((v,j)=>{if(v!=null){if(j===0||q[j-1]==null)ctx.moveTo(X(j),Y(v));else ctx.lineTo(X(j),Y(v))}});ctx.stroke();
+ if(q[i]!=null){ctx.fillStyle=color;ctx.beginPath();ctx.arc(X(i),Y(q[i]),4,0,Math.PI*2);ctx.fill()}}
+ ctx.fillStyle='#16393788';ctx.fillRect(X(i),8,1.5,238)
+}
+function table(){
+ $('list').replaceChildren();
+ const valid=data.filter(o=>o[mode]&&o.split==='fit'&&o[mode].check?.trial_mm!=null);
+ const avg=k=>valid.every(o=>o[mode].check[k]!=null)?fmt(valid.reduce((s,o)=>s+o[mode].check[k],0)/valid.length):'—';
+ txt('comparison',valid.length?valid.length+' 件开发物体有独立留出对照　原值 '+avg('base_mm')+'　单件 '+avg('trial_mm')+'　共享 '+avg('transfer_mm')+'　随手 '+avg('stick_mm'):'当前没有可配对的开发集留出结果');
+ data.forEach((o,j)=>{
+ const a=o[mode];if(!a)return;
+ let tr=el('tr','','list');tr.className=j===active?'sel':'';
+ let b=document.createElement('button');b.textContent=o.name+(o.split==='validation'?' · 验证':'');b.onclick=()=>{choose(j);window.scrollTo(0,0)};tr.insertCell().append(b);
+ const pair=s=>s?fmt(s.base_mm)+' → '+fmt(s.trial_mm):'—';
+ for(let v of [o.clips.filter(x=>!x.skip).length+' / '+o.clips.length,a.baseline_mu,a.trial??'—',a.near_mm1?.join(' – ')??'—',pair(a.fit),pair(a.check),fmt(a.check?.transfer_mm),fmt(a.check?.stick_mm),a.verdict])tr.insertCell().textContent=v;
+ })
+}
+$('object').onchange=e=>choose(e.target.selectedIndex);$('backend').onchange=()=>loadClip(clip);
+$('play').onclick=()=>{if(playing){pause();return}if(i===c.z.length-1)i=0;txt('play','暂停');let tick=()=>{paint();if(i+1>=c.z.length)return pause();playing=setTimeout(()=>{i++;tick()},1000*(c.t[i+1]-c.t[i]))};tick()};
+$('mu').oninput=e=>{u=Number(e.target.value);paint()};$('reset').onclick=reset;
+$('seek').oninput=e=>{pause();i=Number(e.target.value);paint()};
+$('chart').onpointerdown=e=>{pause();const t=(e.offsetX/$('chart').clientWidth*680-45)/615*c.t.at(-1);i=c.t.reduce((k,v,j)=>Math.abs(v-t)<Math.abs(c.t[k]-t)?j:k,0);paint()};
+choose(0)
+</script></html>

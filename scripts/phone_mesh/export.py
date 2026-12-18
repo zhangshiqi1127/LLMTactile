@@ -1,0 +1,161 @@
+"""Export seam-free indexed geometry and aligned UV imagery, in metres."""
+
+import json
+from pathlib import Path
+
+import numpy as np
+import pymeshlab
+import trimesh
+from PIL import Image
+from scipy.spatial import ConvexHull
+from scipy.spatial.distance import pdist, squareform
+
+
+def geometry_check(m, allow_handles=False):
+    ms = pymeshlab.MeshSet()
+    ms.add_mesh(
+        pymeshlab.Mesh(
+            vertex_matrix=np.array(m.vertices), face_matrix=np.array(m.faces)
+        )
+    )
+    ms.compute_selection_by_self_intersections_per_face()
+    hits = ms.current_mesh().selected_face_number()
+    topology_ok = m.euler_number == 2 or (
+        allow_handles and m.euler_number <= 0 and m.euler_number % 2 == 0
+    )
+    if not m.is_volume or m.body_count != 1 or not topology_ok or hits:
+        raise ValueError(
+            f"几何校验失败，封闭体={m.is_volume}，连通块={m.body_count}，欧拉示性数={m.euler_number}，自交面={hits}"
+        )
+    return {
+        "watertight": bool(m.is_watertight),
+        "winding_consistent": bool(m.is_winding_consistent),
+        "euler": int(m.euler_number),
+        "self_intersecting_faces": hits,
+        "vertices": len(m.vertices),
+        "triangles": len(m.faces),
+    }
+
+
+def save_asset(folder, data, texture, config, axis="height", glb_only=False):
+    folder = Path(folder)
+    folder.mkdir(parents=True, exist_ok=True)
+    m, index, faces, uv, _ = data
+    xy = m.vertices[:, :2]
+    outline = xy[ConvexHull(xy).vertices]
+    dist = squareform(pdist(outline))
+    i, j = np.unravel_index(np.argmax(dist), dist.shape)
+    width = float(dist[i, j])
+    along = (outline[j] - outline[i]) / width
+    depth = float(np.ptp(outline @ [-along[1], along[0]]))
+    horizontal_span = width
+    if config.get("axis_dimensions"):
+        width, depth = map(float, m.extents[:2])
+    dims = {"width_mm": width, "height_mm": float(m.extents[2]), "depth_mm": depth}
+    if "measurements" in config:
+        measured = config["measurements"]
+        key = next((key for key in dims if measured.get(key) is not None), None)
+        axis = key[:-3] if key else "unscaled"
+        source = "object.json" if key else "placeholder width 100 mm, not measured"
+        factor = 0.001 * (measured[key] / dims[key] if key else 100.0 / width)
+    else:
+        source = (
+            config["height_source"]
+            if axis == "height"
+            else "upper end of approximate range"
+        )
+        factor = (
+            config["height_mm"] / m.extents[2]
+            if axis == "height"
+            else config["alternative_width_mm"] / width
+        ) * 0.001
+    if factor <= 0:
+        raise ValueError("Invalid scale")
+    center = m.bounds.mean(axis=0)
+    xyz = (m.vertices - center) * factor
+    norm = m.vertex_normals
+    uv = uv.copy()
+    uv[:, 1] = 1 - uv[:, 1]
+    tex = Image.fromarray(texture)
+    material = trimesh.visual.material.PBRMaterial(
+        name="skin", baseColorTexture=tex, metallicFactor=0.0, roughnessFactor=0.56
+    )
+    visual = trimesh.visual.TextureVisuals(uv=uv, material=material)
+    mesh = trimesh.Trimesh(
+        vertices=xyz[index],
+        vertex_normals=norm[index],
+        faces=faces,
+        visual=visual,
+        process=False,
+    )
+    M = np.eye(4)
+    M[:3, :3] = [[1, 0, 0], [0, 0, 1], [0, -1, 0]]
+    mesh.apply_transform(M)
+    name = config["asset_name"]
+    glb = folder / f"{name}.glb"
+    mesh.export(glb, include_normals=True)
+    reloaded = trimesh.load(glb, force="mesh", process=False)
+    if (
+        not np.allclose(reloaded.extents, mesh.extents, atol=1e-7)
+        or not np.allclose(reloaded.visual.uv, uv, atol=1e-6)
+        or not np.array_equal(
+            np.asarray(reloaded.visual.material.baseColorTexture), texture
+        )
+    ):
+        raise ValueError("GLB round-trip failed")
+    info = {
+        "unit": "m",
+        "origin": "bounding-box center",
+        "glb_up": "+Y",
+        "obj_ply_up": "+Z",
+        "scale_from": axis,
+        "scale_source": source,
+        "xyz_mm": (m.extents * factor * 1000).tolist(),
+        "max_horizontal_width_mm": horizontal_span * factor * 1000,
+        "dimension_method": "axis-aligned, constrained"
+        if config.get("axis_dimensions")
+        else "horizontal diameter and perpendicular extent",
+        "center_in_fit_coordinates": center.tolist(),
+        "metres_per_fit_unit": factor,
+        "texture_px": tex.size,
+        "geometry": geometry_check(m, config.get("geometry") == "hull"),
+        "representation": config.get("geometry", "radial"),
+        "glb_round_trip": True,
+    }
+    if "measurements" in config:
+        estimates = {k: v * factor * 1000 for k, v in dims.items()}
+        info.update(
+            dimensions=estimates,
+            measurement_deltas_mm={
+                key[:-3]: estimates[key] - measured[key]
+                for key in dims
+                if measured.get(key) is not None
+            },
+            mass_g=measured.get("mass_g"),
+        )
+    if not glb_only:
+        tex.save(folder / "skin.png", compress_level=3)
+        (folder / f"{name}.mtl").write_text(
+            "newmtl skin\nKd 1 1 1\nKs 0.04 0.04 0.04\nNs 40\nmap_Kd skin.png\n"
+        )
+        with (folder / f"{name}.obj").open("w") as f:
+            f.write(f"# metres, Z-up\nmtllib {name}.mtl\no {name}\n")
+            np.savetxt(f, xyz, fmt="v %.10f %.10f %.10f")
+            np.savetxt(f, uv, fmt="vt %.8f %.8f")
+            np.savetxt(f, norm, fmt="vn %.8f %.8f %.8f")
+            f.write("usemtl skin\ns 1\n")
+            for a, b, c in faces + 1:
+                f.write(
+                    "f "
+                    + " ".join(
+                        f"{index[i - 1] + 1}/{i}/{index[i - 1] + 1}" for i in (a, b, c)
+                    )
+                    + "\n"
+                )
+        ply = folder / f"{name}_surface.ply"
+        trimesh.Trimesh(xyz, m.faces, process=False).export(ply)
+        check = trimesh.load(ply, process=False)
+        if not check.is_volume or not np.allclose(check.extents, m.extents * factor):
+            raise ValueError("PLY round-trip failed")
+    (folder / "info.json").write_text(json.dumps(info, indent=2) + "\n")
+    return info

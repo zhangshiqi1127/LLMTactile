@@ -1,0 +1,3916 @@
+{
+  "version": "dataset_52_visual_corrected_v1",
+  "enabled": false,
+  "status": "52 个离线候选；18 个 Squash 视觉预览采用 UV 纠正副本；未接入仿真",
+  "baseline": "docs/dataset_52_damage_review_v2.json",
+  "source_csv_sha256": "440f39cf32ebe5f1eb3b3bcc6cece6eb4d7df8a4e8a65ac7a06c73a50ad17783",
+  "rules": [
+    "保留同类数据集数值的真实证据级别，不把类别统计当作实例测量。",
+    "48 项损伤力沿用 v9 经验区间且保持禁用；XHand 接触摩擦仍待适配。",
+    "密度和质量必须与选定网格一致；不把类别密度与类别质量假设为同一实例。",
+    "v2 新增的材料摩擦是源引擎设置，尚不是 Genesis 下经验证的有效手指接触摩擦。",
+    "保留旧损伤力作为场景候选，但替换外形/尺寸后应重新检查。",
+    "v3 材料表是其他研究的类别级模拟设定，不等于同源、同实物的配套测量；跨来源结果单列。",
+    "刚体默认不呈现薄壁屈曲、脆裂；旧损伤区间为独立的虚拟判据，几何替换后需重新确认。",
+    "软体弹性参数之外仍需关注网格、模型、阻尼、接触与数值求解设置。",
+    "v4 Newton 和 SimSure 的摩擦与材料是源模拟器设置，接入 Genesis 前必须检查接触组合、单位与求解器；不是实体物性测量。",
+    "v5 推荐为可审阅的候选名单，不代表同意全部替换、已接入训练、真实标定或 Genesis 已验证。",
+    "用户明确拒绝三项替换：粗蛋卷、空脆筒、笔筒均保留；历史选项仅为记录，不能默认采纳。",
+    "第七轮给出的质量属于同类商品或其他样本参考；摩擦空缺不伪称补齐，旧损伤候选保持不变。",
+    "新增 5 个果蔬及空罐的损伤区间为原物体经验先验，未经用户确认，不当成实验测量。",
+    "用户移除笔筒、鹅蛋、空薄塑料瓶；灯泡质量指定 21 g；粗蛋卷和空脆筒摩擦为先前经用户认可的 0.87 经验候选，未声称实测。",
+    "本轮保留所有损伤区间，新增 7 个损伤范围尚待用户审核；中点排序只作审阅。",
+    "用户将空铝罐放在苹果之后、灯泡之前，其他物体损伤区间不变；空罐 12–55 N 是根据该顺序选取的经验候选。",
+    "18 个 Squash 物体仅更换到独立修正贴图 UV 的视觉 GLB，几何、质量、摩擦、软体参数与损伤区间不变；旧版和运行时未修改。"
+  ],
+  "objects": [
+    {
+      "id": "012_strawberry",
+      "name": "草莓",
+      "group": "局部易损",
+      "enabled": false,
+      "geometry": {
+        "path": "risk_mvp/assets/expansion_48/squash_uv_corrected_v1/012_strawberry.glb",
+        "surface_obj": "risk_mvp/assets/expansion_48/squash_v1/official_sim/strawberry-5/mesh.obj",
+        "original_glb": "risk_mvp/assets/expansion_48/squash_v1/models/strawberry-5.glb",
+        "bbox_mm": [
+          44.104,
+          41.824,
+          38.768
+        ],
+        "source": "https://cave.cs.columbia.edu/repository/Squash/downloads",
+        "status": "tet_candidate_static_checks_passed_dynamic_unvalidated",
+        "watertight": true,
+        "volume_cm3": 28.491889431716157,
+        "tetrahedra_npz": "risk_mvp/assets/expansion_48/squash_v1/official_sim/strawberry-5/candidate_tets.npz",
+        "tetrahedra_sha256": "2dcf3eca1ac12fd179426a254acb13dff3e0859fc48ff250744329d321e85f86",
+        "preview_bbox_max_relative_diff": 0.02673539199031945,
+        "preview_bounds_max_absolute_diff_mm": 0.6615810688257208,
+        "instance_id": "strawberry-5",
+        "selection_rule": "选取闭合网格中体积最接近 Squash 类别统计体积者",
+        "class_volume_relative_diff": 0.0007899510251763775,
+        "original_uncorrected_visual_glb": "risk_mvp/assets/expansion_48/squash_v1/prepared/strawberry-5_decoded.glb",
+        "visual_texture_correction": "UV 纵轴翻转纠正；几何、面索引、尺寸与物理参数不变",
+        "visual_texture_correction_manifest": "risk_mvp/assets/expansion_48/squash_uv_corrected_v1/manifest.json"
+      },
+      "mass_g": {
+        "value": 26.0,
+        "kind": "class_summary",
+        "source": "https://cave.cs.columbia.edu/repository/Squash/downloads",
+        "note": "类别统计值；不是该扫描实例的测量质量。",
+        "p05": 17.4,
+        "p95": 56.8
+      },
+      "reference_contact_friction": {
+        "value": 0.159924,
+        "kind": "class_reference_pair",
+        "source": "https://cave.cs.columbia.edu/repository/Squash/downloads",
+        "note": "Amontons 模型，果蔬—GelSight Mini 接触；不是 XHand 系数。",
+        "contact_surface": "GelSight Mini gel",
+        "model": "Amontons",
+        "bowden_tabor_mu": 0.0,
+        "interfacial_shear_strength_kPa": 1.6456
+      },
+      "xhand_contact_friction": null,
+      "young_modulus_kPa": {
+        "value": 55.1295,
+        "kind": "class_estimate_from_measurement",
+        "source": "https://cave.cs.columbia.edu/repository/Squash/downloads",
+        "note": "基于压缩、Hertz 模型和传感器弹性的类别估计；非该实例测量值，且取决于泊松比假设。",
+        "p05": 47.1848,
+        "p95": 60.2641
+      },
+      "poisson_ratio": {
+        "value": 0.48,
+        "kind": "author_simulation_assumption",
+        "source": "https://arxiv.org/html/2610.11221",
+        "note": "论文仿真统一假设 ν=0.48，并非测量值；需核实发布的 E 表与该假设一致。"
+      },
+      "density_kg_m3": {
+        "value": 928.797,
+        "kind": "class_summary",
+        "source": "https://cave.cs.columbia.edu/repository/Squash/downloads",
+        "note": "类别表观密度；与该扫描实例的质量、体积不是同一实例配对值。",
+        "p05": 910.159,
+        "p95": 947.511
+      },
+      "damage_force_N": {
+        "value": [
+          3,
+          12
+        ],
+        "kind": "legacy_scenario_candidate",
+        "source": "docs/dataset_48_nominal_parameter_review_v9.json",
+        "note": "按用户要求沿用旧版单接触区域经验范围；不是对应实物实测，几何改变后需要复核。",
+        "criterion": "表皮明显压伤",
+        "enabled": false
+      },
+      "notes": [
+        "除用户要求沿用的损伤力候选外，未列入此版本的旧参数不自动沿用。",
+        "类别统计值与扫描实例不配对；需校准或用类别分布。",
+        "损伤力为沿用旧版的经验候选，XHand 摩擦未提供；泊松比为作者仿真假设，不能直接作为可训练物体。",
+        "已有体网格静态候选；FEM 仍需材料匹配和 Genesis 数值稳定性检查，旧版刚体设置不能体现 E。"
+      ],
+      "audit_decision": "保留（上一版）",
+      "audit_reason": "保留用户已接受的来源候选；非真机标定。",
+      "v5_recommendation": "建议保留现有来源候选；尚需引擎接触和动态验证",
+      "v6_recommendation": "建议保留现有来源候选；尚需引擎接触和动态验证"
+    },
+    {
+      "id": "015_peach",
+      "name": "桃子",
+      "group": "局部易损",
+      "enabled": false,
+      "geometry": {
+        "path": "risk_mvp/assets/expansion_48/squash_uv_corrected_v1/015_peach.glb",
+        "surface_obj": "risk_mvp/assets/expansion_48/squash_v1/official_sim/peach-4/mesh.obj",
+        "original_glb": "risk_mvp/assets/expansion_48/squash_v1/models/peach-4.glb",
+        "bbox_mm": [
+          63.832,
+          58.023,
+          61.091
+        ],
+        "source": "https://cave.cs.columbia.edu/repository/Squash/downloads",
+        "status": "tet_candidate_static_checks_passed_dynamic_unvalidated",
+        "watertight": true,
+        "volume_cm3": 123.47460054620002,
+        "tetrahedra_npz": "risk_mvp/assets/expansion_48/squash_v1/official_sim/peach-4/candidate_tets.npz",
+        "tetrahedra_sha256": "78559bfff4b170568b5ed0bd29f95d660d613138c1988cd93954974a0f30043f",
+        "preview_bbox_max_relative_diff": 0.00043067805953703284,
+        "preview_bounds_max_absolute_diff_mm": 0.019712261676789467,
+        "instance_id": "peach-4",
+        "selection_rule": "选取闭合网格中体积最接近 Squash 类别统计体积者",
+        "class_volume_relative_diff": 0.0019593059466360813,
+        "original_uncorrected_visual_glb": "risk_mvp/assets/expansion_48/squash_v1/prepared/peach-4_decoded.glb",
+        "visual_texture_correction": "UV 纵轴翻转纠正；几何、面索引、尺寸与物理参数不变",
+        "visual_texture_correction_manifest": "risk_mvp/assets/expansion_48/squash_uv_corrected_v1/manifest.json"
+      },
+      "mass_g": {
+        "value": 111.0,
+        "kind": "class_summary",
+        "source": "https://cave.cs.columbia.edu/repository/Squash/downloads",
+        "note": "类别统计值；不是该扫描实例的测量质量。",
+        "p05": 83.0,
+        "p95": 140.8
+      },
+      "reference_contact_friction": {
+        "value": 0.640392,
+        "kind": "class_reference_pair",
+        "source": "https://cave.cs.columbia.edu/repository/Squash/downloads",
+        "note": "Amontons 模型，果蔬—GelSight Mini 接触；不是 XHand 系数。",
+        "contact_surface": "GelSight Mini gel",
+        "model": "Amontons",
+        "bowden_tabor_mu": 0.234349,
+        "interfacial_shear_strength_kPa": 12.2762
+      },
+      "xhand_contact_friction": null,
+      "young_modulus_kPa": {
+        "value": 55.221,
+        "kind": "class_estimate_from_measurement",
+        "source": "https://cave.cs.columbia.edu/repository/Squash/downloads",
+        "note": "基于压缩、Hertz 模型和传感器弹性的类别估计；非该实例测量值，且取决于泊松比假设。",
+        "p05": 33.1501,
+        "p95": 118.373
+      },
+      "poisson_ratio": {
+        "value": 0.48,
+        "kind": "author_simulation_assumption",
+        "source": "https://arxiv.org/html/2610.11221",
+        "note": "论文仿真统一假设 ν=0.48，并非测量值；需核实发布的 E 表与该假设一致。"
+      },
+      "density_kg_m3": {
+        "value": 905.292,
+        "kind": "class_summary",
+        "source": "https://cave.cs.columbia.edu/repository/Squash/downloads",
+        "note": "类别表观密度；与该扫描实例的质量、体积不是同一实例配对值。",
+        "p05": 741.35,
+        "p95": 955.609
+      },
+      "damage_force_N": {
+        "value": [
+          4,
+          20
+        ],
+        "kind": "legacy_scenario_candidate",
+        "source": "docs/dataset_48_nominal_parameter_review_v9.json",
+        "note": "按用户要求沿用旧版单接触区域经验范围；不是对应实物实测，几何改变后需要复核。",
+        "criterion": "表皮明显压伤",
+        "enabled": false
+      },
+      "notes": [
+        "除用户要求沿用的损伤力候选外，未列入此版本的旧参数不自动沿用。",
+        "类别统计值与扫描实例不配对；需校准或用类别分布。",
+        "损伤力为沿用旧版的经验候选，XHand 摩擦未提供；泊松比为作者仿真假设，不能直接作为可训练物体。",
+        "已有体网格静态候选；FEM 仍需材料匹配和 Genesis 数值稳定性检查，旧版刚体设置不能体现 E。"
+      ],
+      "audit_decision": "保留（上一版）",
+      "audit_reason": "保留用户已接受的来源候选；非真机标定。",
+      "v5_recommendation": "建议保留现有来源候选；尚需引擎接触和动态验证",
+      "v6_recommendation": "建议保留现有来源候选；尚需引擎接触和动态验证"
+    },
+    {
+      "id": "014_lemon",
+      "name": "柠檬",
+      "group": "局部易损",
+      "enabled": false,
+      "geometry": {
+        "path": "risk_mvp/assets/expansion_48/squash_uv_corrected_v1/014_lemon.glb",
+        "surface_obj": "risk_mvp/assets/expansion_48/squash_v1/official_sim/lemon-2/mesh.obj",
+        "original_glb": "risk_mvp/assets/expansion_48/squash_v1/models/lemon-2.glb",
+        "bbox_mm": [
+          59.742,
+          71.183,
+          60.898
+        ],
+        "source": "https://cave.cs.columbia.edu/repository/Squash/downloads",
+        "status": "tet_candidate_static_checks_passed_dynamic_unvalidated",
+        "watertight": true,
+        "volume_cm3": 130.53534630398352,
+        "tetrahedra_npz": "risk_mvp/assets/expansion_48/squash_v1/official_sim/lemon-2/candidate_tets.npz",
+        "tetrahedra_sha256": "8ebf78519782a5e839a604479ad04665e8c790ee185a59f8c82d4aedb908f26f",
+        "preview_bbox_max_relative_diff": 0.0006482104468548954,
+        "preview_bounds_max_absolute_diff_mm": 0.02802002944946383,
+        "instance_id": "lemon-2",
+        "selection_rule": "选取闭合网格中体积最接近 Squash 类别统计体积者",
+        "class_volume_relative_diff": 0.0012597834431252672,
+        "original_uncorrected_visual_glb": "risk_mvp/assets/expansion_48/squash_v1/prepared/lemon-2_decoded.glb",
+        "visual_texture_correction": "UV 纵轴翻转纠正；几何、面索引、尺寸与物理参数不变",
+        "visual_texture_correction_manifest": "risk_mvp/assets/expansion_48/squash_uv_corrected_v1/manifest.json"
+      },
+      "mass_g": {
+        "value": 117.0,
+        "kind": "class_summary",
+        "source": "https://cave.cs.columbia.edu/repository/Squash/downloads",
+        "note": "类别统计值；不是该扫描实例的测量质量。",
+        "p05": 104.2,
+        "p95": 142.4
+      },
+      "reference_contact_friction": {
+        "value": 1.40092,
+        "kind": "class_reference_pair",
+        "source": "https://cave.cs.columbia.edu/repository/Squash/downloads",
+        "note": "Amontons 模型，果蔬—GelSight Mini 接触；不是 XHand 系数。",
+        "contact_surface": "GelSight Mini gel",
+        "model": "Amontons",
+        "bowden_tabor_mu": 1.4005,
+        "interfacial_shear_strength_kPa": 0.00381449
+      },
+      "xhand_contact_friction": null,
+      "young_modulus_kPa": {
+        "value": 101.346,
+        "kind": "class_estimate_from_measurement",
+        "source": "https://cave.cs.columbia.edu/repository/Squash/downloads",
+        "note": "基于压缩、Hertz 模型和传感器弹性的类别估计；非该实例测量值，且取决于泊松比假设。",
+        "p05": 81.2449,
+        "p95": 117.018
+      },
+      "poisson_ratio": {
+        "value": 0.48,
+        "kind": "author_simulation_assumption",
+        "source": "https://arxiv.org/html/2610.11221",
+        "note": "论文仿真统一假设 ν=0.48，并非测量值；需核实发布的 E 表与该假设一致。"
+      },
+      "density_kg_m3": {
+        "value": 893.242,
+        "kind": "class_summary",
+        "source": "https://cave.cs.columbia.edu/repository/Squash/downloads",
+        "note": "类别表观密度；与该扫描实例的质量、体积不是同一实例配对值。",
+        "p05": 786.135,
+        "p95": 916.041
+      },
+      "damage_force_N": {
+        "value": [
+          10,
+          35
+        ],
+        "kind": "legacy_scenario_candidate",
+        "source": "docs/dataset_48_nominal_parameter_review_v9.json",
+        "note": "按用户要求沿用旧版单接触区域经验范围；不是对应实物实测，几何改变后需要复核。",
+        "criterion": "明显压伤或破皮",
+        "enabled": false
+      },
+      "notes": [
+        "除用户要求沿用的损伤力候选外，未列入此版本的旧参数不自动沿用。",
+        "类别统计值与扫描实例不配对；需校准或用类别分布。",
+        "损伤力为沿用旧版的经验候选，XHand 摩擦未提供；泊松比为作者仿真假设，不能直接作为可训练物体。",
+        "已有体网格静态候选；FEM 仍需材料匹配和 Genesis 数值稳定性检查，旧版刚体设置不能体现 E。"
+      ],
+      "audit_decision": "保留（上一版）",
+      "audit_reason": "保留用户已接受的来源候选；非真机标定。",
+      "v5_recommendation": "建议保留现有来源候选；尚需引擎接触和动态验证",
+      "v6_recommendation": "建议保留现有来源候选；尚需引擎接触和动态验证"
+    },
+    {
+      "id": "018_plum",
+      "name": "李子",
+      "group": "局部易损",
+      "enabled": false,
+      "geometry": {
+        "path": "risk_mvp/assets/expansion_48/squash_uv_corrected_v1/018_plum.glb",
+        "surface_obj": "risk_mvp/assets/expansion_48/squash_v1/official_sim/plum-5/mesh.obj",
+        "original_glb": "risk_mvp/assets/expansion_48/squash_v1/models/plum-5.glb",
+        "bbox_mm": [
+          59.473,
+          51.18,
+          61.438
+        ],
+        "source": "https://cave.cs.columbia.edu/repository/Squash/downloads",
+        "status": "tet_candidate_static_checks_passed_dynamic_unvalidated",
+        "watertight": true,
+        "volume_cm3": 103.3131073624688,
+        "tetrahedra_npz": "risk_mvp/assets/expansion_48/squash_v1/official_sim/plum-5/candidate_tets.npz",
+        "tetrahedra_sha256": "0955f83bd568cca652d594d6b72d38b2f06bea24ad0a2e2a3faaeddd54ce8108",
+        "preview_bbox_max_relative_diff": 0.0001113585746103325,
+        "preview_bounds_max_absolute_diff_mm": 0.004845063209534678,
+        "instance_id": "plum-5",
+        "selection_rule": "选取闭合网格中体积最接近 Squash 类别统计体积者",
+        "class_volume_relative_diff": 0.00258631059297752,
+        "original_uncorrected_visual_glb": "risk_mvp/assets/expansion_48/squash_v1/prepared/plum-5_decoded.glb",
+        "visual_texture_correction": "UV 纵轴翻转纠正；几何、面索引、尺寸与物理参数不变",
+        "visual_texture_correction_manifest": "risk_mvp/assets/expansion_48/squash_uv_corrected_v1/manifest.json"
+      },
+      "mass_g": {
+        "value": 109.0,
+        "kind": "class_summary",
+        "source": "https://cave.cs.columbia.edu/repository/Squash/downloads",
+        "note": "类别统计值；不是该扫描实例的测量质量。",
+        "p05": 104.0,
+        "p95": 111.6
+      },
+      "reference_contact_friction": {
+        "value": 2.03709,
+        "kind": "class_reference_pair",
+        "source": "https://cave.cs.columbia.edu/repository/Squash/downloads",
+        "note": "Amontons 模型，果蔬—GelSight Mini 接触；不是 XHand 系数。",
+        "contact_surface": "GelSight Mini gel",
+        "model": "Amontons",
+        "bowden_tabor_mu": 0.0530453,
+        "interfacial_shear_strength_kPa": 15.5925
+      },
+      "xhand_contact_friction": null,
+      "young_modulus_kPa": {
+        "value": 87.7807,
+        "kind": "class_estimate_from_measurement",
+        "source": "https://cave.cs.columbia.edu/repository/Squash/downloads",
+        "note": "基于压缩、Hertz 模型和传感器弹性的类别估计；非该实例测量值，且取决于泊松比假设。",
+        "p05": 84.5967,
+        "p95": 130.911
+      },
+      "poisson_ratio": {
+        "value": 0.48,
+        "kind": "author_simulation_assumption",
+        "source": "https://arxiv.org/html/2610.11221",
+        "note": "论文仿真统一假设 ν=0.48，并非测量值；需核实发布的 E 表与该假设一致。"
+      },
+      "density_kg_m3": {
+        "value": 1066.6,
+        "kind": "class_summary",
+        "source": "https://cave.cs.columbia.edu/repository/Squash/downloads",
+        "note": "类别表观密度；与该扫描实例的质量、体积不是同一实例配对值。",
+        "p05": 971.616,
+        "p95": 1072.3
+      },
+      "damage_force_N": {
+        "value": [
+          4,
+          16
+        ],
+        "kind": "legacy_scenario_candidate",
+        "source": "docs/dataset_48_nominal_parameter_review_v9.json",
+        "note": "按用户要求沿用旧版单接触区域经验范围；不是对应实物实测，几何改变后需要复核。",
+        "criterion": "明显压伤或破皮",
+        "enabled": false
+      },
+      "notes": [
+        "除用户要求沿用的损伤力候选外，未列入此版本的旧参数不自动沿用。",
+        "类别统计值与扫描实例不配对；需校准或用类别分布。",
+        "损伤力为沿用旧版的经验候选，XHand 摩擦未提供；泊松比为作者仿真假设，不能直接作为可训练物体。",
+        "已有体网格静态候选；FEM 仍需材料匹配和 Genesis 数值稳定性检查，旧版刚体设置不能体现 E。"
+      ],
+      "audit_decision": "保留（上一版）",
+      "audit_reason": "保留用户已接受的来源候选；非真机标定。",
+      "v5_recommendation": "建议保留现有来源候选；尚需引擎接触和动态验证",
+      "v6_recommendation": "建议保留现有来源候选；尚需引擎接触和动态验证"
+    },
+    {
+      "id": "paper_cup",
+      "name": "纸杯",
+      "group": "薄壁与脆弱结构",
+      "enabled": false,
+      "geometry": {
+        "path": "risk_mvp/assets/expansion_48/preflight_v1/meshes/paper_cup/nonconvex_surface_candidate.obj",
+        "bbox_mm": [
+          68.5,
+          68.5,
+          82.0
+        ],
+        "status": "legacy_geometry_unvalidated"
+      },
+      "mass_g": {
+        "value": 3.6,
+        "kind": "similar_object_measured",
+        "source": "https://deligrasp.github.io/assets/dg.pdf#page=3",
+        "note": "DeliGrasp 75 mm 空纸杯的质量；不同纸杯，当前网格约 68.5 mm。"
+      },
+      "reference_contact_friction": {
+        "value": 0.42,
+        "kind": "external_category_simulation_preset",
+        "source": "https://arxiv.org/html/2611.08005#S3",
+        "note": "DCAP 类别级模拟材料表；动态/静态摩擦的接触配对、引擎和 XHand 不同，不可视为实测 XHand 摩擦。",
+        "static": 0.55,
+        "material": "paper"
+      },
+      "xhand_contact_friction": null,
+      "young_modulus_kPa": null,
+      "poisson_ratio": null,
+      "density_kg_m3": null,
+      "damage_force_N": {
+        "value": [
+          1,
+          6
+        ],
+        "kind": "legacy_scenario_candidate",
+        "source": "docs/dataset_48_nominal_parameter_review_v9.json",
+        "note": "按用户要求沿用旧版单接触区域经验范围；不是对应实物实测，几何改变后需要复核。",
+        "criterion": "不可恢复折痕",
+        "enabled": false
+      },
+      "notes": [
+        "除用户要求沿用的损伤力候选外，未列入此版本的旧参数不自动沿用。",
+        "外形、质量和摩擦可能来自不同对象或材料预设；仅供仿真验证，不代表一体化实测。"
+      ],
+      "audit_decision": "跨来源候选",
+      "audit_reason": "相似纸杯实测质量 + DCAP 纸材模拟摩擦；刚体模型不模拟杯壁屈曲。",
+      "v5_recommendation": "建议保留现有来源候选；尚需引擎接触和动态验证",
+      "v6_recommendation": "建议保留现有来源候选；尚需引擎接触和动态验证"
+    },
+    {
+      "id": "glass_cup",
+      "name": "玻璃杯",
+      "group": "薄壁与脆弱结构",
+      "enabled": false,
+      "geometry": {
+        "path": "risk_mvp/assets/expansion_48/preflight_v1/meshes/glass_cup/nonconvex_surface_candidate.obj",
+        "bbox_mm": [
+          56.05,
+          56.05,
+          100.0
+        ],
+        "status": "legacy_geometry_unvalidated"
+      },
+      "mass_g": {
+        "value": 164,
+        "kind": "similar_product",
+        "source": "https://www.okcandle.com/products/tempered-water-glass-glass-tumbler.html",
+        "note": "相似玻璃杯 60×103 mm、164 g；非同一模型。"
+      },
+      "reference_contact_friction": {
+        "value": 0.25,
+        "kind": "external_category_simulation_preset",
+        "source": "https://arxiv.org/html/2611.08005#S3",
+        "note": "DCAP 类别级模拟材料表；动态/静态摩擦的接触配对、引擎和 XHand 不同，不可视为实测 XHand 摩擦。",
+        "static": 0.35,
+        "material": "glass"
+      },
+      "xhand_contact_friction": null,
+      "young_modulus_kPa": null,
+      "poisson_ratio": null,
+      "density_kg_m3": null,
+      "damage_force_N": {
+        "value": [
+          15,
+          60
+        ],
+        "kind": "legacy_scenario_candidate",
+        "source": "docs/dataset_48_nominal_parameter_review_v9.json",
+        "note": "按用户要求沿用旧版单接触区域经验范围；不是对应实物实测，几何改变后需要复核。",
+        "criterion": "杯壁开裂",
+        "enabled": false
+      },
+      "notes": [
+        "除用户要求沿用的损伤力候选外，未列入此版本的旧参数不自动沿用。",
+        "外形、质量和摩擦可能来自不同对象或材料预设；仅供仿真验证，不代表一体化实测。"
+      ],
+      "audit_decision": "跨来源候选",
+      "audit_reason": "相似产品质量 + DCAP 玻璃摩擦；参考值非与 XHand 匹配的接触值。",
+      "v5_recommendation": "建议保留现有来源候选；尚需引擎接触和动态验证",
+      "v6_recommendation": "建议保留现有来源候选；尚需引擎接触和动态验证"
+    },
+    {
+      "id": "teacup",
+      "name": "陶瓷马克杯（替代陶瓷茶杯）",
+      "group": "薄壁与脆弱结构",
+      "enabled": false,
+      "geometry": {
+        "path": "risk_mvp/assets/expansion_48/projectsim_reconstruction_v2/mug/simready_usd/mug.usd",
+        "bbox_mm": [
+          124.301,
+          88.0,
+          111.0
+        ],
+        "format": "USD",
+        "source": "https://huggingface.co/datasets/projectsim/simready-assets/tree/eb84f166d4946dd875f78736f56cffb7770138f1/mug",
+        "status": "source_usd_opened_genesis_dynamics_unvalidated"
+      },
+      "mass_g": {
+        "value": 330.6,
+        "kind": "source_simulation_estimate",
+        "source": "https://huggingface.co/datasets/projectsim/simready-assets/tree/eb84f166d4946dd875f78736f56cffb7770138f1/mug",
+        "note": "源质量是材料密度计算或 VLM 分件估计；非实测。",
+        "mass_sources": {
+          "mug": "ceramic density 2400 kg/m^3 x 0.00014 m^3"
+        }
+      },
+      "reference_contact_friction": {
+        "value": 0.35,
+        "kind": "source_material_table_pair",
+        "source": "https://huggingface.co/datasets/projectsim/simready-assets/tree/eb84f166d4946dd875f78736f56cffb7770138f1/mug",
+        "note": "源材料表对干燥钢的摩擦，不是 XHand 物理测量。",
+        "static": 0.45,
+        "contact_surface": "pair_value_on_steel_dry"
+      },
+      "xhand_contact_friction": null,
+      "young_modulus_kPa": null,
+      "poisson_ratio": null,
+      "density_kg_m3": null,
+      "damage_force_N": {
+        "value": [
+          40,
+          120
+        ],
+        "kind": "legacy_scenario_candidate",
+        "source": "docs/dataset_48_nominal_parameter_review_v9.json",
+        "note": "按用户要求沿用旧版单接触区域经验范围；不是对应实物实测，几何改变后需要复核。",
+        "criterion": "杯壁开裂或明显缺口",
+        "enabled": false
+      },
+      "notes": [
+        "除用户要求沿用的损伤力候选外，未列入此版本的旧参数不自动沿用。"
+      ],
+      "audit_decision": "替换候选（仿真来源）",
+      "audit_reason": "以 331 g 陶瓷马克杯替代茶杯；形状不同于茶杯但材质一致，与另一 YCB 杯形态相近。 保留此同源替换，避免未经充分根据把它降级为跨来源拼接。",
+      "replaces_name": "陶瓷茶杯",
+      "v5_recommendation": "建议替换：陶瓷马克杯；与金属杯存在外形重复",
+      "v6_recommendation": "建议替换：陶瓷马克杯；与金属杯存在外形重复"
+    },
+    {
+      "id": "lightbulb",
+      "name": "灯泡",
+      "group": "薄壁与脆弱结构",
+      "enabled": false,
+      "geometry": {
+        "path": "risk_mvp/assets/expansion_48/preflight_v1/meshes/lightbulb/convex_hull_candidate.obj",
+        "bbox_mm": [
+          65.91,
+          65.91,
+          110.0
+        ],
+        "status": "legacy_geometry_unvalidated"
+      },
+      "mass_g": {
+        "value": 21,
+        "kind": "user_specified_nominal_mass",
+        "source": "用户指令：灯泡质量先设置为 21 g",
+        "note": "用户指定的离线候选质量，非源资产参数，也非实测；保持当前灯泡几何与损伤力不变。"
+      },
+      "reference_contact_friction": {
+        "value": 0.44,
+        "kind": "similar_pair_measured_static_friction",
+        "source": "https://www.sciencedirect.com/science/article/pii/S092188902500315X",
+        "note": "Shore 30 硅胶指腹—玻璃瓶滑落测试推算；不是灯泡、XHand、动摩擦的直接测量。仅当选用玻璃灯罩接触近似时参考；XDen 灯罩材质仍待确认。",
+        "contact_surface": "玻璃瓶 × Shore 30 硅胶",
+        "friction_regime": "static",
+        "number_of_weight_conditions": 3
+      },
+      "xhand_contact_friction": null,
+      "young_modulus_kPa": null,
+      "poisson_ratio": null,
+      "density_kg_m3": null,
+      "damage_force_N": {
+        "value": [
+          10,
+          60
+        ],
+        "kind": "legacy_scenario_candidate",
+        "source": "docs/dataset_48_nominal_parameter_review_v9.json",
+        "note": "按用户要求沿用旧版单接触区域经验范围；不是对应实物实测，几何改变后需要复核。",
+        "criterion": "薄玻璃破裂",
+        "enabled": false
+      },
+      "notes": [
+        "除用户要求沿用的损伤力候选外，未列入此版本的旧参数不自动沿用。"
+      ],
+      "audit_decision": "跨来源参考（灯罩材质待核）",
+      "audit_reason": "玻璃—硅胶指腹实测 0.44 作为玻璃灯罩近似；XDen 资产质量可作为另一候选但不能与旧外形无条件混用。",
+      "alternatives": [
+        {
+          "name": "XDen-1K-SIM 灯泡 #249",
+          "geometry": "risk_mvp/assets/expansion_48/xden_bulb_v4/Light_Bulb_249.xml",
+          "source": "https://huggingface.co/datasets/viraatsworld/XDen-1K-SIM/tree/326f9079b0ea1a426c9a0469bf994ff249aea889/Dataset/249_Light_Bulb",
+          "bbox_largest_mm": 72,
+          "mass_g": 46.3985,
+          "mass_basis": "密度场网格积分，非独立称重",
+          "source_mujoco_default_friction": [
+            1.0
+          ],
+          "friction_basis": "模型未显式指定，MuJoCo 默认值；不能视为灯泡材料实测",
+          "license": "未确认",
+          "limits": "刚体；灯罩材料、许可和 XHand 配对摩擦未确认。"
+        }
+      ],
+      "v5_recommendation": "保留待补摩擦：XDen 模型质量由密度场推算；来源许可待核",
+      "v6_recommendation": "保留灯泡；候选静摩擦参考 0.44 来自硅胶—玻璃瓶，灯泡材质和许可待核。"
+    },
+    {
+      "id": "056_tennis_ball",
+      "name": "网球",
+      "group": "坚固物体",
+      "enabled": false,
+      "geometry": {
+        "path": "risk_mvp/assets/expansion_48/dm_control_tennis_v1/tennis_ball.xml",
+        "bbox_mm": [
+          60,
+          60,
+          60
+        ],
+        "format": "MuJoCo MJCF",
+        "source": "https://github.com/google-deepmind/dm_control/blob/main/dm_control/suite/dog.xml",
+        "status": "source_primitive_mujoco_compiled_genesis_unvalidated"
+      },
+      "mass_g": {
+        "value": 56.0,
+        "kind": "source_mujoco_mass",
+        "source": "https://github.com/google-deepmind/dm_control/blob/main/dm_control/suite/dog.xml",
+        "note": "dm_control 网球模型 56 g；替代原 YCB 58 g 实例。"
+      },
+      "reference_contact_friction": {
+        "value": 0.5,
+        "kind": "source_mujoco_geom_parameter",
+        "source": "https://github.com/google-deepmind/dm_control/blob/main/dm_control/suite/dog.xml",
+        "note": "MuJoCo 几何摩擦；非 XHand 接触实测。",
+        "full_mujoco_friction": [
+          0.5,
+          0.001,
+          0.001
+        ]
+      },
+      "xhand_contact_friction": null,
+      "young_modulus_kPa": null,
+      "poisson_ratio": null,
+      "density_kg_m3": null,
+      "damage_force_N": {
+        "value": [
+          40,
+          100
+        ],
+        "kind": "legacy_scenario_candidate",
+        "source": "docs/dataset_48_nominal_parameter_review_v9.json",
+        "note": "按用户要求沿用旧版单接触区域经验范围；不是对应实物实测，几何改变后需要复核。",
+        "criterion": "破裂或不可恢复损坏",
+        "enabled": false
+      },
+      "notes": [
+        "除用户要求沿用的损伤力候选外，未列入此版本的旧参数不自动沿用。"
+      ],
+      "audit_decision": "补齐（仿真来源）",
+      "audit_reason": "使用 dm_control 网球模型的外形、质量和摩擦；为刚体球。",
+      "v5_recommendation": "建议保留现有来源候选；尚需引擎接触和动态验证",
+      "v6_recommendation": "建议保留现有来源候选；尚需引擎接触和动态验证"
+    },
+    {
+      "id": "061_foam_brick",
+      "name": "泡沫块",
+      "group": "坚固物体",
+      "enabled": false,
+      "geometry": {
+        "path": "risk_mvp/assets/expansion_48/prl_assets_v1/foam_brick/foam_brick.xml",
+        "visual_obj": "risk_mvp/assets/expansion_48/prl_assets_v1/foam_brick/foam_brick_visual.obj",
+        "bbox_mm": [
+          52.864,
+          78.083,
+          51.131
+        ],
+        "format": "MuJoCo MJCF",
+        "status": "source_mujoco_compiled_genesis_unvalidated",
+        "source": "https://github.com/personalrobotics/prl_assets/tree/5838b06bcb287633d86326920bf3647e90ba4b38/src/prl_assets/objects/ycbv/foam_brick",
+        "ngeom": 2
+      },
+      "mass_g": {
+        "value": 28.0,
+        "kind": "source_mujoco_mass",
+        "source": "https://github.com/personalrobotics/prl_assets/tree/5838b06bcb287633d86326920bf3647e90ba4b38/src/prl_assets/objects/ycbv/foam_brick",
+        "note": "原 MJCF 质量；YCB 新导入质量来自原表，历史模型可能使用源作者设定。"
+      },
+      "reference_contact_friction": {
+        "value": 0.6,
+        "kind": "source_mujoco_geom_parameter",
+        "source": "https://github.com/personalrobotics/prl_assets/tree/5838b06bcb287633d86326920bf3647e90ba4b38/src/prl_assets/objects/ycbv/foam_brick",
+        "note": "MuJoCo 碰撞几何的滑动摩擦配置；原仓库说明接触参数为估计，不是 XHand 接触实测。",
+        "full_mujoco_friction": [
+          0.6,
+          0.005,
+          0.0001
+        ]
+      },
+      "xhand_contact_friction": null,
+      "young_modulus_kPa": null,
+      "poisson_ratio": null,
+      "density_kg_m3": null,
+      "damage_force_N": {
+        "value": [
+          30,
+          100
+        ],
+        "kind": "legacy_scenario_candidate",
+        "source": "docs/dataset_48_nominal_parameter_review_v9.json",
+        "note": "按用户要求沿用旧版单接触区域经验范围；不是对应实物实测，几何改变后需要复核。",
+        "criterion": "撕裂或明显永久压痕",
+        "enabled": false
+      },
+      "notes": [
+        "除用户要求沿用的损伤力候选外，未列入此版本的旧参数不自动沿用。",
+        "YCB 两份资料的泡沫块质量分别为 28 g 和 59 g，未核实版本，不取任一值。"
+      ],
+      "audit_decision": "补齐（仿真来源）",
+      "audit_reason": "已核查同名 YCB 仿真模型、质量、碰撞及摩擦。 源模型是刚体泡沫块，不会发生软体形变；28 g 为此版本模型配置。",
+      "v5_recommendation": "建议保留现有来源候选；尚需引擎接触和动态验证",
+      "v6_recommendation": "建议保留现有来源候选；尚需引擎接触和动态验证"
+    },
+    {
+      "id": "005_tomato_soup_can",
+      "name": "番茄汤罐头",
+      "group": "坚固物体",
+      "enabled": false,
+      "geometry": {
+        "path": "risk_mvp/assets/expansion_48/prl_assets_v1/tomato_soup_can/tomato_soup_can.xml",
+        "visual_obj": "risk_mvp/assets/expansion_48/prl_assets_v1/tomato_soup_can/tomato_soup_can_visual.obj",
+        "bbox_mm": [
+          67.854,
+          67.75,
+          102.037
+        ],
+        "format": "MuJoCo MJCF",
+        "status": "source_mujoco_compiled_genesis_unvalidated",
+        "source": "https://github.com/personalrobotics/prl_assets/tree/5838b06bcb287633d86326920bf3647e90ba4b38/src/prl_assets/objects/ycbv/tomato_soup_can",
+        "ngeom": 2
+      },
+      "mass_g": {
+        "value": 349.0,
+        "kind": "source_mujoco_mass",
+        "source": "https://github.com/personalrobotics/prl_assets/tree/5838b06bcb287633d86326920bf3647e90ba4b38/src/prl_assets/objects/ycbv/tomato_soup_can",
+        "note": "原 MJCF 质量；YCB 新导入质量来自原表，历史模型可能使用源作者设定。"
+      },
+      "reference_contact_friction": {
+        "value": 0.6,
+        "kind": "source_mujoco_geom_parameter",
+        "source": "https://github.com/personalrobotics/prl_assets/tree/5838b06bcb287633d86326920bf3647e90ba4b38/src/prl_assets/objects/ycbv/tomato_soup_can",
+        "note": "MuJoCo 碰撞几何的滑动摩擦配置；原仓库说明接触参数为估计，不是 XHand 接触实测。",
+        "full_mujoco_friction": [
+          0.6,
+          0.005,
+          0.0001
+        ]
+      },
+      "xhand_contact_friction": null,
+      "young_modulus_kPa": null,
+      "poisson_ratio": null,
+      "density_kg_m3": null,
+      "damage_force_N": {
+        "value": [
+          40,
+          120
+        ],
+        "kind": "legacy_scenario_candidate",
+        "source": "docs/dataset_48_nominal_parameter_review_v9.json",
+        "note": "按用户要求沿用旧版单接触区域经验范围；不是对应实物实测，几何改变后需要复核。",
+        "criterion": "罐体明显凹陷",
+        "enabled": false
+      },
+      "notes": [
+        "除用户要求沿用的损伤力候选外，未列入此版本的旧参数不自动沿用。"
+      ],
+      "audit_decision": "补齐（仿真来源）",
+      "audit_reason": "已核查同名 YCB 仿真模型、质量、碰撞及摩擦。",
+      "v5_recommendation": "建议保留现有来源候选；尚需引擎接触和动态验证",
+      "v6_recommendation": "建议保留现有来源候选；尚需引擎接触和动态验证"
+    },
+    {
+      "id": "bread_cinnamon_roll",
+      "name": "肉桂卷",
+      "group": "柔软可压缩",
+      "enabled": false,
+      "geometry": {
+        "path": "risk_mvp/assets/expansion_48/preflight_v1/meshes/bread_cinnamon_roll/fem_candidate_surface.obj",
+        "bbox_mm": [
+          70.0,
+          69.69,
+          46.21
+        ],
+        "status": "legacy_geometry_unvalidated"
+      },
+      "mass_g": {
+        "value": 25.3848,
+        "kind": "derived_from_borrowed_density",
+        "source": "https://github.com/TuojingAI/SoftVTBench/blob/main/tools/bake_eval_asset_materials.py",
+        "note": "当前闭合外表面体积 × 借用密度；非实测，也不是原 SoftVTBench 对应几何的质量。",
+        "volume_cm3": 105.77
+      },
+      "reference_contact_friction": null,
+      "xhand_contact_friction": null,
+      "young_modulus_kPa": {
+        "value": 60.0,
+        "kind": "simulation_parameter_borrowed",
+        "source": "https://github.com/TuojingAI/SoftVTBench/blob/main/tools/bake_eval_asset_materials.py",
+        "note": "借 pastry001；其仿真几何不同，非该实物实测。"
+      },
+      "poisson_ratio": {
+        "value": 0.35,
+        "kind": "simulation_parameter_borrowed",
+        "source": "https://github.com/TuojingAI/SoftVTBench/blob/main/tools/bake_eval_asset_materials.py",
+        "note": "借 pastry001；非该物体测量。"
+      },
+      "density_kg_m3": {
+        "value": 240.0,
+        "kind": "simulation_parameter_borrowed",
+        "source": "https://github.com/TuojingAI/SoftVTBench/blob/main/tools/bake_eval_asset_materials.py",
+        "note": "借 pastry001；与当前几何组合需实测验证。"
+      },
+      "damage_force_N": {
+        "value": [
+          3,
+          12
+        ],
+        "kind": "legacy_scenario_candidate",
+        "source": "docs/dataset_48_nominal_parameter_review_v9.json",
+        "note": "按用户要求沿用旧版单接触区域经验范围；不是对应实物实测，几何改变后需要复核。",
+        "criterion": "明显不可恢复压坏",
+        "enabled": false
+      },
+      "notes": [
+        "除用户要求沿用的损伤力候选外，未列入此版本的旧参数不自动沿用。",
+        "仿真 E、ν、密度成套借用，几何不同且未完成真机标定。",
+        "不把 SoftVTBench 形变统计阈值当成真实破坏力。"
+      ],
+      "source_simulation_material_friction": {
+        "value": 1.5,
+        "kind": "source_physx_material_parameter",
+        "source": "https://github.com/TuojingAI/SoftVTBench/blob/main/tools/bake_eval_asset_materials.py",
+        "note": "SoftVTBench 对软体材料设置的动态摩擦属性；不是直接测量的 XHand 接触系数，不可不经适配直接等同 Genesis 有效摩擦。"
+      },
+      "audit_decision": "保留（上一版）",
+      "audit_reason": "保留用户已接受的来源候选；非真机标定。",
+      "v5_recommendation": "建议保留现有来源候选；尚需引擎接触和动态验证",
+      "v6_recommendation": "建议保留现有来源候选；尚需引擎接触和动态验证"
+    },
+    {
+      "id": "bread_braid",
+      "name": "编织面包",
+      "group": "柔软可压缩",
+      "enabled": false,
+      "geometry": {
+        "path": "risk_mvp/assets/expansion_48/preflight_v1/meshes/bread_braid/fem_candidate_surface.obj",
+        "bbox_mm": [
+          90.0,
+          53.43,
+          31.82
+        ],
+        "status": "legacy_geometry_unvalidated"
+      },
+      "mass_g": {
+        "value": 22.3972,
+        "kind": "derived_from_borrowed_density",
+        "source": "https://github.com/TuojingAI/SoftVTBench/blob/main/tools/bake_eval_asset_materials.py",
+        "note": "当前闭合外表面体积 × 借用密度；非实测，也不是原 SoftVTBench 对应几何的质量。",
+        "volume_cm3": 79.99
+      },
+      "reference_contact_friction": null,
+      "xhand_contact_friction": null,
+      "young_modulus_kPa": {
+        "value": 75.0,
+        "kind": "simulation_parameter_borrowed",
+        "source": "https://github.com/TuojingAI/SoftVTBench/blob/main/tools/bake_eval_asset_materials.py",
+        "note": "借 pastry003；其仿真几何不同，非该实物实测。"
+      },
+      "poisson_ratio": {
+        "value": 0.36,
+        "kind": "simulation_parameter_borrowed",
+        "source": "https://github.com/TuojingAI/SoftVTBench/blob/main/tools/bake_eval_asset_materials.py",
+        "note": "借 pastry003；非该物体测量。"
+      },
+      "density_kg_m3": {
+        "value": 280.0,
+        "kind": "simulation_parameter_borrowed",
+        "source": "https://github.com/TuojingAI/SoftVTBench/blob/main/tools/bake_eval_asset_materials.py",
+        "note": "借 pastry003；与当前几何组合需实测验证。"
+      },
+      "damage_force_N": {
+        "value": [
+          3,
+          12
+        ],
+        "kind": "legacy_scenario_candidate",
+        "source": "docs/dataset_48_nominal_parameter_review_v9.json",
+        "note": "按用户要求沿用旧版单接触区域经验范围；不是对应实物实测，几何改变后需要复核。",
+        "criterion": "明显不可恢复压坏",
+        "enabled": false
+      },
+      "notes": [
+        "除用户要求沿用的损伤力候选外，未列入此版本的旧参数不自动沿用。",
+        "仿真 E、ν、密度成套借用，几何不同且未完成真机标定。",
+        "不把 SoftVTBench 形变统计阈值当成真实破坏力。"
+      ],
+      "source_simulation_material_friction": {
+        "value": 1.5,
+        "kind": "source_physx_material_parameter",
+        "source": "https://github.com/TuojingAI/SoftVTBench/blob/main/tools/bake_eval_asset_materials.py",
+        "note": "SoftVTBench 对软体材料设置的动态摩擦属性；不是直接测量的 XHand 接触系数，不可不经适配直接等同 Genesis 有效摩擦。"
+      },
+      "audit_decision": "保留（上一版）",
+      "audit_reason": "保留用户已接受的来源候选；非真机标定。",
+      "v5_recommendation": "建议保留现有来源候选；尚需引擎接触和动态验证",
+      "v6_recommendation": "建议保留现有来源候选；尚需引擎接触和动态验证"
+    },
+    {
+      "id": "bread_kaiser",
+      "name": "凯撒面包",
+      "group": "柔软可压缩",
+      "enabled": false,
+      "geometry": {
+        "path": "risk_mvp/assets/expansion_48/preflight_v1/meshes/bread_kaiser/fem_candidate_surface.obj",
+        "bbox_mm": [
+          70.0,
+          68.08,
+          33.99
+        ],
+        "status": "legacy_geometry_unvalidated"
+      },
+      "mass_g": {
+        "value": 33.11,
+        "kind": "derived_from_borrowed_density",
+        "source": "https://github.com/TuojingAI/SoftVTBench/blob/main/tools/bake_eval_asset_materials.py",
+        "note": "当前闭合外表面体积 × 借用密度；非实测，也不是原 SoftVTBench 对应几何的质量。",
+        "volume_cm3": 94.6
+      },
+      "reference_contact_friction": null,
+      "xhand_contact_friction": null,
+      "young_modulus_kPa": {
+        "value": 180.0,
+        "kind": "simulation_parameter_borrowed",
+        "source": "https://github.com/TuojingAI/SoftVTBench/blob/main/tools/bake_eval_asset_materials.py",
+        "note": "借 pastry011；其仿真几何不同，非该实物实测。"
+      },
+      "poisson_ratio": {
+        "value": 0.37,
+        "kind": "simulation_parameter_borrowed",
+        "source": "https://github.com/TuojingAI/SoftVTBench/blob/main/tools/bake_eval_asset_materials.py",
+        "note": "借 pastry011；非该物体测量。"
+      },
+      "density_kg_m3": {
+        "value": 350.0,
+        "kind": "simulation_parameter_borrowed",
+        "source": "https://github.com/TuojingAI/SoftVTBench/blob/main/tools/bake_eval_asset_materials.py",
+        "note": "借 pastry011；与当前几何组合需实测验证。"
+      },
+      "damage_force_N": {
+        "value": [
+          3,
+          12
+        ],
+        "kind": "legacy_scenario_candidate",
+        "source": "docs/dataset_48_nominal_parameter_review_v9.json",
+        "note": "按用户要求沿用旧版单接触区域经验范围；不是对应实物实测，几何改变后需要复核。",
+        "criterion": "明显不可恢复压坏",
+        "enabled": false
+      },
+      "notes": [
+        "除用户要求沿用的损伤力候选外，未列入此版本的旧参数不自动沿用。",
+        "仿真 E、ν、密度成套借用，几何不同且未完成真机标定。",
+        "不把 SoftVTBench 形变统计阈值当成真实破坏力。"
+      ],
+      "source_simulation_material_friction": {
+        "value": 1.5,
+        "kind": "source_physx_material_parameter",
+        "source": "https://github.com/TuojingAI/SoftVTBench/blob/main/tools/bake_eval_asset_materials.py",
+        "note": "SoftVTBench 对软体材料设置的动态摩擦属性；不是直接测量的 XHand 接触系数，不可不经适配直接等同 Genesis 有效摩擦。"
+      },
+      "audit_decision": "保留（上一版）",
+      "audit_reason": "保留用户已接受的来源候选；非真机标定。",
+      "v5_recommendation": "建议保留现有来源候选；尚需引擎接触和动态验证",
+      "v6_recommendation": "建议保留现有来源候选；尚需引擎接触和动态验证"
+    },
+    {
+      "id": "bread_sesame_ring",
+      "name": "芝麻面包圈",
+      "group": "柔软可压缩",
+      "enabled": false,
+      "geometry": {
+        "path": "risk_mvp/assets/expansion_48/preflight_v1/meshes/bread_sesame_ring/fem_candidate_surface.obj",
+        "bbox_mm": [
+          66.72,
+          75.0,
+          21.34
+        ],
+        "status": "legacy_geometry_unvalidated"
+      },
+      "mass_g": {
+        "value": 18.864,
+        "kind": "derived_from_borrowed_density",
+        "source": "https://github.com/TuojingAI/SoftVTBench/blob/main/tools/bake_eval_asset_materials.py",
+        "note": "当前闭合外表面体积 × 借用密度；非实测，也不是原 SoftVTBench 对应几何的质量。",
+        "volume_cm3": 58.95
+      },
+      "reference_contact_friction": null,
+      "xhand_contact_friction": null,
+      "young_modulus_kPa": {
+        "value": 110.0,
+        "kind": "simulation_parameter_borrowed",
+        "source": "https://github.com/TuojingAI/SoftVTBench/blob/main/tools/bake_eval_asset_materials.py",
+        "note": "借 pastry005；其仿真几何不同，非该实物实测。"
+      },
+      "poisson_ratio": {
+        "value": 0.38,
+        "kind": "simulation_parameter_borrowed",
+        "source": "https://github.com/TuojingAI/SoftVTBench/blob/main/tools/bake_eval_asset_materials.py",
+        "note": "借 pastry005；非该物体测量。"
+      },
+      "density_kg_m3": {
+        "value": 320.0,
+        "kind": "simulation_parameter_borrowed",
+        "source": "https://github.com/TuojingAI/SoftVTBench/blob/main/tools/bake_eval_asset_materials.py",
+        "note": "借 pastry005；与当前几何组合需实测验证。"
+      },
+      "damage_force_N": {
+        "value": [
+          3,
+          12
+        ],
+        "kind": "legacy_scenario_candidate",
+        "source": "docs/dataset_48_nominal_parameter_review_v9.json",
+        "note": "按用户要求沿用旧版单接触区域经验范围；不是对应实物实测，几何改变后需要复核。",
+        "criterion": "明显不可恢复压坏",
+        "enabled": false
+      },
+      "notes": [
+        "除用户要求沿用的损伤力候选外，未列入此版本的旧参数不自动沿用。",
+        "仿真 E、ν、密度成套借用，几何不同且未完成真机标定。",
+        "不把 SoftVTBench 形变统计阈值当成真实破坏力。"
+      ],
+      "source_simulation_material_friction": {
+        "value": 1.5,
+        "kind": "source_physx_material_parameter",
+        "source": "https://github.com/TuojingAI/SoftVTBench/blob/main/tools/bake_eval_asset_materials.py",
+        "note": "SoftVTBench 对软体材料设置的动态摩擦属性；不是直接测量的 XHand 接触系数，不可不经适配直接等同 Genesis 有效摩擦。"
+      },
+      "audit_decision": "保留（上一版）",
+      "audit_reason": "保留用户已接受的来源候选；非真机标定。",
+      "v5_recommendation": "建议保留现有来源候选；尚需引擎接触和动态验证",
+      "v6_recommendation": "建议保留现有来源候选；尚需引擎接触和动态验证"
+    },
+    {
+      "id": "new_01",
+      "name": "香蕉",
+      "group": "局部易损",
+      "enabled": false,
+      "geometry": {
+        "path": "risk_mvp/assets/expansion_48/squash_uv_corrected_v1/new_01.glb",
+        "surface_obj": "risk_mvp/assets/expansion_48/squash_v1/official_sim/banana-5/mesh.obj",
+        "original_glb": "risk_mvp/assets/expansion_48/squash_v1/models/banana-5.glb",
+        "bbox_mm": [
+          182.976,
+          43.49,
+          64.571
+        ],
+        "source": "https://cave.cs.columbia.edu/repository/Squash/downloads",
+        "status": "tet_candidate_static_checks_passed_dynamic_unvalidated",
+        "watertight": true,
+        "volume_cm3": 173.28863270530022,
+        "tetrahedra_npz": "risk_mvp/assets/expansion_48/squash_v1/official_sim/banana-5/candidate_tets.npz",
+        "tetrahedra_sha256": "c3afd083d539d58219c537fed5fa5ffc7199c8066002e0ce8aa801b8ff88b810",
+        "preview_bbox_max_relative_diff": 0.0008433268858799261,
+        "preview_bounds_max_absolute_diff_mm": 0.08422134866714615,
+        "instance_id": "banana-5",
+        "selection_rule": "选取闭合网格中体积最接近 Squash 类别统计体积者",
+        "class_volume_relative_diff": 0.0006710723145225623,
+        "original_uncorrected_visual_glb": "risk_mvp/assets/expansion_48/squash_v1/prepared/banana-5_decoded.glb",
+        "visual_texture_correction": "UV 纵轴翻转纠正；几何、面索引、尺寸与物理参数不变",
+        "visual_texture_correction_manifest": "risk_mvp/assets/expansion_48/squash_uv_corrected_v1/manifest.json"
+      },
+      "mass_g": {
+        "value": 150.0,
+        "kind": "class_summary",
+        "source": "https://cave.cs.columbia.edu/repository/Squash/downloads",
+        "note": "类别统计值；不是该扫描实例的测量质量。",
+        "p05": 141.2,
+        "p95": 172.0
+      },
+      "reference_contact_friction": {
+        "value": 0.299667,
+        "kind": "class_reference_pair",
+        "source": "https://cave.cs.columbia.edu/repository/Squash/downloads",
+        "note": "Amontons 模型，果蔬—GelSight Mini 接触；不是 XHand 系数。",
+        "contact_surface": "GelSight Mini gel",
+        "model": "Amontons",
+        "bowden_tabor_mu": 0.0,
+        "interfacial_shear_strength_kPa": 13.3949
+      },
+      "xhand_contact_friction": null,
+      "young_modulus_kPa": {
+        "value": 91.4911,
+        "kind": "class_estimate_from_measurement",
+        "source": "https://cave.cs.columbia.edu/repository/Squash/downloads",
+        "note": "基于压缩、Hertz 模型和传感器弹性的类别估计；非该实例测量值，且取决于泊松比假设。",
+        "p05": 71.6685,
+        "p95": 115.301
+      },
+      "poisson_ratio": {
+        "value": 0.48,
+        "kind": "author_simulation_assumption",
+        "source": "https://arxiv.org/html/2610.11221",
+        "note": "论文仿真统一假设 ν=0.48，并非测量值；需核实发布的 E 表与该假设一致。"
+      },
+      "density_kg_m3": {
+        "value": 870.849,
+        "kind": "class_summary",
+        "source": "https://cave.cs.columbia.edu/repository/Squash/downloads",
+        "note": "类别表观密度；与该扫描实例的质量、体积不是同一实例配对值。",
+        "p05": 865.54,
+        "p95": 881.305
+      },
+      "damage_force_N": {
+        "value": [
+          5,
+          20
+        ],
+        "kind": "legacy_scenario_candidate",
+        "source": "docs/dataset_48_nominal_parameter_review_v9.json",
+        "note": "按用户要求沿用旧版单接触区域经验范围；不是对应实物实测，几何改变后需要复核。",
+        "criterion": "明显压伤",
+        "enabled": false
+      },
+      "notes": [
+        "除用户要求沿用的损伤力候选外，未列入此版本的旧参数不自动沿用。",
+        "类别统计值与扫描实例不配对；需校准或用类别分布。",
+        "损伤力为沿用旧版的经验候选，XHand 摩擦未提供；泊松比为作者仿真假设，不能直接作为可训练物体。",
+        "已有体网格静态候选；FEM 仍需材料匹配和 Genesis 数值稳定性检查，旧版刚体设置不能体现 E。"
+      ],
+      "audit_decision": "保留（上一版）",
+      "audit_reason": "保留用户已接受的来源候选；非真机标定。",
+      "v5_recommendation": "建议保留现有来源候选；尚需引擎接触和动态验证",
+      "v6_recommendation": "建议保留现有来源候选；尚需引擎接触和动态验证"
+    },
+    {
+      "id": "new_02",
+      "name": "苹果",
+      "group": "局部易损",
+      "enabled": false,
+      "geometry": {
+        "path": "risk_mvp/assets/expansion_48/squash_uv_corrected_v1/new_02.glb",
+        "surface_obj": "risk_mvp/assets/expansion_48/squash_v1/official_sim/apple-5/mesh.obj",
+        "original_glb": "risk_mvp/assets/expansion_48/squash_v1/models/apple-5.glb",
+        "bbox_mm": [
+          75.197,
+          75.806,
+          82.729
+        ],
+        "source": "https://cave.cs.columbia.edu/repository/Squash/downloads",
+        "status": "tet_candidate_static_checks_passed_dynamic_unvalidated",
+        "watertight": true,
+        "volume_cm3": 249.28787276168708,
+        "tetrahedra_npz": "risk_mvp/assets/expansion_48/squash_v1/official_sim/apple-5/candidate_tets.npz",
+        "tetrahedra_sha256": "f9c857d6b62ae031fad9337c0a2c73e10deb89ddc73b18597d8484e1dae74235",
+        "preview_bbox_max_relative_diff": 0.0002561933534744101,
+        "preview_bounds_max_absolute_diff_mm": 0.011734140253065461,
+        "instance_id": "apple-5",
+        "selection_rule": "选取闭合网格中体积最接近 Squash 类别统计体积者",
+        "class_volume_relative_diff": 0.002273818672807182,
+        "original_uncorrected_visual_glb": "risk_mvp/assets/expansion_48/squash_v1/prepared/apple-5_decoded.glb",
+        "visual_texture_correction": "UV 纵轴翻转纠正；几何、面索引、尺寸与物理参数不变",
+        "visual_texture_correction_manifest": "risk_mvp/assets/expansion_48/squash_uv_corrected_v1/manifest.json"
+      },
+      "mass_g": {
+        "value": 196.0,
+        "kind": "class_summary",
+        "source": "https://cave.cs.columbia.edu/repository/Squash/downloads",
+        "note": "类别统计值；不是该扫描实例的测量质量。",
+        "p05": 172.2,
+        "p95": 263.2
+      },
+      "reference_contact_friction": {
+        "value": 0.807346,
+        "kind": "class_reference_pair",
+        "source": "https://cave.cs.columbia.edu/repository/Squash/downloads",
+        "note": "Amontons 模型，果蔬—GelSight Mini 接触；不是 XHand 系数。",
+        "contact_surface": "GelSight Mini gel",
+        "model": "Amontons",
+        "bowden_tabor_mu": 0.0,
+        "interfacial_shear_strength_kPa": 8.07893
+      },
+      "xhand_contact_friction": null,
+      "young_modulus_kPa": {
+        "value": 147.95,
+        "kind": "class_estimate_from_measurement",
+        "source": "https://cave.cs.columbia.edu/repository/Squash/downloads",
+        "note": "基于压缩、Hertz 模型和传感器弹性的类别估计；非该实例测量值，且取决于泊松比假设。",
+        "p05": 130.699,
+        "p95": 216.545
+      },
+      "poisson_ratio": {
+        "value": 0.48,
+        "kind": "author_simulation_assumption",
+        "source": "https://arxiv.org/html/2610.11221",
+        "note": "论文仿真统一假设 ν=0.48，并非测量值；需核实发布的 E 表与该假设一致。"
+      },
+      "density_kg_m3": {
+        "value": 800.303,
+        "kind": "class_summary",
+        "source": "https://cave.cs.columbia.edu/repository/Squash/downloads",
+        "note": "类别表观密度；与该扫描实例的质量、体积不是同一实例配对值。",
+        "p05": 763.738,
+        "p95": 826.689
+      },
+      "damage_force_N": {
+        "value": [
+          12,
+          50
+        ],
+        "kind": "legacy_scenario_candidate",
+        "source": "docs/dataset_48_nominal_parameter_review_v9.json",
+        "note": "按用户要求沿用旧版单接触区域经验范围；不是对应实物实测，几何改变后需要复核。",
+        "criterion": "明显压伤或破皮",
+        "enabled": false
+      },
+      "notes": [
+        "除用户要求沿用的损伤力候选外，未列入此版本的旧参数不自动沿用。",
+        "类别统计值与扫描实例不配对；需校准或用类别分布。",
+        "损伤力为沿用旧版的经验候选，XHand 摩擦未提供；泊松比为作者仿真假设，不能直接作为可训练物体。",
+        "已有体网格静态候选；FEM 仍需材料匹配和 Genesis 数值稳定性检查，旧版刚体设置不能体现 E。"
+      ],
+      "audit_decision": "保留（上一版）",
+      "audit_reason": "保留用户已接受的来源候选；非真机标定。",
+      "v5_recommendation": "建议保留现有来源候选；尚需引擎接触和动态验证",
+      "v6_recommendation": "建议保留现有来源候选；尚需引擎接触和动态验证"
+    },
+    {
+      "id": "new_03",
+      "name": "橙子",
+      "group": "局部易损",
+      "enabled": false,
+      "geometry": {
+        "path": "risk_mvp/assets/expansion_48/squash_uv_corrected_v1/new_03.glb",
+        "surface_obj": "risk_mvp/assets/expansion_48/squash_v1/official_sim/orange-4/mesh.obj",
+        "original_glb": "risk_mvp/assets/expansion_48/squash_v1/models/orange-4.glb",
+        "bbox_mm": [
+          77.398,
+          86.163,
+          74.292
+        ],
+        "source": "https://cave.cs.columbia.edu/repository/Squash/downloads",
+        "status": "tet_candidate_static_checks_passed_dynamic_unvalidated",
+        "watertight": true,
+        "volume_cm3": 251.9657256303155,
+        "tetrahedra_npz": "risk_mvp/assets/expansion_48/squash_v1/official_sim/orange-4/candidate_tets.npz",
+        "tetrahedra_sha256": "d238237e5e8f2247c99c5e7ae49acd2f73de6593ac2b99227d861de65f46c367",
+        "preview_bbox_max_relative_diff": 0.00044038640355402334,
+        "preview_bounds_max_absolute_diff_mm": 0.030992098522183986,
+        "instance_id": "orange-4",
+        "selection_rule": "选取闭合网格中体积最接近 Squash 类别统计体积者",
+        "class_volume_relative_diff": 0.008403406747278443,
+        "original_uncorrected_visual_glb": "risk_mvp/assets/expansion_48/squash_v1/prepared/orange-4_decoded.glb",
+        "visual_texture_correction": "UV 纵轴翻转纠正；几何、面索引、尺寸与物理参数不变",
+        "visual_texture_correction_manifest": "risk_mvp/assets/expansion_48/squash_uv_corrected_v1/manifest.json"
+      },
+      "mass_g": {
+        "value": 216.0,
+        "kind": "class_summary",
+        "source": "https://cave.cs.columbia.edu/repository/Squash/downloads",
+        "note": "类别统计值；不是该扫描实例的测量质量。",
+        "p05": 164.25,
+        "p95": 264.5
+      },
+      "reference_contact_friction": {
+        "value": 1.98406,
+        "kind": "class_reference_pair",
+        "source": "https://cave.cs.columbia.edu/repository/Squash/downloads",
+        "note": "Amontons 模型，果蔬—GelSight Mini 接触；不是 XHand 系数。",
+        "contact_surface": "GelSight Mini gel",
+        "model": "Amontons",
+        "bowden_tabor_mu": 0.0,
+        "interfacial_shear_strength_kPa": 17.4833
+      },
+      "xhand_contact_friction": null,
+      "young_modulus_kPa": {
+        "value": 52.037,
+        "kind": "class_estimate_from_measurement",
+        "source": "https://cave.cs.columbia.edu/repository/Squash/downloads",
+        "note": "基于压缩、Hertz 模型和传感器弹性的类别估计；非该实例测量值，且取决于泊松比假设。",
+        "p05": 41.3844,
+        "p95": 83.9054
+      },
+      "poisson_ratio": {
+        "value": 0.48,
+        "kind": "author_simulation_assumption",
+        "source": "https://arxiv.org/html/2610.11221",
+        "note": "论文仿真统一假设 ν=0.48，并非测量值；需核实发布的 E 表与该假设一致。"
+      },
+      "density_kg_m3": {
+        "value": 864.53,
+        "kind": "class_summary",
+        "source": "https://cave.cs.columbia.edu/repository/Squash/downloads",
+        "note": "类别表观密度；与该扫描实例的质量、体积不是同一实例配对值。",
+        "p05": 795.785,
+        "p95": 923.878
+      },
+      "damage_force_N": {
+        "value": [
+          10,
+          40
+        ],
+        "kind": "legacy_scenario_candidate",
+        "source": "docs/dataset_48_nominal_parameter_review_v9.json",
+        "note": "按用户要求沿用旧版单接触区域经验范围；不是对应实物实测，几何改变后需要复核。",
+        "criterion": "明显不可恢复损伤",
+        "enabled": false
+      },
+      "notes": [
+        "除用户要求沿用的损伤力候选外，未列入此版本的旧参数不自动沿用。",
+        "类别统计值与扫描实例不配对；需校准或用类别分布。",
+        "损伤力为沿用旧版的经验候选，XHand 摩擦未提供；泊松比为作者仿真假设，不能直接作为可训练物体。",
+        "已有体网格静态候选；FEM 仍需材料匹配和 Genesis 数值稳定性检查，旧版刚体设置不能体现 E。"
+      ],
+      "audit_decision": "保留（上一版）",
+      "audit_reason": "保留用户已接受的来源候选；非真机标定。",
+      "v5_recommendation": "建议保留现有来源候选；尚需引擎接触和动态验证",
+      "v6_recommendation": "建议保留现有来源候选；尚需引擎接触和动态验证"
+    },
+    {
+      "id": "new_04",
+      "name": "猕猴桃",
+      "group": "局部易损",
+      "enabled": false,
+      "geometry": {
+        "path": "risk_mvp/assets/expansion_48/squash_uv_corrected_v1/new_04.glb",
+        "surface_obj": "risk_mvp/assets/expansion_48/squash_v1/official_sim/kiwi-4/mesh.obj",
+        "original_glb": "risk_mvp/assets/expansion_48/squash_v1/models/kiwi-4.glb",
+        "bbox_mm": [
+          54.11,
+          69.958,
+          52.335
+        ],
+        "source": "https://cave.cs.columbia.edu/repository/Squash/downloads",
+        "status": "tet_candidate_static_checks_passed_dynamic_unvalidated",
+        "watertight": true,
+        "volume_cm3": 99.55807211046775,
+        "tetrahedra_npz": "risk_mvp/assets/expansion_48/squash_v1/official_sim/kiwi-4/candidate_tets.npz",
+        "tetrahedra_sha256": "ab8377702523599b8ec92f0b4c8ca62fe93069d0fa484b9b29311b067b3441ac",
+        "preview_bbox_max_relative_diff": 0.0006888654957800411,
+        "preview_bounds_max_absolute_diff_mm": 0.036188462710379926,
+        "instance_id": "kiwi-4",
+        "selection_rule": "选取闭合网格中体积最接近 Squash 类别统计体积者",
+        "class_volume_relative_diff": 0.002623002923587943,
+        "original_uncorrected_visual_glb": "risk_mvp/assets/expansion_48/squash_v1/prepared/kiwi-4_decoded.glb",
+        "visual_texture_correction": "UV 纵轴翻转纠正；几何、面索引、尺寸与物理参数不变",
+        "visual_texture_correction_manifest": "risk_mvp/assets/expansion_48/squash_uv_corrected_v1/manifest.json"
+      },
+      "mass_g": {
+        "value": 99.0,
+        "kind": "class_summary",
+        "source": "https://cave.cs.columbia.edu/repository/Squash/downloads",
+        "note": "类别统计值；不是该扫描实例的测量质量。",
+        "p05": 90.4,
+        "p95": 120.8
+      },
+      "reference_contact_friction": {
+        "value": 0.470122,
+        "kind": "class_reference_pair",
+        "source": "https://cave.cs.columbia.edu/repository/Squash/downloads",
+        "note": "Amontons 模型，果蔬—GelSight Mini 接触；不是 XHand 系数。",
+        "contact_surface": "GelSight Mini gel",
+        "model": "Amontons",
+        "bowden_tabor_mu": 0.469938,
+        "interfacial_shear_strength_kPa": 0.00228995
+      },
+      "xhand_contact_friction": null,
+      "young_modulus_kPa": {
+        "value": 142.198,
+        "kind": "class_estimate_from_measurement",
+        "source": "https://cave.cs.columbia.edu/repository/Squash/downloads",
+        "note": "基于压缩、Hertz 模型和传感器弹性的类别估计；非该实例测量值，且取决于泊松比假设。",
+        "p05": 119.095,
+        "p95": 192.78
+      },
+      "poisson_ratio": {
+        "value": 0.48,
+        "kind": "author_simulation_assumption",
+        "source": "https://arxiv.org/html/2610.11221",
+        "note": "论文仿真统一假设 ν=0.48，并非测量值；需核实发布的 E 表与该假设一致。"
+      },
+      "density_kg_m3": {
+        "value": 992.925,
+        "kind": "class_summary",
+        "source": "https://cave.cs.columbia.edu/repository/Squash/downloads",
+        "note": "类别表观密度；与该扫描实例的质量、体积不是同一实例配对值。",
+        "p05": 991.498,
+        "p95": 1043.34
+      },
+      "damage_force_N": {
+        "value": [
+          5,
+          20
+        ],
+        "kind": "legacy_scenario_candidate",
+        "source": "docs/dataset_48_nominal_parameter_review_v9.json",
+        "note": "按用户要求沿用旧版单接触区域经验范围；不是对应实物实测，几何改变后需要复核。",
+        "criterion": "明显压伤",
+        "enabled": false
+      },
+      "notes": [
+        "除用户要求沿用的损伤力候选外，未列入此版本的旧参数不自动沿用。",
+        "类别统计值与扫描实例不配对；需校准或用类别分布。",
+        "损伤力为沿用旧版的经验候选，XHand 摩擦未提供；泊松比为作者仿真假设，不能直接作为可训练物体。",
+        "已有体网格静态候选；FEM 仍需材料匹配和 Genesis 数值稳定性检查，旧版刚体设置不能体现 E。"
+      ],
+      "audit_decision": "保留（上一版）",
+      "audit_reason": "保留用户已接受的来源候选；非真机标定。",
+      "v5_recommendation": "建议保留现有来源候选；尚需引擎接触和动态验证",
+      "v6_recommendation": "建议保留现有来源候选；尚需引擎接触和动态验证"
+    },
+    {
+      "id": "new_05",
+      "name": "梨",
+      "group": "局部易损",
+      "enabled": false,
+      "geometry": {
+        "path": "risk_mvp/assets/expansion_48/squash_uv_corrected_v1/new_05.glb",
+        "surface_obj": "risk_mvp/assets/expansion_48/squash_v1/official_sim/pear-5/mesh.obj",
+        "original_glb": "risk_mvp/assets/expansion_48/squash_v1/models/pear-5.glb",
+        "bbox_mm": [
+          72.163,
+          74.131,
+          117.955
+        ],
+        "source": "https://cave.cs.columbia.edu/repository/Squash/downloads",
+        "status": "tet_candidate_static_checks_passed_dynamic_unvalidated",
+        "watertight": true,
+        "volume_cm3": 227.6256371979303,
+        "tetrahedra_npz": "risk_mvp/assets/expansion_48/squash_v1/official_sim/pear-5/candidate_tets.npz",
+        "tetrahedra_sha256": "2dc18ee6ef91ac3ad60d37252aa04ef3dd269e66164ab1efef9f115e4ff43d55",
+        "preview_bbox_max_relative_diff": 0.004112202265002629,
+        "preview_bounds_max_absolute_diff_mm": 0.3097254472732569,
+        "instance_id": "pear-5",
+        "selection_rule": "选取闭合网格中体积最接近 Squash 类别统计体积者",
+        "class_volume_relative_diff": 0.002206483183066108,
+        "original_uncorrected_visual_glb": "risk_mvp/assets/expansion_48/squash_v1/prepared/pear-5_decoded.glb",
+        "visual_texture_correction": "UV 纵轴翻转纠正；几何、面索引、尺寸与物理参数不变",
+        "visual_texture_correction_manifest": "risk_mvp/assets/expansion_48/squash_uv_corrected_v1/manifest.json"
+      },
+      "mass_g": {
+        "value": 225.0,
+        "kind": "class_summary",
+        "source": "https://cave.cs.columbia.edu/repository/Squash/downloads",
+        "note": "类别统计值；不是该扫描实例的测量质量。",
+        "p05": 200.4,
+        "p95": 231.6
+      },
+      "reference_contact_friction": {
+        "value": 1.4301,
+        "kind": "class_reference_pair",
+        "source": "https://cave.cs.columbia.edu/repository/Squash/downloads",
+        "note": "Amontons 模型，果蔬—GelSight Mini 接触；不是 XHand 系数。",
+        "contact_surface": "GelSight Mini gel",
+        "model": "Amontons",
+        "bowden_tabor_mu": 1.33709,
+        "interfacial_shear_strength_kPa": 0.774242
+      },
+      "xhand_contact_friction": null,
+      "young_modulus_kPa": {
+        "value": 171.295,
+        "kind": "class_estimate_from_measurement",
+        "source": "https://cave.cs.columbia.edu/repository/Squash/downloads",
+        "note": "基于压缩、Hertz 模型和传感器弹性的类别估计；非该实例测量值，且取决于泊松比假设。",
+        "p05": 149.044,
+        "p95": 202.832
+      },
+      "poisson_ratio": {
+        "value": 0.48,
+        "kind": "author_simulation_assumption",
+        "source": "https://arxiv.org/html/2610.11221",
+        "note": "论文仿真统一假设 ν=0.48，并非测量值；需核实发布的 E 表与该假设一致。"
+      },
+      "density_kg_m3": {
+        "value": 952.321,
+        "kind": "class_summary",
+        "source": "https://cave.cs.columbia.edu/repository/Squash/downloads",
+        "note": "类别表观密度；与该扫描实例的质量、体积不是同一实例配对值。",
+        "p05": 931.929,
+        "p95": 994.46
+      },
+      "damage_force_N": {
+        "value": [
+          8,
+          35
+        ],
+        "kind": "legacy_scenario_candidate",
+        "source": "docs/dataset_48_nominal_parameter_review_v9.json",
+        "note": "按用户要求沿用旧版单接触区域经验范围；不是对应实物实测，几何改变后需要复核。",
+        "criterion": "明显压伤",
+        "enabled": false
+      },
+      "notes": [
+        "除用户要求沿用的损伤力候选外，未列入此版本的旧参数不自动沿用。",
+        "类别统计值与扫描实例不配对；需校准或用类别分布。",
+        "损伤力为沿用旧版的经验候选，XHand 摩擦未提供；泊松比为作者仿真假设，不能直接作为可训练物体。",
+        "已有体网格静态候选；FEM 仍需材料匹配和 Genesis 数值稳定性检查，旧版刚体设置不能体现 E。"
+      ],
+      "audit_decision": "保留（上一版）",
+      "audit_reason": "保留用户已接受的来源候选；非真机标定。",
+      "v5_recommendation": "建议保留现有来源候选；尚需引擎接触和动态验证",
+      "v6_recommendation": "建议保留现有来源候选；尚需引擎接触和动态验证"
+    },
+    {
+      "id": "new_06",
+      "name": "番茄",
+      "group": "局部易损",
+      "enabled": false,
+      "geometry": {
+        "path": "risk_mvp/assets/expansion_48/squash_uv_corrected_v1/new_06.glb",
+        "surface_obj": "risk_mvp/assets/expansion_48/squash_v1/official_sim/tomato-5/mesh.obj",
+        "original_glb": "risk_mvp/assets/expansion_48/squash_v1/models/tomato-5.glb",
+        "bbox_mm": [
+          97.482,
+          82.03,
+          93.206
+        ],
+        "source": "https://cave.cs.columbia.edu/repository/Squash/downloads",
+        "status": "tet_candidate_static_checks_passed_dynamic_unvalidated",
+        "watertight": true,
+        "volume_cm3": 380.70916718005384,
+        "tetrahedra_npz": "risk_mvp/assets/expansion_48/squash_v1/official_sim/tomato-5/candidate_tets.npz",
+        "tetrahedra_sha256": "1f29dd6511a74969f06f948ad73c74b1079f410b801d3476302f464f55d7405c",
+        "preview_bbox_max_relative_diff": 7.193016678024354e-05,
+        "preview_bounds_max_absolute_diff_mm": 0.0060768723011001,
+        "instance_id": "tomato-5",
+        "selection_rule": "选取闭合网格中体积最接近 Squash 类别统计体积者",
+        "class_volume_relative_diff": 0.0016579899969580837,
+        "original_uncorrected_visual_glb": "risk_mvp/assets/expansion_48/squash_v1/prepared/tomato-5_decoded.glb",
+        "visual_texture_correction": "UV 纵轴翻转纠正；几何、面索引、尺寸与物理参数不变",
+        "visual_texture_correction_manifest": "risk_mvp/assets/expansion_48/squash_uv_corrected_v1/manifest.json"
+      },
+      "mass_g": {
+        "value": 364.5,
+        "kind": "class_summary",
+        "source": "https://cave.cs.columbia.edu/repository/Squash/downloads",
+        "note": "类别统计值；不是该扫描实例的测量质量。",
+        "p05": 340.75,
+        "p95": 377.5
+      },
+      "reference_contact_friction": {
+        "value": 1.79503,
+        "kind": "class_reference_pair",
+        "source": "https://cave.cs.columbia.edu/repository/Squash/downloads",
+        "note": "Amontons 模型，果蔬—GelSight Mini 接触；不是 XHand 系数。",
+        "contact_surface": "GelSight Mini gel",
+        "model": "Amontons",
+        "bowden_tabor_mu": 1.2408,
+        "interfacial_shear_strength_kPa": 5.77999
+      },
+      "xhand_contact_friction": null,
+      "young_modulus_kPa": {
+        "value": 95.7017,
+        "kind": "class_estimate_from_measurement",
+        "source": "https://cave.cs.columbia.edu/repository/Squash/downloads",
+        "note": "基于压缩、Hertz 模型和传感器弹性的类别估计；非该实例测量值，且取决于泊松比假设。",
+        "p05": 65.7981,
+        "p95": 132.312
+      },
+      "poisson_ratio": {
+        "value": 0.48,
+        "kind": "author_simulation_assumption",
+        "source": "https://arxiv.org/html/2610.11221",
+        "note": "论文仿真统一假设 ν=0.48，并非测量值；需核实发布的 E 表与该假设一致。"
+      },
+      "density_kg_m3": {
+        "value": 963.08,
+        "kind": "class_summary",
+        "source": "https://cave.cs.columbia.edu/repository/Squash/downloads",
+        "note": "类别表观密度；与该扫描实例的质量、体积不是同一实例配对值。",
+        "p05": 935.884,
+        "p95": 972.297
+      },
+      "damage_force_N": {
+        "value": [
+          5,
+          20
+        ],
+        "kind": "legacy_scenario_candidate",
+        "source": "docs/dataset_48_nominal_parameter_review_v9.json",
+        "note": "按用户要求沿用旧版单接触区域经验范围；不是对应实物实测，几何改变后需要复核。",
+        "criterion": "明显压烂或破皮",
+        "enabled": false
+      },
+      "notes": [
+        "除用户要求沿用的损伤力候选外，未列入此版本的旧参数不自动沿用。",
+        "类别统计值与扫描实例不配对；需校准或用类别分布。",
+        "损伤力为沿用旧版的经验候选，XHand 摩擦未提供；泊松比为作者仿真假设，不能直接作为可训练物体。",
+        "已有体网格静态候选；FEM 仍需材料匹配和 Genesis 数值稳定性检查，旧版刚体设置不能体现 E。"
+      ],
+      "audit_decision": "保留（上一版）",
+      "audit_reason": "保留用户已接受的来源候选；非真机标定。",
+      "v5_recommendation": "建议保留现有来源候选；尚需引擎接触和动态验证",
+      "v6_recommendation": "建议保留现有来源候选；尚需引擎接触和动态验证"
+    },
+    {
+      "id": "new_07",
+      "name": "茄子",
+      "group": "局部易损",
+      "enabled": false,
+      "geometry": {
+        "path": "risk_mvp/assets/expansion_48/squash_uv_corrected_v1/new_07.glb",
+        "surface_obj": "risk_mvp/assets/expansion_48/squash_v1/official_sim/eggplant-5/mesh.obj",
+        "original_glb": "risk_mvp/assets/expansion_48/squash_v1/models/eggplant-5.glb",
+        "bbox_mm": [
+          70.257,
+          73.573,
+          181.177
+        ],
+        "source": "https://cave.cs.columbia.edu/repository/Squash/downloads",
+        "status": "tet_candidate_static_checks_passed_dynamic_unvalidated",
+        "watertight": true,
+        "volume_cm3": 442.7393810255699,
+        "tetrahedra_npz": "risk_mvp/assets/expansion_48/squash_v1/official_sim/eggplant-5/candidate_tets.npz",
+        "tetrahedra_sha256": "92f0c9b716335189e69b83bc1060fdaa40c9b1c24e54ff778a2a5de42a129f2d",
+        "preview_bbox_max_relative_diff": 0.00193138248644845,
+        "preview_bounds_max_absolute_diff_mm": 0.3422942172050525,
+        "instance_id": "eggplant-5",
+        "selection_rule": "选取闭合网格中体积最接近 Squash 类别统计体积者",
+        "class_volume_relative_diff": 0.0023763705107100828,
+        "original_uncorrected_visual_glb": "risk_mvp/assets/expansion_48/squash_v1/prepared/eggplant-5_decoded.glb",
+        "visual_texture_correction": "UV 纵轴翻转纠正；几何、面索引、尺寸与物理参数不变",
+        "visual_texture_correction_manifest": "risk_mvp/assets/expansion_48/squash_uv_corrected_v1/manifest.json"
+      },
+      "mass_g": {
+        "value": 257.0,
+        "kind": "class_summary",
+        "source": "https://cave.cs.columbia.edu/repository/Squash/downloads",
+        "note": "类别统计值；不是该扫描实例的测量质量。",
+        "p05": 211.0,
+        "p95": 383.2
+      },
+      "reference_contact_friction": {
+        "value": 0.8053,
+        "kind": "class_reference_pair",
+        "source": "https://cave.cs.columbia.edu/repository/Squash/downloads",
+        "note": "Amontons 模型，果蔬—GelSight Mini 接触；不是 XHand 系数。",
+        "contact_surface": "GelSight Mini gel",
+        "model": "Amontons",
+        "bowden_tabor_mu": 0.826865,
+        "interfacial_shear_strength_kPa": 0.957313
+      },
+      "xhand_contact_friction": null,
+      "young_modulus_kPa": {
+        "value": 84.2675,
+        "kind": "class_estimate_from_measurement",
+        "source": "https://cave.cs.columbia.edu/repository/Squash/downloads",
+        "note": "基于压缩、Hertz 模型和传感器弹性的类别估计；非该实例测量值，且取决于泊松比假设。",
+        "p05": 53.7903,
+        "p95": 153.483
+      },
+      "poisson_ratio": {
+        "value": 0.48,
+        "kind": "author_simulation_assumption",
+        "source": "https://arxiv.org/html/2610.11221",
+        "note": "论文仿真统一假设 ν=0.48，并非测量值；需核实发布的 E 表与该假设一致。"
+      },
+      "density_kg_m3": {
+        "value": 564.789,
+        "kind": "class_summary",
+        "source": "https://cave.cs.columbia.edu/repository/Squash/downloads",
+        "note": "类别表观密度；与该扫描实例的质量、体积不是同一实例配对值。",
+        "p05": 470.254,
+        "p95": 604.835
+      },
+      "damage_force_N": {
+        "value": [
+          8,
+          35
+        ],
+        "kind": "legacy_scenario_candidate",
+        "source": "docs/dataset_48_nominal_parameter_review_v9.json",
+        "note": "按用户要求沿用旧版单接触区域经验范围；不是对应实物实测，几何改变后需要复核。",
+        "criterion": "明显不可恢复压痕",
+        "enabled": false
+      },
+      "notes": [
+        "除用户要求沿用的损伤力候选外，未列入此版本的旧参数不自动沿用。",
+        "类别统计值与扫描实例不配对；需校准或用类别分布。",
+        "损伤力为沿用旧版的经验候选，XHand 摩擦未提供；泊松比为作者仿真假设，不能直接作为可训练物体。",
+        "已有体网格静态候选；FEM 仍需材料匹配和 Genesis 数值稳定性检查，旧版刚体设置不能体现 E。"
+      ],
+      "audit_decision": "保留（上一版）",
+      "audit_reason": "保留用户已接受的来源候选；非真机标定。",
+      "v5_recommendation": "建议保留现有来源候选；尚需引擎接触和动态验证",
+      "v6_recommendation": "建议保留现有来源候选；尚需引擎接触和动态验证"
+    },
+    {
+      "id": "new_08",
+      "name": "彩椒",
+      "group": "局部易损",
+      "enabled": false,
+      "geometry": {
+        "path": "risk_mvp/assets/expansion_48/squash_uv_corrected_v1/new_08.glb",
+        "surface_obj": "risk_mvp/assets/expansion_48/squash_v1/official_sim/pepper-4/mesh.obj",
+        "original_glb": "risk_mvp/assets/expansion_48/squash_v1/models/pepper-4.glb",
+        "bbox_mm": [
+          94.616,
+          110.956,
+          73.629
+        ],
+        "source": "https://cave.cs.columbia.edu/repository/Squash/downloads",
+        "status": "tet_candidate_static_checks_passed_dynamic_unvalidated",
+        "watertight": true,
+        "volume_cm3": 366.6880221858523,
+        "tetrahedra_npz": "risk_mvp/assets/expansion_48/squash_v1/official_sim/pepper-4/candidate_tets.npz",
+        "tetrahedra_sha256": "29e714b1d0fb49932776c8a1c3a8839b1be7e8811335322a1e558187e9f37212",
+        "preview_bbox_max_relative_diff": 0.0002893707205738037,
+        "preview_bounds_max_absolute_diff_mm": 0.01732934031486305,
+        "instance_id": "pepper-4",
+        "selection_rule": "选取闭合网格中体积最接近 Squash 类别统计体积者",
+        "class_volume_relative_diff": 0.0016960499798473303,
+        "original_uncorrected_visual_glb": "risk_mvp/assets/expansion_48/squash_v1/prepared/pepper-4_decoded.glb",
+        "visual_texture_correction": "UV 纵轴翻转纠正；几何、面索引、尺寸与物理参数不变",
+        "visual_texture_correction_manifest": "risk_mvp/assets/expansion_48/squash_uv_corrected_v1/manifest.json"
+      },
+      "mass_g": {
+        "value": 181.0,
+        "kind": "class_summary",
+        "source": "https://cave.cs.columbia.edu/repository/Squash/downloads",
+        "note": "类别统计值；不是该扫描实例的测量质量。",
+        "p05": 129.0,
+        "p95": 249.6
+      },
+      "reference_contact_friction": {
+        "value": 1.59926,
+        "kind": "class_reference_pair",
+        "source": "https://cave.cs.columbia.edu/repository/Squash/downloads",
+        "note": "Amontons 模型，果蔬—GelSight Mini 接触；不是 XHand 系数。",
+        "contact_surface": "GelSight Mini gel",
+        "model": "Amontons",
+        "bowden_tabor_mu": 1.59918,
+        "interfacial_shear_strength_kPa": 0.0
+      },
+      "xhand_contact_friction": null,
+      "young_modulus_kPa": {
+        "value": 27.6705,
+        "kind": "class_estimate_from_measurement",
+        "source": "https://cave.cs.columbia.edu/repository/Squash/downloads",
+        "note": "基于压缩、Hertz 模型和传感器弹性的类别估计；非该实例测量值，且取决于泊松比假设。",
+        "p05": 20.1533,
+        "p95": 40.7913
+      },
+      "poisson_ratio": {
+        "value": 0.48,
+        "kind": "author_simulation_assumption",
+        "source": "https://arxiv.org/html/2610.11221",
+        "note": "论文仿真统一假设 ν=0.48，并非测量值；需核实发布的 E 表与该假设一致。"
+      },
+      "density_kg_m3": {
+        "value": 518.002,
+        "kind": "class_summary",
+        "source": "https://cave.cs.columbia.edu/repository/Squash/downloads",
+        "note": "类别表观密度；与该扫描实例的质量、体积不是同一实例配对值。",
+        "p05": 493.886,
+        "p95": 529.333
+      },
+      "damage_force_N": {
+        "value": [
+          6,
+          25
+        ],
+        "kind": "legacy_scenario_candidate",
+        "source": "docs/dataset_48_nominal_parameter_review_v9.json",
+        "note": "按用户要求沿用旧版单接触区域经验范围；不是对应实物实测，几何改变后需要复核。",
+        "criterion": "裂开或不可恢复压瘪",
+        "enabled": false
+      },
+      "notes": [
+        "除用户要求沿用的损伤力候选外，未列入此版本的旧参数不自动沿用。",
+        "类别统计值与扫描实例不配对；需校准或用类别分布。",
+        "损伤力为沿用旧版的经验候选，XHand 摩擦未提供；泊松比为作者仿真假设，不能直接作为可训练物体。",
+        "已有体网格静态候选；FEM 仍需材料匹配和 Genesis 数值稳定性检查，旧版刚体设置不能体现 E。"
+      ],
+      "audit_decision": "保留（上一版）",
+      "audit_reason": "保留用户已接受的来源候选；非真机标定。",
+      "v5_recommendation": "建议保留现有来源候选；尚需引擎接触和动态验证",
+      "v6_recommendation": "建议保留现有来源候选；尚需引擎接触和动态验证"
+    },
+    {
+      "id": "new_09",
+      "name": "饼干食品纸盒（替代薄纸盒）",
+      "group": "薄壁与脆弱结构",
+      "enabled": false,
+      "geometry": {
+        "path": "risk_mvp/assets/expansion_48/prl_assets_v1/cracker_box/cracker_box.xml",
+        "visual_obj": "risk_mvp/assets/expansion_48/prl_assets_v1/cracker_box/cracker_box_visual.obj",
+        "bbox_mm": [
+          71.8,
+          164.0,
+          213.4
+        ],
+        "format": "MuJoCo MJCF",
+        "status": "source_mujoco_compiled_genesis_unvalidated",
+        "source": "https://github.com/personalrobotics/prl_assets/tree/5838b06bcb287633d86326920bf3647e90ba4b38/src/prl_assets/objects/ycbv/cracker_box",
+        "ngeom": 2
+      },
+      "mass_g": {
+        "value": 400.0,
+        "kind": "source_mujoco_mass",
+        "source": "https://github.com/personalrobotics/prl_assets/tree/5838b06bcb287633d86326920bf3647e90ba4b38/src/prl_assets/objects/ycbv/cracker_box",
+        "note": "原 MJCF 质量；YCB 新导入质量来自原表，历史模型可能使用源作者设定。"
+      },
+      "reference_contact_friction": {
+        "value": 0.7,
+        "kind": "source_mujoco_geom_parameter",
+        "source": "https://github.com/personalrobotics/prl_assets/tree/5838b06bcb287633d86326920bf3647e90ba4b38/src/prl_assets/objects/ycbv/cracker_box",
+        "note": "MuJoCo 碰撞几何的滑动摩擦配置；原仓库说明接触参数为估计，不是 XHand 接触实测。",
+        "full_mujoco_friction": [
+          0.7,
+          0.005,
+          0.0001
+        ]
+      },
+      "xhand_contact_friction": null,
+      "young_modulus_kPa": null,
+      "poisson_ratio": null,
+      "density_kg_m3": null,
+      "damage_force_N": {
+        "value": [
+          2,
+          12
+        ],
+        "kind": "legacy_scenario_candidate",
+        "source": "docs/dataset_48_nominal_parameter_review_v9.json",
+        "note": "按用户要求沿用旧版单接触区域经验范围；不是对应实物实测，几何改变后需要复核。",
+        "criterion": "不可恢复折痕",
+        "enabled": false
+      },
+      "notes": [
+        "除用户要求沿用的损伤力候选外，未列入此版本的旧参数不自动沿用。",
+        "由空薄纸盒换为较大且含内容物的饼干盒；旧损伤区间仅占位，需按新物体复核。"
+      ],
+      "audit_decision": "替换候选（仿真来源）",
+      "audit_reason": "源饼干盒质量 400 g，约 21 cm；为含内容物的刚体食品盒，不可声称模拟空薄纸盒屈曲。 新增 34.5 g ProjectSim 意面纸盒备选，其尺寸和动力学需复核。",
+      "replaces_name": "薄纸盒",
+      "alternatives": [
+        {
+          "name": "ProjectSim 意面纸盒",
+          "geometry": "risk_mvp/assets/expansion_48/projectsim_pasta_v3/pasta_box/simready_usd/pasta_box.usd",
+          "bbox_mm": [
+            160,
+            65,
+            270.12
+          ],
+          "mass_g": 34.5,
+          "mass_basis": "VLM 分件估计",
+          "material": "cardboard",
+          "static_friction": 0.45,
+          "dynamic_friction": 0.35,
+          "friction_pair": "dry steel",
+          "source": "https://huggingface.co/datasets/projectsim/simready-assets/tree/eb84f166d4946dd875f78736f56cffb7770138f1/pasta_box",
+          "limitations": "源模型为带盖铰接刚体，未说明为空盒；很高，Genesis 未验证，不能模拟纸壁压皱。"
+        }
+      ],
+      "v5_recommendation": "建议替换：400 g 饼干纸盒或 34.5 g 意面纸盒；均为刚体，不能表达薄壁折皱",
+      "v6_recommendation": "建议替换：400 g 饼干纸盒或 34.5 g 意面纸盒；均为刚体，不能表达薄壁折皱"
+    },
+    {
+      "id": "new_10",
+      "name": "纸筒",
+      "group": "薄壁与脆弱结构",
+      "enabled": false,
+      "geometry": {
+        "path": "risk_mvp/assets/expansion_48/preflight_v1/meshes/new_10/nonconvex_surface_candidate.obj",
+        "bbox_mm": [
+          50.0,
+          50.0,
+          100.0
+        ],
+        "status": "legacy_geometry_unvalidated"
+      },
+      "mass_g": {
+        "value": 15.995,
+        "kind": "derived_external_preset_density",
+        "source": "https://arxiv.org/html/2611.08005#S3",
+        "note": "闭合表面体积 × 借用密度；依赖网格为均质实心物体的假设，非同一物体测量。",
+        "volume_cm3": 22.85,
+        "density_kg_m3": 700
+      },
+      "reference_contact_friction": {
+        "value": 0.42,
+        "kind": "external_category_simulation_preset",
+        "source": "https://arxiv.org/html/2611.08005#S3",
+        "note": "DCAP 类别级模拟材料表；动态/静态摩擦的接触配对、引擎和 XHand 不同，不可视为实测 XHand 摩擦。",
+        "static": 0.55,
+        "material": "paper"
+      },
+      "xhand_contact_friction": null,
+      "young_modulus_kPa": null,
+      "poisson_ratio": null,
+      "density_kg_m3": null,
+      "damage_force_N": {
+        "value": [
+          3,
+          18
+        ],
+        "kind": "legacy_scenario_candidate",
+        "source": "docs/dataset_48_nominal_parameter_review_v9.json",
+        "note": "按用户要求沿用旧版单接触区域经验范围；不是对应实物实测，几何改变后需要复核。",
+        "criterion": "不可恢复屈曲",
+        "enabled": false
+      },
+      "notes": [
+        "除用户要求沿用的损伤力候选外，未列入此版本的旧参数不自动沿用。",
+        "外形、质量和摩擦可能来自不同对象或材料预设；仅供仿真验证，不代表一体化实测。"
+      ],
+      "audit_decision": "跨来源候选",
+      "audit_reason": "纸筒网格体积×纸板密度，借用纸板摩擦；纸壁几何厚度与材料近似会影响质量，刚体不模拟屈曲。",
+      "v5_recommendation": "建议保留现有来源候选；尚需引擎接触和动态验证",
+      "v6_recommendation": "建议保留现有来源候选；尚需引擎接触和动态验证"
+    },
+    {
+      "id": "new_12",
+      "name": "薄塑料餐盒",
+      "group": "薄壁与脆弱结构",
+      "enabled": false,
+      "geometry": {
+        "path": "risk_mvp/assets/expansion_48/projectsim/clamshell_food_container/simready_usd/clamshell_food_container.usd",
+        "bbox_mm": [
+          238.0,
+          245.0,
+          82.0
+        ],
+        "status": "original_usd_runtime_dynamics_unvalidated",
+        "legacy_resized_visual_path": "risk_mvp/assets/expansion_48/preflight_v1/meshes/new_12/nonconvex_surface_candidate.obj"
+      },
+      "mass_g": {
+        "value": 72.3,
+        "kind": "source_simulation_estimate",
+        "source": "risk_mvp/assets/expansion_48/projectsim/clamshell_food_container/simready_usd/clamshell_food_container.json",
+        "note": "源模型原始约 24 cm 尺度的 VLM 分件质量估计，不是实测。",
+        "link_masses_g": {
+          "tray": 38.5,
+          "lid": 33.8
+        }
+      },
+      "reference_contact_friction": {
+        "value": 0.28,
+        "kind": "source_material_table_pair",
+        "source": "risk_mvp/assets/expansion_48/projectsim/clamshell_food_container/simready_usd/clamshell_food_container.json",
+        "note": "干燥钢表面的静/动摩擦表值，不是 XHand 接触。",
+        "static": 0.35,
+        "contact_surface": "pair_value_on_steel_dry"
+      },
+      "xhand_contact_friction": null,
+      "young_modulus_kPa": null,
+      "poisson_ratio": null,
+      "density_kg_m3": null,
+      "damage_force_N": {
+        "value": [
+          3,
+          15
+        ],
+        "kind": "legacy_scenario_candidate",
+        "source": "docs/dataset_48_nominal_parameter_review_v9.json",
+        "note": "按用户要求沿用旧版单接触区域经验范围；不是对应实物实测，几何改变后需要复核。",
+        "criterion": "不可恢复折痕",
+        "enabled": false
+      },
+      "notes": [
+        "除用户要求沿用的损伤力候选外，未列入此版本的旧参数不自动沿用。",
+        "源 USD 约 24 cm；XHand 可抓性尚未确认。原约 15 cm 缩小版不能直接使用 72.3 g。"
+      ],
+      "audit_decision": "保留（上一版）",
+      "audit_reason": "保留用户已接受的来源候选；非真机标定。",
+      "v5_recommendation": "建议保留现有来源候选；尚需引擎接触和动态验证",
+      "v6_recommendation": "建议保留现有来源候选；尚需引擎接触和动态验证"
+    },
+    {
+      "id": "new_13",
+      "name": "薄塑料杯",
+      "group": "薄壁与脆弱结构",
+      "enabled": false,
+      "geometry": {
+        "path": "risk_mvp/assets/expansion_48/preflight_v1/meshes/new_13/nonconvex_surface_candidate.obj",
+        "bbox_mm": [
+          90.18,
+          90.18,
+          100.0
+        ],
+        "status": "legacy_geometry_unvalidated"
+      },
+      "mass_g": {
+        "value": 27.911,
+        "kind": "derived_external_preset_density",
+        "source": "https://arxiv.org/html/2611.08005#S3",
+        "note": "闭合表面体积 × 借用密度；依赖网格为均质实心物体的假设，非同一物体测量。",
+        "volume_cm3": 29.38,
+        "density_kg_m3": 950
+      },
+      "reference_contact_friction": {
+        "value": 0.32,
+        "kind": "external_category_simulation_preset",
+        "source": "https://arxiv.org/html/2611.08005#S3",
+        "note": "DCAP 类别级模拟材料表；动态/静态摩擦的接触配对、引擎和 XHand 不同，不可视为实测 XHand 摩擦。",
+        "static": 0.45,
+        "material": "plastic"
+      },
+      "xhand_contact_friction": null,
+      "young_modulus_kPa": null,
+      "poisson_ratio": null,
+      "density_kg_m3": null,
+      "damage_force_N": {
+        "value": [
+          1,
+          8
+        ],
+        "kind": "legacy_scenario_candidate",
+        "source": "docs/dataset_48_nominal_parameter_review_v9.json",
+        "note": "按用户要求沿用旧版单接触区域经验范围；不是对应实物实测，几何改变后需要复核。",
+        "criterion": "不可恢复折痕",
+        "enabled": false
+      },
+      "notes": [
+        "除用户要求沿用的损伤力候选外，未列入此版本的旧参数不自动沿用。",
+        "外形、质量和摩擦可能来自不同对象或材料预设；仅供仿真验证，不代表一体化实测。"
+      ],
+      "audit_decision": "跨来源候选",
+      "audit_reason": "薄塑料杯网格体积×通用塑料密度；应复查壁厚和模型体积，刚体不模拟杯壁形变。",
+      "v5_recommendation": "建议保留现有来源候选；尚需引擎接触和动态验证",
+      "v6_recommendation": "建议保留现有来源候选；尚需引擎接触和动态验证"
+    },
+    {
+      "id": "new_14",
+      "name": "粗蛋卷",
+      "group": "薄壁与脆弱结构",
+      "enabled": false,
+      "geometry": {
+        "path": "risk_mvp/assets/expansion_48/preflight_v1/meshes/new_14/nonconvex_surface_candidate.obj",
+        "bbox_mm": [
+          38.15,
+          36.24,
+          93.49
+        ],
+        "status": "legacy_geometry_unvalidated"
+      },
+      "mass_g": {
+        "value": 9.333,
+        "kind": "other_product_portion_weight",
+        "source": "https://www.costco.com/wcsstore/CostcoUSBCCatalogAssetStore/Attachment/1171670%2BNutritionalFacts2017.pdf",
+        "note": "另一种夹心威化卷 3 支 28 g，推导每支 9.33 g；具体尺寸、填充和 38 mm 粗蛋卷不同，非该实例称重。"
+      },
+      "reference_contact_friction": {
+        "value": 0.87,
+        "kind": "user_reviewed_experience_estimate",
+        "source": "docs/dataset_48_nominal_parameter_review_v9.json",
+        "note": "沿用用户此前认可的粗糙烘焙外表经验候选；不代表实测或 XHand 配对。参考烘焙食品相似表面，其他研究场景面包假定 0.6，SoftVTBench 点心 PhysX 动摩擦 1.5。不同物体、接触对和引擎不可拼成精确区间；0.87 为经验候选。",
+        "contact_surface": "干燥烘焙威化表面 × 近似指腹，未经实测",
+        "related_evidence": [
+          {
+            "name": "烘焙食品应用案例",
+            "value": 0.6,
+            "source": "https://laccei.org/LACCEI2022-BocaRaton/full_papers/FP700.pdf",
+            "note": "案例给面包 0.6，接触配对与参数测定方式未明确；不能称为蛋卷/脆筒实测。"
+          },
+          {
+            "name": "SoftVTBench 点心材料动态摩擦",
+            "value": 1.5,
+            "source": "https://github.com/TuojingAI/SoftVTBench/blob/main/tools/bake_eval_asset_materials.py",
+            "note": "PhysX 仿真材料参数；材质、接触对和引擎不同。"
+          }
+        ]
+      },
+      "xhand_contact_friction": null,
+      "young_modulus_kPa": null,
+      "poisson_ratio": null,
+      "density_kg_m3": null,
+      "damage_force_N": {
+        "value": [
+          0.5,
+          5
+        ],
+        "kind": "legacy_scenario_candidate",
+        "source": "docs/dataset_48_nominal_parameter_review_v9.json",
+        "note": "按用户要求沿用旧版单接触区域经验范围；不是对应实物实测，几何改变后需要复核。",
+        "criterion": "蛋卷首次断裂",
+        "enabled": false
+      },
+      "notes": [
+        "除用户要求沿用的损伤力候选外，未列入此版本的旧参数不自动沿用。"
+      ],
+      "audit_decision": "保留；摩擦采用用户此前认可的经验候选，待验证",
+      "audit_reason": "用户明确拒绝以马卡龙、夹心饼干替换；现有外形保留，参数继续补查。",
+      "alternatives": [
+        {
+          "id": "physxverse/32043517c1ae4d01b2fb254cde3dc77d",
+          "name": "Macaron",
+          "source": "https://huggingface.co/datasets/3dailab/SimSure-100K/tree/9a2b7fd82e05dea1db0a3d234f93b76cef29319e",
+          "license": "CC-BY-NC-4.0",
+          "geometry": "risk_mvp/assets/expansion_48/simsure_candidates_v4/physxverse/32043517c1ae4d01b2fb254cde3dc77d/sim/fixed_main/model_visual.xml",
+          "visual_restored": true,
+          "bbox_mm": [
+            66.691,
+            66.691,
+            30.0
+          ],
+          "mass_g": 83.9556,
+          "source_mujoco_sliding_friction": [
+            0.9
+          ],
+          "source_grasp_records": true,
+          "notes": "马卡龙代替蛋卷属于不同食物和形状；3 cm 厚、源有抓取，不能模拟真实脆裂。",
+          "user_rejected_as_replacement": true
+        },
+        {
+          "id": "physxverse/077ca586c28d41628d2eb637f6fa443c",
+          "name": "Oreo",
+          "source": "https://huggingface.co/datasets/3dailab/SimSure-100K/tree/9a2b7fd82e05dea1db0a3d234f93b76cef29319e",
+          "license": "CC-BY-NC-4.0",
+          "geometry": "risk_mvp/assets/expansion_48/simsure_candidates_v4/physxverse/077ca586c28d41628d2eb637f6fa443c/sim/fixed_main/model_visual.xml",
+          "visual_restored": true,
+          "bbox_mm": [
+            86.05,
+            86.05,
+            12.0
+          ],
+          "mass_g": 78.514,
+          "source_mujoco_sliding_friction": [
+            0.9
+          ],
+          "source_grasp_records": false,
+          "notes": "夹心饼干约 1.2 cm 厚，源无抓取记录，尺寸标注和生成外形不一致；用户此前担心饼干难抓。",
+          "user_rejected_as_replacement": true
+        }
+      ],
+      "v5_recommendation": "建议替换：马卡龙；非圆柱蛋卷，3 cm 厚且有源抓取，损失细长结构",
+      "v6_recommendation": "保留原物体；继续寻找配套质量与接触摩擦。用户已拒绝本次替换建议。",
+      "user_rejected_replacements": "马卡龙、夹心饼干",
+      "v7_recommendation": "保留原形；有另一商品质量候选，表面材质和接触摩擦仍待核。拒绝的替换不采纳。",
+      "v8_recommendation": "保留物体与原外形；采用 0.87 作为未实测接触摩擦初始候选。"
+    },
+    {
+      "id": "new_15",
+      "name": "空冰淇淋脆筒",
+      "group": "薄壁与脆弱结构",
+      "enabled": false,
+      "geometry": {
+        "path": "risk_mvp/assets/expansion_48/preflight_v1/meshes/new_15/nonconvex_surface_candidate.obj",
+        "bbox_mm": [
+          62.97,
+          62.97,
+          100.0
+        ],
+        "status": "legacy_geometry_unvalidated"
+      },
+      "mass_g": {
+        "value": 11.812,
+        "kind": "other_product_net_weight_divided_by_count",
+        "source": "https://stopandshop.com/groceries/product/joy-sugar-ice-cream-cones-12-ct-5-oz-box/178606",
+        "note": "Joy 12 支净重 5 oz，平均每支约 11.81 g；另一品牌糖筒，配方与尺寸可能不同，非该实例实测。"
+      },
+      "reference_contact_friction": {
+        "value": 0.87,
+        "kind": "user_reviewed_experience_estimate",
+        "source": "docs/dataset_48_nominal_parameter_review_v9.json",
+        "note": "沿用用户此前认可的粗糙烘焙外表经验候选；不代表实测或 XHand 配对。参考烘焙食品相似表面，其他研究场景面包假定 0.6，SoftVTBench 点心 PhysX 动摩擦 1.5。不同物体、接触对和引擎不可拼成精确区间；0.87 为经验候选。",
+        "contact_surface": "干燥烘焙威化表面 × 近似指腹，未经实测",
+        "related_evidence": [
+          {
+            "name": "烘焙食品应用案例",
+            "value": 0.6,
+            "source": "https://laccei.org/LACCEI2022-BocaRaton/full_papers/FP700.pdf",
+            "note": "案例给面包 0.6，接触配对与参数测定方式未明确；不能称为蛋卷/脆筒实测。"
+          },
+          {
+            "name": "SoftVTBench 点心材料动态摩擦",
+            "value": 1.5,
+            "source": "https://github.com/TuojingAI/SoftVTBench/blob/main/tools/bake_eval_asset_materials.py",
+            "note": "PhysX 仿真材料参数；材质、接触对和引擎不同。"
+          }
+        ]
+      },
+      "xhand_contact_friction": null,
+      "young_modulus_kPa": null,
+      "poisson_ratio": null,
+      "density_kg_m3": null,
+      "damage_force_N": {
+        "value": [
+          0.5,
+          5
+        ],
+        "kind": "legacy_scenario_candidate",
+        "source": "docs/dataset_48_nominal_parameter_review_v9.json",
+        "note": "按用户要求沿用旧版单接触区域经验范围；不是对应实物实测，几何改变后需要复核。",
+        "criterion": "脆筒首次开裂",
+        "enabled": false
+      },
+      "notes": [
+        "除用户要求沿用的损伤力候选外，未列入此版本的旧参数不自动沿用。"
+      ],
+      "audit_decision": "保留；摩擦采用用户此前认可的经验候选，待验证",
+      "audit_reason": "用户明确拒绝以带冰淇淋脆筒替换；现有外形保留，参数继续补查。",
+      "alternatives": [
+        {
+          "id": "physxverse/647db6bb1a13494eb685da0d4ebcab84",
+          "name": "Ice Cream Cone",
+          "source": "https://huggingface.co/datasets/3dailab/SimSure-100K/tree/9a2b7fd82e05dea1db0a3d234f93b76cef29319e",
+          "license": "CC-BY-NC-4.0",
+          "geometry": "risk_mvp/assets/expansion_48/simsure_candidates_v4/physxverse/647db6bb1a13494eb685da0d4ebcab84/sim/fixed_main/model_visual.xml",
+          "visual_restored": true,
+          "bbox_mm": [
+            57.061,
+            57.194,
+            150.0
+          ],
+          "mass_g": 58.191,
+          "source_mujoco_sliding_friction": [
+            0.9
+          ],
+          "source_grasp_records": true,
+          "notes": "带冰淇淋的脆筒，非空脆筒；模型为刚体，不产生真实脆裂。",
+          "user_rejected_as_replacement": true
+        },
+        {
+          "id": "physxverse/209cb9da0ea64cba916182f29393ca1a",
+          "name": "Ice Cream Cone",
+          "source": "https://huggingface.co/datasets/3dailab/SimSure-100K/tree/9a2b7fd82e05dea1db0a3d234f93b76cef29319e",
+          "license": "CC-BY-NC-4.0",
+          "geometry": "risk_mvp/assets/expansion_48/simsure_candidates_v4/physxverse/209cb9da0ea64cba916182f29393ca1a/sim/fixed_main/model_visual.xml",
+          "visual_restored": true,
+          "bbox_mm": [
+            88.35,
+            95.73,
+            63.0
+          ],
+          "mass_g": 2.2367,
+          "source_mujoco_sliding_friction": [
+            0.6,
+            0.9
+          ],
+          "source_grasp_records": false,
+          "notes": "包含方形底板和锥顶造型，整体算同一刚体；2.24 g，缺源抓取，不可直接作单独空脆筒。",
+          "user_rejected_as_replacement": true
+        }
+      ],
+      "v5_recommendation": "建议替换：带冰淇淋脆筒；非空筒且刚体不模拟脆裂",
+      "v6_recommendation": "保留原物体；继续寻找配套质量与接触摩擦。用户已拒绝本次替换建议。",
+      "user_rejected_replacements": "带冰淇淋脆筒",
+      "v7_recommendation": "保留原形；有另一商品质量候选，表面材质和接触摩擦仍待核。拒绝的替换不采纳。",
+      "v8_recommendation": "保留物体与原外形；采用 0.87 作为未实测接触摩擦初始候选。"
+    },
+    {
+      "id": "new_16",
+      "name": "薄壁花盆",
+      "group": "薄壁与脆弱结构",
+      "enabled": false,
+      "geometry": {
+        "path": "risk_mvp/assets/expansion_48/preflight_v1/meshes/new_16/nonconvex_surface_candidate.obj",
+        "bbox_mm": [
+          94.11,
+          94.21,
+          86.44
+        ],
+        "status": "legacy_geometry_unvalidated"
+      },
+      "mass_g": {
+        "value": 22.562,
+        "kind": "derived_external_preset_density",
+        "source": "https://arxiv.org/html/2611.08005#S3",
+        "note": "闭合表面体积 × 借用密度；依赖网格为均质实心物体的假设，非同一物体测量。",
+        "volume_cm3": 23.75,
+        "density_kg_m3": 950
+      },
+      "reference_contact_friction": {
+        "value": 0.32,
+        "kind": "external_category_simulation_preset",
+        "source": "https://arxiv.org/html/2611.08005#S3",
+        "note": "DCAP 类别级模拟材料表；动态/静态摩擦的接触配对、引擎和 XHand 不同，不可视为实测 XHand 摩擦。",
+        "static": 0.45,
+        "material": "plastic"
+      },
+      "xhand_contact_friction": null,
+      "young_modulus_kPa": null,
+      "poisson_ratio": null,
+      "density_kg_m3": null,
+      "damage_force_N": {
+        "value": [
+          4,
+          25
+        ],
+        "kind": "legacy_scenario_candidate",
+        "source": "docs/dataset_48_nominal_parameter_review_v9.json",
+        "note": "按用户要求沿用旧版单接触区域经验范围；不是对应实物实测，几何改变后需要复核。",
+        "criterion": "破裂或不可恢复屈曲",
+        "enabled": false
+      },
+      "notes": [
+        "除用户要求沿用的损伤力候选外，未列入此版本的旧参数不自动沿用。",
+        "外形、质量和摩擦可能来自不同对象或材料预设；仅供仿真验证，不代表一体化实测。"
+      ],
+      "audit_decision": "跨来源候选",
+      "audit_reason": "现有花盆按通用塑料近似，不证明原始花盆材质；几何体积和壁厚需复核。",
+      "v5_recommendation": "保留待核：塑料材质假设和壁厚未核",
+      "v6_recommendation": "保留待核：塑料材质假设和壁厚未核"
+    },
+    {
+      "id": "new_17",
+      "name": "金枪鱼罐头",
+      "group": "坚固物体",
+      "enabled": false,
+      "geometry": {
+        "path": "risk_mvp/assets/expansion_48/prl_assets_v1/tuna_fish_can/tuna_fish_can.xml",
+        "visual_obj": "risk_mvp/assets/expansion_48/prl_assets_v1/tuna_fish_can/tuna_fish_can_visual.obj",
+        "bbox_mm": [
+          85.51,
+          85.614,
+          33.511
+        ],
+        "format": "MuJoCo MJCF",
+        "status": "source_mujoco_compiled_and_genesis_cpu_built_dynamics_unvalidated",
+        "source": "https://github.com/personalrobotics/prl_assets/tree/5838b06bcb287633d86326920bf3647e90ba4b38/src/prl_assets/objects/ycbv/tuna_fish_can",
+        "ngeom": 2,
+        "genesis_build_notes": [
+          "MJCF 扭转摩擦未启用",
+          "导入时求解器将源时间常数由 0.004 调为 0.02；须在实际仿真参数下复核。"
+        ]
+      },
+      "mass_g": {
+        "value": 171.0,
+        "kind": "source_mujoco_mass",
+        "source": "https://github.com/personalrobotics/prl_assets/tree/5838b06bcb287633d86326920bf3647e90ba4b38/src/prl_assets/objects/ycbv/tuna_fish_can",
+        "note": "原 MJCF 质量；YCB 新导入质量来自原表，历史模型可能使用源作者设定。"
+      },
+      "reference_contact_friction": {
+        "value": 0.6,
+        "kind": "source_mujoco_geom_parameter",
+        "source": "https://github.com/personalrobotics/prl_assets/tree/5838b06bcb287633d86326920bf3647e90ba4b38/src/prl_assets/objects/ycbv/tuna_fish_can",
+        "note": "MuJoCo 碰撞几何的滑动摩擦配置；原仓库说明接触参数为估计，不是 XHand 接触实测。",
+        "full_mujoco_friction": [
+          0.6,
+          0.005,
+          0.0001
+        ]
+      },
+      "xhand_contact_friction": null,
+      "young_modulus_kPa": null,
+      "poisson_ratio": null,
+      "density_kg_m3": null,
+      "damage_force_N": {
+        "value": [
+          40,
+          120
+        ],
+        "kind": "legacy_scenario_candidate",
+        "source": "docs/dataset_48_nominal_parameter_review_v9.json",
+        "note": "按用户要求沿用旧版单接触区域经验范围；不是对应实物实测，几何改变后需要复核。",
+        "criterion": "罐体明显凹陷",
+        "enabled": false
+      },
+      "notes": [
+        "除用户要求沿用的损伤力候选外，未列入此版本的旧参数不自动沿用。"
+      ],
+      "audit_decision": "补齐（仿真来源）",
+      "audit_reason": "已核查同名 YCB 仿真模型、质量、碰撞及摩擦。",
+      "v5_recommendation": "建议保留现有来源候选；尚需引擎接触和动态验证",
+      "v6_recommendation": "建议保留现有来源候选；尚需引擎接触和动态验证"
+    },
+    {
+      "id": "new_18",
+      "name": "小食品盒",
+      "group": "坚固物体",
+      "enabled": false,
+      "geometry": {
+        "path": "risk_mvp/assets/expansion_48/prl_assets_v1/gelatin_box/gelatin_box.xml",
+        "visual_obj": "risk_mvp/assets/expansion_48/prl_assets_v1/gelatin_box/gelatin_box_visual.obj",
+        "bbox_mm": [
+          73.1,
+          89.7,
+          30.1
+        ],
+        "format": "MuJoCo MJCF",
+        "status": "source_mujoco_compiled_genesis_unvalidated",
+        "source": "https://github.com/personalrobotics/prl_assets/tree/5838b06bcb287633d86326920bf3647e90ba4b38/src/prl_assets/objects/ycbv/gelatin_box",
+        "ngeom": 2
+      },
+      "mass_g": {
+        "value": 100.0,
+        "kind": "source_mujoco_mass",
+        "source": "https://github.com/personalrobotics/prl_assets/tree/5838b06bcb287633d86326920bf3647e90ba4b38/src/prl_assets/objects/ycbv/gelatin_box",
+        "note": "原 MJCF 质量；YCB 新导入质量来自原表，历史模型可能使用源作者设定。"
+      },
+      "reference_contact_friction": {
+        "value": 0.7,
+        "kind": "source_mujoco_geom_parameter",
+        "source": "https://github.com/personalrobotics/prl_assets/tree/5838b06bcb287633d86326920bf3647e90ba4b38/src/prl_assets/objects/ycbv/gelatin_box",
+        "note": "MuJoCo 碰撞几何的滑动摩擦配置；原仓库说明接触参数为估计，不是 XHand 接触实测。",
+        "full_mujoco_friction": [
+          0.7,
+          0.005,
+          0.0001
+        ]
+      },
+      "xhand_contact_friction": null,
+      "young_modulus_kPa": null,
+      "poisson_ratio": null,
+      "density_kg_m3": null,
+      "damage_force_N": {
+        "value": [
+          8,
+          35
+        ],
+        "kind": "legacy_scenario_candidate",
+        "source": "docs/dataset_48_nominal_parameter_review_v9.json",
+        "note": "按用户要求沿用旧版单接触区域经验范围；不是对应实物实测，几何改变后需要复核。",
+        "criterion": "显著压坏",
+        "enabled": false
+      },
+      "notes": [
+        "除用户要求沿用的损伤力候选外，未列入此版本的旧参数不自动沿用。",
+        "YCB 表内食品盒尺寸与当前扫描包围盒存在差异，质量和几何对应关系待核。"
+      ],
+      "audit_decision": "补齐（仿真来源）",
+      "audit_reason": "已核查同名 YCB 仿真模型、质量、碰撞及摩擦。",
+      "v5_recommendation": "建议保留现有来源候选；尚需引擎接触和动态验证",
+      "v6_recommendation": "建议保留现有来源候选；尚需引擎接触和动态验证"
+    },
+    {
+      "id": "new_19",
+      "name": "木块",
+      "group": "坚固物体",
+      "enabled": false,
+      "geometry": {
+        "path": "risk_mvp/assets/expansion_48/prl_wood_scaled_v3/wood_block_scaled.xml",
+        "bbox_mm": [
+          75.62727889022233,
+          75.32584224391815,
+          144.99999999999997
+        ],
+        "format": "MuJoCo MJCF",
+        "status": "scaled_mujoco_compiled_genesis_unvalidated",
+        "source": "https://github.com/personalrobotics/prl_assets/tree/5838b06bcb287633d86326920bf3647e90ba4b38/src/prl_assets/objects/ycbv/wood_block",
+        "scale": 0.704259558161377
+      },
+      "mass_g": {
+        "value": 254.6395,
+        "kind": "scaled_source_mass",
+        "source": "https://github.com/personalrobotics/prl_assets/tree/5838b06bcb287633d86326920bf3647e90ba4b38/src/prl_assets/objects/ycbv/wood_block",
+        "note": "源模型 729 g；几何等比缩小，按质量 ∝ 缩放比例³，假设密度不变。"
+      },
+      "reference_contact_friction": {
+        "value": 0.6,
+        "kind": "source_mujoco_geom_parameter",
+        "source": "https://github.com/personalrobotics/prl_assets/tree/5838b06bcb287633d86326920bf3647e90ba4b38/src/prl_assets/objects/ycbv/wood_block",
+        "note": "原模型滑动摩擦，源模型设定值，不等于 XHand 实测。"
+      },
+      "xhand_contact_friction": null,
+      "young_modulus_kPa": null,
+      "poisson_ratio": null,
+      "density_kg_m3": null,
+      "damage_force_N": {
+        "value": [
+          40,
+          120
+        ],
+        "kind": "legacy_scenario_candidate",
+        "source": "docs/dataset_48_nominal_parameter_review_v9.json",
+        "note": "按用户要求沿用旧版单接触区域经验范围；不是对应实物实测，几何改变后需要复核。",
+        "criterion": "明显永久压痕或破坏",
+        "enabled": false
+      },
+      "notes": [
+        "除用户要求沿用的损伤力候选外，未列入此版本的旧参数不自动沿用。"
+      ],
+      "audit_decision": "补齐（同源缩放）",
+      "audit_reason": "PRL/YCB 木块 MJCF 缩放，几何、质量及摩擦一致派生；MuJoCo 编译通过，Genesis 未验证。",
+      "v5_recommendation": "建议保留现有来源候选；尚需引擎接触和动态验证",
+      "v6_recommendation": "建议保留现有来源候选；尚需引擎接触和动态验证"
+    },
+    {
+      "id": "new_20",
+      "name": "塑料机器人玩具",
+      "group": "坚固物体",
+      "enabled": false,
+      "geometry": {
+        "path": "risk_mvp/assets/expansion_48/preflight_v1/meshes/new_20/convex_hull_candidate.obj",
+        "bbox_mm": [
+          69.47,
+          45.81,
+          79.18
+        ],
+        "status": "legacy_geometry_unvalidated"
+      },
+      "mass_g": {
+        "value": 122.208,
+        "kind": "derived_external_preset_density",
+        "source": "https://arxiv.org/html/2611.08005#S3",
+        "note": "闭合表面体积 × 借用密度；依赖网格为均质实心物体的假设，非同一物体测量。",
+        "volume_cm3": 128.64,
+        "density_kg_m3": 950
+      },
+      "reference_contact_friction": {
+        "value": 0.32,
+        "kind": "external_category_simulation_preset",
+        "source": "https://arxiv.org/html/2611.08005#S3",
+        "note": "DCAP 类别级模拟材料表；动态/静态摩擦的接触配对、引擎和 XHand 不同，不可视为实测 XHand 摩擦。",
+        "static": 0.45,
+        "material": "plastic"
+      },
+      "xhand_contact_friction": null,
+      "young_modulus_kPa": null,
+      "poisson_ratio": null,
+      "density_kg_m3": null,
+      "damage_force_N": {
+        "value": [
+          20,
+          70
+        ],
+        "kind": "legacy_scenario_candidate",
+        "source": "docs/dataset_48_nominal_parameter_review_v9.json",
+        "note": "按用户要求沿用旧版单接触区域经验范围；不是对应实物实测，几何改变后需要复核。",
+        "criterion": "裂开或明显永久变形",
+        "enabled": false
+      },
+      "notes": [
+        "除用户要求沿用的损伤力候选外，未列入此版本的旧参数不自动沿用。",
+        "外形、质量和摩擦可能来自不同对象或材料预设；仅供仿真验证，不代表一体化实测。"
+      ],
+      "audit_decision": "跨来源候选",
+      "audit_reason": "按均质实心塑料玩具近似；实际玩具常为空心，模型体积和质量可能偏差较大。",
+      "v5_recommendation": "保留待核：均质实心假设可能高估空心玩具质量",
+      "v6_recommendation": "保留待核：均质实心假设可能高估空心玩具质量"
+    },
+    {
+      "id": "new_21",
+      "name": "洗护瓶",
+      "group": "坚固物体",
+      "enabled": false,
+      "geometry": {
+        "path": "risk_mvp/assets/expansion_48/projectsim_reconstruction_v2/shampoo_bottle/simready_usd/shampoo_bottle.usd",
+        "bbox_mm": [
+          79.227,
+          42.61,
+          242.007
+        ],
+        "format": "USD",
+        "source": "https://huggingface.co/datasets/projectsim/simready-assets/tree/eb84f166d4946dd875f78736f56cffb7770138f1/shampoo_bottle",
+        "status": "source_usd_opened_genesis_dynamics_unvalidated"
+      },
+      "mass_g": {
+        "value": 500.2,
+        "kind": "source_simulation_estimate",
+        "source": "https://huggingface.co/datasets/projectsim/simready-assets/tree/eb84f166d4946dd875f78736f56cffb7770138f1/shampoo_bottle",
+        "note": "源质量是材料密度计算或 VLM 分件估计；非实测。",
+        "mass_sources": {
+          "bottle": "VLM per-part estimate, 3 of 3 meshes",
+          "lid": "VLM per-part estimate, 2 of 2 meshes"
+        }
+      },
+      "reference_contact_friction": {
+        "value": 0.28,
+        "kind": "source_material_table_pair",
+        "source": "https://huggingface.co/datasets/projectsim/simready-assets/tree/eb84f166d4946dd875f78736f56cffb7770138f1/shampoo_bottle",
+        "note": "源材料表对干燥钢的摩擦，不是 XHand 物理测量。",
+        "static": 0.35,
+        "contact_surface": "pair_value_on_steel_dry"
+      },
+      "xhand_contact_friction": null,
+      "young_modulus_kPa": null,
+      "poisson_ratio": null,
+      "density_kg_m3": null,
+      "damage_force_N": {
+        "value": [
+          15,
+          60
+        ],
+        "kind": "legacy_scenario_candidate",
+        "source": "docs/dataset_48_nominal_parameter_review_v9.json",
+        "note": "按用户要求沿用旧版单接触区域经验范围；不是对应实物实测，几何改变后需要复核。",
+        "criterion": "明显压坏",
+        "enabled": false
+      },
+      "notes": [
+        "除用户要求沿用的损伤力候选外，未列入此版本的旧参数不自动沿用。"
+      ],
+      "audit_decision": "补齐（仿真来源）",
+      "audit_reason": "使用源 USD 尺寸、质量、碰撞及材料表摩擦；Genesis 未验证。",
+      "v5_recommendation": "建议保留现有来源候选；尚需引擎接触和动态验证",
+      "v6_recommendation": "建议保留现有来源候选；尚需引擎接触和动态验证"
+    },
+    {
+      "id": "new_22",
+      "name": "金属文具盒",
+      "group": "坚固物体",
+      "enabled": false,
+      "geometry": {
+        "path": "risk_mvp/assets/expansion_48/projectsim/hinged_pencil_case/simready_usd/hinged_pencil_case.usd",
+        "bbox_mm": [
+          231.3,
+          99.3,
+          34.0
+        ],
+        "status": "original_usd_runtime_dynamics_unvalidated",
+        "legacy_visual_path": "risk_mvp/assets/expansion_48/preflight_v1/meshes/new_22/nonconvex_surface_candidate.obj"
+      },
+      "mass_g": {
+        "value": 131.1,
+        "kind": "source_simulation_estimate",
+        "source": "risk_mvp/assets/expansion_48/projectsim/hinged_pencil_case/simready_usd/hinged_pencil_case.json",
+        "note": "未缩放源模型；VLM 分件估计，不是实测。",
+        "link_masses_g": {
+          "base": 73.2,
+          "lid": 57.9
+        }
+      },
+      "reference_contact_friction": {
+        "value": 0.45,
+        "kind": "source_material_table_pair",
+        "source": "risk_mvp/assets/expansion_48/projectsim/hinged_pencil_case/simready_usd/hinged_pencil_case.json",
+        "note": "干燥钢表面的静/动摩擦表值，不是 XHand 接触。",
+        "static": 0.6,
+        "contact_surface": "pair_value_on_steel_dry"
+      },
+      "xhand_contact_friction": null,
+      "young_modulus_kPa": null,
+      "poisson_ratio": null,
+      "density_kg_m3": null,
+      "damage_force_N": {
+        "value": [
+          40,
+          120
+        ],
+        "kind": "legacy_scenario_candidate",
+        "source": "docs/dataset_48_nominal_parameter_review_v9.json",
+        "note": "按用户要求沿用旧版单接触区域经验范围；不是对应实物实测，几何改变后需要复核。",
+        "criterion": "薄金属壁明显凹陷",
+        "enabled": false
+      },
+      "notes": [
+        "除用户要求沿用的损伤力候选外，未列入此版本的旧参数不自动沿用。",
+        "采用原始 USD，原铰链、碰撞及质量分布在 Genesis 中的运行语义尚未验证。"
+      ],
+      "audit_decision": "保留（上一版）",
+      "audit_reason": "保留用户已接受的来源候选；非真机标定。",
+      "v5_recommendation": "建议保留现有来源候选；尚需引擎接触和动态验证",
+      "v6_recommendation": "建议保留现有来源候选；尚需引擎接触和动态验证"
+    },
+    {
+      "id": "new_23",
+      "name": "马克杯",
+      "group": "坚固物体",
+      "enabled": false,
+      "geometry": {
+        "path": "risk_mvp/assets/expansion_48/prl_assets_v1/mug/mug.xml",
+        "visual_obj": "risk_mvp/assets/expansion_48/prl_assets_v1/mug/mug_visual.obj",
+        "bbox_mm": [
+          116.964,
+          93.075,
+          81.374
+        ],
+        "format": "MuJoCo MJCF",
+        "status": "source_mujoco_compiled_genesis_unvalidated",
+        "source": "https://github.com/personalrobotics/prl_assets/tree/5838b06bcb287633d86326920bf3647e90ba4b38/src/prl_assets/objects/ycbv/mug",
+        "ngeom": 24
+      },
+      "mass_g": {
+        "value": 118.0,
+        "kind": "source_mujoco_mass",
+        "source": "https://github.com/personalrobotics/prl_assets/tree/5838b06bcb287633d86326920bf3647e90ba4b38/src/prl_assets/objects/ycbv/mug",
+        "note": "原 MJCF 质量；YCB 新导入质量来自原表，历史模型可能使用源作者设定。"
+      },
+      "reference_contact_friction": {
+        "value": 0.6,
+        "kind": "source_mujoco_geom_parameter",
+        "source": "https://github.com/personalrobotics/prl_assets/tree/5838b06bcb287633d86326920bf3647e90ba4b38/src/prl_assets/objects/ycbv/mug",
+        "note": "MuJoCo 碰撞几何的滑动摩擦配置；原仓库说明接触参数为估计，不是 XHand 接触实测。",
+        "full_mujoco_friction": [
+          0.6,
+          0.005,
+          0.0001
+        ]
+      },
+      "xhand_contact_friction": null,
+      "young_modulus_kPa": null,
+      "poisson_ratio": null,
+      "density_kg_m3": null,
+      "damage_force_N": {
+        "value": [
+          40,
+          120
+        ],
+        "kind": "legacy_scenario_candidate",
+        "source": "docs/dataset_48_nominal_parameter_review_v9.json",
+        "note": "按用户要求沿用旧版单接触区域经验范围；不是对应实物实测，几何改变后需要复核。",
+        "criterion": "金属杯体明显凹陷",
+        "enabled": false
+      },
+      "notes": [
+        "除用户要求沿用的损伤力候选外，未列入此版本的旧参数不自动沿用。"
+      ],
+      "audit_decision": "补齐（仿真来源）",
+      "audit_reason": "已核查同名 YCB 仿真模型、质量、碰撞及摩擦。",
+      "v5_recommendation": "建议保留现有来源候选；尚需引擎接触和动态验证",
+      "v6_recommendation": "建议保留现有来源候选；尚需引擎接触和动态验证"
+    },
+    {
+      "id": "new_25",
+      "name": "厨房海绵",
+      "group": "柔软可压缩",
+      "enabled": false,
+      "geometry": {
+        "path": "risk_mvp/assets/expansion_48/preflight_v1/meshes/new_25/fem_candidate_surface.obj",
+        "bbox_mm": [
+          110.0,
+          73.53,
+          27.5
+        ],
+        "status": "existing_tet_static_checks_passed_dynamic_unvalidated",
+        "tetrahedra_npz": "risk_mvp/assets/expansion_48/preflight_v1/meshes/new_25/fem_candidate_tets.npz"
+      },
+      "mass_g": {
+        "value": 47.8725,
+        "kind": "derived_from_borrowed_preset",
+        "source": "https://github.com/scottstts/NeDO-Web-Sim/blob/574f9d99c3f1283480f7e383a054dbe2345ba957/src/core/types.ts",
+        "note": "既有闭合网格体积 × 通用模拟预设密度；预设非对应实物标定。",
+        "volume_cm3": 191.49
+      },
+      "reference_contact_friction": null,
+      "xhand_contact_friction": null,
+      "young_modulus_kPa": {
+        "value": 15.0,
+        "kind": "generic_simulator_preset",
+        "source": "https://github.com/scottstts/NeDO-Web-Sim/blob/574f9d99c3f1283480f7e383a054dbe2345ba957/src/core/types.ts",
+        "note": "NeDO 通用材料预设，不是此实例实测。"
+      },
+      "poisson_ratio": {
+        "value": 0.25,
+        "kind": "generic_simulator_preset",
+        "source": "https://github.com/scottstts/NeDO-Web-Sim/blob/574f9d99c3f1283480f7e383a054dbe2345ba957/src/core/types.ts",
+        "note": "NeDO 通用材料预设，不是此实例实测。"
+      },
+      "density_kg_m3": {
+        "value": 250.0,
+        "kind": "generic_simulator_preset",
+        "source": "https://github.com/scottstts/NeDO-Web-Sim/blob/574f9d99c3f1283480f7e383a054dbe2345ba957/src/core/types.ts",
+        "note": "NeDO 通用材料预设，不是此实例实测。"
+      },
+      "damage_force_N": {
+        "value": [
+          30,
+          90
+        ],
+        "kind": "legacy_scenario_candidate",
+        "source": "docs/dataset_48_nominal_parameter_review_v9.json",
+        "note": "按用户要求沿用旧版单接触区域经验范围；不是对应实物实测，几何改变后需要复核。",
+        "criterion": "撕裂或显著不可恢复压痕",
+        "enabled": false
+      },
+      "notes": [
+        "除用户要求沿用的损伤力候选外，未列入此版本的旧参数不自动沿用。"
+      ],
+      "audit_decision": "补齐（仿真来源）",
+      "audit_reason": "对现有外形借用 NeDO 通用泡沫预设；不是同一实物的物性，密度 250 kg/m³ 的质量需确认。",
+      "source_simulation_material_friction": {
+        "value": 0.8,
+        "kind": "generic_simulator_preset",
+        "source": "https://github.com/scottstts/NeDO-Web-Sim/blob/574f9d99c3f1283480f7e383a054dbe2345ba957/src/core/types.ts",
+        "note": "源模拟器库伦摩擦设置；与 Genesis 接触组合语义未对齐。"
+      },
+      "source_simulation_damping_rate_s-1": 1.5,
+      "v5_recommendation": "建议保留现有来源候选；尚需引擎接触和动态验证",
+      "v6_recommendation": "建议保留现有来源候选；尚需引擎接触和动态验证"
+    },
+    {
+      "id": "new_26",
+      "name": "天然沐浴海绵",
+      "group": "柔软可压缩",
+      "enabled": false,
+      "geometry": {
+        "path": "risk_mvp/assets/expansion_48/preflight_v1/meshes/new_26/fem_candidate_surface.obj",
+        "bbox_mm": [
+          120.0,
+          79.21,
+          77.22
+        ],
+        "status": "existing_tets_dynamic_unvalidated",
+        "tetrahedra_npz": "risk_mvp/assets/expansion_48/preflight_v1/meshes/new_26/fem_candidate_tets.npz"
+      },
+      "mass_g": {
+        "value": 11.865,
+        "kind": "derived_external_preset_density",
+        "source": "https://arxiv.org/html/2611.08005#S3",
+        "note": "闭合表面体积 × 借用密度；依赖网格为均质实心物体的假设，非同一物体测量。",
+        "volume_cm3": 339.01,
+        "density_kg_m3": 35
+      },
+      "reference_contact_friction": null,
+      "xhand_contact_friction": null,
+      "young_modulus_kPa": {
+        "value": 80,
+        "kind": "external_category_simulation_preset",
+        "source": "https://arxiv.org/html/2611.08005#S3",
+        "note": "通用类别参数；不是该物体材料辨识。"
+      },
+      "poisson_ratio": {
+        "value": 0.3,
+        "kind": "external_category_simulation_preset",
+        "source": "https://arxiv.org/html/2611.08005#S3",
+        "note": "通用类别参数；不是该物体材料辨识。"
+      },
+      "density_kg_m3": {
+        "value": 35,
+        "kind": "external_category_simulation_preset",
+        "source": "https://arxiv.org/html/2611.08005#S3",
+        "note": "通用类别参数；不是该物体材料辨识。"
+      },
+      "damage_force_N": {
+        "value": [
+          25,
+          80
+        ],
+        "kind": "legacy_scenario_candidate",
+        "source": "docs/dataset_48_nominal_parameter_review_v9.json",
+        "note": "按用户要求沿用旧版单接触区域经验范围；不是对应实物实测，几何改变后需要复核。",
+        "criterion": "撕裂或明显不可恢复损坏",
+        "enabled": false
+      },
+      "notes": [
+        "除用户要求沿用的损伤力候选外，未列入此版本的旧参数不自动沿用。"
+      ],
+      "audit_decision": "跨来源候选",
+      "audit_reason": "借用软泡沫通用参数近似天然沐浴海绵；不是天然海绵材料实测，质量基于现有体积。 新增机器人触觉实验泡沫的尺寸与 E/ν/密度候选，但摩擦无来源，代替天然海绵会损失材质多样性。",
+      "source_simulation_material_friction": {
+        "value": 0.55,
+        "kind": "external_category_simulation_preset",
+        "source": "https://arxiv.org/html/2611.08005#S3",
+        "note": "DCAP 类别级模拟材料表；动态/静态摩擦的接触配对、引擎和 XHand 不同，不可视为实测 XHand 摩擦。",
+        "static": 0.7,
+        "material": "soft_foam"
+      },
+      "alternatives": [
+        {
+          "name": "Bultex 30 泡沫块（替代天然海绵）",
+          "geometry": "risk_mvp/assets/expansion_48/published_foam_v5/surface.obj",
+          "tetrahedra_npz": "risk_mvp/assets/expansion_48/published_foam_v5/tets.npz",
+          "bbox_mm": [
+            80,
+            50,
+            20
+          ],
+          "mass_g": 2.4,
+          "young_modulus_kPa": 3.2,
+          "poisson_ratio": 0.15,
+          "density_kg_m3": 30,
+          "friction": null,
+          "source": "https://jsanch2s.github.io/files/2018_shape_sensing.pdf#page=5",
+          "notes": "按文献尺寸自主重建；泡沫材料性质取论文中试样，非论文原始网格；摩擦缺失且有与厨房海绵重复的覆盖风险。"
+        }
+      ],
+      "v5_recommendation": "保留待选：天然海绵借通用泡沫；可替代为 Bultex 泡沫块但摩擦缺失且与厨房海绵相近",
+      "v6_recommendation": "保留待选：天然海绵借通用泡沫；可替代为 Bultex 泡沫块但摩擦缺失且与厨房海绵相近",
+      "additional_evidence": [
+        {
+          "topic": "PokeFlex 相近物体的实测质量与等效点压刚度",
+          "source": "https://pokeflex-dataset.github.io/",
+          "note": "该数据集毛绒章鱼 130 g、尺寸 22×22×11 cm、等效点压刚度 325 N/m；海绵 28 g、22×12×6.1 cm、1045 N/m。对象及加载位置不同，N/m 是整体等效刚度，不是杨氏模量，不能直接赋值现有物体。"
+        }
+      ]
+    },
+    {
+      "id": "new_27",
+      "name": "杯子蛋糕",
+      "group": "柔软可压缩",
+      "enabled": false,
+      "geometry": {
+        "path": "risk_mvp/assets/expansion_48/preflight_v1/meshes/new_27/fem_candidate_surface.obj",
+        "bbox_mm": [
+          86.33,
+          87.16,
+          90.0
+        ],
+        "status": "legacy_geometry_unvalidated"
+      },
+      "mass_g": {
+        "value": 106.479,
+        "kind": "derived_from_borrowed_density",
+        "source": "https://github.com/TuojingAI/SoftVTBench/blob/main/tools/bake_eval_asset_materials.py",
+        "note": "当前闭合外表面体积 × 借用密度；非实测，也不是原 SoftVTBench 对应几何的质量。",
+        "volume_cm3": 354.93
+      },
+      "reference_contact_friction": null,
+      "xhand_contact_friction": null,
+      "young_modulus_kPa": {
+        "value": 90.0,
+        "kind": "simulation_parameter_borrowed",
+        "source": "https://github.com/TuojingAI/SoftVTBench/blob/main/tools/bake_eval_asset_materials.py",
+        "note": "借 pastry009；其仿真几何不同，非该实物实测。"
+      },
+      "poisson_ratio": {
+        "value": 0.37,
+        "kind": "simulation_parameter_borrowed",
+        "source": "https://github.com/TuojingAI/SoftVTBench/blob/main/tools/bake_eval_asset_materials.py",
+        "note": "借 pastry009；非该物体测量。"
+      },
+      "density_kg_m3": {
+        "value": 300.0,
+        "kind": "simulation_parameter_borrowed",
+        "source": "https://github.com/TuojingAI/SoftVTBench/blob/main/tools/bake_eval_asset_materials.py",
+        "note": "借 pastry009；与当前几何组合需实测验证。"
+      },
+      "damage_force_N": {
+        "value": [
+          2,
+          10
+        ],
+        "kind": "legacy_scenario_candidate",
+        "source": "docs/dataset_48_nominal_parameter_review_v9.json",
+        "note": "按用户要求沿用旧版单接触区域经验范围；不是对应实物实测，几何改变后需要复核。",
+        "criterion": "明显压坏",
+        "enabled": false
+      },
+      "notes": [
+        "除用户要求沿用的损伤力候选外，未列入此版本的旧参数不自动沿用。",
+        "仿真 E、ν、密度成套借用，几何不同且未完成真机标定。",
+        "不把 SoftVTBench 形变统计阈值当成真实破坏力。"
+      ],
+      "source_simulation_material_friction": {
+        "value": 1.5,
+        "kind": "source_physx_material_parameter",
+        "source": "https://github.com/TuojingAI/SoftVTBench/blob/main/tools/bake_eval_asset_materials.py",
+        "note": "SoftVTBench 对软体材料设置的动态摩擦属性；不是直接测量的 XHand 接触系数，不可不经适配直接等同 Genesis 有效摩擦。"
+      },
+      "audit_decision": "保留（上一版）",
+      "audit_reason": "保留用户已接受的来源候选；非真机标定。",
+      "v5_recommendation": "建议保留现有来源候选；尚需引擎接触和动态验证",
+      "v6_recommendation": "建议保留现有来源候选；尚需引擎接触和动态验证"
+    },
+    {
+      "id": "new_28",
+      "name": "小毛绒兔",
+      "group": "柔软可压缩",
+      "enabled": false,
+      "geometry": {
+        "path": "risk_mvp/assets/expansion_48/preflight_v1/meshes/new_28/fem_candidate_surface.obj",
+        "bbox_mm": [
+          80.43,
+          90.25,
+          130.0
+        ],
+        "status": "existing_tets_dynamic_unvalidated",
+        "tetrahedra_npz": "risk_mvp/assets/expansion_48/preflight_v1/meshes/new_28/fem_candidate_tets.npz"
+      },
+      "mass_g": {
+        "value": 9.053,
+        "kind": "derived_external_preset_density",
+        "source": "https://arxiv.org/html/2611.08005#S3",
+        "note": "闭合表面体积 × 借用密度；依赖网格为均质实心物体的假设，非同一物体测量。",
+        "volume_cm3": 201.17,
+        "density_kg_m3": 45
+      },
+      "reference_contact_friction": null,
+      "xhand_contact_friction": null,
+      "young_modulus_kPa": {
+        "value": 30,
+        "kind": "external_category_simulation_preset",
+        "source": "https://arxiv.org/html/2611.08005#S3",
+        "note": "通用类别参数；不是该物体材料辨识。"
+      },
+      "poisson_ratio": {
+        "value": 0.35,
+        "kind": "external_category_simulation_preset",
+        "source": "https://arxiv.org/html/2611.08005#S3",
+        "note": "通用类别参数；不是该物体材料辨识。"
+      },
+      "density_kg_m3": {
+        "value": 45,
+        "kind": "external_category_simulation_preset",
+        "source": "https://arxiv.org/html/2611.08005#S3",
+        "note": "通用类别参数；不是该物体材料辨识。"
+      },
+      "damage_force_N": {
+        "value": [
+          60,
+          180
+        ],
+        "kind": "legacy_scenario_candidate",
+        "source": "docs/dataset_48_nominal_parameter_review_v9.json",
+        "note": "按用户要求沿用旧版单接触区域经验范围；不是对应实物实测，几何改变后需要复核。",
+        "criterion": "撕裂或明显永久变形",
+        "enabled": false
+      },
+      "notes": [
+        "除用户要求沿用的损伤力候选外，未列入此版本的旧参数不自动沿用。"
+      ],
+      "audit_decision": "跨来源候选",
+      "audit_reason": "毛绒填充预设均质近似整个玩具，包含表皮摩擦的近似；质量约 9 g，表皮、填充和动态稳定性未验证。",
+      "source_simulation_material_friction": {
+        "value": 0.6,
+        "kind": "external_category_simulation_preset",
+        "source": "https://arxiv.org/html/2611.08005#S3",
+        "note": "DCAP 类别级模拟材料表；动态/静态摩擦的接触配对、引擎和 XHand 不同，不可视为实测 XHand 摩擦。",
+        "static": 0.75,
+        "material": "plush_fill"
+      },
+      "additional_evidence": [
+        {
+          "topic": "PlushSim",
+          "source": "https://github.com/NVlabs/ACID/tree/bbf0c49195daf77a92d88d2f3238c0f4b8b0be0e/PlushSim",
+          "note": "脚本从 USD 场景绑定材料，数值不在脚本；官方 raw_assets.zip 请求返回 HTTP 401，未核实 USD 参数。代码许可限制非商业使用，不能仅依名称声称已补齐。"
+        },
+        {
+          "topic": "PokeFlex 相近物体的实测质量与等效点压刚度",
+          "source": "https://pokeflex-dataset.github.io/",
+          "note": "该数据集毛绒章鱼 130 g、尺寸 22×22×11 cm、等效点压刚度 325 N/m；海绵 28 g、22×12×6.1 cm、1045 N/m。对象及加载位置不同，N/m 是整体等效刚度，不是杨氏模量，不能直接赋值现有物体。"
+        }
+      ],
+      "v5_recommendation": "保留待补：毛绒填充预设不是毛绒表皮摩擦，质量与动态响应需核",
+      "v6_recommendation": "保留待补：毛绒填充预设不是毛绒表皮摩擦，质量与动态响应需核"
+    },
+    {
+      "id": "new_29",
+      "name": "橡胶鸭",
+      "group": "柔软可压缩",
+      "enabled": false,
+      "geometry": {
+        "path": "risk_mvp/assets/expansion_48/newton_duck_v4/surface.obj",
+        "tetrahedra_npz": "risk_mvp/assets/expansion_48/newton_duck_v4/tetrahedra.npz",
+        "bbox_mm": [
+          62.07352876663208,
+          55.12596480548382,
+          79.99999821186066
+        ],
+        "format": "surface OBJ + NPZ tet",
+        "status": "source_tets_genesis_freefall_10ms_pass_nonmanifold_edge_and_contact_unresolved",
+        "source": "https://github.com/newton-physics/newton-assets/tree/aec0b5b63528862ffb39235b5c6784d0d2f66ef4/manipulation_objects/rubber_duck",
+        "license": "Apache-2.0"
+      },
+      "mass_g": {
+        "value": 12.2353,
+        "kind": "derived_source_simulation_density",
+        "source": "https://github.com/newton-physics/newton/blob/47d4348460e62c4205939d260d22f63f910ca156/newton/examples/softbody/example_softbody_franka.py",
+        "note": "Newton 网格体积×源示例有效密度；实心体等效质量，并非真实空心鸭称重。",
+        "volume_cm3": 122.35280822560888
+      },
+      "reference_contact_friction": null,
+      "xhand_contact_friction": null,
+      "young_modulus_kPa": {
+        "value": 2500.0,
+        "kind": "derived_source_lame_parameters",
+        "source": "https://github.com/newton-physics/newton/blob/47d4348460e62c4205939d260d22f63f910ca156/newton/examples/softbody/example_softbody_franka.py",
+        "note": "由源 λ=μ=1 MPa 按小应变各向同性 Lamé 关系换算 E；不同求解器本构不可直接视作等效。"
+      },
+      "poisson_ratio": {
+        "value": 0.25,
+        "kind": "derived_source_lame_parameters",
+        "source": "https://github.com/newton-physics/newton/blob/47d4348460e62c4205939d260d22f63f910ca156/newton/examples/softbody/example_softbody_franka.py",
+        "note": "由源 λ=μ=1 MPa 换算；非真实橡胶实测。"
+      },
+      "density_kg_m3": {
+        "value": 100,
+        "kind": "source_simulation_preset",
+        "source": "https://github.com/newton-physics/newton/blob/47d4348460e62c4205939d260d22f63f910ca156/newton/examples/softbody/example_softbody_franka.py",
+        "note": "源示例对体网格使用的有效密度，非橡胶材料本征密度。"
+      },
+      "damage_force_N": {
+        "value": [
+          30,
+          100
+        ],
+        "kind": "legacy_scenario_candidate",
+        "source": "docs/dataset_48_nominal_parameter_review_v9.json",
+        "note": "按用户要求沿用旧版单接触区域经验范围；不是对应实物实测，几何改变后需要复核。",
+        "criterion": "撕裂或明显永久变形",
+        "enabled": false
+      },
+      "notes": [
+        "除用户要求沿用的损伤力候选外，未列入此版本的旧参数不自动沿用。",
+        "新候选 E≈2500 kPa、质量≈12.24 g，和旧候选 100 kPa、45 g 差异大，不能视为已验证的等效替换。"
+      ],
+      "audit_decision": "同源软体候选（网格待修）",
+      "audit_reason": "Newton 官方体网格和抓取示例提供密度、弹性和接触参数；源网格有 1 条非流形边，Genesis 10 ms 无接触自由落体未见翻转，抓取动态未验证。",
+      "source_simulation_material_friction": {
+        "value": 0.5,
+        "kind": "source_solver_soft_contact_setting",
+        "source": "https://github.com/newton-physics/newton/blob/47d4348460e62c4205939d260d22f63f910ca156/newton/examples/softbody/example_softbody_franka.py",
+        "note": "Newton soft_contact_mu=0.5；场景 shape_material_mu=1.5。接触组合/求解器与 Genesis 不同，非 XHand 配对实测。",
+        "shape_mu": 1.5
+      },
+      "source_simulation_native_parameters": {
+        "lame_mu_Pa": 1000000.0,
+        "lame_lambda_Pa": 1000000.0,
+        "k_damp": 1.0,
+        "soft_contact_ke": 2000000.0,
+        "soft_contact_kd": 0.2,
+        "source_substeps": 10,
+        "source_iterations": 5
+      },
+      "genesis_freefall_check": {
+        "report": "outputs/risk_mvp/dataset48_source_v5/newton_duck_freefall.json",
+        "duration_s": 0.01,
+        "genesis_tetrahedra": 11702,
+        "source_tetrahedra": 11615,
+        "min_volume_ratio": 0.9998680695150164,
+        "max_inverted": 0,
+        "limitations": "仅 10 ms 无接触自由落体；Genesis 分裂部分单元，非流形边、接触抓取和材料模型等效仍未解决。"
+      },
+      "v5_recommendation": "保留 Newton 软鸭候选：10 ms 无接触自由落体通过；非流形边和抓取待验证",
+      "v6_recommendation": "保留 Newton 软鸭候选：10 ms 无接触自由落体通过；非流形边和抓取待验证"
+    },
+    {
+      "id": "new_30",
+      "name": "大果冻",
+      "group": "柔软可压缩",
+      "enabled": false,
+      "geometry": {
+        "path": "risk_mvp/assets/expansion_48/jelly_solid_v3/solid_surface.obj",
+        "bbox_mm": [
+          85.0,
+          84.78372,
+          52.98404
+        ],
+        "status": "solid_tet_static_checks_passed_grasp_dynamics_unvalidated",
+        "tetrahedra_npz": "risk_mvp/assets/expansion_48/jelly_solid_v3/solid_tets.npz"
+      },
+      "mass_g": {
+        "value": 212.279,
+        "kind": "derived_from_borrowed_preset",
+        "source": "https://github.com/scottstts/NeDO-Web-Sim/blob/574f9d99c3f1283480f7e383a054dbe2345ba957/src/core/types.ts",
+        "note": "实心表面体积×NeDO 果冻密度；现有网格动态稳定性未验证。",
+        "volume_cm3": 212.2791093617342
+      },
+      "reference_contact_friction": null,
+      "xhand_contact_friction": null,
+      "young_modulus_kPa": {
+        "value": 30.0,
+        "kind": "generic_simulator_preset",
+        "source": "https://github.com/scottstts/NeDO-Web-Sim/blob/574f9d99c3f1283480f7e383a054dbe2345ba957/src/core/types.ts",
+        "note": "NeDO 通用材料预设，不是此实例实测。"
+      },
+      "poisson_ratio": {
+        "value": 0.44,
+        "kind": "generic_simulator_preset",
+        "source": "https://github.com/scottstts/NeDO-Web-Sim/blob/574f9d99c3f1283480f7e383a054dbe2345ba957/src/core/types.ts",
+        "note": "NeDO 通用材料预设，不是此实例实测。"
+      },
+      "density_kg_m3": {
+        "value": 1000.0,
+        "kind": "generic_simulator_preset",
+        "source": "https://github.com/scottstts/NeDO-Web-Sim/blob/574f9d99c3f1283480f7e383a054dbe2345ba957/src/core/types.ts",
+        "note": "NeDO 通用材料预设，不是此实例实测。"
+      },
+      "damage_force_N": {
+        "value": [
+          1,
+          8
+        ],
+        "kind": "legacy_scenario_candidate",
+        "source": "docs/dataset_48_nominal_parameter_review_v9.json",
+        "note": "按用户要求沿用旧版单接触区域经验范围；不是对应实物实测，几何改变后需要复核。",
+        "criterion": "明显破裂",
+        "enabled": false
+      },
+      "notes": [
+        "除用户要求沿用的损伤力候选外，未列入此版本的旧参数不自动沿用。",
+        "旧 66.17 cm³ 壳状候选已在本清单替换为实心表面；旧文件未改。"
+      ],
+      "audit_decision": "参数候选（动态风险）",
+      "audit_reason": "预设参数齐全，实心网格静态体积和四面体方向检查通过；旧抓取中同形状曾接近塌缩，新预设尚未验证。",
+      "source_simulation_material_friction": {
+        "value": 0.5,
+        "kind": "generic_simulator_preset",
+        "source": "https://github.com/scottstts/NeDO-Web-Sim/blob/574f9d99c3f1283480f7e383a054dbe2345ba957/src/core/types.ts",
+        "note": "源模拟器库伦摩擦设置；与 Genesis 接触组合语义未对齐。"
+      },
+      "source_simulation_damping_rate_s-1": 0.5,
+      "v5_recommendation": "保留果冻候选：实心网格和参数齐全，抓取时近塌缩风险未排除",
+      "v6_recommendation": "保留果冻候选：实心网格和参数齐全，抓取时近塌缩风险未排除"
+    },
+    {
+      "id": "new_31",
+      "name": "豆腐块",
+      "group": "柔软可压缩",
+      "enabled": false,
+      "geometry": {
+        "path": "risk_mvp/assets/expansion_48/preflight_v1/meshes/new_31/fem_candidate_surface.obj",
+        "bbox_mm": [
+          80.0,
+          70.0,
+          45.0
+        ],
+        "status": "existing_tets_dynamic_unvalidated",
+        "tetrahedra_npz": "risk_mvp/assets/expansion_48/preflight_v1/meshes/new_31/fem_candidate_tets.npz"
+      },
+      "mass_g": {
+        "value": 252.357,
+        "kind": "source_density_times_mesh_volume",
+        "source": "https://arxiv.org/html/2611.37740",
+        "note": "现有体网格体积 240.34 cm³ × 1050 kg/m³。",
+        "volume_cm3": 240.34
+      },
+      "reference_contact_friction": null,
+      "xhand_contact_friction": null,
+      "young_modulus_kPa": {
+        "value": 10.0,
+        "kind": "source_tofu_simulation_nominal",
+        "source": "https://arxiv.org/html/2611.37740",
+        "note": "论文表 I 豆腐仿真设定 10,000 Pa；不是当前资产实物测量。"
+      },
+      "poisson_ratio": {
+        "value": 0.4,
+        "kind": "source_tofu_simulation_nominal",
+        "source": "https://arxiv.org/html/2611.37740",
+        "note": "论文表 I 豆腐仿真设定；与旧凝胶预设不是同一组。"
+      },
+      "density_kg_m3": {
+        "value": 1050,
+        "kind": "source_tofu_simulation_nominal",
+        "source": "https://arxiv.org/html/2611.37740",
+        "note": "论文表 I 豆腐仿真设定。"
+      },
+      "damage_force_N": {
+        "value": [
+          0.5,
+          8
+        ],
+        "kind": "legacy_scenario_candidate",
+        "source": "docs/dataset_48_nominal_parameter_review_v9.json",
+        "note": "按用户要求沿用旧版单接触区域经验范围；不是对应实物实测，几何改变后需要复核。",
+        "criterion": "明显碎裂",
+        "enabled": false
+      },
+      "notes": [
+        "除用户要求沿用的损伤力候选外，未列入此版本的旧参数不自动沿用。"
+      ],
+      "audit_decision": "跨来源候选",
+      "audit_reason": "现有豆腐几何 + 同类论文豆腐 E=10 kPa、ν=0.4、ρ=1050；NeDO 凝胶摩擦 0.5 为独立来源，仍须接触和动态验证。",
+      "source_simulation_material_friction": {
+        "value": 0.5,
+        "kind": "borrowed_gel_simulation_preset",
+        "source": "https://github.com/scottstts/NeDO-Web-Sim/blob/574f9d99c3f1283480f7e383a054dbe2345ba957/src/core/types.ts",
+        "note": "沿用 NeDO 凝胶预设 0.5 作为独立跨来源候选；不是豆腐论文配套摩擦或 XHand 实测。"
+      },
+      "source_simulation_damping_rate_s-1": 0.5,
+      "additional_reference": "https://www.nature.com/articles/s41538-024-00330-6.pdf",
+      "previous_tofu_preset": {
+        "mass_g": {
+          "value": 240.34,
+          "kind": "derived_external_preset_density",
+          "source": "https://github.com/scottstts/NeDO-Web-Sim/blob/574f9d99c3f1283480f7e383a054dbe2345ba957/src/core/types.ts",
+          "note": "闭合表面体积 × 借用密度；依赖网格为均质实心物体的假设，非同一物体测量。",
+          "volume_cm3": 240.34,
+          "density_kg_m3": 1000.0
+        },
+        "young_modulus_kPa": {
+          "value": 30.0,
+          "kind": "borrowed_gel_simulation_preset",
+          "source": "https://github.com/scottstts/NeDO-Web-Sim/blob/574f9d99c3f1283480f7e383a054dbe2345ba957/src/core/types.ts",
+          "note": "用凝胶预设近似豆腐；非豆腐材料辨识。"
+        },
+        "poisson_ratio": {
+          "value": 0.44,
+          "kind": "borrowed_gel_simulation_preset",
+          "source": "https://github.com/scottstts/NeDO-Web-Sim/blob/574f9d99c3f1283480f7e383a054dbe2345ba957/src/core/types.ts",
+          "note": "用凝胶预设近似豆腐；非豆腐材料辨识。"
+        },
+        "density_kg_m3": {
+          "value": 1000.0,
+          "kind": "borrowed_gel_simulation_preset",
+          "source": "https://github.com/scottstts/NeDO-Web-Sim/blob/574f9d99c3f1283480f7e383a054dbe2345ba957/src/core/types.ts",
+          "note": "用凝胶预设近似豆腐；非豆腐材料辨识。"
+        },
+        "source_simulation_material_friction": {
+          "value": 0.5,
+          "kind": "borrowed_gel_simulation_preset",
+          "source": "https://github.com/scottstts/NeDO-Web-Sim/blob/574f9d99c3f1283480f7e383a054dbe2345ba957/src/core/types.ts",
+          "note": "凝胶预设摩擦，不是豆腐—XHand 实测。"
+        }
+      },
+      "additional_references": [
+        {
+          "source": "https://yifeidong0.github.io/assets/pdf/gentle_manipulation.pdf#page=5",
+          "note": "Genesis+MPM 的豆腐抓取实验使用 E=5–10 kPa、ν=0.325–0.4 随机化；未给出对应摩擦或密度数值。"
+        }
+      ],
+      "v5_recommendation": "保留豆腐：已换同类论文 E/ν/ρ 候选，摩擦仍借凝胶预设",
+      "v6_recommendation": "保留豆腐：已换同类论文 E/ν/ρ 候选，摩擦仍借凝胶预设"
+    },
+    {
+      "id": "new_32",
+      "name": "软解压球",
+      "group": "柔软可压缩",
+      "enabled": false,
+      "geometry": {
+        "path": "risk_mvp/assets/expansion_48/preflight_v1/meshes/new_32/fem_candidate_surface.obj",
+        "bbox_mm": [
+          70.0,
+          70.0,
+          70.0
+        ],
+        "status": "existing_tet_static_checks_passed_dynamic_unvalidated",
+        "tetrahedra_npz": "risk_mvp/assets/expansion_48/preflight_v1/meshes/new_32/fem_candidate_tets.npz"
+      },
+      "mass_g": {
+        "value": 43.3575,
+        "kind": "derived_from_borrowed_preset",
+        "source": "https://github.com/scottstts/NeDO-Web-Sim/blob/574f9d99c3f1283480f7e383a054dbe2345ba957/src/core/types.ts",
+        "note": "既有闭合网格体积 × 通用模拟预设密度；预设非对应实物标定。",
+        "volume_cm3": 173.43
+      },
+      "reference_contact_friction": null,
+      "xhand_contact_friction": null,
+      "young_modulus_kPa": {
+        "value": 15.0,
+        "kind": "generic_simulator_preset",
+        "source": "https://github.com/scottstts/NeDO-Web-Sim/blob/574f9d99c3f1283480f7e383a054dbe2345ba957/src/core/types.ts",
+        "note": "NeDO 通用材料预设，不是此实例实测。"
+      },
+      "poisson_ratio": {
+        "value": 0.25,
+        "kind": "generic_simulator_preset",
+        "source": "https://github.com/scottstts/NeDO-Web-Sim/blob/574f9d99c3f1283480f7e383a054dbe2345ba957/src/core/types.ts",
+        "note": "NeDO 通用材料预设，不是此实例实测。"
+      },
+      "density_kg_m3": {
+        "value": 250.0,
+        "kind": "generic_simulator_preset",
+        "source": "https://github.com/scottstts/NeDO-Web-Sim/blob/574f9d99c3f1283480f7e383a054dbe2345ba957/src/core/types.ts",
+        "note": "NeDO 通用材料预设，不是此实例实测。"
+      },
+      "damage_force_N": {
+        "value": [
+          30,
+          100
+        ],
+        "kind": "legacy_scenario_candidate",
+        "source": "docs/dataset_48_nominal_parameter_review_v9.json",
+        "note": "按用户要求沿用旧版单接触区域经验范围；不是对应实物实测，几何改变后需要复核。",
+        "criterion": "破裂或明显永久变形",
+        "enabled": false
+      },
+      "notes": [
+        "除用户要求沿用的损伤力候选外，未列入此版本的旧参数不自动沿用。"
+      ],
+      "audit_decision": "补齐（仿真来源）",
+      "audit_reason": "对现有外形借用 NeDO 通用泡沫预设；不是同一实物的物性，密度 250 kg/m³ 的质量需确认。",
+      "source_simulation_material_friction": {
+        "value": 0.8,
+        "kind": "generic_simulator_preset",
+        "source": "https://github.com/scottstts/NeDO-Web-Sim/blob/574f9d99c3f1283480f7e383a054dbe2345ba957/src/core/types.ts",
+        "note": "源模拟器库伦摩擦设置；与 Genesis 接触组合语义未对齐。"
+      },
+      "source_simulation_damping_rate_s-1": 1.5,
+      "v5_recommendation": "建议保留现有来源候选；尚需引擎接触和动态验证",
+      "v6_recommendation": "建议保留现有来源候选；尚需引擎接触和动态验证"
+    },
+    {
+      "id": "ext_001_mushroom",
+      "name": "蘑菇",
+      "group": "局部易损",
+      "enabled": false,
+      "admitted_to_offline_candidates": true,
+      "geometry": {
+        "path": "risk_mvp/assets/expansion_48/squash_uv_corrected_v1/ext_001_mushroom.glb",
+        "surface_obj": "risk_mvp/assets/expansion_48/squash_mushroom_v1/mushroom-1/mesh.obj",
+        "tetrahedra_npz": "risk_mvp/assets/expansion_48/squash_mushroom_v1/mushroom-1/candidate_tets.npz",
+        "bbox_mm": [
+          61.277499999999996,
+          61.4301,
+          54.658100000000005
+        ],
+        "volume_cm3": 82.44364969997396,
+        "source": "https://cave.cs.columbia.edu/repository/Squash/downloads",
+        "status": "static_tet_checks_passed_genesis_and_grasp_unvalidated",
+        "license_note": "Squash 发布页说明署名使用；具体原数据许可仍须随来源核对。",
+        "original_uncorrected_visual_glb": "risk_mvp/assets/expansion_48/squash_mushroom_v1/mushroom-1/preview_decoded.glb",
+        "visual_texture_correction": "UV 纵轴翻转纠正；几何、面索引、尺寸与物理参数不变",
+        "visual_texture_correction_manifest": "risk_mvp/assets/expansion_48/squash_uv_corrected_v1/manifest.json"
+      },
+      "mass_g": {
+        "value": 40.3002,
+        "kind": "derived_class_density_times_selected_mesh_volume",
+        "source": "https://cave.cs.columbia.edu/repository/Squash/downloads",
+        "note": "类别平均表观密度 × mushroom-1 模拟表面体积；非该实例实测质量，类别质量均值 37 g。",
+        "class_mass_mean_g": 37.0
+      },
+      "density_kg_m3": {
+        "value": 488.821,
+        "kind": "class_summary",
+        "source": "https://cave.cs.columbia.edu/repository/Squash/downloads",
+        "note": "类别平均表观密度，不是该实例的实测密度。"
+      },
+      "young_modulus_kPa": {
+        "value": 54.9734,
+        "kind": "class_estimate_from_measurement",
+        "source": "https://cave.cs.columbia.edu/repository/Squash/downloads",
+        "note": "触觉压缩与模型得到的类别级估计，非该实例实测，依赖泊松比假设。",
+        "p05": 50.5265,
+        "p95": 73.2909
+      },
+      "poisson_ratio": {
+        "value": 0.48,
+        "kind": "author_simulation_assumption",
+        "source": "https://arxiv.org/html/2610.11221",
+        "note": "作者仿真统一假设，不是蘑菇实测。"
+      },
+      "reference_contact_friction": {
+        "value": 0.214942,
+        "kind": "class_reference_pair",
+        "source": "https://cave.cs.columbia.edu/repository/Squash/downloads",
+        "note": "Amontons 类别拟合为蘑菇与 GelSight 的摩擦，不是 XHand 接触；直接移植尚未验证。",
+        "contact_surface": "GelSight Mini gel",
+        "friction_regime": "slip-derived static approximation",
+        "bowden_tabor_mu": 0.0289203,
+        "interfacial_shear_strength_kPa": 1.99859
+      },
+      "xhand_contact_friction": null,
+      "damage_force_N": {
+        "value": [
+          11,
+          13
+        ],
+        "kind": "cross_source_virtual_review_range",
+        "source": "https://journals.sagepub.com/doi/full/10.1089/rorep.2023.0016",
+        "note": "白蘑菇约 60.33 mm 菌盖，11 N 样本未压伤、12 N 有 66.7% 压伤、13 N 为 100%；不同来源和个体，测量接触方式、作用点未证明与 XHand 单指相同；不是该实例的实测阈值或置信区间。",
+        "criterion": "菌盖可见压伤",
+        "enabled": false
+      },
+      "notes": [
+        "跨来源候选：几何、类别级物性与蘑菇压伤试验不是同一个样本；实验白蘑菇与 Squash mushroom 的具体品种尚未核实。",
+        "mass 40.3002 g 由现有网格与类别密度得到；另有 Squash 类别质量均值 37 g，不应同时当作本实例测量。",
+        "体网格静态正体积检查通过，尚未验证 Genesis 动态、接触摩擦与抓取。"
+      ],
+      "audit_decision": "新增来源候选（动态待验证）",
+      "audit_reason": "尺寸、质量、E、ν、ρ、摩擦与压伤力均有明确来源或来源计算，跨数据集组合；待物理引擎适配。"
+    },
+    {
+      "id": "ext_002_carrot",
+      "name": "胡萝卜",
+      "group": "局部易损",
+      "enabled": false,
+      "admitted_to_offline_candidates": true,
+      "geometry": {
+        "path": "risk_mvp/assets/expansion_48/squash_uv_corrected_v1/ext_002_carrot.glb",
+        "surface_obj": "risk_mvp/assets/expansion_48/squash_extra_final_v1/carrot-1/mesh.obj",
+        "tetrahedra_npz": "risk_mvp/assets/expansion_48/squash_extra_final_v1/carrot-1/candidate_tets.npz",
+        "bbox_mm": [
+          50.013,
+          155.496,
+          47.994
+        ],
+        "volume_cm3": 200.7274627403487,
+        "source": "https://cave.cs.columbia.edu/repository/Squash/downloads",
+        "status": "positive_tets_static_checks_passed_genesis_unvalidated",
+        "original_uncorrected_visual_glb": "risk_mvp/assets/expansion_48/squash_extra_final_v1/carrot-1/preview_decoded.glb",
+        "visual_texture_correction": "UV 纵轴翻转纠正；几何、面索引、尺寸与物理参数不变",
+        "visual_texture_correction_manifest": "risk_mvp/assets/expansion_48/squash_uv_corrected_v1/manifest.json"
+      },
+      "mass_g": {
+        "value": 174.702,
+        "kind": "derived_class_density_times_selected_mesh_volume",
+        "source": "https://cave.cs.columbia.edu/repository/Squash/downloads",
+        "note": "源类别密度乘选中网格体积，非该个体称重。",
+        "class_mass_mean_g": 131.5
+      },
+      "density_kg_m3": {
+        "value": 870.346,
+        "kind": "class_summary",
+        "source": "https://cave.cs.columbia.edu/repository/Squash/downloads",
+        "note": "类别级表观密度。"
+      },
+      "young_modulus_kPa": {
+        "value": 488.866,
+        "kind": "class_estimate_from_measurement",
+        "source": "https://cave.cs.columbia.edu/repository/Squash/downloads",
+        "note": "类别级拟合，不是模型实例实测。",
+        "p05": 358.122,
+        "p95": 523.64
+      },
+      "poisson_ratio": {
+        "value": 0.48,
+        "kind": "author_simulation_assumption",
+        "source": "https://arxiv.org/html/2610.11221",
+        "note": "作者通用仿真假设，非该实例实测。"
+      },
+      "reference_contact_friction": {
+        "value": 0.460518,
+        "kind": "class_reference_pair",
+        "source": "https://cave.cs.columbia.edu/repository/Squash/downloads",
+        "note": "Squash 类别与 GelSight 的拟合，不是 XHand 摩擦。",
+        "contact_surface": "GelSight Mini gel"
+      },
+      "xhand_contact_friction": null,
+      "damage_force_N": {
+        "value": [
+          12,
+          50
+        ],
+        "kind": "cross_object_experience_prior_unreviewed",
+        "source": "docs/dataset_48_nominal_parameter_review_v9.json",
+        "note": "直接借用已有物体经验区间作为离线初始候选；不是该新对象实验阈值，跨物体不确定且待审。",
+        "criterion": "明显不可恢复压伤或表皮破损",
+        "enabled": false
+      },
+      "source_limitations": [
+        "物性类别统计与选取网格不是逐个对应实测；摩擦非 XHand。",
+        "实体均质近似；外形上的叶片、表皮和内部组织不意味着分层、断裂或褶皱已建模。",
+        "正四面体和体积检查通过，Genesis 动态及抓取尚未验证。"
+      ],
+      "coverage": "长圆锥形，可沿侧面或端部抓取",
+      "audit_decision": "新增来源候选（损伤为跨物体经验先验，动态待验证）"
+    },
+    {
+      "id": "ext_003_corn",
+      "name": "玉米",
+      "group": "局部易损",
+      "enabled": false,
+      "admitted_to_offline_candidates": true,
+      "geometry": {
+        "path": "risk_mvp/assets/expansion_48/squash_uv_corrected_v1/ext_003_corn.glb",
+        "surface_obj": "risk_mvp/assets/expansion_48/squash_extra_final_v1/corn-1/mesh.obj",
+        "tetrahedra_npz": "risk_mvp/assets/expansion_48/squash_extra_final_v1/corn-1/candidate_tets.npz",
+        "bbox_mm": [
+          152.708,
+          122.285,
+          45.638
+        ],
+        "volume_cm3": 213.92174991753222,
+        "source": "https://cave.cs.columbia.edu/repository/Squash/downloads",
+        "status": "positive_tets_static_checks_passed_genesis_unvalidated",
+        "original_uncorrected_visual_glb": "risk_mvp/assets/expansion_48/squash_extra_final_v1/corn-1/preview_decoded.glb",
+        "visual_texture_correction": "UV 纵轴翻转纠正；几何、面索引、尺寸与物理参数不变",
+        "visual_texture_correction_manifest": "risk_mvp/assets/expansion_48/squash_uv_corrected_v1/manifest.json"
+      },
+      "mass_g": {
+        "value": 195.894,
+        "kind": "derived_class_density_times_selected_mesh_volume",
+        "source": "https://cave.cs.columbia.edu/repository/Squash/downloads",
+        "note": "源类别密度乘选中网格体积，非该个体称重。",
+        "class_mass_mean_g": 185.0
+      },
+      "density_kg_m3": {
+        "value": 915.726,
+        "kind": "class_summary",
+        "source": "https://cave.cs.columbia.edu/repository/Squash/downloads",
+        "note": "类别级表观密度。"
+      },
+      "young_modulus_kPa": {
+        "value": 210.6,
+        "kind": "class_estimate_from_measurement",
+        "source": "https://cave.cs.columbia.edu/repository/Squash/downloads",
+        "note": "类别级拟合，不是模型实例实测。",
+        "p05": 182.054,
+        "p95": 222.33
+      },
+      "poisson_ratio": {
+        "value": 0.48,
+        "kind": "author_simulation_assumption",
+        "source": "https://arxiv.org/html/2610.11221",
+        "note": "作者通用仿真假设，非该实例实测。"
+      },
+      "reference_contact_friction": {
+        "value": 1.34062,
+        "kind": "class_reference_pair",
+        "source": "https://cave.cs.columbia.edu/repository/Squash/downloads",
+        "note": "Squash 类别与 GelSight 的拟合，不是 XHand 摩擦。",
+        "contact_surface": "GelSight Mini gel"
+      },
+      "xhand_contact_friction": null,
+      "damage_force_N": {
+        "value": [
+          8,
+          35
+        ],
+        "kind": "cross_object_experience_prior_unreviewed",
+        "source": "docs/dataset_48_nominal_parameter_review_v9.json",
+        "note": "直接借用已有物体经验区间作为离线初始候选；不是该新对象实验阈值，跨物体不确定且待审。",
+        "criterion": "明显不可恢复压伤或表皮破损",
+        "enabled": false
+      },
+      "source_limitations": [
+        "物性类别统计与选取网格不是逐个对应实测；摩擦非 XHand。",
+        "实体均质近似；外形上的叶片、表皮和内部组织不意味着分层、断裂或褶皱已建模。",
+        "正四面体和体积检查通过，Genesis 动态及抓取尚未验证。"
+      ],
+      "coverage": "带叶状轮廓的长条物体",
+      "audit_decision": "新增来源候选（损伤为跨物体经验先验，动态待验证）"
+    },
+    {
+      "id": "ext_004_artichoke",
+      "name": "洋蓟",
+      "group": "局部易损",
+      "enabled": false,
+      "admitted_to_offline_candidates": true,
+      "geometry": {
+        "path": "risk_mvp/assets/expansion_48/squash_uv_corrected_v1/ext_004_artichoke.glb",
+        "surface_obj": "risk_mvp/assets/expansion_48/squash_extra_final_v1/artichoke-1/mesh.obj",
+        "tetrahedra_npz": "risk_mvp/assets/expansion_48/squash_extra_final_v1/artichoke-1/candidate_tets.npz",
+        "bbox_mm": [
+          83.67,
+          142.957,
+          78.642
+        ],
+        "volume_cm3": 291.49888721684613,
+        "source": "https://cave.cs.columbia.edu/repository/Squash/downloads",
+        "status": "positive_tets_static_checks_passed_genesis_unvalidated",
+        "original_uncorrected_visual_glb": "risk_mvp/assets/expansion_48/squash_extra_final_v1/artichoke-1/preview_decoded.glb",
+        "visual_texture_correction": "UV 纵轴翻转纠正；几何、面索引、尺寸与物理参数不变",
+        "visual_texture_correction_manifest": "risk_mvp/assets/expansion_48/squash_uv_corrected_v1/manifest.json"
+      },
+      "mass_g": {
+        "value": 108.175,
+        "kind": "derived_class_density_times_selected_mesh_volume",
+        "source": "https://cave.cs.columbia.edu/repository/Squash/downloads",
+        "note": "源类别密度乘选中网格体积，非该个体称重。",
+        "class_mass_mean_g": 104.0
+      },
+      "density_kg_m3": {
+        "value": 371.099,
+        "kind": "class_summary",
+        "source": "https://cave.cs.columbia.edu/repository/Squash/downloads",
+        "note": "类别级表观密度。"
+      },
+      "young_modulus_kPa": {
+        "value": 51.5717,
+        "kind": "class_estimate_from_measurement",
+        "source": "https://cave.cs.columbia.edu/repository/Squash/downloads",
+        "note": "类别级拟合，不是模型实例实测。",
+        "p05": 32.8468,
+        "p95": 66.2814
+      },
+      "poisson_ratio": {
+        "value": 0.48,
+        "kind": "author_simulation_assumption",
+        "source": "https://arxiv.org/html/2610.11221",
+        "note": "作者通用仿真假设，非该实例实测。"
+      },
+      "reference_contact_friction": {
+        "value": 0.716662,
+        "kind": "class_reference_pair",
+        "source": "https://cave.cs.columbia.edu/repository/Squash/downloads",
+        "note": "Squash 类别与 GelSight 的拟合，不是 XHand 摩擦。",
+        "contact_surface": "GelSight Mini gel"
+      },
+      "xhand_contact_friction": null,
+      "damage_force_N": {
+        "value": [
+          6,
+          25
+        ],
+        "kind": "cross_object_experience_prior_unreviewed",
+        "source": "docs/dataset_48_nominal_parameter_review_v9.json",
+        "note": "直接借用已有物体经验区间作为离线初始候选；不是该新对象实验阈值，跨物体不确定且待审。",
+        "criterion": "明显不可恢复压伤或表皮破损",
+        "enabled": false
+      },
+      "source_limitations": [
+        "物性类别统计与选取网格不是逐个对应实测；摩擦非 XHand。",
+        "实体均质近似；外形上的叶片、表皮和内部组织不意味着分层、断裂或褶皱已建模。",
+        "正四面体和体积检查通过，Genesis 动态及抓取尚未验证。"
+      ],
+      "coverage": "外形带层叠尖叶，FEM 仍为均质实体",
+      "audit_decision": "新增来源候选（损伤为跨物体经验先验，动态待验证）"
+    },
+    {
+      "id": "ext_005_starfruit",
+      "name": "杨桃",
+      "group": "局部易损",
+      "enabled": false,
+      "admitted_to_offline_candidates": true,
+      "geometry": {
+        "path": "risk_mvp/assets/expansion_48/squash_uv_corrected_v1/ext_005_starfruit.glb",
+        "surface_obj": "risk_mvp/assets/expansion_48/squash_extra_final_v1/star-fruit-1/mesh.obj",
+        "tetrahedra_npz": "risk_mvp/assets/expansion_48/squash_extra_final_v1/star-fruit-1/candidate_tets.npz",
+        "bbox_mm": [
+          59.225,
+          92.682,
+          53.559
+        ],
+        "volume_cm3": 92.70652393640182,
+        "source": "https://cave.cs.columbia.edu/repository/Squash/downloads",
+        "status": "positive_tets_static_checks_passed_genesis_unvalidated",
+        "original_uncorrected_visual_glb": "risk_mvp/assets/expansion_48/squash_extra_final_v1/star-fruit-1/preview_decoded.glb",
+        "visual_texture_correction": "UV 纵轴翻转纠正；几何、面索引、尺寸与物理参数不变",
+        "visual_texture_correction_manifest": "risk_mvp/assets/expansion_48/squash_uv_corrected_v1/manifest.json"
+      },
+      "mass_g": {
+        "value": 89.547,
+        "kind": "derived_class_density_times_selected_mesh_volume",
+        "source": "https://cave.cs.columbia.edu/repository/Squash/downloads",
+        "note": "源类别密度乘选中网格体积，非该个体称重。",
+        "class_mass_mean_g": 101.5
+      },
+      "density_kg_m3": {
+        "value": 965.92,
+        "kind": "class_summary",
+        "source": "https://cave.cs.columbia.edu/repository/Squash/downloads",
+        "note": "类别级表观密度。"
+      },
+      "young_modulus_kPa": {
+        "value": 199.423,
+        "kind": "class_estimate_from_measurement",
+        "source": "https://cave.cs.columbia.edu/repository/Squash/downloads",
+        "note": "类别级拟合，不是模型实例实测。",
+        "p05": 103.99,
+        "p95": 219.393
+      },
+      "poisson_ratio": {
+        "value": 0.48,
+        "kind": "author_simulation_assumption",
+        "source": "https://arxiv.org/html/2610.11221",
+        "note": "作者通用仿真假设，非该实例实测。"
+      },
+      "reference_contact_friction": {
+        "value": 0.274003,
+        "kind": "class_reference_pair",
+        "source": "https://cave.cs.columbia.edu/repository/Squash/downloads",
+        "note": "Squash 类别与 GelSight 的拟合，不是 XHand 摩擦。",
+        "contact_surface": "GelSight Mini gel"
+      },
+      "xhand_contact_friction": null,
+      "damage_force_N": {
+        "value": [
+          8,
+          35
+        ],
+        "kind": "cross_object_experience_prior_unreviewed",
+        "source": "docs/dataset_48_nominal_parameter_review_v9.json",
+        "note": "直接借用已有物体经验区间作为离线初始候选；不是该新对象实验阈值，跨物体不确定且待审。",
+        "criterion": "明显不可恢复压伤或表皮破损",
+        "enabled": false
+      },
+      "source_limitations": [
+        "物性类别统计与选取网格不是逐个对应实测；摩擦非 XHand。",
+        "实体均质近似；外形上的叶片、表皮和内部组织不意味着分层、断裂或褶皱已建模。",
+        "正四面体和体积检查通过，Genesis 动态及抓取尚未验证。"
+      ],
+      "coverage": "带棱的不规则截面",
+      "audit_decision": "新增来源候选（损伤为跨物体经验先验，动态待验证）"
+    },
+    {
+      "id": "ext_006_dragonfruit",
+      "name": "火龙果",
+      "group": "局部易损",
+      "enabled": false,
+      "admitted_to_offline_candidates": true,
+      "geometry": {
+        "path": "risk_mvp/assets/expansion_48/squash_uv_corrected_v1/ext_006_dragonfruit.glb",
+        "surface_obj": "risk_mvp/assets/expansion_48/squash_extra_final_v1/dragon-fruit-1/mesh.obj",
+        "tetrahedra_npz": "risk_mvp/assets/expansion_48/squash_extra_final_v1/dragon-fruit-1/candidate_tets.npz",
+        "bbox_mm": [
+          85.741,
+          130.963,
+          83.734
+        ],
+        "volume_cm3": 358.8272842451873,
+        "source": "https://cave.cs.columbia.edu/repository/Squash/downloads",
+        "status": "positive_tets_static_checks_passed_genesis_unvalidated",
+        "original_uncorrected_visual_glb": "risk_mvp/assets/expansion_48/squash_extra_final_v1/dragon-fruit-1/preview_decoded.glb",
+        "visual_texture_correction": "UV 纵轴翻转纠正；几何、面索引、尺寸与物理参数不变",
+        "visual_texture_correction_manifest": "risk_mvp/assets/expansion_48/squash_uv_corrected_v1/manifest.json"
+      },
+      "mass_g": {
+        "value": 352.0,
+        "kind": "derived_class_density_times_selected_mesh_volume",
+        "source": "https://cave.cs.columbia.edu/repository/Squash/downloads",
+        "note": "源类别密度乘选中网格体积，非该个体称重。",
+        "class_mass_mean_g": 328.0
+      },
+      "density_kg_m3": {
+        "value": 980.974,
+        "kind": "class_summary",
+        "source": "https://cave.cs.columbia.edu/repository/Squash/downloads",
+        "note": "类别级表观密度。"
+      },
+      "young_modulus_kPa": {
+        "value": 99.318,
+        "kind": "class_estimate_from_measurement",
+        "source": "https://cave.cs.columbia.edu/repository/Squash/downloads",
+        "note": "类别级拟合，不是模型实例实测。",
+        "p05": 79.2585,
+        "p95": 111.142
+      },
+      "poisson_ratio": {
+        "value": 0.48,
+        "kind": "author_simulation_assumption",
+        "source": "https://arxiv.org/html/2610.11221",
+        "note": "作者通用仿真假设，非该实例实测。"
+      },
+      "reference_contact_friction": {
+        "value": 1.12262,
+        "kind": "class_reference_pair",
+        "source": "https://cave.cs.columbia.edu/repository/Squash/downloads",
+        "note": "Squash 类别与 GelSight 的拟合，不是 XHand 摩擦。",
+        "contact_surface": "GelSight Mini gel"
+      },
+      "xhand_contact_friction": null,
+      "damage_force_N": {
+        "value": [
+          8,
+          35
+        ],
+        "kind": "cross_object_experience_prior_unreviewed",
+        "source": "docs/dataset_48_nominal_parameter_review_v9.json",
+        "note": "直接借用已有物体经验区间作为离线初始候选；不是该新对象实验阈值，跨物体不确定且待审。",
+        "criterion": "明显不可恢复压伤或表皮破损",
+        "enabled": false
+      },
+      "source_limitations": [
+        "物性类别统计与选取网格不是逐个对应实测；摩擦非 XHand。",
+        "实体均质近似；外形上的叶片、表皮和内部组织不意味着分层、断裂或褶皱已建模。",
+        "正四面体和体积检查通过，Genesis 动态及抓取尚未验证。"
+      ],
+      "coverage": "带凸起的不规则表面",
+      "audit_decision": "新增来源候选（损伤为跨物体经验先验，动态待验证）"
+    },
+    {
+      "id": "ext_007_empty_can",
+      "name": "空铝饮料罐（候选）",
+      "group": "薄壁与脆弱结构",
+      "enabled": false,
+      "admitted_to_offline_candidates": true,
+      "geometry": {
+        "path": "risk_mvp/assets/expansion_48/simsure_expansion_v1/objaverse_art/b9dbc5ee67d24be38603d60c1f493e50/sim/fixed_main/model_visual.xml",
+        "bbox_mm": [
+          65.622,
+          63.629,
+          120.0
+        ],
+        "source": "objaverse_art/b9dbc5ee67d24be38603d60c1f493e50",
+        "status": "mujoco_compiled_genesis_unvalidated",
+        "note": "源名称 soda can；16 g 与空罐相符，是否确为空罐及表面材料待核。刚体不模拟压瘪。"
+      },
+      "mass_g": {
+        "value": 16.0,
+        "kind": "source_simulation_configuration",
+        "source": "https://huggingface.co/datasets/3dailab/SimSure-100K/tree/9a2b7fd82e05dea1db0a3d234f93b76cef29319e",
+        "note": "来源模型质量 16 g，非真实称重；作为空罐候选。"
+      },
+      "reference_contact_friction": {
+        "value": 0.75,
+        "kind": "similar_object_soft_tactile_sensor_experiment",
+        "source": "https://www.mdpi.com/2076-3417/13/2/921",
+        "note": "另一铝罐与 SUNTouch 软触觉指腹接触实验的估计系数，不是本模型或 XHand 实测。"
+      },
+      "source_simulation_material_friction": {
+        "value": 1.0,
+        "kind": "source_mujoco_geom_parameter",
+        "source": "https://huggingface.co/datasets/3dailab/SimSure-100K/tree/9a2b7fd82e05dea1db0a3d234f93b76cef29319e",
+        "note": "源仿真接触参数为 1.0；与其他指腹实测 0.75 不同，均非 XHand 接触验证。"
+      },
+      "xhand_contact_friction": null,
+      "young_modulus_kPa": null,
+      "poisson_ratio": null,
+      "density_kg_m3": null,
+      "damage_force_N": {
+        "value": [
+          12,
+          55
+        ],
+        "kind": "user_ordered_experience_candidate",
+        "source": "用户指令：空铝饮料罐排在苹果之后、灯泡之前；原经验候选见 docs/dataset_52_damage_review_v1.json",
+        "note": "按区间中点在苹果 12–50 与灯泡 10–60 之间放置，选 12–55 N；数值为经验占位，用户确认的是相对排序，非材料实测。外部另一只 12 g 空罐约 2.4 N/指的实验为可恢复屈曲，不直接作为不可恢复损伤阈值。",
+        "criterion": "明显不可恢复压瘪（虚拟判定）",
+        "enabled": false,
+        "previous_damage_force_N": [
+          1,
+          8
+        ]
+      },
+      "related_evidence": [
+        {
+          "value_N_per_finger": 2.4,
+          "source": "https://www.sciencedirect.com/science/article/pii/S092188902500315X",
+          "note": "另一只 12 g 空铝罐的可恢复屈曲，不是不可恢复损伤力。"
+        }
+      ],
+      "coverage": "轻质薄壁金属罐；源模型为刚体，尚不模拟壁屈曲。",
+      "source_limitations": [
+        "源质量是模型设定；空罐和表面材料基于质量及外观推断。",
+        "试验用另一铝罐与另一款软指腹；不能当作 XHand 摩擦。",
+        "虚拟损伤力仅是跨物体经验先验；模型不会物理屈曲。",
+        "源 MuJoCo 模型可编译；Genesis 导入与手部抓取未验证。"
+      ],
+      "audit_decision": "新增跨来源候选（空罐判定、损伤及 Genesis 待验证）"
+    }
+  ],
+  "removed_by_user": [
+    {
+      "id": "new_24",
+      "name": "笔筒"
+    },
+    {
+      "id": "goose_egg_lying",
+      "name": "鹅蛋"
+    },
+    {
+      "id": "new_11",
+      "name": "空薄塑料瓶"
+    }
+  ]
+}

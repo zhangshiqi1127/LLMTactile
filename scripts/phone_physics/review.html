@@ -1,0 +1,138 @@
+<!doctype html><html lang="zh-CN"><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>接触记录 · 参数辨识</title>
+<style>
+*{box-sizing:border-box}body{margin:0;background:#f3f6f5;color:#182e37;font:15px/1.6 system-ui,"Microsoft YaHei",sans-serif;font-variant-numeric:tabular-nums}
+main{width:min(1150px,100%);padding:32px 24px 50px;margin:auto}
+header,.row,.links,nav,.legend,.controls{display:flex;align-items:center;gap:10px;flex-wrap:wrap}header,.row{justify-content:space-between}
+h1{margin:2px 0;font-size:34px;letter-spacing:-.7px}h2{margin:0;font-size:18px}p{margin:8px 0}small,.dim{color:#526970;font-size:13px}
+.k{font:700 12px ui-monospace,monospace;letter-spacing:1.8px;color:#106d64}a,button,select{font:inherit;font-size:13px;cursor:pointer;text-decoration:none;color:#235758;background:white;border:1px solid #cad6d2;border-radius:7px;padding:7px 13px}button:hover,a:hover{border-color:#17796e}button[aria-pressed=true]{background:#145e59;color:white;border-color:#145e59}
+section,.metrics{background:white;border:1px solid #dfe5e1;border-radius:14px;margin-top:19px;padding:21px 23px}
+.metrics{display:grid;grid-template-columns:repeat(auto-fit,minmax(140px,1fr));gap:16px}
+b{font-size:24px;display:block;letter-spacing:-.55px}em{font-size:13px;font-style:normal;color:#678181}small{display:block}.metrics small{color:#166963}
+nav{margin:15px 0 12px;gap:6px}.grid{display:grid;grid-template-columns:36% 1fr;gap:20px;margin-top:14px}.grid>div{min-width:0}.grid img{width:100%;border-radius:9px;vertical-align:middle}
+.legend{font-size:13px;color:#435a5c;gap:14px}.legend i{width:13px;height:3px;display:inline-block;vertical-align:middle;margin-right:5px}
+svg{display:block;width:100%;overflow:visible}#context{margin:8px 0;font-size:13px}.alert{border-left:3px solid #ca894e;padding:4px 12px;color:#815026;background:#fffaf1;font-size:14px}
+ul{padding-left:20px;margin:6px 0}.flag{font-size:13px;background:#def0e9;border-radius:10px;padding:2px 10px;color:#1d675d}footer{padding:18px 0;color:#536870;font-size:13px}
+select{max-width:100%;width:100%;font-size:14px}input{width:100%;accent-color:#166a60;margin:8px 0}.controls button{padding:3px 10px}.controls{gap:5px}.controls small{margin-left:auto}.chart{cursor:crosshair}
+#summary{padding:10px 14px;background:#edf7f4;border-radius:7px;margin:14px 0 0;font-size:14px}#info{font-size:14px}#timeline{margin-top:10px}#timeline svg{cursor:pointer}
+@media(max-width:760px){main{padding:18px 12px}section,.metrics{padding:15px}.grid{grid-template-columns:1fr;gap:12px}.metrics{grid-template-columns:1fr 1fr}b{font-size:21px}.legend{gap:8px}}
+</style>
+<main><header><div><div class="k">TACTILE GENESIS　 /　 CONTACT LAB</div><div class="row"><h1 id="name"></h1><span id="role" class="flag"></span></div></div><div class="links"><a href="physics.json">辨识记录</a><a id="genesis" href="genesis.json">Genesis 参数</a><!--native--><a href="source.zip">代码快照 ↓</a></div></header>
+<div class="metrics" id="metrics"></div>
+<section><div class="row"><h2>接触时间线</h2><small id="count"></small></div>
+<div id="timeline"></div>
+<p class="dim">每行显示一种动作候选，点击色块查看。一次接触可包含多个动作。动作帧已去重并排除其他接触，不等于有效拟合帧。</p>
+<nav id="nav"></nav><div id="inspect">
+<select id="event" aria-label="选择接触窗口"></select>
+<div class="grid"><div><img id="frame" alt="当前真机前视画面"><input type="range" id="scrub" aria-label="逐帧查看">
+<div class="controls"><button id="prev" aria-label="上一帧">◀</button><button id="play">播放</button><button id="next" aria-label="下一帧">▶</button><small id="position"></small></div></div>
+<div><div class="legend"><span><i style="background:#445e75"></i>腕力 Z</span><span><i style="background:#16887b"></i>指尖 Z</span><span><i style="background:#c27a39"></i>指尖 XY 合力</span><span>单位 N</span></div>
+<div id="bars" class="chart"></div><small id="live"></small><p id="info"></p><div id="ramp"></div></div></div><div id="summary"></div>
+</div></section>
+<section><h2>拟合与留出</h2><p class="dim" id="prior"></p><p id="pressure"></p><p id="probe"></p><p class="dim" id="validation"></p><div class="alert"><ul id="warnings"></ul></div></section>
+<footer>帧号从 0 开始，时间按实测时钟。图中红点标记触觉饱和，浅绿色为所选窗口。指尖读数使用传感器坐标系。请结合画面排除主动松手、滚动和整物移动。</footer></main>
+<script>
+const p=__PAYLOAD__,d=p.diagnostics,$=id=>document.getElementById(id),v=p.estimated;
+const num=(x,n=2,k=1)=>x==null?'—':(x*k).toFixed(n);
+document.title=p.name+' · 接触辨识';$('name').textContent=p.name;$('role').textContent=(p.split==='validation'?'冻结验证':'开发集')+' · '+({rigid:'刚体',fem:'软体'}[v.model]||'类型待填');
+if(p.pending.length)$('genesis').remove();
+$('prior').textContent=p.prior.description||'';
+const src={mesh_compression:'网格夹压等效值',astra_visual:'Astra 先验',user_prior:'输入先验',two_contact_proxy:'双指夹紧等效值',mass_over_closed_mesh_volume:'称重 ÷ 网格体积',separate_calibration:'外部标定',generic_placeholder:'通用占位','object.json':'实测 · object.json',missing:'待补充',reviewed_onset:'临界滑移标定',reviewed_slide:'稳定滑动标定'};
+for (const [key,title,u,n,k] of [['mass_kg','实测质量','g',1,1000],['density_kg_m3','密度','kg/m³',0,1],['friction','接触摩擦 μ','',2,1],['sliding_friction','动摩擦','',2,1],['E_Pa','杨氏模量 E','kPa',1,.001],['nu','泊松比 ν','',2,1]]){
+ if(!(key in v))continue;const el=document.createElement('div');el.innerHTML='<span>'+title+'</span><b>'+num(v[key],n,k)+' <em>'+u+'</em></b><small></small>';el.querySelector('small').textContent=src[p.sources[key]]||p.sources[key];$('metrics').append(el)
+}
+const kinds={grasp:'抓握',press:'按压候选',slide:'带载横移',slip:'疑似滑移',touch:'其他接触'},colors=['#177b70','#bb6d31','#536d94','#985875','#a4b2b6'];
+const rows=p.episodes.flatMap((s,k)=>s.actions.map(e=>({e,s,t:p.traces[k]})));
+const lab=e=>e.partition==='check'?'留出':'拟合组';
+const totals=k=>p.episodes.reduce((n,s)=>n+s[k],0);
+$('count').textContent='接触 '+totals('contact_frames')+' 帧　·　动作候选 '+totals('action_frames')+' 帧　·　稳定抬升 '+totals('lift_frames')+' 帧';
+let timer=null,selected=null,range=$('scrub'),pick=$('event');
+function stop(){clearInterval(timer);timer=null;$('play').textContent='播放'}
+function timeline(){
+ let index=0;
+ for(const [k,s] of p.episodes.entries()){
+  let el=document.createElement('div'),name=document.createElement('small');name.textContent=s.dataset+'   /   第 '+s.episode+' 条　·　'+s.frames+' 帧';el.append(name);
+  const scale=900/s.frames;let svg='<svg viewBox="0 0 1010 155" role="img" aria-label="动作分布">';
+  for(const [j,kind] of Object.keys(kinds).entries()){
+   let y=6+25*j;svg+='<text x="0" y="'+(y+14)+'" font-size="14" fill="#445e75">'+kinds[kind]+'</text><rect x="94" y="'+y+'" width="900" height="18" rx="3" fill="#f0f3f3"/>';
+   s.actions.forEach((e,i)=>{if(e.kind===kind)svg+='<rect data-i="'+(index+i)+'" x="'+(94+scale*e.frame_start)+'" y="'+y+'" width="'+Math.max(3,(e.frame_end+1-e.frame_start)*scale)+'" height="18" fill="'+colors[j]+'" rx="3"><title>'+num(e.start,1)+' – '+num(e.end,1)+' s</title></rect>'})
+  }
+  for(let j=0;j<=5;j++)svg+='<text x="'+(94+180*j)+'" y="146" text-anchor="middle" fill="#577079" font-size="13">'+num(p.traces[k].t[Math.round((s.frames-1)*j/5)],1)+'s</text>';
+  el.insertAdjacentHTML('beforeend',svg+'</svg>');$('timeline').append(el);index+=s.actions.length;
+ }
+ $('timeline').onclick=ev=>{const i=ev.target.dataset.i;if(i!==undefined)filter(rows[i].e.kind,+i)};
+}
+function update(i){
+ const {e,t}=selected; i=Math.min(+range.max,Math.max(+range.min,i));range.value=i;
+ const img=$('frame'),idx=Math.floor(i/t.stride)*t.stride;
+ if(t.images[idx]){img.hidden=false;img.src='data:image/jpeg;base64,'+t.images[idx]}else img.hidden=true;
+ $('position').textContent='#'+i+' · '+num(t.t[i])+' s'+(img.hidden?' · 无画面':idx!==i?' · 图 #'+idx:'');
+ $('cursor').setAttribute('transform','translate('+(46+580*(i-range.min)/(range.max-range.min))+',0)');
+ const u=t.touch[i][e.finger];
+ $('live').textContent='腕力 '+num(t.w[i][2])+' N　·　指尖 Z '+num(u[2],1)+' N　·　XY '+num(Math.hypot(...u.slice(0,2)),1)+' N　·　TCP 高度 '+num(t.z[i],1)+' mm'+(t.sat[i]?'　·　触觉饱和':'');
+}
+function drawProbe(q){
+ const box=$('ramp');box.replaceChildren();if(!q)return;
+ const series=[['测得指距',q.gap_mm,'#14354a'],['先验',q.prior_gap_mm,'#bd7a32'],['拟合候选',q.candidate_gap_mm,'#16877b']].filter(s=>s[1]);
+ const vals=series.flatMap(s=>s[1]),lo=Math.min(...vals)-.08,hi=Math.max(...vals)+.08,x=i=>58+i*530/(q.gap_mm.length-1),y=n=>20+105*(hi-n)/(hi-lo);
+ let svg='<svg viewBox="0 0 640 165" aria-label="实测与预测指距">';
+ for(let i=0;i<3;i++){
+  const a=lo+i*(hi-lo)/2;
+  svg+='<path d="M58 '+y(a)+'h530" stroke="#dfebe8"/><text x="0" y="'+(y(a)+4)+'" font-size="13" fill="#425561">'+num(a,1)+'</text>';
+ }
+ for(const [j,[title,seq,color]] of series.entries()){
+   svg+='<polyline fill="none" stroke-width="2.5" stroke="'+color+'" points="'+seq.map((n,i)=>[x(i),y(n)].join(',')).join(' ')+'"/><text x="'+(110+145*j)+'" y="156" font-size="14" fill="'+color+'">━ '+title+'</text>'
+ }
+ const el=document.createElement('div'),cap=document.createElement('small');
+ cap.textContent='夹压指距（mm）　#'+q.frame_start+' – '+(q.frame_start+q.gap_mm.length-1)+'　·　'+(q.axis?'网格 '+q.axis+' 轴':'近球体')+'　·　已对齐各段均值';
+ el.innerHTML=svg+'</svg>';box.append(cap,el)
+}
+function show(i){
+ stop();selected=rows[i];const {e,s,t}=selected;
+ const a=Math.max(0,e.frame_start-6),b=Math.min(t.t.length-1,e.frame_end+6);range.min=a;range.max=b;
+ const ix=Array.from({length:b-a+1},(_,j)=>a+j),data=[ix.map(i=>t.w[i][2]),ix.map(i=>t.touch[i][e.finger][2]),ix.map(i=>Math.hypot(...t.touch[i][e.finger].slice(0,2)))];
+ const lo=Math.min(0,...data.flat())-.1,hi=Math.max(1,...data.flat())+.2;
+ const x=i=>46+580*(i-a)/(b-a),y=z=>178-158*(z-lo)/(hi-lo);
+ let svg='<svg viewBox="0 0 650 206"><rect x="'+x(e.frame_start)+'" y="15" width="'+(x(e.frame_end)-x(e.frame_start))+'" height="164" fill="#eff8f5"/><g fill="#587073" font-size="12">';
+ for(let l=0;l<=4;l++){let z=lo+(hi-lo)*l/4;svg+='<text x="37" y="'+(y(z)+4)+'" text-anchor="end">'+num(z,1)+'</text><path d="M46 '+y(z)+' H626" stroke="#dce6e4"/><text x="'+(46+145*l)+'" y="198" text-anchor="middle">'+num(t.t[Math.round(a+(b-a)*l/4)],1)+'s</text>'}
+ data.forEach((ar,j)=>{svg+='<polyline fill="none" stroke="'+['#445e75','#16887b','#c27a39'][j]+'" stroke-width="2" points="'+ar.map((z,m)=>x(a+m)+','+y(z)).join(' ')+'"/>'});
+ for(let i of ix)if(t.sat[i])svg+='<circle cx="'+x(i)+'" cy="10" r="3" fill="#b43434"/>';
+ $('bars').innerHTML=svg+'<path id="cursor" d="M0 9 V180" stroke="#172c33" stroke-width="1.4"/></g></svg>';
+ $('bars').onclick=evt=>{let r=$('bars').getBoundingClientRect();update(Math.round(a+((evt.clientX-r.left)/r.width*650-46)/580*(b-a)))};
+ const desc=['#'+e.frame_start+'–'+e.frame_end,['拇指','食指','中指','无名指','小指'][e.finger],lab(e),'饱和 '+e.saturated+' 帧'];
+ if(e.lateral_mm!=null)desc.push('横移 '+num(e.lateral_mm,1)+' mm');
+ if(e.stiffness_N_mm!=null)desc.push('表观刚度 '+num(e.stiffness_N_mm)+' N/mm');
+ if(e.cop_mm!=null)desc.push('压力中心变化 '+num(e.cop_mm)+' mm','剪切下降 '+num(e.drop_N)+' N');
+ if(e.wrist_ratio!=null)desc.push('腕力水平 / 竖直 '+num(e.wrist_ratio)+'（仅诊断）');
+ if(e.motion)desc.push(e.motion.apparent_ratio!=null?'假设水平面阻力比 '+num(e.motion.apparent_ratio)+'（仅诊断）':e.motion.reason);
+ if(e.load_index!=null && s.events[e.load_index].ideal_pinch_demand!=null)desc.push('理想侧捏所需摩擦比 '+num(s.events[e.load_index].ideal_pinch_demand)+'（仅诊断）');
+ drawProbe(e.probe);
+ if(e.load_index!=null)desc.push('抬升载荷 '+num(s.events[e.load_index].load_N)+' N');
+ $('info').textContent=desc.join('　·　');
+ $('summary').textContent=e.reason+'。'+(e.probe?'有合格加载曲线。':e.probe_warning||'');
+ update(e.probe?.frame_start??e.peak_frame??Math.floor((e.frame_start+e.frame_end)/2));
+}
+function filter(kind,id){
+ pick.replaceChildren();for(const [i,{s,e}] of rows.entries())if(e.kind===kind)pick.add(new Option(s.dataset+' #'+s.episode+'　'+kinds[kind]+'　'+num(e.start,1)+' – '+num(e.end,1)+' s　·　'+lab(e),i));
+ for(const button of $('nav').children)button.setAttribute('aria-pressed',button.dataset.kind===kind);
+ if(id!=null)pick.value=id;show(+pick.value);
+}
+timeline();
+for(const [kind,title] of Object.entries(kinds)){
+ let count=rows.filter(x=>x.e.kind===kind).length,b=document.createElement('button');b.textContent=title+'  '+count;b.disabled=!count;b.dataset.kind=kind;b.onclick=()=>filter(kind);$('nav').append(b)
+}
+range.oninput=()=>{stop();update(+range.value)};pick.onchange=()=>show(+pick.value);
+$('prev').onclick=()=>{stop();update(+range.value-1)};$('next').onclick=()=>{stop();update(+range.value+1)};
+$('play').onclick=()=>{if(timer)return stop();if(range.value===range.max)update(+range.min);$('play').textContent='暂停';timer=setInterval(()=>{if(range.value===range.max)return stop();update(+range.value+1)},1000/selected.s.rate_hz)};
+const best=rows.findIndex(x=>x.e.probe);
+if(rows.length)filter(rows[Math.max(0,best)].e.kind,Math.max(0,best));else $('inspect').textContent='未发现连续接触。';
+const c=d.compliance;
+$('pressure').textContent='共 '+d.lifts+' 段稳定抬升。'+(v.mass_kg==null?'称重后可核对重力载荷。':'实测质量对应的留出载荷误差 '+num(d.load_check_mae_N,3)+' N。')+'可计算表观按压刚度的窗口共 '+(d.press_N_mm.fit.length+d.press_N_mm.check.length)+' 段。';
+if(c)$('probe').textContent='双指加载 '+c.train_count+' 段拟合（'+c.train_bouts+' 组），'+c.check_count+' 段留出。指距误差（先验 → 候选）'+c.fit_gap_mae_mm.map(x=>num(x,3)).join(' → ')+' mm，留出 '+c.check_gap_mae_mm.map(x=>num(x,3)).join(' → ')+' mm。'+(c.accepted?'采用等效拟合值。':'未采用候选。');
+if(c && c.candidate_Pa!=null)$('probe').textContent+=' 候选 E 为 '+num(c.candidate_Pa,1,.001)+' kPa。';
+if(c && c.leave_one_bout_gap_mae_mm!=null)$('probe').textContent+=' 拟合组内逐组交叉验证 '+num(c.leave_one_bout_prior_mm,3)+' → '+num(c.leave_one_bout_gap_mae_mm,3)+' mm。';
+if(c && c.patch_E_4_10mm_Pa)$('probe').textContent+=' 载荷尺度改为 4 和 10 mm 时，候选分别为 '+c.patch_E_4_10mm_Pa.map(x=>num(x,1,.001)).join('、')+' kPa。';
+if(c && d.lift_only && c.check_count)$('probe').textContent+=' 同一留出集上，仅用抬升时的夹紧片段可用 '+d.lift_only.train_count+' 段，候选误差 '+num(d.lift_only.check_gap_mae_mm[1],3)+' mm。';
+$('validation').textContent=(d.protocol==='last_episode'?'留出最后一条有效记录。':'按连续接触分组，有多组时留出末组。')+'确认的临界滑移 / 稳定滑动拟合组数为 '+d.friction.slip_onset.fit_bouts+' / '+d.friction.slide.fit_bouts+'。';
+p.warnings.forEach(msg=>{const li=document.createElement('li');li.textContent=msg;$('warnings').append(li)})
+</script></html>

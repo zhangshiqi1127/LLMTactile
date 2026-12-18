@@ -1,0 +1,50 @@
+<!doctype html><html lang="zh-CN"><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>整手抓取诊断 · Tactile Genesis</title>
+<style>
+*{box-sizing:border-box}body{background:#f1f5f4;color:#143636;font:14px/1.65 system-ui,sans-serif;font-variant-numeric:tabular-nums}main{max-width:1040px;margin:30px auto;padding:10px}
+header,nav{display:flex;justify-content:space-between;align-items:center;gap:12px;flex-wrap:wrap}
+small{letter-spacing:2px;color:#087764}h1{font-size:25px;margin:0}p{color:#526c70}a{color:#006d61}
+section{background:white;border-radius:14px;border:1px solid #d4e4e0;padding:16px;margin-bottom:14px;overflow:auto}
+select,button{font:inherit;border:1px solid #ccdcd8;border-radius:7px;padding:6px 9px;background:white;max-width:100%;color:inherit}
+nav{justify-content:start}canvas{display:block;width:100%}
+table{border-collapse:collapse;text-align:right;width:100%;white-space:nowrap}td,th{border-bottom:1px solid #dee9e6;padding:7px 10px}th{background:#edf5f3}tr.on{background:#dcf1ea}td:first-child,th:first-child{text-align:left}
+button{border:none;background:none;padding:0;color:#006f61;cursor:pointer}b{color:#04775e}.purple{color:#6d52b1}
+</style><main>
+<header><div><small>TACTILE GENESIS　 /　 3D</small><h1 id="title"></h1></div><nav><a href="../replay.html">双指对照</a><a href="trials.csv">逐次结果</a></nav></header>
+<p>机械臂按实测角度运动。手指可逐步指定实测角度，或由遥操作指令和 PD 控制器驱动。物体使用称重质量和重建网格的刚性凸包，在桌面自由移动。姿态由几何估计，未从画面标定。所有实验仅用于诊断。</p>
+<section><nav><select id="mode" aria-label="方案"></select><select id="clip" aria-label="抓取段"></select><select id="shift" aria-label="初始位置"></select></nav>
+<p><b>━ 双视角位移</b>　<b class="purple">━ 整手模拟</b>　竖直方向 mm　·　色带覆盖五种摆放</p>
+<canvas width="1840" height="470" id="plot"></canvas><div id="score"></div></section>
+<section><table><thead><tr><th>方案 / 指端阻力半径</th><th>μ</th><th>拟合段 MAE</th><th>留出段 MAE</th><th>水平最大移动中位数</th></tr></thead><tbody id="rows"></tbody></table></section>
+<p>点击方案名切换。表中单位均为 mm。每次抓握尝试中心与沿 X、Y 各偏移 ±3 mm 的五种初始位置，不挑最优位置。同次接触先取平均。水平移动列表示模拟物体在桌面方向的位移量，未用真实水平位置作对照。观察曲线需同时检查是否真正抬升，静止在桌面也可能得到较小误差。</p>
+<p>0 mm 关闭滚动和扭转阻力。非零值使用指定的指端阻力半径，桌面设为 1 mm，仅为敏感性假设。物体的柔性、初始姿态及伺服偏差均可能影响结果。试算参数未写回仿真。</p>
+</main>
+<script>
+const data=__DATA__, $=id=>document.getElementById(id),fmt=x=>x==null?'—':x.toFixed(2),opt=(id,t)=>$(id).add(new Option(t));
+$('title').textContent=data.source+'　整手抓取诊断';
+data.clips.forEach(c=>opt('clip','#'+c.start+'  '+(c.part==='fit'?'拟合':'留出')));
+data.runs[0].clips[0].trials.slice(0,5).forEach(t=>opt('shift','偏移 '+t.offset_mm.join(', ')+' mm'));
+data.summary.forEach((s,i)=>{
+ let r=data.runs.find(x=>x.file===s.file);
+ s.run=r;
+ let label=(r.drive==='measured'?'实测角度':'指令驱动')+' / '+r.patch_mm+' mm';
+ opt('mode',label+' · μ '+s.mu);let tr=$('rows').insertRow(),button=document.createElement('button');
+ button.textContent=label;button.onclick=()=>{$('mode').selectedIndex=i;draw()};tr.insertCell().append(button);
+ for(let v of [s.mu,fmt(s.fit),fmt(s.check),fmt(s.max_xy)])tr.insertCell().textContent=v;
+});
+function draw(){
+ let m=$('mode').selectedIndex,j=$('clip').selectedIndex,s=data.summary[m],c=data.clips[j];
+ let u=s.run.clips[j].trials.filter(t=>t.mu===s.mu),trial=u[$('shift').selectedIndex],n=c.stop;
+ let band=u.map(t=>t.delta_mm.map(x=>x[2])),q=trial.delta_mm.map(x=>x[2]),obs=c.obs.slice(0,n);
+ let a=Math.min(-4,...band.flat(),...obs),b=Math.max(16,...band.flat(),...obs);
+ let X=i=>43+840*c.t[i]/c.t[n-1],Y=y=>202-183*(y-a)/(b-a),ctx=$('plot').getContext('2d');
+ ctx.setTransform(2,0,0,2,0,0);ctx.clearRect(0,0,920,235);ctx.font='14px sans-serif';
+ for(let k=0;k<=4;k++){let v=a+(b-a)*k/4;ctx.fillStyle='#d8e1df';ctx.fillRect(43,Y(v),840,1);ctx.fillStyle='#465e60';ctx.fillText(v.toFixed(1),1,Y(v)+5);ctx.fillText((c.t[n-1]*k/4).toFixed(1)+'s',32+210*k,227)}
+ ctx.beginPath();q.forEach((_,k)=>ctx.lineTo(X(k),Y(Math.max(...band.map(z=>z[k])))));
+ for(let k=n-1;k>=0;k--)ctx.lineTo(X(k),Y(Math.min(...band.map(z=>z[k]))));ctx.fillStyle='#e6e0f5';ctx.fill();
+ for(let [seq,col] of [[q,'#6d52b1'],[obs,'#04775e']]){ctx.strokeStyle=col;ctx.lineWidth=2.6;ctx.beginPath();seq.forEach((v,k)=>{if(v!=null){if(k===0||seq[k-1]==null)ctx.moveTo(X(k),Y(v));else ctx.lineTo(X(k),Y(v))}});ctx.stroke()}
+ $('score').textContent='本次竖直 MAE '+fmt(trial.mae_mm)+' mm　·　最高位移 '+fmt(Math.max(...q))+' mm　·　水平最大移动 '+fmt(Math.max(...trial.delta_mm.map(v=>Math.hypot(v[0],v[1]))))+' mm';
+ [...$('rows').rows].forEach((tr,k)=>tr.classList.toggle('on',k===m))
+}
+for(let id of ['mode','clip','shift'])$(id).onchange=draw;draw()
+</script></html>

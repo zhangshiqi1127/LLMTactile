@@ -1,0 +1,115 @@
+<!doctype html><html lang="zh-CN"><meta charset="UTF-8"><meta name="viewport" content="width=device-width, initial-scale=1">
+<title>指腹摩擦实验 · 逐段复核</title>
+<style>
+*{box-sizing:border-box}body{background:#f4f6f8;color:#192d3f;margin:0;font:15px/1.65 system-ui,sans-serif;font-variant-numeric:tabular-nums}
+main{max-width:1120px;margin:auto;padding:30px 16px}header,.controls,.nav{display:flex;align-items:center;gap:10px;flex-wrap:wrap}header{justify-content:space-between}
+h1,h2{margin:0;font-size:25px}h2{font-size:19px}p{margin:7px 0;color:#4f6277}
+section{background:white;padding:20px;margin-top:18px;border:1px solid #dae1e9;border-radius:14px}
+small{color:#5a7083}a{color:#006e68}button,select{color:#17334c;padding:7px 12px;background:white;font:inherit;border:1px solid #c9d4de;border-radius:7px;cursor:pointer}
+button:hover,button.active,#play{color:white;background:#126961;border-color:#126961}
+#movie{display:grid;grid-template-columns:31% 1fr;gap:22px;align-items:center;margin:16px 0}
+canvas{width:100%;display:block;border-radius:8px}#graph{cursor:crosshair}input[type=range]{flex:1;min-width:100px;accent-color:#126961}
+.scroll{overflow:auto}table{border-collapse:collapse;width:100%;white-space:nowrap;text-align:right;font-size:14px}
+td,th{padding:7px 10px;border-bottom:1px solid #e5e9f0}th{font-weight:500;color:#536478;background:#f4f7fa}
+tr>*:first-child{text-align:left}tbody tr[data-i]{cursor:pointer}tr[data-i]:hover,.selected{background:#e7f4f3}
+.ok{color:#00736c}.warn{color:#a54a14}.legend{display:flex;gap:15px;font-size:13px;flex-wrap:wrap}
+#rows{max-height:340px}summary{cursor:pointer;font-weight:600}#status{font-weight:600}
+@media(max-width:700px){#movie{grid-template-columns:1fr;gap:8px}section{padding:12px}#shot{max-width:290px;margin:auto}}
+</style>
+<main>
+<header><h1>指腹摩擦实验 <small id="set"></small></h1><small>离线复核　·　不写回仿真资产</small></header>
+<p>表中数值是滑动候选段的触觉力比。指腹真实法向和接触点滑移尚未独立标定，静摩擦系数留空。</p>
+<section><h2>各物体的食指结果</h2><p>点选一行查看原始画面。正向沿标注的指尖方向，反向相反。段间范围取最小值至最大值。</p>
+<div class="scroll" id="overview"></div></section>
+<section>
+<div class="nav"><select id="obj" aria-label="物体"></select><select id="finger" aria-label="手指"></select><span id="status"></span></div>
+<p id="issues"></p>
+<div id="movie"><div><canvas id="shot"></canvas><small>蓝框 · 手指参照　黄框 · 物体附近</small></div>
+<div><div class="legend"><span style="color:#305099">● 轴向力 Fz</span><span style="color:#b75216">● 切向合力</span><span class="ok">▨ 纳入统计</span><span class="warn">▨ 空载或隔离</span></div>
+<canvas id="graph" width="1280" height="380"></canvas><small id="reading"></small></div></div>
+<div class="controls"><button id="play">播放</button><button id="prev">−1</button><button id="next">+1</button>
+<input type="range" id="pos" min="0" value="0" aria-label="查看时间"><span id="time"></span></div>
+<p id="checks"></p>
+<div id="audit"><h2>空载与残留</h2><p id="zero"></p>
+<div class="scroll" id="anchors"></div><small>点选行查看空载画面。前半段估计三轴偏置，后半段检验轴向绝对残差。仅在两侧空载证据一致时校正中间的受力段。</small></div>
+<div class="controls"><h2>逐段复核</h2><label><input type="checkbox" id="rejected"> 显示剔除片段</label></div>
+<div class="scroll" id="rows"></div>
+<small>点击任一段跳转。几何力比用触觉阵列加权的曲面法向重新投影，仅作敏感性对照。残留重叠反映压力阵列的空间相似度，不能解读为误差比例。</small>
+</section>
+<section><h2>重复性与筛选敏感性</h2><p id="baseline"></p><div class="scroll" id="sensitivity"></div>
+<p id="pairs"></p><div class="scroll" id="paired"></div></section>
+<section><details open><summary>这些数字能怎么用</summary>
+<p>① 用手部单调时钟逐帧匹配高频触觉与记录。图线抽取对应视频帧的读数，实际拟合用高频序列。传感器轮询频率不代表每次都有新读数。腕部可能受扶持力干扰，未用于拟合。</p>
+<p>② 根据两个区域的光流差筛选同向运动。滚动、软体压缩或遮挡也能产生光流，画面无法确定接触点开始滑动的准确时刻。</p>
+<p>③ 对每段中部的切向合力和轴向力做过原点的绝对误差拟合，再取各段中位数。按轴向力分解的比值依赖传感器朝向。触觉中心或载荷在往返时变化过大，则放弃对称滑动假设。</p>
+<p>④ 逐段留一偏差是用其余段的中位数预测该段力比所得相对偏差的中位数，仅评估同一记录内的一致性。相邻片段可能属于同一次操作。没有独立真值或新物体测试。</p></details></section>
+</main>
+<script>
+const data=/*DATA*/;
+const $=id=>document.getElementById(id), fmt=v=>v==null?'—':v.toFixed(2), pct=v=>v==null?'—':(v*100).toFixed(1)+'%',
+label={index:'食指',thumb:'拇指',middle:'中指',ring:'无名指',little:'小指'},statusNames={repeatable_proxy:'段间较一致 · 供试算',review:'残留重叠 · 待复核',unstable:'波动较大 · 需复测',one_way:'仅单向 · 待复测',insufficient:'片段不足'};
+let ex,stream,ch,tr,stamp=0,timer=null,rows;
+function table(id,headers,lines,select){
+ const root=$(id);root.replaceChildren();const el=document.createElement('table');root.append(el);
+ const h=el.createTHead().insertRow();
+ headers.forEach(n=>{const cell=document.createElement('th');cell.textContent=n;h.append(cell)});
+ const b=el.createTBody();
+ lines.forEach((line,i)=>{let r=b.insertRow();if(select){r.dataset.i=i;r.onclick=()=>select(i)}
+ line.forEach(v=>r.insertCell().textContent=v)})
+}
+$('set').textContent=data.report.dataset;
+data.report.results.forEach((e,i)=>$('obj').add(new Option(e.name,i)));
+table('overview',['物体','候选段','动摩擦代理','段间范围','正向 / 反向','留一偏差','判断'],
+data.report.results.map(e=>{let s=e.channels.index?.summary;
+return s?[e.name,s.n_passes,fmt(s.mu_k_proxy),s.range_proxy?.map(fmt).join(' – ')||'—',s.directions.map(fmt).join(' / '),pct(s.loo_error),statusNames[s.status]]:[e.name,'—','—','—','—','—','无食指记录']}),i=>{$('obj').value=i;choose()});
+function choose(){
+ let i=+$('obj').value;ex=data.report.results[i];stream=data.media[i];
+ $('finger').replaceChildren();Object.keys(ex.channels).sort((a,b)=>Number(b==='index')-Number(a==='index')).forEach(k=>$('finger').add(new Option(label[k],k)));
+ document.querySelectorAll('#overview tr[data-i]').forEach(r=>r.classList.toggle('selected',+r.dataset.i===i));show();
+}
+function show(){
+ pause();ch=ex.channels[$('finger').value];tr=stream.traces[$('finger').value];let s=ch.summary;
+ $('pos').max=stream.frames.length-1;
+ $('status').textContent='代理值 '+fmt(s.mu_k_proxy)+'　'+statusNames[s.status];
+ $('status').className=s.status==='repeatable_proxy'?'ok':'warn';
+ $('issues').textContent=s.issues.join(' · ')+'　｜　'+s.n_passes+' 段纳入，结尾 Fz '+fmt(s.final_fz_N)+' N';
+ $('checks').textContent=ex.samples+' 次读取 · '+ex.hz.toFixed(1)+' Hz　 /　'+ex.frames+' 帧 · '+ex.frame_hz.toFixed(1)+' Hz　 /　手部时间戳与三轴合力逐帧核对通过';
+ $('baseline').textContent='所有达载荷门槛帧的力比中位数 '+fmt(s.baseline_loaded)+'，运动筛选与分段拟合后 '+fmt(s.mu_k_proxy)+'。逐段留一偏差 '+pct(s.loo_error)+'，最后一段相对偏差 '+pct(s.last_pass_error)+'。';
+ table('sensitivity',['最低 Fz (N)','最短滑程 (像素)','片段数','动摩擦代理'],[[.8,1.8,s.n_passes,fmt(s.mu_k_proxy)],...s.sensitivity.map(r=>[r.min_N,r.min_px,r.n,fmt(r.proxy)])]);
+ $('pairs').textContent=ch.pairs.length?'相邻反向片段的可比性检查':'没有在 2 秒内相邻、方向相反的候选段。';
+ if(ch.pairs.length)table('paired',['两段起点 (s)','触觉中心距离 (mm)','载荷倍数','判定'],ch.pairs.map(r=>[fmt(r.start_s)+' / '+fmt(r.return_s),fmt(r.cop_gap_mm),fmt(r.load_factor),r.issues.join('、')||'可比较']));else $('paired').replaceChildren();
+ const z=s.zero_audit;
+ $('audit').hidden=!z.unloaded.length&&z.tail_from_s==null;
+ $('zero').textContent=(z.tail_from_s==null?'':('末段隔离从 '+fmt(z.tail_from_s)+' s 起。'))+(z.compensated_s.length?'共校正 '+z.compensated_s.length+' 个区间。':'滑动段未扣除末尾偏置。')+'曲线显示原始力。';
+ if(z.unloaded.length)table('anchors',['已核对空载 (s)','偏置 X / Y / Z (N)','非零单元','残差中位数 (N)','残差 P95 (N)','稳定性'],z.unloaded.map(u=>[fmt(u.start_s)+' – '+fmt(u.end_s),u.offset_N.map(fmt).join(' / '),u.active_taxels,fmt(u.check_abs_z_median_N),fmt(u.check_abs_z_p95_N),u.stable?'稳定':'变化大']),j=>{pause();go(stream.time.findIndex(t=>t>=z.unloaded[j].start_s))});else $('anchors').replaceChildren();
+ refresh(); const first=ch.events.find(r=>!r.reason)||ch.events[0];go(first?.frame_start||0)
+}
+function refresh(){
+ rows=ch.events.filter(r=>!r.reason||$('rejected').checked);
+ table('rows',['时间 (s)','方向','滑程 (px)','Fz (N)','Ft (N)','力比','几何力比','前后偏一帧','残留重叠','处理'],
+ rows.map(r=>[fmt(r.start_s)+' – '+fmt(r.end_s),r.direction>0?'正':'反',fmt(r.path_px),fmt(r.load_N),fmt(r.tangent_N),fmt(r.ratio),fmt(r.local_proxy),r.shifted?.map(fmt).join(' / ')||'—',pct(r.residual_overlap),r.reason||'保留']),i=>{pause();go(rows[i].frame_start)});
+}
+function go(i){
+ i=Math.max(0,Math.min(stream.frames.length-1,i));$('pos').value=i;
+ $('time').textContent=fmt(stream.time[i])+' s · 帧 '+i;
+ const a=tr.values[i];$('reading').textContent='Fz '+fmt(a[0])+' N　 Ft '+fmt(a[1])+' N　相对运动 '+fmt(a[2])+' px / 2 帧'+(a[5]?'　空载或隔离，不计入拟合':'')+(Math.abs(a[0]-a[3])>.01?'　扣偏后 Fz '+fmt(a[3])+' N':'');
+ const ticket=++stamp,im=new Image();
+ im.onload=()=>{if(ticket!==stamp)return;let c=$('shot'),ctx=c.getContext('2d');c.width=im.width;c.height=im.height;
+ ctx.drawImage(im,0,0);tr.boxes.forEach(([x,y,b,d],j)=>{ctx.strokeStyle=j?'#ffe34a':'#36d6ff';ctx.strokeRect(x,y,b-x,d-y)})};
+ im.src='data:image/jpeg;base64,'+stream.frames[i];
+ const c=$('graph'),ctx=c.getContext('2d');ctx.clearRect(0,0,1280,380);
+ const n=tr.values.length-1,m=Math.max(1,Math.ceil(tr.values.reduce((m,r)=>Math.max(m,r[0],r[1]),0))),X=k=>60+1200*k/n,Y=v=>330-v*300/m;
+ ctx.fillStyle='#fbe9d7';tr.values.forEach((v,k)=>{if(v[5])ctx.fillRect(X(k),20,1200/n+1,310)});
+ ctx.fillStyle='#d9f4ef';ch.events.filter(r=>!r.reason).forEach(r=>ctx.fillRect(X(r.frame_start),20,X(r.frame_end)-X(r.frame_start),310));
+ ctx.font='24px system-ui';ctx.fillStyle='#687b8f';
+ for(let j=0;j<=4;j++){ctx.fillText((m*j/4).toFixed(1),1,Y(m*j/4)+6);ctx.fillStyle='#adbccc';ctx.fillRect(60,Y(m*j/4),1200,1);ctx.fillStyle='#687b8f';ctx.fillText(Math.round(stream.time[Math.round(n*j/4)])+'s',X(n*j/4)-22,370)}
+ ;['#305099','#b75216'].forEach((col,j)=>{ctx.beginPath();ctx.strokeStyle=col;ctx.lineWidth=3;tr.values.forEach((r,k)=>ctx.lineTo(X(k),Y(r[j])));ctx.stroke()});
+ ctx.fillStyle='#071b30';ctx.fillRect(X(i)-2,14,4,320);
+ document.querySelectorAll('#rows tr[data-i]').forEach(r=>{let v=rows[r.dataset.i];r.classList.toggle('selected',v.frame_start<=i&&v.frame_end>=i)});
+}
+function pause(){clearInterval(timer);timer=null;$('play').textContent='播放'}
+$('play').onclick=()=>{if(timer){pause();return}if(+$('pos').value===stream.frames.length-1)go(0);$('play').textContent='暂停';timer=setInterval(()=>{let k=+$('pos').value+1;if(k===stream.frames.length)pause();else go(k)},1000/ex.frame_hz)};
+$('obj').onchange=choose;$('finger').onchange=show;$('rejected').onchange=refresh;$('pos').oninput=()=>go(+$('pos').value);
+$('graph').onclick=e=>go(Math.round((e.offsetX/$('graph').clientWidth*1280-60)/1200*(stream.frames.length-1)));
+$('prev').onclick=()=>{pause();go(+$('pos').value-1)};$('next').onclick=()=>{pause();go(+$('pos').value+1)};choose();
+</script></html>

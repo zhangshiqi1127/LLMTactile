@@ -1,0 +1,40 @@
+<!doctype html>
+<html lang="zh-CN"><meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>__NAME__ · 手机多视角重建</title>
+<style>
+*{box-sizing:border-box}body{margin:0;background:#eeeee8;color:#1b302d;font:15px/1.55 system-ui,sans-serif}main{max-width:1180px;margin:0 auto;padding:26px 4vw}header,footer,nav,.opts{display:flex;align-items:center;gap:10px;flex-wrap:wrap}header,footer{justify-content:space-between}h1{margin:0;font-size:clamp(21px,3vw,30px);font-weight:650;letter-spacing:.02em}small{font-size:13px;color:#60736d}b{color:#af4228;font-size:13px;letter-spacing:.12em}nav{margin-top:22px;border-top:1px solid #bfc9c4;padding:16px 0 6px}button{font:inherit;cursor:pointer;color:inherit;border:1px solid #bfcbc6;background:none;padding:7px 14px;border-radius:7px}button:hover{background:#e2e7e1}button[aria-pressed=true]{color:white;background:#1d5149;border-color:#1d5149}canvas{display:block;width:100%;height:min(62vh,760px);min-height:280px;touch-action:none;cursor:grab}canvas:active{cursor:grabbing}#meta{font-variant-numeric:tabular-nums}footer{padding-top:14px;border-top:1px solid #bfc9c4}#note{margin-top:12px;font-size:14px}.opts{margin-left:auto}@media(max-width:680px){nav,.opts{gap:6px}.opts{margin-left:0}button{padding:6px 9px;font-size:14px}canvas{height:48vh}}
+details{border-top:1px solid #bfc9c4;padding:14px 0}summary{cursor:pointer;font-size:17px;font-weight:600}details img{width:100%;height:auto}#checks{font-size:14px;margin:6px 0 18px;color:#975033}a{color:#1d5149}
+</style>
+<main>
+<header><div><b>PHONE MESH &nbsp; / &nbsp; __NAME__</b><h1>多视角重建对比</h1></div><small id="meta">正在读取内嵌模型…</small></header>
+<nav><button data-m="0" aria-pressed="true">交付版</button><button data-m="1">直接版</button><button data-m="2">优化版</button><div class="opts"><button id="clay" aria-pressed="false">灰模</button><button id="top">俯视</button><button id="bottom">底视</button><button id="reset">复位</button></div></nav>
+<canvas aria-label="可拖动旋转的三维模型"></canvas>
+<footer><div id="score"></div><small>拖动旋转 · 滚轮缩放 · 双击复位</small></footer>
+<div id="note"></div><div id="checks">__CHECKS__</div>__PANELS__</main>
+<script>
+const assets=__PACKED_ASSETS__, info=__VIEW_INFO__;
+if(!assets[2])assets[2]=assets[0];
+const get=s=>document.querySelector(s),canvas=get('canvas'),gl=canvas.getContext('webgl2',{antialias:true,alpha:true});
+if(!gl){get('#meta').textContent='此环境需要启用 WebGL 2，可直接打开同目录下的 GLB';throw Error('WebGL 2')}
+__MESH_RENDERER__
+const renderer=meshRenderer(gl);
+let yaw=-.27,pitch=info.pitch,zoom=1,clay=false,selected=0,active=null;
+function draw(){renderer.paint(active,info.radius,yaw,pitch,zoom,clay)}
+function resize(){const s=Math.min(window.devicePixelRatio,2);canvas.width=Math.round(canvas.clientWidth*s);canvas.height=Math.round(canvas.clientHeight*s);gl.viewport(0,0,canvas.width,canvas.height);draw()}
+const cache=[];
+async function choose(i){
+ selected=i;document.querySelectorAll('[data-m]').forEach((b,j)=>b.setAttribute('aria-pressed',i===j));
+ const entry=await(cache[i]??=renderer.load(assets[i]));if(i!==selected)return;
+ active=entry;get('#meta').textContent=info.items[i].size;get('#score').textContent=info.items[i].score;
+ get('#note').textContent=info.items[i].note;draw();
+}
+document.querySelectorAll('[data-m]').forEach(b=>b.onclick=()=>choose(+b.dataset.m));
+get('#clay').onclick=()=>{clay=!clay;get('#clay').setAttribute('aria-pressed',clay);draw()};
+get('#top').onclick=()=>{pitch=Math.PI/2;draw()};get('#bottom').onclick=()=>{pitch=-Math.PI/2;draw()};
+get('#reset').onclick=canvas.ondblclick=()=>{yaw=-.27;pitch=info.pitch;zoom=1;draw()};
+canvas.onpointerdown=e=>canvas.setPointerCapture(e.pointerId);
+canvas.onpointermove=e=>{if(canvas.hasPointerCapture(e.pointerId)){yaw-=e.movementX*.009;pitch=Math.max(-Math.PI/2,Math.min(Math.PI/2,pitch+e.movementY*.009));draw()}};
+canvas.onwheel=e=>{e.preventDefault();zoom=Math.max(.6,Math.min(3,zoom*Math.exp(-e.deltaY*.001)));draw()};
+window.onresize=resize;resize();choose(0);
+</script></html>

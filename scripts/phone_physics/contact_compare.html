@@ -1,0 +1,245 @@
+<!doctype html>
+<html lang="zh-CN">
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>抓取回放 · 真机与仿真</title>
+<style>
+:root{--ink:#152a38;--muted:#546976;--line:#d9e2e4;--sea:#03695f;--blue:#345eae}
+*{box-sizing:border-box}body{margin:0;background:#f3f6f5;color:var(--ink);font:15px/1.55 system-ui,"Noto Sans CJK SC",sans-serif;font-variant-numeric:tabular-nums}main{width:min(1160px,96%);margin:20px auto 55px;padding:0 12px}
+h1,h2,h3,p,figure{margin:0}h1{font-size:27px;letter-spacing:.2px}h2{font-size:19px}h3{font-size:16px}a{color:#16557f;text-underline-offset:4px;text-decoration-thickness:1px}
+.row,.split,header,.ctrl,.tabs,figcaption{display:flex;align-items:center;flex-wrap:wrap;gap:9px}
+.split,header,figcaption{justify-content:space-between}header{margin:0 0 16px}header .row{gap:17px}header a{font-size:14px}
+button,select{cursor:pointer;color:var(--ink);font:inherit;font-weight:550;background:white;border:1px solid #cdd8db;border-radius:9px;padding:7px 12px}button:hover,select:hover{border-color:var(--sea)}button:focus-visible,select:focus-visible,input:focus-visible,a:focus-visible{outline:3px solid #42b8b5;outline-offset:2px}
+button.on,#play{background:var(--ink);border-color:var(--ink);color:white}
+.tabs{display:flex;background:#edf1f2;border-radius:9px;padding:3px;gap:2px}.tabs button{border:0;background:transparent;padding:6px 13px}.tabs .on{color:var(--sea);background:#fff;box-shadow:0 1px 4px #30465025}button:disabled{opacity:.45;cursor:default}
+.frame,section,details{border:1px solid var(--line);border-radius:16px;background:#fff;margin-top:15px;padding:16px 20px;box-shadow:0 2px 3px #24443705}
+.sub,small{font-size:13px;color:var(--muted)}.ctrl{gap:12px;justify-content:space-between}.ctrl label{display:flex;align-items:center;gap:8px;color:#49606e;font-size:14px}
+#tabs{gap:2px}.hint{padding-top:9px;color:#45606c;font-size:14px}#help{color:#445c68;margin-top:7px;font-size:14px}
+#stage{display:grid;grid-template-columns:1fr 1fr;gap:12px;margin:15px 0 11px}
+figure{border-radius:12px;background:#12232e;overflow:hidden;position:relative}
+figcaption{padding:7px 14px;color:#fff;font-size:15px;font-weight:650;background:#155c56}
+figure+figure figcaption{background:#294f81}figcaption b{font-size:18px}figcaption span{font-size:13px}
+canvas{width:100%;height:auto;display:block;aspect-ratio:4/3}
+#loading,#problem{padding:10px;background:#ffefcd;color:#684410;border-radius:8px;margin:10px auto}
+#time{color:#395465;font-size:14px}#bar{flex:1;min-width:80px;cursor:pointer;accent-color:var(--sea)}#play{min-width:95px}
+#jump{margin-top:9px}#jump button{padding:4px 10px;font-size:13px}
+#insight{border-left:4px solid var(--sea);background:#ecf7f3;border-radius:6px;padding:10px 14px;margin-top:13px;color:#124841}#insight.warn{color:#744000;border-color:#c87515;background:#fff4df}
+#scores{display:grid;grid-template-columns:repeat(3,1fr);gap:25px;margin:18px 0 0}
+#scores>div+div{padding-left:24px;border-left:1px solid var(--line)}
+.value{font-size:22px;font-weight:650;line-height:1.6}
+table{width:100%;white-space:nowrap;border-collapse:collapse;font-size:14px}td,th{border-bottom:1px solid #e3eaec;text-align:right;padding:8px 10px}th{font-weight:550;color:#506571}td:first-child,th:first-child{text-align:left}td button{padding:4px 8px;font-size:14px;color:#174f79}tr.current{background:#edf7f4}.bad{color:#a54910;font-weight:600}.scroll{overflow-x:auto;margin:10px 0}summary{cursor:pointer;font-weight:600}details p{margin-top:8px;color:#475e6a;font-size:14px}footer{margin-top:16px}
+@media(max-width:800px){main{padding:0 4px}.frame,section,details{padding:12px}#stage{gap:6px}figcaption{font-size:14px;padding:5px 9px}figcaption b{font-size:15px}figcaption span{font-size:12px}h1{font-size:22px}.value{font-size:18px}#scores{gap:10px}#scores>div+div{padding-left:10px}button,select{padding:6px 8px;font-size:14px}.tabs button{padding:6px 8px}#time{font-size:12px}}
+@media(max-width:580px){main{width:98%;margin-top:10px}header{margin:0 5px 9px}#stage{margin-top:10px}figcaption{gap:2px;display:block}figcaption>span{display:block}#scores{display:block;margin-top:8px}#scores>div,#scores>div+div{padding:7px 0;border:0}#scores>div+div{border-top:1px solid var(--line)}.value{display:inline;margin-left:12px}#scores small{display:block}#time{order:4}#play{min-width:66px}.frame{padding:10px}.ctrl{gap:7px}}
+</style>
+<main>
+<header><h1>真机与仿真 <span style="font-weight:450">· 抓取回放</span></h1><div class="row"><a id="quick" href="compare.mp4" hidden>看对比视频</a><a href="details.html">曲线与参数详情 ↗</a></div></header>
+<div class="ctrl"><div class="row"><select id="object" aria-label="选择物体"></select><select id="clip" aria-label="选择抓取片段"></select></div>
+<div class="tabs" id="camera"><button data-cam="front">正面</button><button data-cam="left">左侧</button></div></div>
+<div class="frame">
+<div class="split">
+<div class="tabs" id="tabs"><button data-mode="joint">按实测关节回放</button><button data-mode="delay">只给手指指令</button></div>
+<select id="mode" aria-label="全部仿真条件"></select></div>
+<p id="help"></p>
+<div class="row" id="poseTools" hidden style="margin-bottom:10px"><button id="first">检查首帧摆放</button>
+<label for="contour">真机叠图</label><select id="contour"><option value="off">关闭</option><option value="registered">配准轮廓</option><option value="default">默认朝向</option><option value="both">两者对比</option></select>
+<a id="poseFile" target="_blank">双视角首帧图 ↗</a><span class="sub" id="poseError"></span></div>
+<div id="problem" role="alert" hidden>视频加载失败。请用本地 Chrome 打开此页，并保留同目录的 media 文件夹。<a href="details.html">查看原始记录与曲线</a></div>
+<div id="loading">正在载入同步画面…</div>
+<video id="video" preload="auto" playsinline muted hidden></video>
+<div id="stage">
+<figure><figcaption>真机录像<span>抬高　<b id="rz">—</b></span></figcaption><canvas id="real" aria-label="真机画面"></canvas></figure>
+<figure><figcaption>Genesis 仿真<span>抬高　<b id="sz">—</b></span></figcaption><canvas id="sim" aria-label="仿真画面"></canvas></figure>
+</div>
+<div class="row"><button id="play">▶ 播放</button><input id="bar" min="0" type="range" value="0" aria-label="同步时间轴"><span id="time"></span><select id="rate" aria-label="播放速度"><option value=".25">0.25×</option><option value=".5">0.5×</option><option value="1" selected>1×</option><option value="2">2×</option></select></div>
+<div class="split" id="jump"><div class="row"><button id="start">从头看</button><button id="peak">真机最高点</button><button id="worst">高度差最大</button><button id="end">最后接触</button></div><div id="now" class="sub"></div></div>
+<div id="insight"></div>
+<div id="scores"></div><p class="sub" id="neighbor" hidden></p><p class="sub" id="slide" hidden></p>
+<details id="offsets" hidden><summary id="offsetTitle"></summary>
+<p id="offsetPeaks" class="sub"></p>
+<p class="sub">同一次抓取，只平移初始位置。括号里是水平偏移 (x, y)，数值为有效帧内最高抬升，单位均为毫米。连续 4 个有效帧超过 10 毫米才算抬起。</p></details>
+</div>
+<section>
+<h2>换一次抓取，还能抬起来吗？</h2>
+<p class="hint">下表只列未参与单件参数拟合的片段。点击片段名即可回看，误差越小越好。</p>
+<div id="table" class="scroll"></div>
+<p class="sub">每格显示能否抬起，以及视频有效帧上的平均高度误差。连续 4 个有效帧高于起点 10 mm 才算抬起。同一抓取组的片段不能当作独立实验。</p>
+</section>
+<section id="audit" hidden><h2>改动前后，哪一项有改善？</h2>
+<div class="row"><label for="baseline">指令对照　</label><select id="baseline"><option value="base_anchor">同样使用首帧手势的旧模型</option><option value="base_cmd">原指令模型</option><option value="limited_anchor">旧模型 + 首帧手势和限力</option><option value="control_only">新控制，不限力</option><option value="limit_only">原指令模型 + 限力</option></select></div>
+<p class="hint">前三列误差从所选对照变为新控制和限力，材料不变。第四列固定实测手势，只加入限力。最后一列固定新控制和限力，只重拟合材料。数值越低越好。</p>
+<div class="scroll" id="auditTable"></div>
+<p class="sub">原指令模型不使用首帧手势预测后续关节，新控制器使用首帧手势和接触读数。各抓取组等权，力误差排除首帧和饱和读数。每项只有少量留出组，结果用于诊断，未替换资产参数。</p>
+<div class="row" style="margin-top:10px"><a href="review.json">留出验收记录</a><a href="search.json">开发集搜索记录</a><a href="freeze.json">冻结配置</a></div></section>
+<details><summary>怎么看这些数字？</summary>
+<p id="visualInfo">左侧是真机相机录像，右侧按同一帧的手部关节和 Genesis 输出的物体三维位置、旋转重新渲染。左右取景仅在第一帧按物体中心对齐，之后固定。为清楚显示物体，省略部分上游机械臂。表面使用重建纹理，初始朝向未经真机标定。</p>
+<p>抬高表示物体相对片段起点的竖直位移，落到桌面附近可能略低于零。真机数值由双视角跟踪和手部运动推算，遮挡或双视角不一致时显示缺测。此时仍可看视频，但不参与高度误差或抬升命中统计。画面使用相同录像帧号，播放按平均采样率，数字按实际采样时钟计算。</p>
+<p>最后接触取双指法向读数均至少 0.2 N 且持续 3 帧的最后一帧，可能存在再次接触。接触结束与松手时刻可能不同。读数不能直接判断物体是否滑移。力峰值比较单指 Z 向读数和模拟法向力，两者参考方向可能不同。</p>
+<p>所有模式都使用实测机械臂轨迹和首帧接触配准。右侧的五种回放都是双指局部接触近似，其他手指只显示外观。没有全手闭环控制或内部形变仿真。改变摩擦、接触半径、阻转矩的影响见<a href="details.html">曲线与参数详情</a>。</p>
+<p id="extra"></p></details>
+<footer class="row sub"><a href="summary.csv">下载误差汇总</a><a href="trials.csv">逐次回放数据</a><a href="joints.csv">手指角度误差</a></footer>
+</main>
+<script>
+const data=__DATA__;
+const $=id=>document.getElementById(id), v=$('video'), [width,height]=data.size, list=data.clips;
+const refined=list.some(c=>c.modes.governed);
+const oriented=list.some(c=>c.pose);
+const mainKeys=oriented?['governed','no_response']:refined?['governed','base_cmd']:['joint','delay'];
+const modes=refined?{
+ governed:['新控制与限力','从首帧实测手势和接触读数出发，之后只输入手指指令。机械臂沿真机轨迹运动。'],
+ base_cmd:['原指令模型','同一初始物体和材料参数，手指按原指令响应模型运动。原模型不使用首帧手势来预测后续关节。'],
+ aligned:['实测手势 · 原接触','手指逐帧跟随实测关节，使用原接触模型和原始材料参数。'],
+ force_pose:['实测手势 · 新限力','保持实测关节和材料参数不变，只改变接触力模型。'],
+ refit_cmd:['新控制与限力 · 重拟合材料','保持新控制器和接触力模型不变，仅替换用该物体拟合段估计的摩擦与等效弹性参数。']
+}:{joint:['按实测关节回放','给仿真手输入真机实际做出的手势，观察物体是否跟着抬起。'],delay:['只给手指指令','机械臂沿真机轨迹运动，手指只用控制指令预测动作。观察它能否抓稳物体。'],aligned:['用原参数回放','保持实测关节和首帧配准，用原始摩擦和弹性参数作对照。'],anchored:['首帧手势 + 指令变化','从真机起始手势出发，用后续指令变化预测手指动作。'],feedback:['指令 + 实测电流','加入抓取时的实测电流，反映真实负载。脱离这条真机记录时没有这些读数。']};
+if(oriented){
+ modes.governed=['拟合设置','双视角估计初始姿态，机械臂沿真机轨迹运动。后续手指按指令运动，模拟接触力会影响下一步的指腹压入量。'];
+ modes.no_response=['关闭接触反馈','保持物体姿态、材料、手指指令和限力不变，关闭指腹受力后的弹性调整。'];
+ modes.dynamic=['滑动摩擦对照','切换速度相关的摩擦衰减，保持其余配置不变。'];
+ modes.force_pose=['实测手势回放','输入逐帧实测手势，使用拟合的接触模型。'];
+ modes.refit_cmd[0]='再拟合材料';
+ $('visualInfo').textContent='首帧使用接触前及接触时的双视角轮廓、纹理和首帧指腹数据。相机偏移只在开发集拟合组上标定，左右画面共用固定裁剪。橙线为默认朝向和原接触中心，青线为网格配准轮廓。重叠度按真实可见区域和整个网格投影计算，遮挡、尺寸误差和对称性都会影响结果。';
+ $('baseline').insertBefore(new Option('同一姿态和指令，关闭接触反馈','no_response'),$('baseline').firstChild);
+ $('baseline').add(new Option('切换滑动摩擦衰减','dynamic'));
+ $('baseline').value='no_response';
+ $('audit').querySelector('.hint').textContent='前三列比较所选基线与拟合设置。第四列固定实测手势，只开关接触反馈。最后一列保持拟合设置，只替换材料。各列均为平均绝对误差，越小越好。';
+}
+const name=x=>({apple:'苹果',orange:'橘子',kiwifruit:'猕猴桃'})[x]||x;
+const str=(n,d=1)=>Number(n).toFixed(d), mm=x=>x==null?'缺测':str(x)+' mm',ans=i=>i==null?'未抬起':'抬起';
+const itemLabel=c=>name(c.name)+' · '+c.group[1]+' / #'+c.start;
+const options=(id,rows)=>$(id).replaceChildren(...rows.map(([k,label])=>new Option(label,k)));
+const ctx=['real','sim'].map(id=>{let el=$(id);el.width=width;el.height=height;return el.getContext('2d',{alpha:false})});
+let c,mode=mainKeys[0],cam='front',index,view,frame=0,request=0,begin=true;
+const trial=()=>c.modes[mode];
+function pressed(b,yes){b.classList.toggle('on',yes);b.setAttribute('aria-pressed',String(yes))}
+function render(i){
+ if(v.readyState<2||!view)return;
+ frame=Math.max(0,Math.min(c.time.length-1,i));const t=trial();
+ [0,t.tile].forEach((tile,k)=>ctx[k].drawImage(v,(tile%3)*width,Math.floor(tile/3)*height,width,height,0,0,width,height));
+ $('rz').textContent=mm(c.observed[frame]);$('sz').textContent=mm(t.z[frame]);$('bar').value=frame;
+ $('time').textContent=str(c.time[frame],2)+' / '+str(c.time.at(-1),2)+' s';
+ $('now').textContent='帧 '+(c.start+frame)+'　'+(c.observed[frame]==null?'真机高度缺测':'此刻相差 '+mm(Math.abs(t.z[frame]-c.observed[frame])));
+ if(c.pose){
+   const opts=$('contour').value,pose=c.pose.views[cam];
+   if(frame===0&&opts!=='off'){
+    const g=ctx[0];g.save();
+    for(let key of ['default','registered']){
+     if(opts!==key&&opts!=='both')continue;
+     const isNew=key==='registered';
+     g.beginPath();g.strokeStyle=isNew?'#35ffe2':'#ffac4b';g.lineWidth=2.6;g.setLineDash(isNew?[]:[7,4]);
+     for(let [x,y] of pose[key].hull_px)g.lineTo(width*(.5+(x-view.center_px[0])/232),height*(.5+(y-view.center_px[1])/174));
+     g.closePath();g.stroke()
+    }
+    g.restore()
+   }
+   $('poseError').textContent=frame===0?'首帧重叠度　橙色默认 '+str(100*pose.default.iou,1)+'% → 青色配准 '+str(100*pose.registered.iou,1)+'%':'轮廓仅在首帧显示';
+   $('neighbor').hidden=frame!==0||!pose.neighbor;
+   if(pose.neighbor){
+    const n=pose.neighbor;
+    $('neighbor').textContent='邻帧核对 · #'+n.frame+' 未参与配准。轮廓重叠度 '+str(100*n.default_iou,1)+'% → '+str(100*n.registered_iou,1)+'%，网格投影跨度约为可见轮廓的 '+str(100*n.projected_to_observed_span,0)+'%。受遮挡、物体移动和分割影响，仅供检查。';
+   }
+   $('slide').hidden=!t.slide;
+   if(t.slide)$('slide').textContent='仿真累计滑动估计　两指分别为 '+t.slide[frame].map(x=>str(x,1)+' mm').join(' 和 ')+'。按达到摩擦上限时的切向相对运动累计，尚无真机滑移真值。';
+ }
+ $('loading').hidden=true;
+}
+function showText(){
+ const shifts=c.initial_positions;
+ $('offsets').hidden=mode!=='governed'||!shifts;
+ if(!$('offsets').hidden){
+  $('offsetTitle').textContent='改变初始位置后，含原位共 '+shifts.filter(s=>s.lifted).length+' / '+shifts.length+' 个位置抬起';
+  $('offsetPeaks').textContent=shifts.map(s=>'('+s.xy_mm.join(', ')+') '+str(s.peak_mm,2)+(s.lifted?' 抬起':' 未抬起')).join('　·　')
+ }
+ const t=trial(),a=c.real_event!=null,b=t.event!=null,ratio=t.peak_force/Math.max(c.peak_force,.01);
+ let verdict=a?(b?'两边都抬起了。':'真机抬起了，仿真没能持续抬起。'):(b?'仅仿真抬起了。':'两边都没有持续抬起。');
+ const diff=t.z[c.high]-c.observed[c.high];
+ verdict+=' 真机抬到最高时，仿真'+(Math.abs(diff)<.05?'高度相同。':(diff>0?'高了 ':'低了 ')+mm(Math.abs(diff))+'。');
+ if(ratio>=2)verdict+=' 模拟单指峰值达到真机读数的 '+str(ratio)+' 倍，接触力还需校准。';
+ $('insight').textContent=verdict;$('insight').classList.toggle('warn',a!==b||ratio>=2);
+ $('help').textContent=modes[mode][1];
+ const last=k=>k==null?'未持续接触':k===c.time.length-1?'至片尾':str(c.time[k],2)+' s';
+ $('scores').replaceChildren();
+ for(const [title,number,help] of [['平均高度误差',mm(t.mae),c.valid+' / '+c.time.length+' 帧可比较'],['单指峰值 · 真机 / 仿真',str(c.peak_force)+' / '+str(t.peak_force)+' N',c.sat>0?'部分读数饱和，峰值需谨慎解读':'法向力近似对比'],['最后接触 · 真机 / 仿真',last(c.last)+' / '+last(t.last),'按双指持续受力时间判断']]){
+  const box=document.createElement('div');for(const [cls,s] of [['sub',title],['value',number],['sub',help]]){
+  let el=document.createElement(cls==='value'?'div':s===title?'span':'small');el.className=cls;el.textContent=s;box.append(el)}$('scores').append(box)}
+ $('end').disabled=c.last==null;
+ $('extra').textContent='当前记录 '+c.group[0]+'，第 '+c.group[1]+' 条，起始帧 '+c.start+'。摩擦系数 '+t.mu+'，等效杨氏模量 '+t.E/1000+' kPa。候选参数未写回资产。';
+ $('mode').value=mainKeys.includes(mode)?'more':mode;
+ document.querySelectorAll('[data-mode]').forEach(b=>{b.disabled=!c.modes[b.dataset.mode];pressed(b,b.dataset.mode===mode)});
+}
+function setMode(m){mode=m;showText();render(frame)}
+function seek(i){v.pause();begin=false;if(!view)return;let target=(i+.25)/view.rate;if(v.readyState>=2&&Math.abs(v.currentTime-target)<.00001)render(i);else v.currentTime=target}
+function start(){let p=v.play();if(p)p.catch(e=>{if(e.name!=='AbortError')$('problem').hidden=false})}
+function load(i,keep=false){
+ v.pause();index=+i;c=list[index];view=c.views[cam];
+ if(!view){cam=Object.keys(c.views)[0];view=c.views[cam]}
+ if(!c.modes[mode])mode=Object.keys(c.modes)[0];
+ $('object').value=c.name;
+ options('clip',list.flatMap((x,j)=>x.name===c.name?[[j,(x.part==='check'?'留出':'拟合')+' · 起始帧 '+x.start]]:[]));
+ $('clip').value=index;
+ options('mode',[['more','更多对照…'],...Object.entries(modes).filter(([k])=>c.modes[k]&&!mainKeys.includes(k)).map(([k,m])=>[k,m[0]])]);
+ $('mode').options[0].disabled=true;
+ document.querySelectorAll('[data-cam]').forEach(b=>{pressed(b,b.dataset.cam===cam);b.disabled=!c.views[b.dataset.cam]});
+ $('bar').max=c.time.length-1;
+ $('problem').hidden=true;$('loading').hidden=false;showText();matrix();
+ $('poseTools').hidden=!c.pose;
+ $("poseFile").hidden=!c.sheet;if(c.sheet)$("poseFile").href=c.sheet;
+ const target=keep?frame:(c.pose?0:c.high);frame=target;begin=!keep;
+ const token=++request;
+ v.onloadedmetadata=()=>{if(token!==request)return;v.playbackRate=+$('rate').value;v.currentTime=(target+.25)/view.rate};
+ v.src=view.src;
+}
+function audit(){
+ if(!refined||!data.review)return;
+ $('audit').hidden=false;
+ const base=$('baseline').value;
+ let table=document.createElement('table'),head=table.insertRow();
+ for(let text of ['物体 / 留出组','指令 · 高度 mm','指令 · 指距 mm','指令 · 力 N','实测手势 · 力 N','重拟合后指令高度 mm']){
+   let h=document.createElement('th');h.textContent=text;head.append(h)}
+ for(let o of data.review){
+  let row=table.insertRow();row.insertCell().textContent=name(o.name)+' / '+o.groups+' 组';
+  for(let [key,a,b] of [['height_mm',base,'governed'],['gap_mm',base,'governed'],['force_mae_N',base,'governed'],['force_mae_N',oriented?'no_response_pose':'aligned','force_pose'],['height_mm','governed','refit_cmd']]){
+    let x=o.check[a]?.[key],y=o.check[b]?.[key],td=row.insertCell();
+    td.textContent=x==null||y==null?'—':str(x,2)+' → '+str(y,2);
+    if(x!=null&&y!=null&&y>x+.005)td.className='bad'
+  }
+ }
+ $('auditTable').replaceChildren(table)
+}
+function matrix(){
+ let table=document.createElement('table');
+ const row=table.insertRow();
+ for(let s of (oriented?['片段','真机','关闭反馈','拟合设置','再拟合材料']:refined?['片段','真机','原指令模型','新控制与限力','再拟合材料']:['片段','真机','实测关节回放','只给手指指令','指令 + 实测电流'])){let th=document.createElement('th');th.textContent=s;row.append(th)}
+ list.forEach((x,i)=>{
+  if(x.part!=='check')return;
+  let tr=table.insertRow();tr.classList.toggle('current',index===i);
+  let b=document.createElement('button');b.textContent=name(x.name)+' · #'+x.start;b.onclick=()=>{load(i);scrollTo({top:0,behavior:'smooth'})};tr.insertCell().append(b);
+  tr.insertCell().textContent=ans(x.real_event);
+  for(let key of (oriented?['no_response','governed','refit_cmd']:refined?['base_cmd','governed','refit_cmd']:['joint','delay','feedback'])){
+    let t=x.modes[key],cell=tr.insertCell();cell.textContent=t?ans(t.event)+' · '+mm(t.mae):'—';
+    if(t&&(t.event==null)!==(x.real_event==null))cell.className='bad'
+  }
+ });$('table').replaceChildren(table)
+}
+v.onseeked=()=>render(Math.floor(v.currentTime*view.rate));
+v.onerror=()=>{$('problem').hidden=false;$('loading').hidden=true};
+function loop(){if(!v.paused&&!v.seeking)render(Math.floor(v.currentTime*view.rate));requestAnimationFrame(loop)}
+if(v.requestVideoFrameCallback){
+ const tick=(_,info)=>{if(!v.paused&&!v.seeking)render(Math.round(info.mediaTime*view.rate));v.requestVideoFrameCallback(tick)};v.requestVideoFrameCallback(tick)
+}else loop();
+v.onplay=()=>{$('play').textContent='Ⅱ 暂停';begin=false};v.onpause=()=>{$('play').textContent='▶ 播放'};v.onended=()=>render(c.time.length-1);
+$('play').onclick=()=>{if(!v.paused)return v.pause();if(begin||v.ended||frame===c.time.length-1)v.currentTime=0;start()};
+$('bar').oninput=()=>seek(+$('bar').value);
+$('rate').onchange=()=>v.playbackRate=+$('rate').value;
+$('first').onclick=()=>{$('contour').value='both';seek(0)};
+$('contour').onchange=()=>{if($('contour').value==='off')render(frame);else seek(0)};
+$('peak').onclick=()=>seek(c.high);$('worst').onclick=()=>seek(trial().worst);$('end').onclick=()=>seek(c.last);$('start').onclick=()=>{seek(0);start()};
+$('mode').onchange=()=>setMode($('mode').value);
+$('object').onchange=()=>{let a=list.filter(x=>x.name===$('object').value);load(list.indexOf(a.find(x=>x.part==='check')||a[0]))};
+$('clip').onchange=()=>load($('clip').value);
+document.querySelectorAll('[data-mode]').forEach((b,i)=>{b.dataset.mode=mainKeys[i];b.textContent=modes[mainKeys[i]][0];b.onclick=()=>setMode(b.dataset.mode)});
+document.querySelectorAll('[data-cam]').forEach(b=>b.onclick=()=>{cam=b.dataset.cam;load(index,true)});
+$('quick').hidden=!data.quicklook;
+options('object',[...new Set(list.map(x=>x.name))].map(k=>[k,name(k)]));
+$('baseline').onchange=audit;
+audit();load(Math.max(0,list.findIndex(x=>x.part==='check')));
+</script></html>

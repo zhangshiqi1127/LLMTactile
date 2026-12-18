@@ -1,0 +1,6 @@
+#!/usr/bin/env python3
+"""Remove the user's nine selections from the independent, UV-corrected catalog."""
+import copy,json
+from collections import Counter
+from pathlib import Path
+R=Path(__file__).resolve().parents[1];D=R/'docs';old=json.loads((D/'dataset_52_visual_corrected_v1.json').read_text());drop={'ext_005_starfruit':'杨桃','ext_004_artichoke':'洋蓟','new_10':'纸筒','new_16':'薄壁花盆','061_foam_brick':'泡沫块','new_20':'塑料机器人玩具','new_26':'天然沐浴海绵','new_29':'橡胶鸭','new_32':'软解压球'};before={x['id']:x for x in old['objects']};assert len(before)==52 and all(before[i]['name']==n for i,n in drop.items());new=copy.deepcopy(old);new['objects']=[x for x in new['objects'] if x['id'] not in drop];new.update(version='dataset_43_candidates_v1',baseline='docs/dataset_52_visual_corrected_v1.json',status='43 个独立物体候选；按用户要求移除 9 项；未接入运行',removed_from_52_by_user=[{'id':i,'name':n} for i,n in drop.items()]);new['rules'].append('用户从 52 个候选中移除杨桃、洋蓟、纸筒、薄壁花盆、泡沫块、塑料机器人玩具、天然沐浴海绵、橡胶鸭、软解压球；其余物体的几何和参数不变。');assert len(new['objects'])==43 and all(x==before[x['id']] and not x['enabled'] for x in new['objects']);(D/'dataset_43_candidates_v1.json').write_text(json.dumps(new,ensure_ascii=False,indent=2)+'\n');print('43 candidates',dict(Counter(x['group'] for x in new['objects'])))

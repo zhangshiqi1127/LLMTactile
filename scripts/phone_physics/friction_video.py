@@ -1,0 +1,125 @@
+"""Relative image motion for fixed-camera sliding experiments (not contact-point slip)."""
+
+import subprocess
+
+import cv2
+import numpy as np
+
+
+def unit(axis):
+    a = np.asarray(axis, float)
+    if a.shape != (2,) or not np.isfinite(a).all() or np.linalg.norm(a) < 1e-8:
+        raise ValueError("请检查滑动方向 axis")
+    return a / np.linalg.norm(a)
+
+
+def video(path, views, size, count):
+    """Decode AV1 via system ffmpeg. Keep only the regions needed to review the test."""
+    boxes = [v[k] for v in views.values() for k in ("finger_box", "object_box")]
+    w, h = size
+    if not boxes or not all(
+        0 <= x < a <= w and 0 <= y < b <= h for x, y, a, b in boxes
+    ):
+        raise ValueError("请检查 finger_box 和 object_box 的范围")
+    probe = subprocess.run(
+        [
+            "ffprobe",
+            "-v",
+            "error",
+            "-select_streams",
+            "v:0",
+            "-show_entries",
+            "stream=width,height",
+            "-of",
+            "csv=p=0",
+            str(path),
+        ],
+        capture_output=True,
+        check=False,
+    )
+    if probe.stdout.strip() != f"{w},{h}".encode():
+        raise ValueError(f"视频尺寸与标注不一致 {path}")
+    x, y = np.maximum(0, np.min(boxes, 0)[:2] - 36) // 2 * 2
+    a, b = np.minimum(size, np.max(boxes, 0)[2:] + 36) // 2 * 2
+    proc = subprocess.run(
+        [
+            "ffmpeg",
+            "-v",
+            "error",
+            "-i",
+            str(path),
+            "-vf",
+            f"crop={a-x}:{b-y}:{x}:{y}",
+            "-fps_mode",
+            "passthrough",
+            "-f",
+            "rawvideo",
+            "-pix_fmt",
+            "bgr24",
+            "-",
+        ],
+        capture_output=True,
+        check=False,
+    )
+    if proc.returncode or len(proc.stdout) != count * (b - y) * (a - x) * 3:
+        raise ValueError(f"视频解码或帧数异常 {path} {proc.stderr[:160]!r}")
+    return np.frombuffer(proc.stdout, np.uint8).reshape(
+        count, b - y, a - x, 3
+    ), np.array([x, y, x, y])
+
+
+def flow(images, rects, reused):
+    """Forward-backward checked KLT over a two-frame baseline, sampled on the center frame."""
+    gray = [cv2.cvtColor(im, cv2.COLOR_BGR2GRAY) for im in images]
+    points = []
+    tags = []
+    for k, (x, y, m, n) in enumerate(rects):
+        v = np.array(np.mgrid[x:m:3, y:n:3]).reshape(2, -1).T.astype("float32")
+        points.extend(v)
+        tags.extend([k] * len(v))
+    p = np.array(points)
+    tags = np.array(tags)
+    out = np.full((len(gray), len(rects), 3), np.nan)
+    opt = {"winSize": (11, 11), "maxLevel": 2, "minEigThreshold": 0.0001}
+    for i in range(1, len(gray) - 1):
+        if reused[i - 1 : i + 2].any():
+            continue
+        a, b = gray[i - 1], gray[i + 1]
+        q, s, e = cv2.calcOpticalFlowPyrLK(a, b, p, None, **opt)
+        back, t, _ = cv2.calcOpticalFlowPyrLK(b, a, q, None, **opt)
+        keep = (
+            (s[:, 0] > 0)
+            & (t[:, 0] > 0)
+            & (np.linalg.norm(back - p, axis=1) < 0.65)
+            & (e[:, 0] < 10)
+            & (np.linalg.norm(q - p, axis=1) < 18)
+        )
+        for j in range(len(rects)):
+            v = (q - p)[keep & (tags == j)]
+            if len(v) >= 5:
+                m = np.median(v, 0)
+                out[i, j] = [*m, np.median(np.linalg.norm(v - m, axis=1))]
+    return out
+
+
+def motion(images, origin, views, reused):
+    rects = [
+        np.asarray(v[k]) - origin
+        for v in views.values()
+        for k in ("finger_box", "object_box")
+    ]
+    tracks = flow(images, rects, reused)
+    result = {}
+    for i, (name, v) in enumerate(views.items()):
+        f, g = tracks[:, 2 * i : 2 * i + 2].transpose(1, 0, 2)
+        delta = g[:, :2] - f[:, :2]
+        axis = unit(v["axis"])
+        vel = delta @ axis
+        # An incoherent group of tracks or largely perpendicular motion is not sliding evidence.
+        vel[
+            (f[:, 2] > 0.85)
+            | (g[:, 2] > 1.6)
+            | (abs(vel) < 0.65 * np.linalg.norm(delta, axis=1))
+        ] = np.nan
+        result[name] = vel
+    return result

@@ -1,0 +1,125 @@
+<!doctype html>
+<html lang="zh-CN">
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>实拍纹理对照 · PHONE MESH</title>
+<style>
+*{box-sizing:border-box}
+body{margin:0;background:#f4f4ef;color:#173b34;font:15px/1.55 system-ui,sans-serif}
+main{max-width:1380px;margin:auto;padding:25px 4vw}
+header,nav,footer,.tools,.caption{display:flex;justify-content:space-between;align-items:center;gap:10px;flex-wrap:wrap}
+small,#status,footer{color:#5f716a;font-size:13px}
+h1{font-size:clamp(24px,3vw,36px);font-weight:630;letter-spacing:-.03em;margin:0}
+.kicker{font:600 12px monospace;letter-spacing:.1em;color:#996443}
+nav{justify-content:flex-start;margin:16px 0}
+button{font:inherit;color:inherit;border:1px solid #c9d2cb;border-radius:7px;background:transparent;padding:7px 14px;cursor:pointer}
+button:hover{background:#e4e9de}button[aria-pressed=true]{background:#145c4f;border-color:#145c4f;color:white}
+.pair{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:12px}
+figure{margin:0;border-radius:12px;overflow:hidden;background:#e9ebe4;border:1px solid #dce2db}
+.caption{padding:13px 18px;background:white;font-weight:600}
+strong{font-size:13px;font-variant-numeric:tabular-nums;font-weight:520;color:#57675f}
+#current{color:#00674f}
+canvas{display:block;width:100%;height:min(56vh,48vw);touch-action:none;cursor:grab}
+canvas:active{cursor:grabbing}
+.tools{padding:14px 0;border-bottom:1px solid #c9d2cb}
+.tools>div{display:flex;flex-wrap:wrap;gap:5px}
+.tools button{padding:5px 10px;font-size:14px}
+#note{margin:14px 0 5px}
+footer{margin-top:10px}
+@media(max-width:680px){main{padding:16px 10px}canvas{height:57vw}nav{gap:5px}button{padding:5px 9px;font-size:13px}strong{font-size:11px}.caption{padding:8px;gap:2px;display:grid;font-size:13px}.pair{gap:5px}}
+details{margin-top:17px;border-top:1px solid #c9d2cb;padding:14px 0}
+summary{font-weight:600;cursor:pointer}
+#film{display:flex;flex-wrap:wrap;gap:7px;margin:14px 0}
+#frame{display:block;max-height:70vh;max-width:100%;margin:12px auto}
+#compare,#explain{text-align:center;font-size:14px;margin:8px 0}
+#explain{color:#8d4e2b}
+</style>
+<main>
+<header><div><span class="kicker">PHONE MESH　/　TEXTURE REVIEW</span><h1>实拍纹理对照</h1></div><span id="status" role="status">正在载入模型…</span></header>
+<nav aria-label="选择物体"></nav>
+<div class="pair">
+<figure><div class="caption"><span id="before"></span><strong></strong></div><canvas aria-label="原贴图"></canvas></figure>
+<figure><div class="caption"><span id="current"></span><strong></strong></div><canvas aria-label="新贴图"></canvas></figure>
+</div>
+<div class="tools">
+<div id="camera"><button id="reset">初始视角</button><button data-pose="0,9">正面</button><button data-pose="180,9">背面</button><button data-pose="0,90">俯视</button><button data-pose="0,-90">底视</button></div>
+<div id="mode"><button aria-pressed="true">标准光照</button><button>仅贴图</button><button>灰模</button></div>
+</div>
+<p id="note"></p>
+<footer><span id="check"></span><span>拖动同步旋转 · 滚轮缩放 · 双击复位</span></footer>
+<small>两侧共用几何、UV 与相机。NCC 衡量回投与视频邻帧的局部明暗一致性，受光照、反射和姿态误差影响。数值越高越接近原画面。</small>
+<details open><summary>逐帧核对实拍与投影</summary>
+<div id="film"></div><div id="compare"></div><img id="frame" alt="相同角度的实拍与两种贴图投影"><p id="explain"></p>
+</details></main>
+<script>
+__MESH_RENDERER__
+const panels=__FRAMES__,data=__DATA__,models=__MODELS__;
+const one=s=>document.querySelector(s),all=s=>[...document.querySelectorAll(s)];
+const labels={Cupcake_Box:'蛋糕纸杯',Crisps:'薯片',Mini_bread:'小面包',Mouthwash:'漱口水',Squeeze_toy:'挤压玩具',bulb:'灯泡',chip_tube:'薯片筒'};
+const message=msg=>one('#status').textContent=msg;
+const canvases=all('canvas'), renderers=canvases.map(c=>{
+ const gl=c.getContext('webgl2',{antialias:true,alpha:true});
+ if(!gl){message('请在支持 WebGL 2 的浏览器中打开');throw Error('WebGL 2 unavailable')}
+ return meshRenderer(gl)
+});
+let index=-1,turn=0,mode=0,pair=null,pan=0,tilt=0,zoom=1;
+const rad=Math.PI/180;
+function draw(){
+ if(!pair)return;
+ renderers.forEach((r,j)=>r.paint(pair[j],data[index].radius,pan,tilt,zoom,mode===2,mode===1));
+}
+function resize(){
+ const s=Math.min(devicePixelRatio,2);
+ for(const c of canvases){c.width=Math.round(c.clientWidth*s);c.height=Math.round(c.clientHeight*s)}
+ draw()
+}
+function point([a,b]){pan=a*rad;tilt=b*rad;zoom=1;draw()}
+function toggle(selector,i){all(selector).forEach((el,j)=>el.setAttribute('aria-pressed',j===i))}
+const metric=(x,k)=>x[k]==null?'—':x[k].toFixed(k==='texture_ncc'?3:1);
+function displayFrame(i){
+ const row=panels[index][i];
+ toggle('#film button',i);
+ one('#frame').src='data:image/jpeg;base64,'+row.jpeg;
+ one('#compare').textContent='从左到右　实拍　·　'+row.ncc.map((v,j)=>[...data[index].labels,'仅诊断'][j]+' NCC '+(v==null?'—':v.toFixed(3))).join('　·　');
+ one('#explain').textContent=row.angle?'最右侧按前后训练帧估算的偏角转动 '+row.angle+'°。仅排查错位，未纳入主评分。':'';
+}
+async function select(i){
+ const ticket=++turn;
+ toggle('nav button',i);
+ message('正在载入模型…');
+ const fresh=await Promise.all(renderers.map((r,j)=>r.load(models[i][j])));
+ if(turn!==ticket){fresh.forEach(x=>x.dispose());return}
+ if(pair)pair.forEach(x=>x.dispose());
+ pair=fresh;index=i;
+ const m=data[i];
+ one('#before').textContent=m.labels[0]+'　'+m.versions[0];
+ one('#current').textContent=m.labels[1]+'　'+m.versions[1];
+ all('strong').forEach((el,j)=>el.textContent='纹理 NCC　'+metric(m.scores[j].mean,'texture_ncc'));
+ one('#note').textContent=m.note;
+ one('#check').textContent=m.checks+' 个相同邻帧　·　平均 RGB 绝对误差　'+m.scores.map(x=>metric(x.mean,'rgb_mae')).join(' → ')+'　/　255';
+ one('#film').replaceChildren();
+ panels[i].forEach((row,j)=>{
+   const b=document.createElement('button');b.textContent=row.key+(row.angle?'　角度检查':'');
+   b.onclick=()=>displayFrame(j);one('#film').appendChild(b)
+ });
+ displayFrame(Math.max(0,panels[i].findIndex(row=>row.angle)));
+ point(m.start);message('网格与相机已核对　·　同步视角');
+}
+data.forEach((m,i)=>{
+ const b=document.createElement('button');b.textContent=labels[m.name]||m.name;
+ b.onclick=()=>select(i).catch(e=>message(e.message));one('nav').appendChild(b)
+});
+all('[data-pose]').forEach(b=>b.onclick=()=>point(b.dataset.pose.split(',').map(Number)));
+all('#mode button').forEach((b,i)=>b.onclick=()=>{mode=i;toggle('#mode button',i);draw()});
+const reset=()=>{if(index>=0)point(data[index].start)};
+one('#reset').onclick=reset;
+for(const c of canvases){
+ c.ondblclick=reset;
+ c.onpointerdown=e=>c.setPointerCapture(e.pointerId);
+ c.onpointermove=e=>{if(c.hasPointerCapture(e.pointerId)){
+   pan-=e.movementX*.009;tilt=Math.max(-Math.PI/2,Math.min(Math.PI/2,tilt+e.movementY*.009));draw()
+ }};
+ c.onwheel=e=>{e.preventDefault();zoom=Math.max(.6,Math.min(4,zoom*Math.exp(-e.deltaY*.001)));draw()};
+}
+window.onresize=resize;resize();one('nav button').click();
+</script></html>

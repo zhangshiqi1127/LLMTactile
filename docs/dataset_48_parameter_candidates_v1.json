@@ -1,0 +1,4937 @@
+{
+  "version": "draft-v1",
+  "purpose": "proposal only; not integrated",
+  "units": "SI except named suffix",
+  "provenance_warning": "All proposed ranges are our estimates, NOT measured intervals; sources are anchors and context, not proof of each endpoint.",
+  "sources": {
+    "FDA水果": "https://www.fda.gov/food/food-labeling-nutrition/raw-fruits-poster-text-version-accessible-version",
+    "FDA蔬菜": "https://www.fda.gov/food/food-labeling-nutrition/nutrition-information-raw-vegetables",
+    "USDA重量": "https://ers.usda.gov/sites/default/files/_laserfiche/publications/47570/8043_tb1927.pdf",
+    "YCB实物表": "https://www2.eecs.berkeley.edu/Pubs/TechRpts/2016/Archive/EECS-2016-142.pdf#page=82",
+    "苹果接触对": "https://www.tandfonline.com/doi/abs/10.1080/10942912.2022.2107006",
+    "食品物性": "https://www.mdpi.com/2304-8158/12/22/4062",
+    "豆腐力学": "https://www.nature.com/articles/s41538-024-00330-6",
+    "海绵力学": "https://www.mdpi.com/2079-4991/10/12/2365",
+    "草莓压伤": "https://www.jstage.jst.go.jp/article/ecb/60/2/60_137/_pdf",
+    "番茄力学": "https://www.mdpi.com/2077-0472/13/12/2201",
+    "SoftVTBench": "https://softvtbench.github.io/",
+    "PokeFlex": "https://pokeflex-dataset.github.io/",
+    "不锈钢密度": "https://ucpcdn.thyssenkrupp.com/_legacy/UCPthyssenkruppBAMXUK/assets.files/material-data-sheets/stainless-steel/stainless-steel-1.4301-304.pdf",
+    "木材密度": "https://research.fs.usda.gov/download/treesearch/5914.pdf",
+    "塑料餐盒规格": "https://www.innopak.com/wp-content/uploads/2020/09/Rigid_Microwavable_Carry_Out_Containers_4.1_IPSS.pdf",
+    "DeliGrasp": "https://deligrasp.github.io/assets/dg.pdf"
+  },
+  "objects": [
+    {
+      "id": "012_strawberry",
+      "name": "草莓",
+      "group": "局部易损",
+      "geometry_path": "risk_mvp/assets/ycb/012_strawberry/google_16k/textured.obj",
+      "size_xyz_mm": [
+        45.22,
+        45.29,
+        45.68
+      ],
+      "size_status": "current prepared mesh bbox; not independent real-world range",
+      "size_suggestion": {
+        "uniform_scale_range": [
+          0.9,
+          1.1
+        ],
+        "bbox_low_mm": [
+          40.7,
+          40.76,
+          41.11
+        ],
+        "bbox_high_mm": [
+          49.74,
+          49.82,
+          50.25
+        ],
+        "status": "illustrative uniform scale proposal only; not a measured or physically validated population range"
+      },
+      "mass_g": {
+        "range": [
+          12,
+          35
+        ],
+        "status": "proposed estimated range",
+        "scenario": "较大成熟鲜草莓；压伤",
+        "source_keys": [
+          "FDA水果",
+          "USDA重量",
+          "食品物性",
+          "草莓压伤"
+        ]
+      },
+      "friction_mu": {
+        "range": [
+          0.45,
+          1.0
+        ],
+        "status": "unvalidated expert prior; effective hand-object pair hypothesis",
+        "measured_for_xhand": false,
+        "reference_keys": [
+          "FDA水果",
+          "USDA重量",
+          "食品物性",
+          "草莓压伤"
+        ]
+      },
+      "stiffness": {
+        "class_label": "软",
+        "young_modulus_kPa_range": [
+          15,
+          80
+        ],
+        "usage": "descriptive only; current rigid proxy does not use Young modulus",
+        "poisson_ratio_range": null,
+        "status": "unvalidated expert prior; geometric and constitutive transfer not calibrated",
+        "reference_keys": [
+          "FDA水果",
+          "USDA重量",
+          "食品物性",
+          "草莓压伤"
+        ]
+      },
+      "density_kg_m3_derived_from_candidate_volume": null,
+      "candidate_fem_volume_m3": null,
+      "damage_force_N": {
+        "range": [
+          3,
+          12
+        ],
+        "status": "synthetic scenario only; NOT measured damage threshold",
+        "scope": "sum of normal force on a single region; old bread implementation uses thumb only; adapters required",
+        "criterion": "较大成熟鲜草莓；压伤",
+        "reference_keys": [
+          "FDA水果",
+          "USDA重量",
+          "食品物性",
+          "草莓压伤"
+        ],
+        "distribution": "undecided",
+        "ready_for_training": false
+      },
+      "legacy_audit": {
+        "id": "012_strawberry",
+        "group": "local",
+        "source": "outputs/risk_mvp/collect/012_strawberry.jsonl",
+        "n_trajectories": 300,
+        "n_instances": 30,
+        "mass_g_p10_p50_p90": [
+          5.0,
+          5.0,
+          5.298
+        ],
+        "mu_p10_p50_p90": [
+          0.603,
+          0.737,
+          0.856
+        ],
+        "mu_source": "recorded per-instance sampled coefficient; applied to robot and object",
+        "success_count": 0,
+        "dropped_count": 128,
+        "broke_count": 172,
+        "hold_thumb_N_p10_p50_p90": [
+          null,
+          null,
+          null
+        ],
+        "by_mu": [
+          {
+            "mu": [
+              0.5,
+              0.6
+            ],
+            "n": 30,
+            "n_instances": 3,
+            "success": 0,
+            "drop": 22,
+            "broke": 8
+          },
+          {
+            "mu": [
+              0.6,
+              0.7
+            ],
+            "n": 100,
+            "n_instances": 10,
+            "success": 0,
+            "drop": 39,
+            "broke": 61
+          },
+          {
+            "mu": [
+              0.7,
+              0.8
+            ],
+            "n": 110,
+            "n_instances": 11,
+            "success": 0,
+            "drop": 29,
+            "broke": 81
+          },
+          {
+            "mu": [
+              0.8,
+              0.9
+            ],
+            "n": 60,
+            "n_instances": 6,
+            "success": 0,
+            "drop": 38,
+            "broke": 22
+          }
+        ]
+      },
+      "limitations": [],
+      "needs_user_review": true,
+      "enabled": false
+    },
+    {
+      "id": "015_peach",
+      "name": "桃子",
+      "group": "局部易损",
+      "geometry_path": "risk_mvp/assets/ycb/015_peach/google_16k/textured.obj",
+      "size_xyz_mm": [
+        62.12,
+        62.63,
+        58.64
+      ],
+      "size_status": "current prepared mesh bbox; not independent real-world range",
+      "size_suggestion": {
+        "uniform_scale_range": [
+          0.9,
+          1.1
+        ],
+        "bbox_low_mm": [
+          55.91,
+          56.37,
+          52.78
+        ],
+        "bbox_high_mm": [
+          68.33,
+          68.89,
+          64.5
+        ],
+        "status": "illustrative uniform scale proposal only; not a measured or physically validated population range"
+      },
+      "mass_g": {
+        "range": [
+          80,
+          180
+        ],
+        "status": "proposed estimated range",
+        "scenario": "鲜桃；表面压伤",
+        "source_keys": [
+          "FDA水果",
+          "USDA重量"
+        ]
+      },
+      "friction_mu": {
+        "range": [
+          0.4,
+          1.0
+        ],
+        "status": "unvalidated expert prior; effective hand-object pair hypothesis",
+        "measured_for_xhand": false,
+        "reference_keys": [
+          "FDA水果",
+          "USDA重量"
+        ]
+      },
+      "stiffness": {
+        "class_label": "中软",
+        "young_modulus_kPa_range": [
+          40,
+          300
+        ],
+        "usage": "descriptive only; current rigid proxy does not use Young modulus",
+        "poisson_ratio_range": null,
+        "status": "unvalidated expert prior; geometric and constitutive transfer not calibrated",
+        "reference_keys": [
+          "FDA水果",
+          "USDA重量"
+        ]
+      },
+      "density_kg_m3_derived_from_candidate_volume": null,
+      "candidate_fem_volume_m3": null,
+      "damage_force_N": {
+        "range": [
+          4,
+          20
+        ],
+        "status": "synthetic scenario only; NOT measured damage threshold",
+        "scope": "sum of normal force on a single region; old bread implementation uses thumb only; adapters required",
+        "criterion": "鲜桃；表面压伤",
+        "reference_keys": [
+          "FDA水果",
+          "USDA重量"
+        ],
+        "distribution": "undecided",
+        "ready_for_training": false
+      },
+      "legacy_audit": {
+        "id": "015_peach",
+        "group": "local",
+        "source": "outputs/risk_mvp/collect/015_peach.jsonl",
+        "n_trajectories": 300,
+        "n_instances": 30,
+        "mass_g_p10_p50_p90": [
+          14.488,
+          43.086,
+          69.34
+        ],
+        "mu_p10_p50_p90": [
+          0.541,
+          0.697,
+          0.863
+        ],
+        "mu_source": "recorded per-instance sampled coefficient; applied to robot and object",
+        "success_count": 119,
+        "dropped_count": 28,
+        "broke_count": 153,
+        "hold_thumb_N_p10_p50_p90": [
+          0.351,
+          0.969,
+          1.424
+        ],
+        "by_mu": [
+          {
+            "mu": [
+              0.5,
+              0.6
+            ],
+            "n": 80,
+            "n_instances": 8,
+            "success": 25,
+            "drop": 11,
+            "broke": 44
+          },
+          {
+            "mu": [
+              0.6,
+              0.7
+            ],
+            "n": 70,
+            "n_instances": 7,
+            "success": 26,
+            "drop": 4,
+            "broke": 40
+          },
+          {
+            "mu": [
+              0.7,
+              0.8
+            ],
+            "n": 90,
+            "n_instances": 9,
+            "success": 42,
+            "drop": 10,
+            "broke": 38
+          },
+          {
+            "mu": [
+              0.8,
+              0.9
+            ],
+            "n": 60,
+            "n_instances": 6,
+            "success": 26,
+            "drop": 3,
+            "broke": 31
+          }
+        ]
+      },
+      "limitations": [],
+      "needs_user_review": true,
+      "enabled": false
+    },
+    {
+      "id": "014_lemon",
+      "name": "柠檬",
+      "group": "局部易损",
+      "geometry_path": "risk_mvp/assets/ycb/014_lemon/google_16k/textured.obj",
+      "size_xyz_mm": [
+        60.59,
+        59.3,
+        53.02
+      ],
+      "size_status": "current prepared mesh bbox; not independent real-world range",
+      "size_suggestion": {
+        "uniform_scale_range": [
+          0.9,
+          1.1
+        ],
+        "bbox_low_mm": [
+          54.53,
+          53.37,
+          47.72
+        ],
+        "bbox_high_mm": [
+          66.65,
+          65.23,
+          58.32
+        ],
+        "status": "illustrative uniform scale proposal only; not a measured or physically validated population range"
+      },
+      "mass_g": {
+        "range": [
+          60,
+          130
+        ],
+        "status": "proposed estimated range",
+        "scenario": "完整带皮柠檬；明显压伤或破皮",
+        "source_keys": [
+          "FDA水果",
+          "USDA重量"
+        ]
+      },
+      "friction_mu": {
+        "range": [
+          0.4,
+          0.9
+        ],
+        "status": "unvalidated expert prior; effective hand-object pair hypothesis",
+        "measured_for_xhand": false,
+        "reference_keys": [
+          "FDA水果",
+          "USDA重量"
+        ]
+      },
+      "stiffness": {
+        "class_label": "较硬",
+        "young_modulus_kPa_range": [
+          150,
+          1200
+        ],
+        "usage": "descriptive only; current rigid proxy does not use Young modulus",
+        "poisson_ratio_range": null,
+        "status": "unvalidated expert prior; geometric and constitutive transfer not calibrated",
+        "reference_keys": [
+          "FDA水果",
+          "USDA重量"
+        ]
+      },
+      "density_kg_m3_derived_from_candidate_volume": null,
+      "candidate_fem_volume_m3": null,
+      "damage_force_N": {
+        "range": [
+          10,
+          40
+        ],
+        "status": "synthetic scenario only; NOT measured damage threshold",
+        "scope": "sum of normal force on a single region; old bread implementation uses thumb only; adapters required",
+        "criterion": "完整带皮柠檬；明显压伤或破皮",
+        "reference_keys": [
+          "FDA水果",
+          "USDA重量"
+        ],
+        "distribution": "undecided",
+        "ready_for_training": false
+      },
+      "legacy_audit": {
+        "id": "014_lemon",
+        "group": "local",
+        "source": "outputs/risk_mvp/collect/014_lemon.jsonl",
+        "n_trajectories": 300,
+        "n_instances": 30,
+        "mass_g_p10_p50_p90": [
+          72.167,
+          159.229,
+          297.094
+        ],
+        "mu_p10_p50_p90": [
+          0.536,
+          0.68,
+          0.827
+        ],
+        "mu_source": "recorded per-instance sampled coefficient; applied to robot and object",
+        "success_count": 1,
+        "dropped_count": 31,
+        "broke_count": 268,
+        "hold_thumb_N_p10_p50_p90": [
+          1.321,
+          1.321,
+          1.321
+        ],
+        "by_mu": [
+          {
+            "mu": [
+              0.5,
+              0.6
+            ],
+            "n": 90,
+            "n_instances": 9,
+            "success": 0,
+            "drop": 10,
+            "broke": 80
+          },
+          {
+            "mu": [
+              0.6,
+              0.7
+            ],
+            "n": 70,
+            "n_instances": 7,
+            "success": 0,
+            "drop": 9,
+            "broke": 61
+          },
+          {
+            "mu": [
+              0.7,
+              0.8
+            ],
+            "n": 80,
+            "n_instances": 8,
+            "success": 0,
+            "drop": 11,
+            "broke": 69
+          },
+          {
+            "mu": [
+              0.8,
+              0.9
+            ],
+            "n": 60,
+            "n_instances": 6,
+            "success": 1,
+            "drop": 1,
+            "broke": 58
+          }
+        ]
+      },
+      "limitations": [],
+      "needs_user_review": true,
+      "enabled": false
+    },
+    {
+      "id": "018_plum",
+      "name": "李子",
+      "group": "局部易损",
+      "geometry_path": "risk_mvp/assets/ycb/018_plum/google_16k/textured.obj",
+      "size_xyz_mm": [
+        57.19,
+        54.94,
+        53.04
+      ],
+      "size_status": "current prepared mesh bbox; not independent real-world range",
+      "size_suggestion": {
+        "uniform_scale_range": [
+          0.9,
+          1.1
+        ],
+        "bbox_low_mm": [
+          51.47,
+          49.45,
+          47.74
+        ],
+        "bbox_high_mm": [
+          62.91,
+          60.43,
+          58.34
+        ],
+        "status": "illustrative uniform scale proposal only; not a measured or physically validated population range"
+      },
+      "mass_g": {
+        "range": [
+          40,
+          85
+        ],
+        "status": "proposed estimated range",
+        "scenario": "鲜李子；明显压伤或破皮",
+        "source_keys": [
+          "FDA水果",
+          "USDA重量"
+        ]
+      },
+      "friction_mu": {
+        "range": [
+          0.3,
+          0.8
+        ],
+        "status": "unvalidated expert prior; effective hand-object pair hypothesis",
+        "measured_for_xhand": false,
+        "reference_keys": [
+          "FDA水果",
+          "USDA重量"
+        ]
+      },
+      "stiffness": {
+        "class_label": "中软",
+        "young_modulus_kPa_range": [
+          40,
+          300
+        ],
+        "usage": "descriptive only; current rigid proxy does not use Young modulus",
+        "poisson_ratio_range": null,
+        "status": "unvalidated expert prior; geometric and constitutive transfer not calibrated",
+        "reference_keys": [
+          "FDA水果",
+          "USDA重量"
+        ]
+      },
+      "density_kg_m3_derived_from_candidate_volume": null,
+      "candidate_fem_volume_m3": null,
+      "damage_force_N": {
+        "range": [
+          4,
+          20
+        ],
+        "status": "synthetic scenario only; NOT measured damage threshold",
+        "scope": "sum of normal force on a single region; old bread implementation uses thumb only; adapters required",
+        "criterion": "鲜李子；明显压伤或破皮",
+        "reference_keys": [
+          "FDA水果",
+          "USDA重量"
+        ],
+        "distribution": "undecided",
+        "ready_for_training": false
+      },
+      "legacy_audit": {
+        "id": "018_plum",
+        "group": "local",
+        "source": "outputs/risk_mvp/collect/018_plum.jsonl",
+        "n_trajectories": 300,
+        "n_instances": 30,
+        "mass_g_p10_p50_p90": [
+          5.0,
+          7.144,
+          16.538
+        ],
+        "mu_p10_p50_p90": [
+          0.572,
+          0.673,
+          0.836
+        ],
+        "mu_source": "recorded per-instance sampled coefficient; applied to robot and object",
+        "success_count": 81,
+        "dropped_count": 99,
+        "broke_count": 120,
+        "hold_thumb_N_p10_p50_p90": [
+          0.499,
+          0.842,
+          1.568
+        ],
+        "by_mu": [
+          {
+            "mu": [
+              0.5,
+              0.6
+            ],
+            "n": 80,
+            "n_instances": 8,
+            "success": 29,
+            "drop": 15,
+            "broke": 36
+          },
+          {
+            "mu": [
+              0.6,
+              0.7
+            ],
+            "n": 90,
+            "n_instances": 9,
+            "success": 16,
+            "drop": 32,
+            "broke": 42
+          },
+          {
+            "mu": [
+              0.7,
+              0.8
+            ],
+            "n": 50,
+            "n_instances": 5,
+            "success": 15,
+            "drop": 21,
+            "broke": 14
+          },
+          {
+            "mu": [
+              0.8,
+              0.9
+            ],
+            "n": 80,
+            "n_instances": 8,
+            "success": 21,
+            "drop": 31,
+            "broke": 28
+          }
+        ]
+      },
+      "limitations": [],
+      "needs_user_review": true,
+      "enabled": false
+    },
+    {
+      "id": "paper_cup",
+      "name": "纸杯",
+      "group": "薄壁与脆弱结构",
+      "geometry_path": "risk_mvp/assets/ycb/paper_cup/google_16k/textured.obj",
+      "size_xyz_mm": [
+        68.5,
+        68.5,
+        82.0
+      ],
+      "size_status": "current prepared mesh bbox; not independent real-world range",
+      "size_suggestion": {
+        "uniform_scale_range": [
+          0.9,
+          1.1
+        ],
+        "bbox_low_mm": [
+          61.65,
+          61.65,
+          73.8
+        ],
+        "bbox_high_mm": [
+          75.35,
+          75.35,
+          90.2
+        ],
+        "status": "illustrative uniform scale proposal only; not a measured or physically validated population range"
+      },
+      "mass_g": {
+        "range": [
+          5,
+          15
+        ],
+        "status": "proposed estimated range",
+        "scenario": "空纸杯；明显不可恢复折痕",
+        "source_keys": [
+          "DeliGrasp"
+        ]
+      },
+      "friction_mu": {
+        "range": [
+          0.4,
+          0.9
+        ],
+        "status": "unvalidated expert prior; effective hand-object pair hypothesis",
+        "measured_for_xhand": false,
+        "reference_keys": [
+          "DeliGrasp"
+        ]
+      },
+      "stiffness": {
+        "class_label": "薄壁",
+        "young_modulus_kPa_range": null,
+        "usage": "descriptive only; current rigid proxy does not use Young modulus",
+        "poisson_ratio_range": null,
+        "status": "unvalidated expert prior; geometric and constitutive transfer not calibrated",
+        "reference_keys": [
+          "DeliGrasp"
+        ]
+      },
+      "density_kg_m3_derived_from_candidate_volume": null,
+      "candidate_fem_volume_m3": null,
+      "damage_force_N": {
+        "range": [
+          1,
+          8
+        ],
+        "status": "synthetic scenario only; NOT measured damage threshold",
+        "scope": "sum of normal force on a single region; old bread implementation uses thumb only; adapters required",
+        "criterion": "空纸杯；明显不可恢复折痕",
+        "reference_keys": [
+          "DeliGrasp"
+        ],
+        "distribution": "undecided",
+        "ready_for_training": false
+      },
+      "legacy_audit": {
+        "id": "paper_cup",
+        "group": "fragile",
+        "source": "outputs/risk_mvp/collect_v2/paper_cup.jsonl",
+        "n_trajectories": 300,
+        "n_instances": 30,
+        "mass_g_p10_p50_p90": [
+          9.291,
+          10.084,
+          10.708
+        ],
+        "mu_p10_p50_p90": [
+          0.585,
+          0.705,
+          0.857
+        ],
+        "mu_source": "recorded per-instance sampled coefficient; applied to robot and object",
+        "success_count": 274,
+        "dropped_count": 15,
+        "broke_count": 11,
+        "hold_thumb_N_p10_p50_p90": [
+          0.123,
+          0.157,
+          0.293
+        ],
+        "by_mu": [
+          {
+            "mu": [
+              0.5,
+              0.6
+            ],
+            "n": 50,
+            "n_instances": 5,
+            "success": 47,
+            "drop": 3,
+            "broke": 0
+          },
+          {
+            "mu": [
+              0.6,
+              0.7
+            ],
+            "n": 100,
+            "n_instances": 10,
+            "success": 83,
+            "drop": 6,
+            "broke": 11
+          },
+          {
+            "mu": [
+              0.7,
+              0.8
+            ],
+            "n": 70,
+            "n_instances": 7,
+            "success": 64,
+            "drop": 6,
+            "broke": 0
+          },
+          {
+            "mu": [
+              0.8,
+              0.9
+            ],
+            "n": 80,
+            "n_instances": 8,
+            "success": 80,
+            "drop": 0,
+            "broke": 0
+          }
+        ]
+      },
+      "limitations": [
+        "current rigid baseline cannot physically buckle/fracture; damage label is external"
+      ],
+      "needs_user_review": true,
+      "enabled": false
+    },
+    {
+      "id": "glass_cup",
+      "name": "玻璃杯",
+      "group": "薄壁与脆弱结构",
+      "geometry_path": "risk_mvp/assets/ycb/glass_cup/google_16k/textured.obj",
+      "size_xyz_mm": [
+        56.05,
+        56.05,
+        100.0
+      ],
+      "size_status": "current prepared mesh bbox; not independent real-world range",
+      "size_suggestion": {
+        "uniform_scale_range": [
+          0.9,
+          1.1
+        ],
+        "bbox_low_mm": [
+          50.45,
+          50.45,
+          90.0
+        ],
+        "bbox_high_mm": [
+          61.66,
+          61.66,
+          110.0
+        ],
+        "status": "illustrative uniform scale proposal only; not a measured or physically validated population range"
+      },
+      "mass_g": {
+        "range": [
+          90,
+          220
+        ],
+        "status": "proposed estimated range",
+        "scenario": "空薄玻璃杯；裂纹；玻璃和载荷差异大",
+        "source_keys": []
+      },
+      "friction_mu": {
+        "range": [
+          0.25,
+          0.75
+        ],
+        "status": "unvalidated expert prior; effective hand-object pair hypothesis",
+        "measured_for_xhand": false,
+        "reference_keys": []
+      },
+      "stiffness": {
+        "class_label": "硬脆",
+        "young_modulus_kPa_range": null,
+        "usage": "descriptive only; current rigid proxy does not use Young modulus",
+        "poisson_ratio_range": null,
+        "status": "unvalidated expert prior; geometric and constitutive transfer not calibrated",
+        "reference_keys": []
+      },
+      "density_kg_m3_derived_from_candidate_volume": null,
+      "candidate_fem_volume_m3": null,
+      "damage_force_N": {
+        "range": [
+          8,
+          40
+        ],
+        "status": "synthetic scenario only; NOT measured damage threshold",
+        "scope": "sum of normal force on a single region; old bread implementation uses thumb only; adapters required",
+        "criterion": "空薄玻璃杯；裂纹；玻璃和载荷差异大",
+        "reference_keys": [],
+        "distribution": "undecided",
+        "ready_for_training": false
+      },
+      "legacy_audit": {
+        "id": "glass_cup",
+        "group": "fragile",
+        "source": "outputs/risk_mvp/collect_v2/glass_cup.jsonl",
+        "n_trajectories": 300,
+        "n_instances": 30,
+        "mass_g_p10_p50_p90": [
+          139.092,
+          154.055,
+          162.294
+        ],
+        "mu_p10_p50_p90": [
+          0.544,
+          0.69,
+          0.857
+        ],
+        "mu_source": "recorded per-instance sampled coefficient; applied to robot and object",
+        "success_count": 135,
+        "dropped_count": 0,
+        "broke_count": 165,
+        "hold_thumb_N_p10_p50_p90": [
+          1.785,
+          1.974,
+          2.713
+        ],
+        "by_mu": [
+          {
+            "mu": [
+              0.5,
+              0.6
+            ],
+            "n": 60,
+            "n_instances": 6,
+            "success": 26,
+            "drop": 0,
+            "broke": 34
+          },
+          {
+            "mu": [
+              0.6,
+              0.7
+            ],
+            "n": 110,
+            "n_instances": 11,
+            "success": 52,
+            "drop": 0,
+            "broke": 58
+          },
+          {
+            "mu": [
+              0.7,
+              0.8
+            ],
+            "n": 50,
+            "n_instances": 5,
+            "success": 25,
+            "drop": 0,
+            "broke": 25
+          },
+          {
+            "mu": [
+              0.8,
+              0.9
+            ],
+            "n": 80,
+            "n_instances": 8,
+            "success": 32,
+            "drop": 0,
+            "broke": 48
+          }
+        ]
+      },
+      "limitations": [
+        "current rigid baseline cannot physically buckle/fracture; damage label is external"
+      ],
+      "needs_user_review": true,
+      "enabled": false
+    },
+    {
+      "id": "teacup",
+      "name": "陶瓷茶杯",
+      "group": "薄壁与脆弱结构",
+      "geometry_path": "risk_mvp/assets/ycb/teacup/google_16k/textured.obj",
+      "size_xyz_mm": [
+        95.13,
+        77.98,
+        65.0
+      ],
+      "size_status": "current prepared mesh bbox; not independent real-world range",
+      "size_suggestion": {
+        "uniform_scale_range": [
+          0.9,
+          1.1
+        ],
+        "bbox_low_mm": [
+          85.62,
+          70.18,
+          58.5
+        ],
+        "bbox_high_mm": [
+          104.64,
+          85.78,
+          71.5
+        ],
+        "status": "illustrative uniform scale proposal only; not a measured or physically validated population range"
+      },
+      "mass_g": {
+        "range": [
+          100,
+          220
+        ],
+        "status": "proposed estimated range",
+        "scenario": "空陶瓷茶杯；可见缺口或裂纹",
+        "source_keys": []
+      },
+      "friction_mu": {
+        "range": [
+          0.25,
+          0.75
+        ],
+        "status": "unvalidated expert prior; effective hand-object pair hypothesis",
+        "measured_for_xhand": false,
+        "reference_keys": []
+      },
+      "stiffness": {
+        "class_label": "硬脆",
+        "young_modulus_kPa_range": null,
+        "usage": "descriptive only; current rigid proxy does not use Young modulus",
+        "poisson_ratio_range": null,
+        "status": "unvalidated expert prior; geometric and constitutive transfer not calibrated",
+        "reference_keys": []
+      },
+      "density_kg_m3_derived_from_candidate_volume": null,
+      "candidate_fem_volume_m3": null,
+      "damage_force_N": {
+        "range": [
+          10,
+          60
+        ],
+        "status": "synthetic scenario only; NOT measured damage threshold",
+        "scope": "sum of normal force on a single region; old bread implementation uses thumb only; adapters required",
+        "criterion": "空陶瓷茶杯；可见缺口或裂纹",
+        "reference_keys": [],
+        "distribution": "undecided",
+        "ready_for_training": false
+      },
+      "legacy_audit": {
+        "id": "teacup",
+        "group": "fragile",
+        "source": "outputs/risk_mvp/collect_v2/teacup.jsonl",
+        "n_trajectories": 300,
+        "n_instances": 30,
+        "mass_g_p10_p50_p90": [
+          110.548,
+          115.838,
+          127.732
+        ],
+        "mu_p10_p50_p90": [
+          0.551,
+          0.717,
+          0.863
+        ],
+        "mu_source": "recorded per-instance sampled coefficient; applied to robot and object",
+        "success_count": 229,
+        "dropped_count": 0,
+        "broke_count": 71,
+        "hold_thumb_N_p10_p50_p90": [
+          1.812,
+          2.002,
+          2.675
+        ],
+        "by_mu": [
+          {
+            "mu": [
+              0.5,
+              0.6
+            ],
+            "n": 90,
+            "n_instances": 9,
+            "success": 67,
+            "drop": 0,
+            "broke": 23
+          },
+          {
+            "mu": [
+              0.6,
+              0.7
+            ],
+            "n": 40,
+            "n_instances": 4,
+            "success": 24,
+            "drop": 0,
+            "broke": 16
+          },
+          {
+            "mu": [
+              0.7,
+              0.8
+            ],
+            "n": 90,
+            "n_instances": 9,
+            "success": 76,
+            "drop": 0,
+            "broke": 14
+          },
+          {
+            "mu": [
+              0.8,
+              0.9
+            ],
+            "n": 80,
+            "n_instances": 8,
+            "success": 62,
+            "drop": 0,
+            "broke": 18
+          }
+        ]
+      },
+      "limitations": [
+        "current rigid baseline cannot physically buckle/fracture; damage label is external"
+      ],
+      "needs_user_review": true,
+      "enabled": false
+    },
+    {
+      "id": "lightbulb",
+      "name": "灯泡",
+      "group": "薄壁与脆弱结构",
+      "geometry_path": "risk_mvp/assets/ycb/lightbulb/google_16k/textured.obj",
+      "size_xyz_mm": [
+        65.91,
+        65.91,
+        110.0
+      ],
+      "size_status": "current prepared mesh bbox; not independent real-world range",
+      "size_suggestion": {
+        "uniform_scale_range": [
+          0.9,
+          1.1
+        ],
+        "bbox_low_mm": [
+          59.32,
+          59.32,
+          99.0
+        ],
+        "bbox_high_mm": [
+          72.5,
+          72.5,
+          121.0
+        ],
+        "status": "illustrative uniform scale proposal only; not a measured or physically validated population range"
+      },
+      "mass_g": {
+        "range": [
+          20,
+          50
+        ],
+        "status": "proposed estimated range",
+        "scenario": "普通薄玻璃灯泡；破裂",
+        "source_keys": []
+      },
+      "friction_mu": {
+        "range": [
+          0.25,
+          0.75
+        ],
+        "status": "unvalidated expert prior; effective hand-object pair hypothesis",
+        "measured_for_xhand": false,
+        "reference_keys": []
+      },
+      "stiffness": {
+        "class_label": "硬脆",
+        "young_modulus_kPa_range": null,
+        "usage": "descriptive only; current rigid proxy does not use Young modulus",
+        "poisson_ratio_range": null,
+        "status": "unvalidated expert prior; geometric and constitutive transfer not calibrated",
+        "reference_keys": []
+      },
+      "density_kg_m3_derived_from_candidate_volume": null,
+      "candidate_fem_volume_m3": null,
+      "damage_force_N": {
+        "range": [
+          3,
+          20
+        ],
+        "status": "synthetic scenario only; NOT measured damage threshold",
+        "scope": "sum of normal force on a single region; old bread implementation uses thumb only; adapters required",
+        "criterion": "普通薄玻璃灯泡；破裂",
+        "reference_keys": [],
+        "distribution": "undecided",
+        "ready_for_training": false
+      },
+      "legacy_audit": {
+        "id": "lightbulb",
+        "group": "fragile",
+        "source": "outputs/risk_mvp/collect_v2/lightbulb.jsonl",
+        "n_trajectories": 300,
+        "n_instances": 30,
+        "mass_g_p10_p50_p90": [
+          28.859,
+          31.144,
+          31.95
+        ],
+        "mu_p10_p50_p90": [
+          0.522,
+          0.666,
+          0.873
+        ],
+        "mu_source": "recorded per-instance sampled coefficient; applied to robot and object",
+        "success_count": 298,
+        "dropped_count": 0,
+        "broke_count": 2,
+        "hold_thumb_N_p10_p50_p90": [
+          0.337,
+          0.524,
+          0.897
+        ],
+        "by_mu": [
+          {
+            "mu": [
+              0.5,
+              0.6
+            ],
+            "n": 60,
+            "n_instances": 6,
+            "success": 60,
+            "drop": 0,
+            "broke": 0
+          },
+          {
+            "mu": [
+              0.6,
+              0.7
+            ],
+            "n": 120,
+            "n_instances": 12,
+            "success": 119,
+            "drop": 0,
+            "broke": 1
+          },
+          {
+            "mu": [
+              0.7,
+              0.8
+            ],
+            "n": 40,
+            "n_instances": 4,
+            "success": 40,
+            "drop": 0,
+            "broke": 0
+          },
+          {
+            "mu": [
+              0.8,
+              0.9
+            ],
+            "n": 80,
+            "n_instances": 8,
+            "success": 79,
+            "drop": 0,
+            "broke": 1
+          }
+        ]
+      },
+      "limitations": [
+        "current rigid baseline cannot physically buckle/fracture; damage label is external"
+      ],
+      "needs_user_review": true,
+      "enabled": false
+    },
+    {
+      "id": "056_tennis_ball",
+      "name": "网球",
+      "group": "坚固物体",
+      "geometry_path": "risk_mvp/assets/ycb/056_tennis_ball/google_16k/textured.obj",
+      "size_xyz_mm": [
+        66.98,
+        67.03,
+        66.46
+      ],
+      "size_status": "current prepared mesh bbox; not independent real-world range",
+      "size_suggestion": {
+        "uniform_scale_range": [
+          0.9,
+          1.1
+        ],
+        "bbox_low_mm": [
+          60.28,
+          60.33,
+          59.81
+        ],
+        "bbox_high_mm": [
+          73.68,
+          73.73,
+          73.11
+        ],
+        "status": "illustrative uniform scale proposal only; not a measured or physically validated population range"
+      },
+      "mass_g": {
+        "range": [
+          55,
+          60
+        ],
+        "status": "proposed estimated range",
+        "scenario": "标准充气网球；破裂或不可恢复损坏",
+        "source_keys": [
+          "YCB实物表"
+        ]
+      },
+      "friction_mu": {
+        "range": [
+          0.55,
+          1.1
+        ],
+        "status": "unvalidated expert prior; effective hand-object pair hypothesis",
+        "measured_for_xhand": false,
+        "reference_keys": [
+          "YCB实物表"
+        ]
+      },
+      "stiffness": {
+        "class_label": "弹性",
+        "young_modulus_kPa_range": null,
+        "usage": "descriptive only; current rigid proxy does not use Young modulus",
+        "poisson_ratio_range": null,
+        "status": "unvalidated expert prior; geometric and constitutive transfer not calibrated",
+        "reference_keys": [
+          "YCB实物表"
+        ]
+      },
+      "density_kg_m3_derived_from_candidate_volume": null,
+      "candidate_fem_volume_m3": null,
+      "damage_force_N": {
+        "range": [
+          30,
+          100
+        ],
+        "status": "synthetic scenario only; NOT measured damage threshold",
+        "scope": "sum of normal force on a single region; old bread implementation uses thumb only; adapters required",
+        "criterion": "标准充气网球；破裂或不可恢复损坏",
+        "reference_keys": [
+          "YCB实物表"
+        ],
+        "distribution": "undecided",
+        "ready_for_training": false
+      },
+      "legacy_audit": {
+        "id": "056_tennis_ball",
+        "group": "hard",
+        "source": "outputs/risk_mvp/collect_v2/056_tennis_ball.jsonl",
+        "n_trajectories": 300,
+        "n_instances": 30,
+        "mass_g_p10_p50_p90": [
+          245.913,
+          329.688,
+          387.44
+        ],
+        "mu_p10_p50_p90": [
+          0.544,
+          0.69,
+          0.857
+        ],
+        "mu_source": "recorded per-instance sampled coefficient; applied to robot and object",
+        "success_count": 256,
+        "dropped_count": 44,
+        "broke_count": 0,
+        "hold_thumb_N_p10_p50_p90": [
+          5.905,
+          7.954,
+          11.61
+        ],
+        "by_mu": [
+          {
+            "mu": [
+              0.5,
+              0.6
+            ],
+            "n": 60,
+            "n_instances": 6,
+            "success": 49,
+            "drop": 11,
+            "broke": 0
+          },
+          {
+            "mu": [
+              0.6,
+              0.7
+            ],
+            "n": 110,
+            "n_instances": 11,
+            "success": 92,
+            "drop": 18,
+            "broke": 0
+          },
+          {
+            "mu": [
+              0.7,
+              0.8
+            ],
+            "n": 50,
+            "n_instances": 5,
+            "success": 48,
+            "drop": 2,
+            "broke": 0
+          },
+          {
+            "mu": [
+              0.8,
+              0.9
+            ],
+            "n": 80,
+            "n_instances": 8,
+            "success": 67,
+            "drop": 13,
+            "broke": 0
+          }
+        ]
+      },
+      "limitations": [],
+      "needs_user_review": true,
+      "enabled": false
+    },
+    {
+      "id": "061_foam_brick",
+      "name": "泡沫块",
+      "group": "坚固物体",
+      "geometry_path": "risk_mvp/assets/ycb/061_foam_brick/google_16k/textured.obj",
+      "size_xyz_mm": [
+        52.56,
+        77.87,
+        51.19
+      ],
+      "size_status": "current prepared mesh bbox; not independent real-world range",
+      "size_suggestion": {
+        "uniform_scale_range": [
+          0.9,
+          1.1
+        ],
+        "bbox_low_mm": [
+          47.3,
+          70.08,
+          46.07
+        ],
+        "bbox_high_mm": [
+          57.82,
+          85.66,
+          56.31
+        ],
+        "status": "illustrative uniform scale proposal only; not a measured or physically validated population range"
+      },
+      "mass_g": {
+        "range": [
+          20,
+          50
+        ],
+        "status": "proposed estimated range",
+        "scenario": "轻质泡沫块；撕裂或明显永久压痕",
+        "source_keys": [
+          "YCB实物表"
+        ]
+      },
+      "friction_mu": {
+        "range": [
+          0.5,
+          1.1
+        ],
+        "status": "unvalidated expert prior; effective hand-object pair hypothesis",
+        "measured_for_xhand": false,
+        "reference_keys": [
+          "YCB实物表"
+        ]
+      },
+      "stiffness": {
+        "class_label": "软",
+        "young_modulus_kPa_range": [
+          20,
+          100
+        ],
+        "usage": "descriptive only; current rigid proxy does not use Young modulus",
+        "poisson_ratio_range": null,
+        "status": "unvalidated expert prior; geometric and constitutive transfer not calibrated",
+        "reference_keys": [
+          "YCB实物表"
+        ]
+      },
+      "density_kg_m3_derived_from_candidate_volume": null,
+      "candidate_fem_volume_m3": null,
+      "damage_force_N": {
+        "range": [
+          20,
+          80
+        ],
+        "status": "synthetic scenario only; NOT measured damage threshold",
+        "scope": "sum of normal force on a single region; old bread implementation uses thumb only; adapters required",
+        "criterion": "轻质泡沫块；撕裂或明显永久压痕",
+        "reference_keys": [
+          "YCB实物表"
+        ],
+        "distribution": "undecided",
+        "ready_for_training": false
+      },
+      "legacy_audit": {
+        "id": "061_foam_brick",
+        "group": "hard",
+        "source": "outputs/risk_mvp/collect_v2/061_foam_brick.jsonl",
+        "n_trajectories": 300,
+        "n_instances": 30,
+        "mass_g_p10_p50_p90": [
+          148.528,
+          169.082,
+          226.248
+        ],
+        "mu_p10_p50_p90": [
+          0.551,
+          0.717,
+          0.863
+        ],
+        "mu_source": "recorded per-instance sampled coefficient; applied to robot and object",
+        "success_count": 299,
+        "dropped_count": 0,
+        "broke_count": 1,
+        "hold_thumb_N_p10_p50_p90": [
+          3.266,
+          7.436,
+          13.717
+        ],
+        "by_mu": [
+          {
+            "mu": [
+              0.5,
+              0.6
+            ],
+            "n": 90,
+            "n_instances": 9,
+            "success": 89,
+            "drop": 0,
+            "broke": 1
+          },
+          {
+            "mu": [
+              0.6,
+              0.7
+            ],
+            "n": 40,
+            "n_instances": 4,
+            "success": 40,
+            "drop": 0,
+            "broke": 0
+          },
+          {
+            "mu": [
+              0.7,
+              0.8
+            ],
+            "n": 90,
+            "n_instances": 9,
+            "success": 90,
+            "drop": 0,
+            "broke": 0
+          },
+          {
+            "mu": [
+              0.8,
+              0.9
+            ],
+            "n": 80,
+            "n_instances": 8,
+            "success": 80,
+            "drop": 0,
+            "broke": 0
+          }
+        ]
+      },
+      "limitations": [],
+      "needs_user_review": true,
+      "enabled": false
+    },
+    {
+      "id": "005_tomato_soup_can",
+      "name": "番茄汤罐头",
+      "group": "坚固物体",
+      "geometry_path": "risk_mvp/assets/ycb/005_tomato_soup_can/google_16k/textured.obj",
+      "size_xyz_mm": [
+        67.91,
+        67.74,
+        101.86
+      ],
+      "size_status": "current prepared mesh bbox; not independent real-world range",
+      "size_suggestion": {
+        "uniform_scale_range": [
+          0.9,
+          1.1
+        ],
+        "bbox_low_mm": [
+          61.12,
+          60.97,
+          91.67
+        ],
+        "bbox_high_mm": [
+          74.7,
+          74.51,
+          112.05
+        ],
+        "status": "illustrative uniform scale proposal only; not a measured or physically validated population range"
+      },
+      "mass_g": {
+        "range": [
+          320,
+          380
+        ],
+        "status": "proposed estimated range",
+        "scenario": "装满的番茄汤金属罐；可见凹陷",
+        "source_keys": [
+          "YCB实物表"
+        ]
+      },
+      "friction_mu": {
+        "range": [
+          0.25,
+          0.75
+        ],
+        "status": "unvalidated expert prior; effective hand-object pair hypothesis",
+        "measured_for_xhand": false,
+        "reference_keys": [
+          "YCB实物表"
+        ]
+      },
+      "stiffness": {
+        "class_label": "坚固",
+        "young_modulus_kPa_range": null,
+        "usage": "descriptive only; current rigid proxy does not use Young modulus",
+        "poisson_ratio_range": null,
+        "status": "unvalidated expert prior; geometric and constitutive transfer not calibrated",
+        "reference_keys": [
+          "YCB实物表"
+        ]
+      },
+      "density_kg_m3_derived_from_candidate_volume": null,
+      "candidate_fem_volume_m3": null,
+      "damage_force_N": {
+        "range": [
+          30,
+          120
+        ],
+        "status": "synthetic scenario only; NOT measured damage threshold",
+        "scope": "sum of normal force on a single region; old bread implementation uses thumb only; adapters required",
+        "criterion": "装满的番茄汤金属罐；可见凹陷",
+        "reference_keys": [
+          "YCB实物表"
+        ],
+        "distribution": "undecided",
+        "ready_for_training": false
+      },
+      "legacy_audit": {
+        "id": "005_tomato_soup_can",
+        "group": "hard",
+        "source": "outputs/risk_mvp/collect_v2/005_tomato_soup_can.jsonl",
+        "n_trajectories": 300,
+        "n_instances": 30,
+        "mass_g_p10_p50_p90": [
+          320.037,
+          343.127,
+          372.531
+        ],
+        "mu_p10_p50_p90": [
+          0.574,
+          0.723,
+          0.848
+        ],
+        "mu_source": "recorded per-instance sampled coefficient; applied to robot and object",
+        "success_count": 153,
+        "dropped_count": 147,
+        "broke_count": 0,
+        "hold_thumb_N_p10_p50_p90": [
+          6.835,
+          7.872,
+          12.579
+        ],
+        "by_mu": [
+          {
+            "mu": [
+              0.5,
+              0.6
+            ],
+            "n": 40,
+            "n_instances": 4,
+            "success": 19,
+            "drop": 21,
+            "broke": 0
+          },
+          {
+            "mu": [
+              0.6,
+              0.7
+            ],
+            "n": 90,
+            "n_instances": 9,
+            "success": 55,
+            "drop": 35,
+            "broke": 0
+          },
+          {
+            "mu": [
+              0.7,
+              0.8
+            ],
+            "n": 90,
+            "n_instances": 9,
+            "success": 42,
+            "drop": 48,
+            "broke": 0
+          },
+          {
+            "mu": [
+              0.8,
+              0.9
+            ],
+            "n": 80,
+            "n_instances": 8,
+            "success": 37,
+            "drop": 43,
+            "broke": 0
+          }
+        ]
+      },
+      "limitations": [],
+      "needs_user_review": true,
+      "enabled": false
+    },
+    {
+      "id": "goose_egg_lying",
+      "name": "鹅蛋（横放）",
+      "group": "坚固物体",
+      "geometry_path": "risk_mvp/assets/ycb/goose_egg_lying/google_16k/textured.obj",
+      "size_xyz_mm": [
+        55.53,
+        76.95,
+        55.66
+      ],
+      "size_status": "current prepared mesh bbox; not independent real-world range",
+      "size_suggestion": {
+        "uniform_scale_range": [
+          0.9,
+          1.1
+        ],
+        "bbox_low_mm": [
+          49.98,
+          69.26,
+          50.09
+        ],
+        "bbox_high_mm": [
+          61.08,
+          84.65,
+          61.23
+        ],
+        "status": "illustrative uniform scale proposal only; not a measured or physically validated population range"
+      },
+      "mass_g": {
+        "range": [
+          120,
+          200
+        ],
+        "status": "proposed estimated range",
+        "scenario": "完整带壳鹅蛋；壳裂；方向很重要",
+        "source_keys": []
+      },
+      "friction_mu": {
+        "range": [
+          0.3,
+          0.8
+        ],
+        "status": "unvalidated expert prior; effective hand-object pair hypothesis",
+        "measured_for_xhand": false,
+        "reference_keys": []
+      },
+      "stiffness": {
+        "class_label": "硬脆",
+        "young_modulus_kPa_range": null,
+        "usage": "descriptive only; current rigid proxy does not use Young modulus",
+        "poisson_ratio_range": null,
+        "status": "unvalidated expert prior; geometric and constitutive transfer not calibrated",
+        "reference_keys": []
+      },
+      "density_kg_m3_derived_from_candidate_volume": null,
+      "candidate_fem_volume_m3": null,
+      "damage_force_N": {
+        "range": [
+          20,
+          100
+        ],
+        "status": "synthetic scenario only; NOT measured damage threshold",
+        "scope": "sum of normal force on a single region; old bread implementation uses thumb only; adapters required",
+        "criterion": "完整带壳鹅蛋；壳裂；方向很重要",
+        "reference_keys": [],
+        "distribution": "undecided",
+        "ready_for_training": false
+      },
+      "legacy_audit": {
+        "id": "goose_egg_lying",
+        "group": "hard",
+        "source": "outputs/risk_mvp/collect_v2/goose_egg_lying.jsonl",
+        "n_trajectories": 300,
+        "n_instances": 30,
+        "mass_g_p10_p50_p90": [
+          139.368,
+          151.255,
+          160.613
+        ],
+        "mu_p10_p50_p90": [
+          0.585,
+          0.705,
+          0.857
+        ],
+        "mu_source": "recorded per-instance sampled coefficient; applied to robot and object",
+        "success_count": 143,
+        "dropped_count": 157,
+        "broke_count": 0,
+        "hold_thumb_N_p10_p50_p90": [
+          3.315,
+          4.671,
+          7.421
+        ],
+        "by_mu": [
+          {
+            "mu": [
+              0.5,
+              0.6
+            ],
+            "n": 50,
+            "n_instances": 5,
+            "success": 21,
+            "drop": 29,
+            "broke": 0
+          },
+          {
+            "mu": [
+              0.6,
+              0.7
+            ],
+            "n": 100,
+            "n_instances": 10,
+            "success": 50,
+            "drop": 50,
+            "broke": 0
+          },
+          {
+            "mu": [
+              0.7,
+              0.8
+            ],
+            "n": 70,
+            "n_instances": 7,
+            "success": 32,
+            "drop": 38,
+            "broke": 0
+          },
+          {
+            "mu": [
+              0.8,
+              0.9
+            ],
+            "n": 80,
+            "n_instances": 8,
+            "success": 40,
+            "drop": 40,
+            "broke": 0
+          }
+        ]
+      },
+      "limitations": [],
+      "needs_user_review": true,
+      "enabled": false
+    },
+    {
+      "id": "bread_cinnamon_roll",
+      "name": "肉桂卷",
+      "group": "柔软可压缩",
+      "geometry_path": "configs/v1/objaverse_assets/bread_cinnamon_roll/textured.obj",
+      "size_xyz_mm": [
+        70.0,
+        69.69,
+        46.21
+      ],
+      "size_status": "current prepared mesh bbox; not independent real-world range",
+      "size_suggestion": {
+        "uniform_scale_range": [
+          0.9,
+          1.1
+        ],
+        "bbox_low_mm": [
+          63.0,
+          62.72,
+          41.59
+        ],
+        "bbox_high_mm": [
+          77.0,
+          76.66,
+          50.83
+        ],
+        "status": "illustrative uniform scale proposal only; not a measured or physically validated population range"
+      },
+      "mass_g": {
+        "range": [
+          20,
+          35
+        ],
+        "status": "proposed estimated range",
+        "scenario": "小号肉桂卷；明显不可恢复压坏",
+        "source_keys": [
+          "SoftVTBench"
+        ]
+      },
+      "friction_mu": {
+        "range": [
+          0.5,
+          1.0
+        ],
+        "status": "unvalidated expert prior; effective hand-object pair hypothesis",
+        "measured_for_xhand": false,
+        "reference_keys": [
+          "SoftVTBench"
+        ]
+      },
+      "stiffness": {
+        "class_label": "软",
+        "young_modulus_kPa_range": [
+          40,
+          100
+        ],
+        "usage": "FEM candidate prior",
+        "poisson_ratio_range": [
+          0.25,
+          0.4
+        ],
+        "status": "unvalidated expert prior; geometric and constitutive transfer not calibrated",
+        "reference_keys": [
+          "SoftVTBench"
+        ]
+      },
+      "density_kg_m3_derived_from_candidate_volume": [
+        189.1,
+        330.9
+      ],
+      "candidate_fem_volume_m3": 0.00010576827866773604,
+      "damage_force_N": {
+        "range": [
+          3,
+          12
+        ],
+        "status": "synthetic scenario only; NOT measured damage threshold",
+        "scope": "sum of normal force on a single region; old bread implementation uses thumb only; adapters required",
+        "criterion": "小号肉桂卷；明显不可恢复压坏",
+        "reference_keys": [
+          "SoftVTBench"
+        ],
+        "distribution": "undecided",
+        "ready_for_training": false
+      },
+      "legacy_audit": {
+        "id": "bread_cinnamon_roll",
+        "group": "deformable",
+        "source": "outputs/risk_mvp/soft_collect_b1/records.jsonl",
+        "n_trajectories": 144,
+        "n_instances": 12,
+        "mass_g_p10_p50_p90": [
+          23.1,
+          23.95,
+          26.4
+        ],
+        "mu_p10_p50_p90": null,
+        "mu_source": "soft_grasp.py default FEM friction_mu=0.8 and hand coup_friction=0.8; not logged per trial",
+        "success_count": 0,
+        "dropped_count": 130,
+        "broke_count": 110,
+        "hold_thumb_N_p10_p50_p90": [
+          7.163,
+          7.953,
+          9.606
+        ],
+        "by_mu": []
+      },
+      "limitations": [],
+      "needs_user_review": true,
+      "enabled": false
+    },
+    {
+      "id": "bread_braid",
+      "name": "编织面包",
+      "group": "柔软可压缩",
+      "geometry_path": "configs/v1/objaverse_assets/bread_braid/textured.obj",
+      "size_xyz_mm": [
+        90.0,
+        53.43,
+        31.82
+      ],
+      "size_status": "current prepared mesh bbox; not independent real-world range",
+      "size_suggestion": {
+        "uniform_scale_range": [
+          0.9,
+          1.1
+        ],
+        "bbox_low_mm": [
+          81.0,
+          48.09,
+          28.64
+        ],
+        "bbox_high_mm": [
+          99.0,
+          58.77,
+          35.0
+        ],
+        "status": "illustrative uniform scale proposal only; not a measured or physically validated population range"
+      },
+      "mass_g": {
+        "range": [
+          18,
+          35
+        ],
+        "status": "proposed estimated range",
+        "scenario": "小号编织面包；明显不可恢复压坏",
+        "source_keys": [
+          "SoftVTBench"
+        ]
+      },
+      "friction_mu": {
+        "range": [
+          0.5,
+          1.0
+        ],
+        "status": "unvalidated expert prior; effective hand-object pair hypothesis",
+        "measured_for_xhand": false,
+        "reference_keys": [
+          "SoftVTBench"
+        ]
+      },
+      "stiffness": {
+        "class_label": "软",
+        "young_modulus_kPa_range": [
+          50,
+          120
+        ],
+        "usage": "FEM candidate prior",
+        "poisson_ratio_range": [
+          0.25,
+          0.4
+        ],
+        "status": "unvalidated expert prior; geometric and constitutive transfer not calibrated",
+        "reference_keys": [
+          "SoftVTBench"
+        ]
+      },
+      "density_kg_m3_derived_from_candidate_volume": [
+        225.0,
+        437.6
+      ],
+      "candidate_fem_volume_m3": 7.998686879888477e-05,
+      "damage_force_N": {
+        "range": [
+          3,
+          14
+        ],
+        "status": "synthetic scenario only; NOT measured damage threshold",
+        "scope": "sum of normal force on a single region; old bread implementation uses thumb only; adapters required",
+        "criterion": "小号编织面包；明显不可恢复压坏",
+        "reference_keys": [
+          "SoftVTBench"
+        ],
+        "distribution": "undecided",
+        "ready_for_training": false
+      },
+      "legacy_audit": {
+        "id": "bread_braid",
+        "group": "deformable",
+        "source": "outputs/risk_mvp/soft_collect_b1/records.jsonl",
+        "n_trajectories": 144,
+        "n_instances": 12,
+        "mass_g_p10_p50_p90": [
+          20.9,
+          22.25,
+          23.9
+        ],
+        "mu_p10_p50_p90": null,
+        "mu_source": "soft_grasp.py default FEM friction_mu=0.8 and hand coup_friction=0.8; not logged per trial",
+        "success_count": 14,
+        "dropped_count": 53,
+        "broke_count": 114,
+        "hold_thumb_N_p10_p50_p90": [
+          4.738,
+          6.687,
+          8.474
+        ],
+        "by_mu": []
+      },
+      "limitations": [],
+      "needs_user_review": true,
+      "enabled": false
+    },
+    {
+      "id": "bread_kaiser",
+      "name": "凯撒面包",
+      "group": "柔软可压缩",
+      "geometry_path": "configs/v1/objaverse_assets/bread_kaiser/textured.obj",
+      "size_xyz_mm": [
+        70.0,
+        68.08,
+        33.99
+      ],
+      "size_status": "current prepared mesh bbox; not independent real-world range",
+      "size_suggestion": {
+        "uniform_scale_range": [
+          0.9,
+          1.1
+        ],
+        "bbox_low_mm": [
+          63.0,
+          61.27,
+          30.59
+        ],
+        "bbox_high_mm": [
+          77.0,
+          74.89,
+          37.39
+        ],
+        "status": "illustrative uniform scale proposal only; not a measured or physically validated population range"
+      },
+      "mass_g": {
+        "range": [
+          25,
+          45
+        ],
+        "status": "proposed estimated range",
+        "scenario": "小号凯撒面包；明显不可恢复压坏",
+        "source_keys": [
+          "SoftVTBench"
+        ]
+      },
+      "friction_mu": {
+        "range": [
+          0.5,
+          1.0
+        ],
+        "status": "unvalidated expert prior; effective hand-object pair hypothesis",
+        "measured_for_xhand": false,
+        "reference_keys": [
+          "SoftVTBench"
+        ]
+      },
+      "stiffness": {
+        "class_label": "软",
+        "young_modulus_kPa_range": [
+          100,
+          250
+        ],
+        "usage": "FEM candidate prior",
+        "poisson_ratio_range": [
+          0.25,
+          0.4
+        ],
+        "status": "unvalidated expert prior; geometric and constitutive transfer not calibrated",
+        "reference_keys": [
+          "SoftVTBench"
+        ]
+      },
+      "density_kg_m3_derived_from_candidate_volume": [
+        264.3,
+        475.7
+      ],
+      "candidate_fem_volume_m3": 9.459938183151403e-05,
+      "damage_force_N": {
+        "range": [
+          4,
+          20
+        ],
+        "status": "synthetic scenario only; NOT measured damage threshold",
+        "scope": "sum of normal force on a single region; old bread implementation uses thumb only; adapters required",
+        "criterion": "小号凯撒面包；明显不可恢复压坏",
+        "reference_keys": [
+          "SoftVTBench"
+        ],
+        "distribution": "undecided",
+        "ready_for_training": false
+      },
+      "legacy_audit": {
+        "id": "bread_kaiser",
+        "group": "deformable",
+        "source": "outputs/risk_mvp/soft_collect_b1/records.jsonl",
+        "n_trajectories": 144,
+        "n_instances": 12,
+        "mass_g_p10_p50_p90": [
+          31.9,
+          33.85,
+          35.4
+        ],
+        "mu_p10_p50_p90": null,
+        "mu_source": "soft_grasp.py default FEM friction_mu=0.8 and hand coup_friction=0.8; not logged per trial",
+        "success_count": 80,
+        "dropped_count": 40,
+        "broke_count": 26,
+        "hold_thumb_N_p10_p50_p90": [
+          4.05,
+          5.725,
+          7.348
+        ],
+        "by_mu": []
+      },
+      "limitations": [],
+      "needs_user_review": true,
+      "enabled": false
+    },
+    {
+      "id": "bread_sesame_ring",
+      "name": "芝麻面包圈",
+      "group": "柔软可压缩",
+      "geometry_path": "configs/v1/objaverse_assets/bread_sesame_ring/textured.obj",
+      "size_xyz_mm": [
+        66.72,
+        75.0,
+        21.34
+      ],
+      "size_status": "current prepared mesh bbox; not independent real-world range",
+      "size_suggestion": {
+        "uniform_scale_range": [
+          0.9,
+          1.1
+        ],
+        "bbox_low_mm": [
+          60.05,
+          67.5,
+          19.21
+        ],
+        "bbox_high_mm": [
+          73.39,
+          82.5,
+          23.47
+        ],
+        "status": "illustrative uniform scale proposal only; not a measured or physically validated population range"
+      },
+      "mass_g": {
+        "range": [
+          15,
+          30
+        ],
+        "status": "proposed estimated range",
+        "scenario": "小号芝麻面包圈；明显不可恢复压坏",
+        "source_keys": [
+          "SoftVTBench"
+        ]
+      },
+      "friction_mu": {
+        "range": [
+          0.5,
+          1.0
+        ],
+        "status": "unvalidated expert prior; effective hand-object pair hypothesis",
+        "measured_for_xhand": false,
+        "reference_keys": [
+          "SoftVTBench"
+        ]
+      },
+      "stiffness": {
+        "class_label": "软",
+        "young_modulus_kPa_range": [
+          70,
+          170
+        ],
+        "usage": "FEM candidate prior",
+        "poisson_ratio_range": [
+          0.25,
+          0.4
+        ],
+        "status": "unvalidated expert prior; geometric and constitutive transfer not calibrated",
+        "reference_keys": [
+          "SoftVTBench"
+        ]
+      },
+      "density_kg_m3_derived_from_candidate_volume": [
+        254.5,
+        508.9
+      ],
+      "candidate_fem_volume_m3": 5.8947792780591435e-05,
+      "damage_force_N": {
+        "range": [
+          3,
+          16
+        ],
+        "status": "synthetic scenario only; NOT measured damage threshold",
+        "scope": "sum of normal force on a single region; old bread implementation uses thumb only; adapters required",
+        "criterion": "小号芝麻面包圈；明显不可恢复压坏",
+        "reference_keys": [
+          "SoftVTBench"
+        ],
+        "distribution": "undecided",
+        "ready_for_training": false
+      },
+      "legacy_audit": {
+        "id": "bread_sesame_ring",
+        "group": "deformable",
+        "source": "outputs/risk_mvp/soft_collect_b1/records.jsonl",
+        "n_trajectories": 144,
+        "n_instances": 12,
+        "mass_g_p10_p50_p90": [
+          17.6,
+          19.1,
+          20.0
+        ],
+        "mu_p10_p50_p90": null,
+        "mu_source": "soft_grasp.py default FEM friction_mu=0.8 and hand coup_friction=0.8; not logged per trial",
+        "success_count": 5,
+        "dropped_count": 112,
+        "broke_count": 103,
+        "hold_thumb_N_p10_p50_p90": [
+          4.114,
+          7.109,
+          8.807
+        ],
+        "by_mu": []
+      },
+      "limitations": [],
+      "needs_user_review": true,
+      "enabled": false
+    },
+    {
+      "id": "new_01",
+      "name": "香蕉",
+      "group": "局部易损",
+      "geometry_path": "risk_mvp/assets/expansion_48/visual_v1/01/visual.glb",
+      "size_xyz_mm": [
+        108.94,
+        178.45,
+        36.74
+      ],
+      "size_status": "current prepared mesh bbox; not independent real-world range",
+      "size_suggestion": {
+        "uniform_scale_range": [
+          0.9,
+          1.1
+        ],
+        "bbox_low_mm": [
+          98.05,
+          160.6,
+          33.07
+        ],
+        "bbox_high_mm": [
+          119.83,
+          196.3,
+          40.41
+        ],
+        "status": "illustrative uniform scale proposal only; not a measured or physically validated population range"
+      },
+      "mass_g": {
+        "range": [
+          100,
+          180
+        ],
+        "status": "proposed estimated range",
+        "scenario": "单根带皮香蕉；明显压伤",
+        "source_keys": [
+          "FDA水果",
+          "USDA重量"
+        ]
+      },
+      "friction_mu": {
+        "range": [
+          0.35,
+          0.85
+        ],
+        "status": "unvalidated expert prior; effective hand-object pair hypothesis",
+        "measured_for_xhand": false,
+        "reference_keys": [
+          "FDA水果",
+          "USDA重量"
+        ]
+      },
+      "stiffness": {
+        "class_label": "中软",
+        "young_modulus_kPa_range": [
+          50,
+          350
+        ],
+        "usage": "descriptive only; current rigid proxy does not use Young modulus",
+        "poisson_ratio_range": null,
+        "status": "unvalidated expert prior; geometric and constitutive transfer not calibrated",
+        "reference_keys": [
+          "FDA水果",
+          "USDA重量"
+        ]
+      },
+      "density_kg_m3_derived_from_candidate_volume": null,
+      "candidate_fem_volume_m3": null,
+      "damage_force_N": {
+        "range": [
+          5,
+          25
+        ],
+        "status": "synthetic scenario only; NOT measured damage threshold",
+        "scope": "sum of normal force on a single region; old bread implementation uses thumb only; adapters required",
+        "criterion": "单根带皮香蕉；明显压伤",
+        "reference_keys": [
+          "FDA水果",
+          "USDA重量"
+        ],
+        "distribution": "undecided",
+        "ready_for_training": false
+      },
+      "legacy_audit": null,
+      "limitations": [],
+      "needs_user_review": true,
+      "enabled": false
+    },
+    {
+      "id": "new_02",
+      "name": "苹果",
+      "group": "局部易损",
+      "geometry_path": "risk_mvp/assets/expansion_48/visual_v1/02/visual.glb",
+      "size_xyz_mm": [
+        75.45,
+        74.87,
+        71.89
+      ],
+      "size_status": "current prepared mesh bbox; not independent real-world range",
+      "size_suggestion": {
+        "uniform_scale_range": [
+          0.9,
+          1.1
+        ],
+        "bbox_low_mm": [
+          67.91,
+          67.38,
+          64.7
+        ],
+        "bbox_high_mm": [
+          83.0,
+          82.36,
+          79.08
+        ],
+        "status": "illustrative uniform scale proposal only; not a measured or physically validated population range"
+      },
+      "mass_g": {
+        "range": [
+          130,
+          240
+        ],
+        "status": "proposed estimated range",
+        "scenario": "完整带皮苹果；明显压伤或破皮",
+        "source_keys": [
+          "FDA水果",
+          "苹果接触对"
+        ]
+      },
+      "friction_mu": {
+        "range": [
+          0.35,
+          1.0
+        ],
+        "status": "unvalidated expert prior; effective hand-object pair hypothesis",
+        "measured_for_xhand": false,
+        "reference_keys": [
+          "FDA水果",
+          "苹果接触对"
+        ]
+      },
+      "stiffness": {
+        "class_label": "较硬",
+        "young_modulus_kPa_range": [
+          150,
+          1500
+        ],
+        "usage": "descriptive only; current rigid proxy does not use Young modulus",
+        "poisson_ratio_range": null,
+        "status": "unvalidated expert prior; geometric and constitutive transfer not calibrated",
+        "reference_keys": [
+          "FDA水果",
+          "苹果接触对"
+        ]
+      },
+      "density_kg_m3_derived_from_candidate_volume": null,
+      "candidate_fem_volume_m3": null,
+      "damage_force_N": {
+        "range": [
+          12,
+          55
+        ],
+        "status": "synthetic scenario only; NOT measured damage threshold",
+        "scope": "sum of normal force on a single region; old bread implementation uses thumb only; adapters required",
+        "criterion": "完整带皮苹果；明显压伤或破皮",
+        "reference_keys": [
+          "FDA水果",
+          "苹果接触对"
+        ],
+        "distribution": "undecided",
+        "ready_for_training": false
+      },
+      "legacy_audit": null,
+      "limitations": [],
+      "needs_user_review": true,
+      "enabled": false
+    },
+    {
+      "id": "new_03",
+      "name": "橙子",
+      "group": "局部易损",
+      "geometry_path": "risk_mvp/assets/expansion_48/visual_v1/03/visual.glb",
+      "size_xyz_mm": [
+        72.16,
+        73.99,
+        71.35
+      ],
+      "size_status": "current prepared mesh bbox; not independent real-world range",
+      "size_suggestion": {
+        "uniform_scale_range": [
+          0.9,
+          1.1
+        ],
+        "bbox_low_mm": [
+          64.94,
+          66.59,
+          64.22
+        ],
+        "bbox_high_mm": [
+          79.38,
+          81.39,
+          78.48
+        ],
+        "status": "illustrative uniform scale proposal only; not a measured or physically validated population range"
+      },
+      "mass_g": {
+        "range": [
+          100,
+          210
+        ],
+        "status": "proposed estimated range",
+        "scenario": "完整带皮橙子；明显不可恢复损伤",
+        "source_keys": [
+          "FDA水果",
+          "USDA重量"
+        ]
+      },
+      "friction_mu": {
+        "range": [
+          0.4,
+          1.0
+        ],
+        "status": "unvalidated expert prior; effective hand-object pair hypothesis",
+        "measured_for_xhand": false,
+        "reference_keys": [
+          "FDA水果",
+          "USDA重量"
+        ]
+      },
+      "stiffness": {
+        "class_label": "较硬",
+        "young_modulus_kPa_range": [
+          120,
+          1000
+        ],
+        "usage": "descriptive only; current rigid proxy does not use Young modulus",
+        "poisson_ratio_range": null,
+        "status": "unvalidated expert prior; geometric and constitutive transfer not calibrated",
+        "reference_keys": [
+          "FDA水果",
+          "USDA重量"
+        ]
+      },
+      "density_kg_m3_derived_from_candidate_volume": null,
+      "candidate_fem_volume_m3": null,
+      "damage_force_N": {
+        "range": [
+          12,
+          50
+        ],
+        "status": "synthetic scenario only; NOT measured damage threshold",
+        "scope": "sum of normal force on a single region; old bread implementation uses thumb only; adapters required",
+        "criterion": "完整带皮橙子；明显不可恢复损伤",
+        "reference_keys": [
+          "FDA水果",
+          "USDA重量"
+        ],
+        "distribution": "undecided",
+        "ready_for_training": false
+      },
+      "legacy_audit": null,
+      "limitations": [],
+      "needs_user_review": true,
+      "enabled": false
+    },
+    {
+      "id": "new_04",
+      "name": "猕猴桃",
+      "group": "局部易损",
+      "geometry_path": "risk_mvp/assets/expansion_48/visual_v1/04/visual.glb",
+      "size_xyz_mm": [
+        75.0,
+        59.28,
+        52.9
+      ],
+      "size_status": "current prepared mesh bbox; not independent real-world range",
+      "size_suggestion": {
+        "uniform_scale_range": [
+          0.9,
+          1.1
+        ],
+        "bbox_low_mm": [
+          67.5,
+          53.35,
+          47.61
+        ],
+        "bbox_high_mm": [
+          82.5,
+          65.21,
+          58.19
+        ],
+        "status": "illustrative uniform scale proposal only; not a measured or physically validated population range"
+      },
+      "mass_g": {
+        "range": [
+          70,
+          115
+        ],
+        "status": "proposed estimated range",
+        "scenario": "单个带皮猕猴桃；明显压伤",
+        "source_keys": [
+          "FDA水果",
+          "USDA重量"
+        ]
+      },
+      "friction_mu": {
+        "range": [
+          0.35,
+          0.95
+        ],
+        "status": "unvalidated expert prior; effective hand-object pair hypothesis",
+        "measured_for_xhand": false,
+        "reference_keys": [
+          "FDA水果",
+          "USDA重量"
+        ]
+      },
+      "stiffness": {
+        "class_label": "中软",
+        "young_modulus_kPa_range": [
+          40,
+          400
+        ],
+        "usage": "descriptive only; current rigid proxy does not use Young modulus",
+        "poisson_ratio_range": null,
+        "status": "unvalidated expert prior; geometric and constitutive transfer not calibrated",
+        "reference_keys": [
+          "FDA水果",
+          "USDA重量"
+        ]
+      },
+      "density_kg_m3_derived_from_candidate_volume": null,
+      "candidate_fem_volume_m3": null,
+      "damage_force_N": {
+        "range": [
+          5,
+          25
+        ],
+        "status": "synthetic scenario only; NOT measured damage threshold",
+        "scope": "sum of normal force on a single region; old bread implementation uses thumb only; adapters required",
+        "criterion": "单个带皮猕猴桃；明显压伤",
+        "reference_keys": [
+          "FDA水果",
+          "USDA重量"
+        ],
+        "distribution": "undecided",
+        "ready_for_training": false
+      },
+      "legacy_audit": null,
+      "limitations": [],
+      "needs_user_review": true,
+      "enabled": false
+    },
+    {
+      "id": "new_05",
+      "name": "梨",
+      "group": "局部易损",
+      "geometry_path": "risk_mvp/assets/expansion_48/visual_v1/05/visual.glb",
+      "size_xyz_mm": [
+        66.55,
+        100.46,
+        65.66
+      ],
+      "size_status": "current prepared mesh bbox; not independent real-world range",
+      "size_suggestion": {
+        "uniform_scale_range": [
+          0.9,
+          1.1
+        ],
+        "bbox_low_mm": [
+          59.89,
+          90.41,
+          59.09
+        ],
+        "bbox_high_mm": [
+          73.2,
+          110.51,
+          72.23
+        ],
+        "status": "illustrative uniform scale proposal only; not a measured or physically validated population range"
+      },
+      "mass_g": {
+        "range": [
+          100,
+          210
+        ],
+        "status": "proposed estimated range",
+        "scenario": "单个带皮梨；明显压伤",
+        "source_keys": [
+          "FDA水果",
+          "USDA重量"
+        ]
+      },
+      "friction_mu": {
+        "range": [
+          0.35,
+          0.95
+        ],
+        "status": "unvalidated expert prior; effective hand-object pair hypothesis",
+        "measured_for_xhand": false,
+        "reference_keys": [
+          "FDA水果",
+          "USDA重量"
+        ]
+      },
+      "stiffness": {
+        "class_label": "中软",
+        "young_modulus_kPa_range": [
+          80,
+          700
+        ],
+        "usage": "descriptive only; current rigid proxy does not use Young modulus",
+        "poisson_ratio_range": null,
+        "status": "unvalidated expert prior; geometric and constitutive transfer not calibrated",
+        "reference_keys": [
+          "FDA水果",
+          "USDA重量"
+        ]
+      },
+      "density_kg_m3_derived_from_candidate_volume": null,
+      "candidate_fem_volume_m3": null,
+      "damage_force_N": {
+        "range": [
+          8,
+          40
+        ],
+        "status": "synthetic scenario only; NOT measured damage threshold",
+        "scope": "sum of normal force on a single region; old bread implementation uses thumb only; adapters required",
+        "criterion": "单个带皮梨；明显压伤",
+        "reference_keys": [
+          "FDA水果",
+          "USDA重量"
+        ],
+        "distribution": "undecided",
+        "ready_for_training": false
+      },
+      "legacy_audit": null,
+      "limitations": [],
+      "needs_user_review": true,
+      "enabled": false
+    },
+    {
+      "id": "new_06",
+      "name": "番茄",
+      "group": "局部易损",
+      "geometry_path": "risk_mvp/assets/expansion_48/visual_v1/06/visual.glb",
+      "size_xyz_mm": [
+        80.0,
+        76.44,
+        69.88
+      ],
+      "size_status": "current prepared mesh bbox; not independent real-world range",
+      "size_suggestion": {
+        "uniform_scale_range": [
+          0.9,
+          1.1
+        ],
+        "bbox_low_mm": [
+          72.0,
+          68.8,
+          62.89
+        ],
+        "bbox_high_mm": [
+          88.0,
+          84.08,
+          76.87
+        ],
+        "status": "illustrative uniform scale proposal only; not a measured or physically validated population range"
+      },
+      "mass_g": {
+        "range": [
+          100,
+          210
+        ],
+        "status": "proposed estimated range",
+        "scenario": "直径约 8 cm 番茄；明显压烂或破皮",
+        "source_keys": [
+          "FDA蔬菜",
+          "食品物性",
+          "番茄力学"
+        ]
+      },
+      "friction_mu": {
+        "range": [
+          0.3,
+          0.8
+        ],
+        "status": "unvalidated expert prior; effective hand-object pair hypothesis",
+        "measured_for_xhand": false,
+        "reference_keys": [
+          "FDA蔬菜",
+          "食品物性",
+          "番茄力学"
+        ]
+      },
+      "stiffness": {
+        "class_label": "中软",
+        "young_modulus_kPa_range": [
+          80,
+          600
+        ],
+        "usage": "descriptive only; current rigid proxy does not use Young modulus",
+        "poisson_ratio_range": null,
+        "status": "unvalidated expert prior; geometric and constitutive transfer not calibrated",
+        "reference_keys": [
+          "FDA蔬菜",
+          "食品物性",
+          "番茄力学"
+        ]
+      },
+      "density_kg_m3_derived_from_candidate_volume": null,
+      "candidate_fem_volume_m3": null,
+      "damage_force_N": {
+        "range": [
+          5,
+          25
+        ],
+        "status": "synthetic scenario only; NOT measured damage threshold",
+        "scope": "sum of normal force on a single region; old bread implementation uses thumb only; adapters required",
+        "criterion": "直径约 8 cm 番茄；明显压烂或破皮",
+        "reference_keys": [
+          "FDA蔬菜",
+          "食品物性",
+          "番茄力学"
+        ],
+        "distribution": "undecided",
+        "ready_for_training": false
+      },
+      "legacy_audit": null,
+      "limitations": [],
+      "needs_user_review": true,
+      "enabled": false
+    },
+    {
+      "id": "new_07",
+      "name": "茄子",
+      "group": "局部易损",
+      "geometry_path": "risk_mvp/assets/expansion_48/visual_v1/07/visual.glb",
+      "size_xyz_mm": [
+        213.4,
+        77.01,
+        76.33
+      ],
+      "size_status": "current prepared mesh bbox; not independent real-world range",
+      "size_suggestion": {
+        "uniform_scale_range": [
+          0.9,
+          1.1
+        ],
+        "bbox_low_mm": [
+          192.06,
+          69.31,
+          68.7
+        ],
+        "bbox_high_mm": [
+          234.74,
+          84.71,
+          83.96
+        ],
+        "status": "illustrative uniform scale proposal only; not a measured or physically validated population range"
+      },
+      "mass_g": {
+        "range": [
+          150,
+          380
+        ],
+        "status": "proposed estimated range",
+        "scenario": "约 21 cm 茄子；明显不可恢复压痕",
+        "source_keys": []
+      },
+      "friction_mu": {
+        "range": [
+          0.3,
+          0.8
+        ],
+        "status": "unvalidated expert prior; effective hand-object pair hypothesis",
+        "measured_for_xhand": false,
+        "reference_keys": []
+      },
+      "stiffness": {
+        "class_label": "中软",
+        "young_modulus_kPa_range": [
+          80,
+          600
+        ],
+        "usage": "descriptive only; current rigid proxy does not use Young modulus",
+        "poisson_ratio_range": null,
+        "status": "unvalidated expert prior; geometric and constitutive transfer not calibrated",
+        "reference_keys": []
+      },
+      "density_kg_m3_derived_from_candidate_volume": null,
+      "candidate_fem_volume_m3": null,
+      "damage_force_N": {
+        "range": [
+          8,
+          40
+        ],
+        "status": "synthetic scenario only; NOT measured damage threshold",
+        "scope": "sum of normal force on a single region; old bread implementation uses thumb only; adapters required",
+        "criterion": "约 21 cm 茄子；明显不可恢复压痕",
+        "reference_keys": [],
+        "distribution": "undecided",
+        "ready_for_training": false
+      },
+      "legacy_audit": null,
+      "limitations": [],
+      "needs_user_review": true,
+      "enabled": false
+    },
+    {
+      "id": "new_08",
+      "name": "彩椒",
+      "group": "局部易损",
+      "geometry_path": "risk_mvp/assets/expansion_48/visual_v1/08/visual.glb",
+      "size_xyz_mm": [
+        85.62,
+        90.0,
+        66.35
+      ],
+      "size_status": "current prepared mesh bbox; not independent real-world range",
+      "size_suggestion": {
+        "uniform_scale_range": [
+          0.9,
+          1.1
+        ],
+        "bbox_low_mm": [
+          77.06,
+          81.0,
+          59.71
+        ],
+        "bbox_high_mm": [
+          94.18,
+          99.0,
+          72.98
+        ],
+        "status": "illustrative uniform scale proposal only; not a measured or physically validated population range"
+      },
+      "mass_g": {
+        "range": [
+          90,
+          190
+        ],
+        "status": "proposed estimated range",
+        "scenario": "完整彩椒；裂开或不可恢复压瘪",
+        "source_keys": [
+          "FDA蔬菜",
+          "食品物性"
+        ]
+      },
+      "friction_mu": {
+        "range": [
+          0.3,
+          0.85
+        ],
+        "status": "unvalidated expert prior; effective hand-object pair hypothesis",
+        "measured_for_xhand": false,
+        "reference_keys": [
+          "FDA蔬菜",
+          "食品物性"
+        ]
+      },
+      "stiffness": {
+        "class_label": "薄壳",
+        "young_modulus_kPa_range": [
+          80,
+          400
+        ],
+        "usage": "descriptive only; current rigid proxy does not use Young modulus",
+        "poisson_ratio_range": null,
+        "status": "unvalidated expert prior; geometric and constitutive transfer not calibrated",
+        "reference_keys": [
+          "FDA蔬菜",
+          "食品物性"
+        ]
+      },
+      "density_kg_m3_derived_from_candidate_volume": null,
+      "candidate_fem_volume_m3": null,
+      "damage_force_N": {
+        "range": [
+          7,
+          35
+        ],
+        "status": "synthetic scenario only; NOT measured damage threshold",
+        "scope": "sum of normal force on a single region; old bread implementation uses thumb only; adapters required",
+        "criterion": "完整彩椒；裂开或不可恢复压瘪",
+        "reference_keys": [
+          "FDA蔬菜",
+          "食品物性"
+        ],
+        "distribution": "undecided",
+        "ready_for_training": false
+      },
+      "legacy_audit": null,
+      "limitations": [],
+      "needs_user_review": true,
+      "enabled": false
+    },
+    {
+      "id": "new_09",
+      "name": "薄纸盒",
+      "group": "薄壁与脆弱结构",
+      "geometry_path": "risk_mvp/assets/expansion_48/visual_v1/09/visual.glb",
+      "size_xyz_mm": [
+        74.02,
+        29.61,
+        116.6
+      ],
+      "size_status": "current prepared mesh bbox; not independent real-world range",
+      "size_suggestion": {
+        "uniform_scale_range": [
+          0.9,
+          1.1
+        ],
+        "bbox_low_mm": [
+          66.62,
+          26.65,
+          104.94
+        ],
+        "bbox_high_mm": [
+          81.42,
+          32.57,
+          128.26
+        ],
+        "status": "illustrative uniform scale proposal only; not a measured or physically validated population range"
+      },
+      "mass_g": {
+        "range": [
+          8,
+          35
+        ],
+        "status": "proposed estimated range",
+        "scenario": "空薄纸盒；明显不可恢复折痕",
+        "source_keys": []
+      },
+      "friction_mu": {
+        "range": [
+          0.4,
+          0.9
+        ],
+        "status": "unvalidated expert prior; effective hand-object pair hypothesis",
+        "measured_for_xhand": false,
+        "reference_keys": []
+      },
+      "stiffness": {
+        "class_label": "薄壁",
+        "young_modulus_kPa_range": null,
+        "usage": "descriptive only; current rigid proxy does not use Young modulus",
+        "poisson_ratio_range": null,
+        "status": "unvalidated expert prior; geometric and constitutive transfer not calibrated",
+        "reference_keys": []
+      },
+      "density_kg_m3_derived_from_candidate_volume": null,
+      "candidate_fem_volume_m3": null,
+      "damage_force_N": {
+        "range": [
+          2,
+          15
+        ],
+        "status": "synthetic scenario only; NOT measured damage threshold",
+        "scope": "sum of normal force on a single region; old bread implementation uses thumb only; adapters required",
+        "criterion": "空薄纸盒；明显不可恢复折痕",
+        "reference_keys": [],
+        "distribution": "undecided",
+        "ready_for_training": false
+      },
+      "legacy_audit": null,
+      "limitations": [
+        "current rigid baseline cannot physically buckle/fracture; damage label is external"
+      ],
+      "needs_user_review": true,
+      "enabled": false
+    },
+    {
+      "id": "new_10",
+      "name": "纸筒",
+      "group": "薄壁与脆弱结构",
+      "geometry_path": "risk_mvp/assets/expansion_48/visual_v1/10/visual.glb",
+      "size_xyz_mm": [
+        50.0,
+        50.0,
+        100.0
+      ],
+      "size_status": "current prepared mesh bbox; not independent real-world range",
+      "size_suggestion": {
+        "uniform_scale_range": [
+          0.9,
+          1.1
+        ],
+        "bbox_low_mm": [
+          45.0,
+          45.0,
+          90.0
+        ],
+        "bbox_high_mm": [
+          55.0,
+          55.0,
+          110.0
+        ],
+        "status": "illustrative uniform scale proposal only; not a measured or physically validated population range"
+      },
+      "mass_g": {
+        "range": [
+          8,
+          30
+        ],
+        "status": "proposed estimated range",
+        "scenario": "约 50 mm 纸筒；明显不可恢复屈曲",
+        "source_keys": []
+      },
+      "friction_mu": {
+        "range": [
+          0.4,
+          0.95
+        ],
+        "status": "unvalidated expert prior; effective hand-object pair hypothesis",
+        "measured_for_xhand": false,
+        "reference_keys": []
+      },
+      "stiffness": {
+        "class_label": "薄壁",
+        "young_modulus_kPa_range": null,
+        "usage": "descriptive only; current rigid proxy does not use Young modulus",
+        "poisson_ratio_range": null,
+        "status": "unvalidated expert prior; geometric and constitutive transfer not calibrated",
+        "reference_keys": []
+      },
+      "density_kg_m3_derived_from_candidate_volume": null,
+      "candidate_fem_volume_m3": null,
+      "damage_force_N": {
+        "range": [
+          3,
+          20
+        ],
+        "status": "synthetic scenario only; NOT measured damage threshold",
+        "scope": "sum of normal force on a single region; old bread implementation uses thumb only; adapters required",
+        "criterion": "约 50 mm 纸筒；明显不可恢复屈曲",
+        "reference_keys": [],
+        "distribution": "undecided",
+        "ready_for_training": false
+      },
+      "legacy_audit": null,
+      "limitations": [
+        "current rigid baseline cannot physically buckle/fracture; damage label is external"
+      ],
+      "needs_user_review": true,
+      "enabled": false
+    },
+    {
+      "id": "new_11",
+      "name": "空薄塑料瓶",
+      "group": "薄壁与脆弱结构",
+      "geometry_path": "risk_mvp/assets/expansion_48/visual_v1/11/visual.glb",
+      "size_xyz_mm": [
+        51.28,
+        51.28,
+        200.0
+      ],
+      "size_status": "current prepared mesh bbox; not independent real-world range",
+      "size_suggestion": {
+        "uniform_scale_range": [
+          0.9,
+          1.1
+        ],
+        "bbox_low_mm": [
+          46.15,
+          46.15,
+          180.0
+        ],
+        "bbox_high_mm": [
+          56.41,
+          56.41,
+          220.0
+        ],
+        "status": "illustrative uniform scale proposal only; not a measured or physically validated population range"
+      },
+      "mass_g": {
+        "range": [
+          10,
+          35
+        ],
+        "status": "proposed estimated range",
+        "scenario": "空塑料瓶并带盖；明显不可恢复压瘪",
+        "source_keys": []
+      },
+      "friction_mu": {
+        "range": [
+          0.3,
+          0.8
+        ],
+        "status": "unvalidated expert prior; effective hand-object pair hypothesis",
+        "measured_for_xhand": false,
+        "reference_keys": []
+      },
+      "stiffness": {
+        "class_label": "薄壁",
+        "young_modulus_kPa_range": null,
+        "usage": "descriptive only; current rigid proxy does not use Young modulus",
+        "poisson_ratio_range": null,
+        "status": "unvalidated expert prior; geometric and constitutive transfer not calibrated",
+        "reference_keys": []
+      },
+      "density_kg_m3_derived_from_candidate_volume": null,
+      "candidate_fem_volume_m3": null,
+      "damage_force_N": {
+        "range": [
+          2,
+          12
+        ],
+        "status": "synthetic scenario only; NOT measured damage threshold",
+        "scope": "sum of normal force on a single region; old bread implementation uses thumb only; adapters required",
+        "criterion": "空塑料瓶并带盖；明显不可恢复压瘪",
+        "reference_keys": [],
+        "distribution": "undecided",
+        "ready_for_training": false
+      },
+      "legacy_audit": null,
+      "limitations": [
+        "current rigid baseline cannot physically buckle/fracture; damage label is external"
+      ],
+      "needs_user_review": true,
+      "enabled": false
+    },
+    {
+      "id": "new_12",
+      "name": "薄塑料餐盒",
+      "group": "薄壁与脆弱结构",
+      "geometry_path": "risk_mvp/assets/expansion_48/visual_v1/12/visual.glb",
+      "size_xyz_mm": [
+        148.05,
+        152.4,
+        51.01
+      ],
+      "size_status": "current prepared mesh bbox; not independent real-world range",
+      "size_suggestion": {
+        "uniform_scale_range": [
+          0.9,
+          1.1
+        ],
+        "bbox_low_mm": [
+          133.25,
+          137.16,
+          45.91
+        ],
+        "bbox_high_mm": [
+          162.86,
+          167.64,
+          56.11
+        ],
+        "status": "illustrative uniform scale proposal only; not a measured or physically validated population range"
+      },
+      "mass_g": {
+        "range": [
+          15,
+          45
+        ],
+        "status": "proposed estimated range",
+        "scenario": "约 6 英寸空薄塑料餐盒；明显不可恢复折痕",
+        "source_keys": [
+          "塑料餐盒规格"
+        ]
+      },
+      "friction_mu": {
+        "range": [
+          0.3,
+          0.8
+        ],
+        "status": "unvalidated expert prior; effective hand-object pair hypothesis",
+        "measured_for_xhand": false,
+        "reference_keys": [
+          "塑料餐盒规格"
+        ]
+      },
+      "stiffness": {
+        "class_label": "薄壁",
+        "young_modulus_kPa_range": null,
+        "usage": "descriptive only; current rigid proxy does not use Young modulus",
+        "poisson_ratio_range": null,
+        "status": "unvalidated expert prior; geometric and constitutive transfer not calibrated",
+        "reference_keys": [
+          "塑料餐盒规格"
+        ]
+      },
+      "density_kg_m3_derived_from_candidate_volume": null,
+      "candidate_fem_volume_m3": null,
+      "damage_force_N": {
+        "range": [
+          3,
+          18
+        ],
+        "status": "synthetic scenario only; NOT measured damage threshold",
+        "scope": "sum of normal force on a single region; old bread implementation uses thumb only; adapters required",
+        "criterion": "约 6 英寸空薄塑料餐盒；明显不可恢复折痕",
+        "reference_keys": [
+          "塑料餐盒规格"
+        ],
+        "distribution": "undecided",
+        "ready_for_training": false
+      },
+      "legacy_audit": null,
+      "limitations": [
+        "current rigid baseline cannot physically buckle/fracture; damage label is external"
+      ],
+      "needs_user_review": true,
+      "enabled": false
+    },
+    {
+      "id": "new_13",
+      "name": "薄塑料杯",
+      "group": "薄壁与脆弱结构",
+      "geometry_path": "risk_mvp/assets/expansion_48/visual_v1/13/visual.glb",
+      "size_xyz_mm": [
+        90.18,
+        90.18,
+        100.0
+      ],
+      "size_status": "current prepared mesh bbox; not independent real-world range",
+      "size_suggestion": {
+        "uniform_scale_range": [
+          0.9,
+          1.1
+        ],
+        "bbox_low_mm": [
+          81.16,
+          81.16,
+          90.0
+        ],
+        "bbox_high_mm": [
+          99.2,
+          99.2,
+          110.0
+        ],
+        "status": "illustrative uniform scale proposal only; not a measured or physically validated population range"
+      },
+      "mass_g": {
+        "range": [
+          5,
+          18
+        ],
+        "status": "proposed estimated range",
+        "scenario": "空薄塑料杯；明显不可恢复折痕",
+        "source_keys": []
+      },
+      "friction_mu": {
+        "range": [
+          0.3,
+          0.8
+        ],
+        "status": "unvalidated expert prior; effective hand-object pair hypothesis",
+        "measured_for_xhand": false,
+        "reference_keys": []
+      },
+      "stiffness": {
+        "class_label": "薄壁",
+        "young_modulus_kPa_range": null,
+        "usage": "descriptive only; current rigid proxy does not use Young modulus",
+        "poisson_ratio_range": null,
+        "status": "unvalidated expert prior; geometric and constitutive transfer not calibrated",
+        "reference_keys": []
+      },
+      "density_kg_m3_derived_from_candidate_volume": null,
+      "candidate_fem_volume_m3": null,
+      "damage_force_N": {
+        "range": [
+          1,
+          8
+        ],
+        "status": "synthetic scenario only; NOT measured damage threshold",
+        "scope": "sum of normal force on a single region; old bread implementation uses thumb only; adapters required",
+        "criterion": "空薄塑料杯；明显不可恢复折痕",
+        "reference_keys": [],
+        "distribution": "undecided",
+        "ready_for_training": false
+      },
+      "legacy_audit": null,
+      "limitations": [
+        "current rigid baseline cannot physically buckle/fracture; damage label is external"
+      ],
+      "needs_user_review": true,
+      "enabled": false
+    },
+    {
+      "id": "new_14",
+      "name": "粗蛋卷",
+      "group": "薄壁与脆弱结构",
+      "geometry_path": "risk_mvp/assets/expansion_48/visual_v1/14/visual.glb",
+      "size_xyz_mm": [
+        38.15,
+        36.24,
+        93.49
+      ],
+      "size_status": "current prepared mesh bbox; not independent real-world range",
+      "size_suggestion": {
+        "uniform_scale_range": [
+          0.9,
+          1.1
+        ],
+        "bbox_low_mm": [
+          34.34,
+          32.62,
+          84.14
+        ],
+        "bbox_high_mm": [
+          41.97,
+          39.86,
+          102.84
+        ],
+        "status": "illustrative uniform scale proposal only; not a measured or physically validated population range"
+      },
+      "mass_g": {
+        "range": [
+          3,
+          12
+        ],
+        "status": "proposed estimated range",
+        "scenario": "约直径 17 mm 的空心粗威化卷；断裂",
+        "source_keys": []
+      },
+      "friction_mu": {
+        "range": [
+          0.4,
+          0.9
+        ],
+        "status": "unvalidated expert prior; effective hand-object pair hypothesis",
+        "measured_for_xhand": false,
+        "reference_keys": []
+      },
+      "stiffness": {
+        "class_label": "硬脆",
+        "young_modulus_kPa_range": null,
+        "usage": "descriptive only; current rigid proxy does not use Young modulus",
+        "poisson_ratio_range": null,
+        "status": "unvalidated expert prior; geometric and constitutive transfer not calibrated",
+        "reference_keys": []
+      },
+      "density_kg_m3_derived_from_candidate_volume": null,
+      "candidate_fem_volume_m3": null,
+      "damage_force_N": {
+        "range": [
+          0.5,
+          5
+        ],
+        "status": "synthetic scenario only; NOT measured damage threshold",
+        "scope": "sum of normal force on a single region; old bread implementation uses thumb only; adapters required",
+        "criterion": "约直径 17 mm 的空心粗威化卷；断裂",
+        "reference_keys": [],
+        "distribution": "undecided",
+        "ready_for_training": false
+      },
+      "legacy_audit": null,
+      "limitations": [
+        "current rigid baseline cannot physically buckle/fracture; damage label is external"
+      ],
+      "needs_user_review": true,
+      "enabled": false
+    },
+    {
+      "id": "new_15",
+      "name": "空冰淇淋脆筒",
+      "group": "薄壁与脆弱结构",
+      "geometry_path": "risk_mvp/assets/expansion_48/visual_v1/15/visual.glb",
+      "size_xyz_mm": [
+        62.97,
+        62.97,
+        100.0
+      ],
+      "size_status": "current prepared mesh bbox; not independent real-world range",
+      "size_suggestion": {
+        "uniform_scale_range": [
+          0.9,
+          1.1
+        ],
+        "bbox_low_mm": [
+          56.67,
+          56.67,
+          90.0
+        ],
+        "bbox_high_mm": [
+          69.27,
+          69.27,
+          110.0
+        ],
+        "status": "illustrative uniform scale proposal only; not a measured or physically validated population range"
+      },
+      "mass_g": {
+        "range": [
+          4,
+          18
+        ],
+        "status": "proposed estimated range",
+        "scenario": "空脆筒；开裂",
+        "source_keys": []
+      },
+      "friction_mu": {
+        "range": [
+          0.4,
+          0.95
+        ],
+        "status": "unvalidated expert prior; effective hand-object pair hypothesis",
+        "measured_for_xhand": false,
+        "reference_keys": []
+      },
+      "stiffness": {
+        "class_label": "硬脆",
+        "young_modulus_kPa_range": null,
+        "usage": "descriptive only; current rigid proxy does not use Young modulus",
+        "poisson_ratio_range": null,
+        "status": "unvalidated expert prior; geometric and constitutive transfer not calibrated",
+        "reference_keys": []
+      },
+      "density_kg_m3_derived_from_candidate_volume": null,
+      "candidate_fem_volume_m3": null,
+      "damage_force_N": {
+        "range": [
+          0.5,
+          6
+        ],
+        "status": "synthetic scenario only; NOT measured damage threshold",
+        "scope": "sum of normal force on a single region; old bread implementation uses thumb only; adapters required",
+        "criterion": "空脆筒；开裂",
+        "reference_keys": [],
+        "distribution": "undecided",
+        "ready_for_training": false
+      },
+      "legacy_audit": null,
+      "limitations": [
+        "current rigid baseline cannot physically buckle/fracture; damage label is external"
+      ],
+      "needs_user_review": true,
+      "enabled": false
+    },
+    {
+      "id": "new_16",
+      "name": "薄壁花盆",
+      "group": "薄壁与脆弱结构",
+      "geometry_path": "risk_mvp/assets/expansion_48/visual_v1/16/visual.glb",
+      "size_xyz_mm": [
+        94.11,
+        94.21,
+        86.44
+      ],
+      "size_status": "current prepared mesh bbox; not independent real-world range",
+      "size_suggestion": {
+        "uniform_scale_range": [
+          0.9,
+          1.1
+        ],
+        "bbox_low_mm": [
+          84.7,
+          84.79,
+          77.8
+        ],
+        "bbox_high_mm": [
+          103.52,
+          103.63,
+          95.08
+        ],
+        "status": "illustrative uniform scale proposal only; not a measured or physically validated population range"
+      },
+      "mass_g": {
+        "range": [
+          20,
+          80
+        ],
+        "status": "proposed estimated range",
+        "scenario": "空薄塑料花盆；破裂或不可恢复屈曲",
+        "source_keys": []
+      },
+      "friction_mu": {
+        "range": [
+          0.35,
+          0.85
+        ],
+        "status": "unvalidated expert prior; effective hand-object pair hypothesis",
+        "measured_for_xhand": false,
+        "reference_keys": []
+      },
+      "stiffness": {
+        "class_label": "薄壁",
+        "young_modulus_kPa_range": null,
+        "usage": "descriptive only; current rigid proxy does not use Young modulus",
+        "poisson_ratio_range": null,
+        "status": "unvalidated expert prior; geometric and constitutive transfer not calibrated",
+        "reference_keys": []
+      },
+      "density_kg_m3_derived_from_candidate_volume": null,
+      "candidate_fem_volume_m3": null,
+      "damage_force_N": {
+        "range": [
+          4,
+          25
+        ],
+        "status": "synthetic scenario only; NOT measured damage threshold",
+        "scope": "sum of normal force on a single region; old bread implementation uses thumb only; adapters required",
+        "criterion": "空薄塑料花盆；破裂或不可恢复屈曲",
+        "reference_keys": [],
+        "distribution": "undecided",
+        "ready_for_training": false
+      },
+      "legacy_audit": null,
+      "limitations": [
+        "current rigid baseline cannot physically buckle/fracture; damage label is external"
+      ],
+      "needs_user_review": true,
+      "enabled": false
+    },
+    {
+      "id": "new_17",
+      "name": "金枪鱼罐头",
+      "group": "坚固物体",
+      "geometry_path": "risk_mvp/assets/expansion_48/visual_v1/17/visual.glb",
+      "size_xyz_mm": [
+        85.56,
+        85.54,
+        33.54
+      ],
+      "size_status": "current prepared mesh bbox; not independent real-world range",
+      "size_suggestion": {
+        "uniform_scale_range": [
+          0.9,
+          1.1
+        ],
+        "bbox_low_mm": [
+          77.0,
+          76.99,
+          30.19
+        ],
+        "bbox_high_mm": [
+          94.12,
+          94.09,
+          36.89
+        ],
+        "status": "illustrative uniform scale proposal only; not a measured or physically validated population range"
+      },
+      "mass_g": {
+        "range": [
+          140,
+          210
+        ],
+        "status": "proposed estimated range",
+        "scenario": "密封带内容物金枪鱼罐头；可见凹陷",
+        "source_keys": [
+          "YCB实物表"
+        ]
+      },
+      "friction_mu": {
+        "range": [
+          0.25,
+          0.75
+        ],
+        "status": "unvalidated expert prior; effective hand-object pair hypothesis",
+        "measured_for_xhand": false,
+        "reference_keys": [
+          "YCB实物表"
+        ]
+      },
+      "stiffness": {
+        "class_label": "坚固",
+        "young_modulus_kPa_range": null,
+        "usage": "descriptive only; current rigid proxy does not use Young modulus",
+        "poisson_ratio_range": null,
+        "status": "unvalidated expert prior; geometric and constitutive transfer not calibrated",
+        "reference_keys": [
+          "YCB实物表"
+        ]
+      },
+      "density_kg_m3_derived_from_candidate_volume": null,
+      "candidate_fem_volume_m3": null,
+      "damage_force_N": {
+        "range": [
+          30,
+          120
+        ],
+        "status": "synthetic scenario only; NOT measured damage threshold",
+        "scope": "sum of normal force on a single region; old bread implementation uses thumb only; adapters required",
+        "criterion": "密封带内容物金枪鱼罐头；可见凹陷",
+        "reference_keys": [
+          "YCB实物表"
+        ],
+        "distribution": "undecided",
+        "ready_for_training": false
+      },
+      "legacy_audit": null,
+      "limitations": [],
+      "needs_user_review": true,
+      "enabled": false
+    },
+    {
+      "id": "new_18",
+      "name": "小食品盒",
+      "group": "坚固物体",
+      "geometry_path": "risk_mvp/assets/expansion_48/visual_v1/18/visual.glb",
+      "size_xyz_mm": [
+        89.4,
+        101.11,
+        30.07
+      ],
+      "size_status": "current prepared mesh bbox; not independent real-world range",
+      "size_suggestion": {
+        "uniform_scale_range": [
+          0.9,
+          1.1
+        ],
+        "bbox_low_mm": [
+          80.46,
+          91.0,
+          27.06
+        ],
+        "bbox_high_mm": [
+          98.34,
+          111.22,
+          33.08
+        ],
+        "status": "illustrative uniform scale proposal only; not a measured or physically validated population range"
+      },
+      "mass_g": {
+        "range": [
+          60,
+          130
+        ],
+        "status": "proposed estimated range",
+        "scenario": "含干食品小纸盒；显著压坏",
+        "source_keys": [
+          "YCB实物表"
+        ]
+      },
+      "friction_mu": {
+        "range": [
+          0.4,
+          0.9
+        ],
+        "status": "unvalidated expert prior; effective hand-object pair hypothesis",
+        "measured_for_xhand": false,
+        "reference_keys": [
+          "YCB实物表"
+        ]
+      },
+      "stiffness": {
+        "class_label": "较硬",
+        "young_modulus_kPa_range": null,
+        "usage": "descriptive only; current rigid proxy does not use Young modulus",
+        "poisson_ratio_range": null,
+        "status": "unvalidated expert prior; geometric and constitutive transfer not calibrated",
+        "reference_keys": [
+          "YCB实物表"
+        ]
+      },
+      "density_kg_m3_derived_from_candidate_volume": null,
+      "candidate_fem_volume_m3": null,
+      "damage_force_N": {
+        "range": [
+          10,
+          45
+        ],
+        "status": "synthetic scenario only; NOT measured damage threshold",
+        "scope": "sum of normal force on a single region; old bread implementation uses thumb only; adapters required",
+        "criterion": "含干食品小纸盒；显著压坏",
+        "reference_keys": [
+          "YCB实物表"
+        ],
+        "distribution": "undecided",
+        "ready_for_training": false
+      },
+      "legacy_audit": null,
+      "limitations": [],
+      "needs_user_review": true,
+      "enabled": false
+    },
+    {
+      "id": "new_19",
+      "name": "木块",
+      "group": "坚固物体",
+      "geometry_path": "risk_mvp/assets/expansion_48/visual_v1/19/visual.glb",
+      "size_xyz_mm": [
+        73.14,
+        72.83,
+        145.0
+      ],
+      "size_status": "current prepared mesh bbox; not independent real-world range",
+      "size_suggestion": {
+        "uniform_scale_range": [
+          0.9,
+          1.1
+        ],
+        "bbox_low_mm": [
+          65.83,
+          65.55,
+          130.5
+        ],
+        "bbox_high_mm": [
+          80.45,
+          80.11,
+          159.5
+        ],
+        "status": "illustrative uniform scale proposal only; not a measured or physically validated population range"
+      },
+      "mass_g": {
+        "range": [
+          250,
+          650
+        ],
+        "status": "proposed estimated range",
+        "scenario": "73×73×145 mm 实心木块；可见压坏",
+        "source_keys": [
+          "YCB实物表",
+          "木材密度"
+        ]
+      },
+      "friction_mu": {
+        "range": [
+          0.4,
+          1.0
+        ],
+        "status": "unvalidated expert prior; effective hand-object pair hypothesis",
+        "measured_for_xhand": false,
+        "reference_keys": [
+          "YCB实物表",
+          "木材密度"
+        ]
+      },
+      "stiffness": {
+        "class_label": "坚固",
+        "young_modulus_kPa_range": null,
+        "usage": "descriptive only; current rigid proxy does not use Young modulus",
+        "poisson_ratio_range": null,
+        "status": "unvalidated expert prior; geometric and constitutive transfer not calibrated",
+        "reference_keys": [
+          "YCB实物表",
+          "木材密度"
+        ]
+      },
+      "density_kg_m3_derived_from_candidate_volume": null,
+      "candidate_fem_volume_m3": null,
+      "damage_force_N": {
+        "range": [
+          30,
+          120
+        ],
+        "status": "synthetic scenario only; NOT measured damage threshold",
+        "scope": "sum of normal force on a single region; old bread implementation uses thumb only; adapters required",
+        "criterion": "73×73×145 mm 实心木块；可见压坏",
+        "reference_keys": [
+          "YCB实物表",
+          "木材密度"
+        ],
+        "distribution": "undecided",
+        "ready_for_training": false
+      },
+      "legacy_audit": null,
+      "limitations": [],
+      "needs_user_review": true,
+      "enabled": false
+    },
+    {
+      "id": "new_20",
+      "name": "塑料机器人玩具",
+      "group": "坚固物体",
+      "geometry_path": "risk_mvp/assets/expansion_48/visual_v1/20/visual.glb",
+      "size_xyz_mm": [
+        69.47,
+        45.81,
+        79.18
+      ],
+      "size_status": "current prepared mesh bbox; not independent real-world range",
+      "size_suggestion": {
+        "uniform_scale_range": [
+          0.9,
+          1.1
+        ],
+        "bbox_low_mm": [
+          62.52,
+          41.23,
+          71.26
+        ],
+        "bbox_high_mm": [
+          76.42,
+          50.39,
+          87.1
+        ],
+        "status": "illustrative uniform scale proposal only; not a measured or physically validated population range"
+      },
+      "mass_g": {
+        "range": [
+          30,
+          120
+        ],
+        "status": "proposed estimated range",
+        "scenario": "小塑料玩具；裂开或明显永久变形",
+        "source_keys": []
+      },
+      "friction_mu": {
+        "range": [
+          0.3,
+          0.9
+        ],
+        "status": "unvalidated expert prior; effective hand-object pair hypothesis",
+        "measured_for_xhand": false,
+        "reference_keys": []
+      },
+      "stiffness": {
+        "class_label": "坚固",
+        "young_modulus_kPa_range": null,
+        "usage": "descriptive only; current rigid proxy does not use Young modulus",
+        "poisson_ratio_range": null,
+        "status": "unvalidated expert prior; geometric and constitutive transfer not calibrated",
+        "reference_keys": []
+      },
+      "density_kg_m3_derived_from_candidate_volume": null,
+      "candidate_fem_volume_m3": null,
+      "damage_force_N": {
+        "range": [
+          20,
+          80
+        ],
+        "status": "synthetic scenario only; NOT measured damage threshold",
+        "scope": "sum of normal force on a single region; old bread implementation uses thumb only; adapters required",
+        "criterion": "小塑料玩具；裂开或明显永久变形",
+        "reference_keys": [],
+        "distribution": "undecided",
+        "ready_for_training": false
+      },
+      "legacy_audit": null,
+      "limitations": [],
+      "needs_user_review": true,
+      "enabled": false
+    },
+    {
+      "id": "new_21",
+      "name": "洗护瓶",
+      "group": "坚固物体",
+      "geometry_path": "risk_mvp/assets/expansion_48/visual_v1/21/visual.glb",
+      "size_xyz_mm": [
+        51.07,
+        32.4,
+        160.0
+      ],
+      "size_status": "current prepared mesh bbox; not independent real-world range",
+      "size_suggestion": {
+        "uniform_scale_range": [
+          0.9,
+          1.1
+        ],
+        "bbox_low_mm": [
+          45.96,
+          29.16,
+          144.0
+        ],
+        "bbox_high_mm": [
+          56.18,
+          35.64,
+          176.0
+        ],
+        "status": "illustrative uniform scale proposal only; not a measured or physically validated population range"
+      },
+      "mass_g": {
+        "range": [
+          100,
+          250
+        ],
+        "status": "proposed estimated range",
+        "scenario": "约 160 mm 小号洗护瓶，内含部分洗护液；明显压坏",
+        "source_keys": []
+      },
+      "friction_mu": {
+        "range": [
+          0.3,
+          0.85
+        ],
+        "status": "unvalidated expert prior; effective hand-object pair hypothesis",
+        "measured_for_xhand": false,
+        "reference_keys": []
+      },
+      "stiffness": {
+        "class_label": "较硬",
+        "young_modulus_kPa_range": null,
+        "usage": "descriptive only; current rigid proxy does not use Young modulus",
+        "poisson_ratio_range": null,
+        "status": "unvalidated expert prior; geometric and constitutive transfer not calibrated",
+        "reference_keys": []
+      },
+      "density_kg_m3_derived_from_candidate_volume": null,
+      "candidate_fem_volume_m3": null,
+      "damage_force_N": {
+        "range": [
+          15,
+          70
+        ],
+        "status": "synthetic scenario only; NOT measured damage threshold",
+        "scope": "sum of normal force on a single region; old bread implementation uses thumb only; adapters required",
+        "criterion": "约 160 mm 小号洗护瓶，内含部分洗护液；明显压坏",
+        "reference_keys": [],
+        "distribution": "undecided",
+        "ready_for_training": false
+      },
+      "legacy_audit": null,
+      "limitations": [],
+      "needs_user_review": true,
+      "enabled": false
+    },
+    {
+      "id": "new_22",
+      "name": "金属文具盒",
+      "group": "坚固物体",
+      "geometry_path": "risk_mvp/assets/expansion_48/visual_v1/22/visual.glb",
+      "size_xyz_mm": [
+        231.3,
+        99.3,
+        34.0
+      ],
+      "size_status": "current prepared mesh bbox; not independent real-world range",
+      "size_suggestion": {
+        "uniform_scale_range": [
+          0.9,
+          1.1
+        ],
+        "bbox_low_mm": [
+          208.17,
+          89.37,
+          30.6
+        ],
+        "bbox_high_mm": [
+          254.43,
+          109.23,
+          37.4
+        ],
+        "status": "illustrative uniform scale proposal only; not a measured or physically validated population range"
+      },
+      "mass_g": {
+        "range": [
+          80,
+          250
+        ],
+        "status": "proposed estimated range",
+        "scenario": "空薄金属文具盒；可见凹陷",
+        "source_keys": [
+          "不锈钢密度"
+        ]
+      },
+      "friction_mu": {
+        "range": [
+          0.25,
+          0.8
+        ],
+        "status": "unvalidated expert prior; effective hand-object pair hypothesis",
+        "measured_for_xhand": false,
+        "reference_keys": [
+          "不锈钢密度"
+        ]
+      },
+      "stiffness": {
+        "class_label": "坚固",
+        "young_modulus_kPa_range": null,
+        "usage": "descriptive only; current rigid proxy does not use Young modulus",
+        "poisson_ratio_range": null,
+        "status": "unvalidated expert prior; geometric and constitutive transfer not calibrated",
+        "reference_keys": [
+          "不锈钢密度"
+        ]
+      },
+      "density_kg_m3_derived_from_candidate_volume": null,
+      "candidate_fem_volume_m3": null,
+      "damage_force_N": {
+        "range": [
+          25,
+          100
+        ],
+        "status": "synthetic scenario only; NOT measured damage threshold",
+        "scope": "sum of normal force on a single region; old bread implementation uses thumb only; adapters required",
+        "criterion": "空薄金属文具盒；可见凹陷",
+        "reference_keys": [
+          "不锈钢密度"
+        ],
+        "distribution": "undecided",
+        "ready_for_training": false
+      },
+      "legacy_audit": null,
+      "limitations": [],
+      "needs_user_review": true,
+      "enabled": false
+    },
+    {
+      "id": "new_23",
+      "name": "马克杯",
+      "group": "坚固物体",
+      "geometry_path": "risk_mvp/assets/expansion_48/visual_v1/23/visual.glb",
+      "size_xyz_mm": [
+        116.98,
+        93.13,
+        81.3
+      ],
+      "size_status": "current prepared mesh bbox; not independent real-world range",
+      "size_suggestion": {
+        "uniform_scale_range": [
+          0.9,
+          1.1
+        ],
+        "bbox_low_mm": [
+          105.28,
+          83.82,
+          73.17
+        ],
+        "bbox_high_mm": [
+          128.68,
+          102.44,
+          89.43
+        ],
+        "status": "illustrative uniform scale proposal only; not a measured or physically validated population range"
+      },
+      "mass_g": {
+        "range": [
+          100,
+          200
+        ],
+        "status": "proposed estimated range",
+        "scenario": "空金属马克杯，按 YCB 模型；明显变形",
+        "source_keys": [
+          "YCB实物表"
+        ]
+      },
+      "friction_mu": {
+        "range": [
+          0.25,
+          0.8
+        ],
+        "status": "unvalidated expert prior; effective hand-object pair hypothesis",
+        "measured_for_xhand": false,
+        "reference_keys": [
+          "YCB实物表"
+        ]
+      },
+      "stiffness": {
+        "class_label": "坚固",
+        "young_modulus_kPa_range": null,
+        "usage": "descriptive only; current rigid proxy does not use Young modulus",
+        "poisson_ratio_range": null,
+        "status": "unvalidated expert prior; geometric and constitutive transfer not calibrated",
+        "reference_keys": [
+          "YCB实物表"
+        ]
+      },
+      "density_kg_m3_derived_from_candidate_volume": null,
+      "candidate_fem_volume_m3": null,
+      "damage_force_N": {
+        "range": [
+          20,
+          100
+        ],
+        "status": "synthetic scenario only; NOT measured damage threshold",
+        "scope": "sum of normal force on a single region; old bread implementation uses thumb only; adapters required",
+        "criterion": "空金属马克杯，按 YCB 模型；明显变形",
+        "reference_keys": [
+          "YCB实物表"
+        ],
+        "distribution": "undecided",
+        "ready_for_training": false
+      },
+      "legacy_audit": null,
+      "limitations": [],
+      "needs_user_review": true,
+      "enabled": false
+    },
+    {
+      "id": "new_24",
+      "name": "笔筒",
+      "group": "坚固物体",
+      "geometry_path": "risk_mvp/assets/expansion_48/visual_v1/24/visual.glb",
+      "size_xyz_mm": [
+        100.0,
+        100.0,
+        100.0
+      ],
+      "size_status": "current prepared mesh bbox; not independent real-world range",
+      "size_suggestion": {
+        "uniform_scale_range": [
+          0.9,
+          1.1
+        ],
+        "bbox_low_mm": [
+          90.0,
+          90.0,
+          90.0
+        ],
+        "bbox_high_mm": [
+          110.0,
+          110.0,
+          110.0
+        ],
+        "status": "illustrative uniform scale proposal only; not a measured or physically validated population range"
+      },
+      "mass_g": {
+        "range": [
+          50,
+          180
+        ],
+        "status": "proposed estimated range",
+        "scenario": "空硬塑料笔筒；明显永久形变",
+        "source_keys": []
+      },
+      "friction_mu": {
+        "range": [
+          0.3,
+          0.85
+        ],
+        "status": "unvalidated expert prior; effective hand-object pair hypothesis",
+        "measured_for_xhand": false,
+        "reference_keys": []
+      },
+      "stiffness": {
+        "class_label": "较硬",
+        "young_modulus_kPa_range": null,
+        "usage": "descriptive only; current rigid proxy does not use Young modulus",
+        "poisson_ratio_range": null,
+        "status": "unvalidated expert prior; geometric and constitutive transfer not calibrated",
+        "reference_keys": []
+      },
+      "density_kg_m3_derived_from_candidate_volume": null,
+      "candidate_fem_volume_m3": null,
+      "damage_force_N": {
+        "range": [
+          15,
+          70
+        ],
+        "status": "synthetic scenario only; NOT measured damage threshold",
+        "scope": "sum of normal force on a single region; old bread implementation uses thumb only; adapters required",
+        "criterion": "空硬塑料笔筒；明显永久形变",
+        "reference_keys": [],
+        "distribution": "undecided",
+        "ready_for_training": false
+      },
+      "legacy_audit": null,
+      "limitations": [],
+      "needs_user_review": true,
+      "enabled": false
+    },
+    {
+      "id": "new_25",
+      "name": "厨房海绵",
+      "group": "柔软可压缩",
+      "geometry_path": "risk_mvp/assets/expansion_48/visual_v1/25/visual.glb",
+      "size_xyz_mm": [
+        110.0,
+        73.53,
+        27.5
+      ],
+      "size_status": "current prepared mesh bbox; not independent real-world range",
+      "size_suggestion": {
+        "uniform_scale_range": [
+          0.9,
+          1.1
+        ],
+        "bbox_low_mm": [
+          99.0,
+          66.18,
+          24.75
+        ],
+        "bbox_high_mm": [
+          121.0,
+          80.88,
+          30.25
+        ],
+        "status": "illustrative uniform scale proposal only; not a measured or physically validated population range"
+      },
+      "mass_g": {
+        "range": [
+          4,
+          15
+        ],
+        "status": "proposed estimated range",
+        "scenario": "干燥小厨房海绵；撕裂或显著不可恢复压痕",
+        "source_keys": [
+          "海绵力学",
+          "PokeFlex"
+        ]
+      },
+      "friction_mu": {
+        "range": [
+          0.5,
+          1.2
+        ],
+        "status": "unvalidated expert prior; effective hand-object pair hypothesis",
+        "measured_for_xhand": false,
+        "reference_keys": [
+          "海绵力学",
+          "PokeFlex"
+        ]
+      },
+      "stiffness": {
+        "class_label": "软",
+        "young_modulus_kPa_range": [
+          15,
+          80
+        ],
+        "usage": "FEM candidate prior",
+        "poisson_ratio_range": [
+          0.25,
+          0.4
+        ],
+        "status": "unvalidated expert prior; geometric and constitutive transfer not calibrated",
+        "reference_keys": [
+          "海绵力学",
+          "PokeFlex"
+        ]
+      },
+      "density_kg_m3_derived_from_candidate_volume": [
+        20.9,
+        78.3
+      ],
+      "candidate_fem_volume_m3": 0.00019149306643296378,
+      "damage_force_N": {
+        "range": [
+          10,
+          45
+        ],
+        "status": "synthetic scenario only; NOT measured damage threshold",
+        "scope": "sum of normal force on a single region; old bread implementation uses thumb only; adapters required",
+        "criterion": "干燥小厨房海绵；撕裂或显著不可恢复压痕",
+        "reference_keys": [
+          "海绵力学",
+          "PokeFlex"
+        ],
+        "distribution": "undecided",
+        "ready_for_training": false
+      },
+      "legacy_audit": null,
+      "limitations": [],
+      "needs_user_review": true,
+      "enabled": false
+    },
+    {
+      "id": "new_26",
+      "name": "天然沐浴海绵",
+      "group": "柔软可压缩",
+      "geometry_path": "risk_mvp/assets/expansion_48/visual_v1/26/visual.glb",
+      "size_xyz_mm": [
+        120.0,
+        79.21,
+        77.22
+      ],
+      "size_status": "current prepared mesh bbox; not independent real-world range",
+      "size_suggestion": {
+        "uniform_scale_range": [
+          0.9,
+          1.1
+        ],
+        "bbox_low_mm": [
+          108.0,
+          71.29,
+          69.5
+        ],
+        "bbox_high_mm": [
+          132.0,
+          87.13,
+          84.94
+        ],
+        "status": "illustrative uniform scale proposal only; not a measured or physically validated population range"
+      },
+      "mass_g": {
+        "range": [
+          8,
+          35
+        ],
+        "status": "proposed estimated range",
+        "scenario": "干燥天然海绵；撕裂或明显不可恢复损坏",
+        "source_keys": [
+          "海绵力学",
+          "PokeFlex"
+        ]
+      },
+      "friction_mu": {
+        "range": [
+          0.55,
+          1.2
+        ],
+        "status": "unvalidated expert prior; effective hand-object pair hypothesis",
+        "measured_for_xhand": false,
+        "reference_keys": [
+          "海绵力学",
+          "PokeFlex"
+        ]
+      },
+      "stiffness": {
+        "class_label": "软",
+        "young_modulus_kPa_range": [
+          10,
+          80
+        ],
+        "usage": "FEM candidate prior",
+        "poisson_ratio_range": [
+          0.25,
+          0.4
+        ],
+        "status": "unvalidated expert prior; geometric and constitutive transfer not calibrated",
+        "reference_keys": [
+          "海绵力学",
+          "PokeFlex"
+        ]
+      },
+      "density_kg_m3_derived_from_candidate_volume": [
+        23.6,
+        103.2
+      ],
+      "candidate_fem_volume_m3": 0.0003390146457087033,
+      "damage_force_N": {
+        "range": [
+          8,
+          40
+        ],
+        "status": "synthetic scenario only; NOT measured damage threshold",
+        "scope": "sum of normal force on a single region; old bread implementation uses thumb only; adapters required",
+        "criterion": "干燥天然海绵；撕裂或明显不可恢复损坏",
+        "reference_keys": [
+          "海绵力学",
+          "PokeFlex"
+        ],
+        "distribution": "undecided",
+        "ready_for_training": false
+      },
+      "legacy_audit": null,
+      "limitations": [],
+      "needs_user_review": true,
+      "enabled": false
+    },
+    {
+      "id": "new_27",
+      "name": "杯子蛋糕",
+      "group": "柔软可压缩",
+      "geometry_path": "risk_mvp/assets/expansion_48/visual_v1/27/visual.glb",
+      "size_xyz_mm": [
+        86.33,
+        87.16,
+        90.0
+      ],
+      "size_status": "current prepared mesh bbox; not independent real-world range",
+      "size_suggestion": {
+        "uniform_scale_range": [
+          0.9,
+          1.1
+        ],
+        "bbox_low_mm": [
+          77.7,
+          78.44,
+          81.0
+        ],
+        "bbox_high_mm": [
+          94.96,
+          95.88,
+          99.0
+        ],
+        "status": "illustrative uniform scale proposal only; not a measured or physically validated population range"
+      },
+      "mass_g": {
+        "range": [
+          45,
+          100
+        ],
+        "status": "proposed estimated range",
+        "scenario": "单个杯子蛋糕；明显压坏",
+        "source_keys": []
+      },
+      "friction_mu": {
+        "range": [
+          0.5,
+          1.0
+        ],
+        "status": "unvalidated expert prior; effective hand-object pair hypothesis",
+        "measured_for_xhand": false,
+        "reference_keys": []
+      },
+      "stiffness": {
+        "class_label": "软",
+        "young_modulus_kPa_range": [
+          15,
+          70
+        ],
+        "usage": "FEM candidate prior",
+        "poisson_ratio_range": [
+          0.25,
+          0.4
+        ],
+        "status": "unvalidated expert prior; geometric and constitutive transfer not calibrated",
+        "reference_keys": []
+      },
+      "density_kg_m3_derived_from_candidate_volume": [
+        126.8,
+        281.7
+      ],
+      "candidate_fem_volume_m3": 0.0003549264218754258,
+      "damage_force_N": {
+        "range": [
+          2,
+          12
+        ],
+        "status": "synthetic scenario only; NOT measured damage threshold",
+        "scope": "sum of normal force on a single region; old bread implementation uses thumb only; adapters required",
+        "criterion": "单个杯子蛋糕；明显压坏",
+        "reference_keys": [],
+        "distribution": "undecided",
+        "ready_for_training": false
+      },
+      "legacy_audit": null,
+      "limitations": [],
+      "needs_user_review": true,
+      "enabled": false
+    },
+    {
+      "id": "new_28",
+      "name": "小毛绒兔",
+      "group": "柔软可压缩",
+      "geometry_path": "risk_mvp/assets/expansion_48/visual_v1/28/visual.glb",
+      "size_xyz_mm": [
+        80.43,
+        90.25,
+        130.0
+      ],
+      "size_status": "current prepared mesh bbox; not independent real-world range",
+      "size_suggestion": {
+        "uniform_scale_range": [
+          0.9,
+          1.1
+        ],
+        "bbox_low_mm": [
+          72.39,
+          81.23,
+          117.0
+        ],
+        "bbox_high_mm": [
+          88.47,
+          99.28,
+          143.0
+        ],
+        "status": "illustrative uniform scale proposal only; not a measured or physically validated population range"
+      },
+      "mass_g": {
+        "range": [
+          20,
+          70
+        ],
+        "status": "proposed estimated range",
+        "scenario": "小毛绒兔；撕裂或明显永久变形",
+        "source_keys": []
+      },
+      "friction_mu": {
+        "range": [
+          0.5,
+          1.1
+        ],
+        "status": "unvalidated expert prior; effective hand-object pair hypothesis",
+        "measured_for_xhand": false,
+        "reference_keys": []
+      },
+      "stiffness": {
+        "class_label": "软",
+        "young_modulus_kPa_range": [
+          10,
+          100
+        ],
+        "usage": "FEM candidate prior",
+        "poisson_ratio_range": [
+          0.25,
+          0.4
+        ],
+        "status": "unvalidated expert prior; geometric and constitutive transfer not calibrated",
+        "reference_keys": []
+      },
+      "density_kg_m3_derived_from_candidate_volume": [
+        99.4,
+        348.0
+      ],
+      "candidate_fem_volume_m3": 0.00020116917662328952,
+      "damage_force_N": {
+        "range": [
+          15,
+          60
+        ],
+        "status": "synthetic scenario only; NOT measured damage threshold",
+        "scope": "sum of normal force on a single region; old bread implementation uses thumb only; adapters required",
+        "criterion": "小毛绒兔；撕裂或明显永久变形",
+        "reference_keys": [],
+        "distribution": "undecided",
+        "ready_for_training": false
+      },
+      "legacy_audit": null,
+      "limitations": [],
+      "needs_user_review": true,
+      "enabled": false
+    },
+    {
+      "id": "new_29",
+      "name": "橡胶鸭",
+      "group": "柔软可压缩",
+      "geometry_path": "risk_mvp/assets/expansion_48/visual_v1/29/visual.glb",
+      "size_xyz_mm": [
+        69.19,
+        90.0,
+        75.52
+      ],
+      "size_status": "current prepared mesh bbox; not independent real-world range",
+      "size_suggestion": {
+        "uniform_scale_range": [
+          0.9,
+          1.1
+        ],
+        "bbox_low_mm": [
+          62.27,
+          81.0,
+          67.97
+        ],
+        "bbox_high_mm": [
+          76.11,
+          99.0,
+          83.07
+        ],
+        "status": "illustrative uniform scale proposal only; not a measured or physically validated population range"
+      },
+      "mass_g": {
+        "range": [
+          25,
+          65
+        ],
+        "status": "proposed estimated range",
+        "scenario": "中空橡胶鸭；结构近似未验证，数值是实体占位而非壳材料",
+        "source_keys": []
+      },
+      "friction_mu": {
+        "range": [
+          0.45,
+          1.1
+        ],
+        "status": "unvalidated expert prior; effective hand-object pair hypothesis",
+        "measured_for_xhand": false,
+        "reference_keys": []
+      },
+      "stiffness": {
+        "class_label": "空心弹性",
+        "young_modulus_kPa_range": [
+          30,
+          200
+        ],
+        "usage": "FEM candidate prior",
+        "poisson_ratio_range": [
+          0.4,
+          0.48
+        ],
+        "status": "unvalidated expert prior; geometric and constitutive transfer not calibrated",
+        "reference_keys": []
+      },
+      "density_kg_m3_derived_from_candidate_volume": [
+        140.5,
+        365.2
+      ],
+      "candidate_fem_volume_m3": 0.00017796997092570143,
+      "damage_force_N": {
+        "range": [
+          15,
+          80
+        ],
+        "status": "synthetic scenario only; NOT measured damage threshold",
+        "scope": "sum of normal force on a single region; old bread implementation uses thumb only; adapters required",
+        "criterion": "中空橡胶鸭；结构近似未验证，数值是实体占位而非壳材料",
+        "reference_keys": [],
+        "distribution": "undecided",
+        "ready_for_training": false
+      },
+      "legacy_audit": null,
+      "limitations": [
+        "real rubber duck is likely hollow; solid FEM candidate not physically equivalent"
+      ],
+      "needs_user_review": true,
+      "enabled": false
+    },
+    {
+      "id": "new_30",
+      "name": "大果冻",
+      "group": "柔软可压缩",
+      "geometry_path": "risk_mvp/assets/expansion_48/visual_v1/30/visual.glb",
+      "size_xyz_mm": [
+        85.0,
+        84.78,
+        52.98
+      ],
+      "size_status": "current prepared mesh bbox; not independent real-world range",
+      "size_suggestion": {
+        "uniform_scale_range": [
+          0.9,
+          1.1
+        ],
+        "bbox_low_mm": [
+          76.5,
+          76.3,
+          47.68
+        ],
+        "bbox_high_mm": [
+          93.5,
+          93.26,
+          58.28
+        ],
+        "status": "illustrative uniform scale proposal only; not a measured or physically validated population range"
+      },
+      "mass_g": {
+        "range": [
+          55,
+          90
+        ],
+        "status": "proposed estimated range",
+        "scenario": "无容器大果冻；明显破碎；参考网格体积偏小",
+        "source_keys": []
+      },
+      "friction_mu": {
+        "range": [
+          0.25,
+          0.85
+        ],
+        "status": "unvalidated expert prior; effective hand-object pair hypothesis",
+        "measured_for_xhand": false,
+        "reference_keys": []
+      },
+      "stiffness": {
+        "class_label": "很软",
+        "young_modulus_kPa_range": [
+          3,
+          40
+        ],
+        "usage": "FEM candidate prior",
+        "poisson_ratio_range": [
+          0.4,
+          0.48
+        ],
+        "status": "unvalidated expert prior; geometric and constitutive transfer not calibrated",
+        "reference_keys": []
+      },
+      "density_kg_m3_derived_from_candidate_volume": [
+        831.2,
+        1360.1
+      ],
+      "candidate_fem_volume_m3": 6.61720710287858e-05,
+      "damage_force_N": {
+        "range": [
+          1,
+          8
+        ],
+        "status": "synthetic scenario only; NOT measured damage threshold",
+        "scope": "sum of normal force on a single region; old bread implementation uses thumb only; adapters required",
+        "criterion": "无容器大果冻；明显破碎；参考网格体积偏小",
+        "reference_keys": [],
+        "distribution": "undecided",
+        "ready_for_training": false
+      },
+      "legacy_audit": null,
+      "limitations": [
+        "candidate volume about 66 cm3; assumed 55-90 g produces effective density; geometry needs review"
+      ],
+      "needs_user_review": true,
+      "enabled": false
+    },
+    {
+      "id": "new_31",
+      "name": "豆腐块",
+      "group": "柔软可压缩",
+      "geometry_path": "risk_mvp/assets/expansion_48/visual_v1/31/visual.glb",
+      "size_xyz_mm": [
+        80.0,
+        70.0,
+        45.0
+      ],
+      "size_status": "current prepared mesh bbox; not independent real-world range",
+      "size_suggestion": {
+        "uniform_scale_range": [
+          0.9,
+          1.1
+        ],
+        "bbox_low_mm": [
+          72.0,
+          63.0,
+          40.5
+        ],
+        "bbox_high_mm": [
+          88.0,
+          77.0,
+          49.5
+        ],
+        "status": "illustrative uniform scale proposal only; not a measured or physically validated population range"
+      },
+      "mass_g": {
+        "range": [
+          180,
+          270
+        ],
+        "status": "proposed estimated range",
+        "scenario": "约 80×70×45 mm 嫩至中等豆腐；明显碎裂",
+        "source_keys": [
+          "豆腐力学"
+        ]
+      },
+      "friction_mu": {
+        "range": [
+          0.3,
+          0.85
+        ],
+        "status": "unvalidated expert prior; effective hand-object pair hypothesis",
+        "measured_for_xhand": false,
+        "reference_keys": [
+          "豆腐力学"
+        ]
+      },
+      "stiffness": {
+        "class_label": "很软",
+        "young_modulus_kPa_range": [
+          10,
+          60
+        ],
+        "usage": "FEM candidate prior",
+        "poisson_ratio_range": [
+          0.4,
+          0.48
+        ],
+        "status": "unvalidated expert prior; geometric and constitutive transfer not calibrated",
+        "reference_keys": [
+          "豆腐力学"
+        ]
+      },
+      "density_kg_m3_derived_from_candidate_volume": [
+        749.0,
+        1123.4
+      ],
+      "candidate_fem_volume_m3": 0.00024033510747489134,
+      "damage_force_N": {
+        "range": [
+          0.5,
+          8
+        ],
+        "status": "synthetic scenario only; NOT measured damage threshold",
+        "scope": "sum of normal force on a single region; old bread implementation uses thumb only; adapters required",
+        "criterion": "约 80×70×45 mm 嫩至中等豆腐；明显碎裂",
+        "reference_keys": [
+          "豆腐力学"
+        ],
+        "distribution": "undecided",
+        "ready_for_training": false
+      },
+      "legacy_audit": null,
+      "limitations": [],
+      "needs_user_review": true,
+      "enabled": false
+    },
+    {
+      "id": "new_32",
+      "name": "软解压球",
+      "group": "柔软可压缩",
+      "geometry_path": "risk_mvp/assets/expansion_48/visual_v1/32/visual.glb",
+      "size_xyz_mm": [
+        70.0,
+        70.0,
+        70.0
+      ],
+      "size_status": "current prepared mesh bbox; not independent real-world range",
+      "size_suggestion": {
+        "uniform_scale_range": [
+          0.9,
+          1.1
+        ],
+        "bbox_low_mm": [
+          63.0,
+          63.0,
+          63.0
+        ],
+        "bbox_high_mm": [
+          77.0,
+          77.0,
+          77.0
+        ],
+        "status": "illustrative uniform scale proposal only; not a measured or physically validated population range"
+      },
+      "mass_g": {
+        "range": [
+          60,
+          160
+        ],
+        "status": "proposed estimated range",
+        "scenario": "软解压球；破裂或明显永久变形，填充结构未知",
+        "source_keys": []
+      },
+      "friction_mu": {
+        "range": [
+          0.45,
+          1.1
+        ],
+        "status": "unvalidated expert prior; effective hand-object pair hypothesis",
+        "measured_for_xhand": false,
+        "reference_keys": []
+      },
+      "stiffness": {
+        "class_label": "软",
+        "young_modulus_kPa_range": [
+          15,
+          120
+        ],
+        "usage": "FEM candidate prior",
+        "poisson_ratio_range": [
+          0.25,
+          0.4
+        ],
+        "status": "unvalidated expert prior; geometric and constitutive transfer not calibrated",
+        "reference_keys": []
+      },
+      "density_kg_m3_derived_from_candidate_volume": [
+        346.0,
+        922.6
+      ],
+      "candidate_fem_volume_m3": 0.00017342719044170318,
+      "damage_force_N": {
+        "range": [
+          15,
+          70
+        ],
+        "status": "synthetic scenario only; NOT measured damage threshold",
+        "scope": "sum of normal force on a single region; old bread implementation uses thumb only; adapters required",
+        "criterion": "软解压球；破裂或明显永久变形，填充结构未知",
+        "reference_keys": [],
+        "distribution": "undecided",
+        "ready_for_training": false
+      },
+      "legacy_audit": null,
+      "limitations": [],
+      "needs_user_review": true,
+      "enabled": false
+    }
+  ]
+}

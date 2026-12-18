@@ -1,0 +1,244 @@
+"""Photo panels on lofted surfaces. Use pre-deformation coordinates at UV seams."""
+
+import json
+
+import cv2
+import numpy as np
+from mesh import raster
+from scipy.ndimage import gaussian_filter1d
+from surface_color import ease
+
+
+def stage(inputs, work, cfg, style):
+    if not isinstance(style, dict):
+        raise TypeError("appearance 需要 JSON 对象")
+    sources = set(cfg["texture_views"])
+    panels = style.get("wrap", [])
+    keys = {panel["view"] for panel in panels}
+    if keys & set(cfg["holdout"]):
+        raise ValueError("不能从留出帧采样面板")
+    for field in ("symmetry_sources", "trim", "weights", "min_chroma"):
+        if not set(style.get(field, ())) <= sources:
+            raise ValueError(f"{field} 中存在未登记的训练视角")
+    if not set(style.get("extra", [])) <= keys - sources:
+        raise ValueError("额外帧需要对应贴图面板")
+    for panel in panels:
+        if panel["view"] not in sources and "curves" not in panel:
+            raise ValueError("没有配准相机的面板必须提供边界曲线")
+        a, b = panel["longitude"]
+        if (
+            not 0 < b - a <= 360
+            or min(panel.get("feather", 0), panel.get("edge", 0)) < 0
+        ):
+            raise ValueError("面板角度跨度或羽化宽度无效")
+    for part in [*style.get("bands", []), *panels]:
+        lo, hi = part["height"]
+        if not hi > lo:
+            raise ValueError("贴图高度区间须递增")
+    if any(not 0 < x < 100 for x in style.get("trim", {}).values()) or any(
+        not 0 <= x <= 100 for x in style.get("weights", {}).values()
+    ):
+        raise ValueError("请检查贴图权重或边缘裁切系数")
+    folder = work / "material"
+    folder.mkdir(exist_ok=True)
+    cap = None
+    sources = []
+    try:
+        for k in sorted(keys):
+            if not (k.startswith("v") and k[1:].isdigit()):
+                if k not in cfg["texture_views"]:
+                    raise ValueError("未登记的贴图相机")
+                continue
+            i = int(k[1:])
+            if i % 2 or (
+                k not in cfg["texture_views"] and k not in style.get("extra", [])
+            ):
+                raise ValueError("仅允许已登记的偶数训练帧")
+            if cap is None:
+                cap = cv2.VideoCapture(str(inputs / cfg["video"]))
+            if not cap.set(cv2.CAP_PROP_POS_FRAMES, i):
+                raise ValueError("无法定位原始视频帧")
+            ok, im = cap.read()
+            if round(cap.get(cv2.CAP_PROP_POS_FRAMES)) != i + 1:
+                raise ValueError("视频帧定位不一致")
+            if not ok or not cv2.imwrite(str(folder / f"{k}.png"), im):
+                raise ValueError("面板视频帧读取失败")
+            sources.append(k)
+    finally:
+        if cap is not None:
+            cap.release()
+    cfg["panel_frames"] = sources
+    cfg["appearance"] = style
+
+
+def chart_coordinates(data, shape, valid, profile):
+    m, _, tri, uv, _ = data
+    count = (len(m.vertices) - 2) // len(profile)
+    if (
+        count * len(profile) + 2 != len(m.vertices)
+        or count < 3
+        or profile.shape[1] != 2
+    ):
+        raise ValueError("环形贴图要求圆形截面与网格索引顺序一致")
+    angle = np.arange(count) * 2 * np.pi / count
+    rz = np.repeat(profile, count, axis=0)
+    ring = np.tile(angle, len(profile))
+    height, radius = rz.T
+    # Parameterize the undeformed solid itself, never interpolate across atan2's branch cut.
+    local = np.column_stack([radius * np.cos(ring), radius * np.sin(ring), height])
+    local = np.vstack([local, [0, 0, profile[0, 0]], [0, 0, profile[-1, 0]]])
+    h, w = shape
+    uv3 = np.c_[uv * [w, h], np.ones(len(uv))]
+    attrs = []
+    for off in [0, 1]:
+        _, vals = raster(
+            uv3, tri, m.faces, np.ascontiguousarray(local[:, off : off + 2]), h, w, True
+        )
+        attrs.append(vals[valid])
+    x, y = attrs[0].T
+    return np.rad2deg(np.arctan2(x, -y)), attrs[1][:, 1], np.hypot(x, y)
+
+
+def bands(rgb, z, settings):
+    # Integrate the observed reflectance around nearly uniform rings, ignoring outliers.
+    def median_line(lo, hi, blur, axis):
+        ix = np.where((z >= lo) & (z <= hi))[0]
+        if not len(ix):
+            raise ValueError("材质区段没有有效的纹理采样")
+        num = 288
+        u = (z[ix] - lo) * (num - 1) / (hi - lo)
+        group = np.rint(u).astype(int)
+        order = np.argsort(group)
+        ends = np.bincount(group, minlength=num).cumsum()
+        bins = np.where(np.diff(np.r_[0, ends]) > 0)[0]
+        med = np.stack(
+            [
+                np.median(rgb[ix[order[ends[j - 1] if j else 0 : ends[j]]]], axis=0)
+                for j in bins
+            ]
+        )
+        line = np.stack([np.interp(np.arange(num), bins, v) for v in med.T], axis=1)
+        line = gaussian_filter1d(line, blur, axis=0, mode="nearest")
+        at = (axis - lo) * (num - 1) / (hi - lo)
+        return np.stack([np.interp(at, np.arange(num), v) for v in line.T], axis=1)
+
+    for spec in settings:
+        lo, hi = spec["height"]
+        use = (z >= lo) & (z < hi)
+        if not use.any():
+            continue
+        ref = median_line(
+            *spec.get("reference", [lo, hi]), spec.get("sigma", 14), z[use]
+        )
+        base = rgb[use]
+        delta = base - ref
+        result = ref * spec.get("gain", 1.0) + spec.get("detail", 0.1) * np.clip(
+            delta, -spec.get("clip", 35.0), spec.get("clip", 35.0)
+        )
+        rgb[use] = result
+
+
+def strip_xyz(data, profile, lon, z):
+    # Locate a calibrated view's unwrapped panel on the mesh without changing its shape.
+    rings = np.asarray(data[0].vertices[:-2]).reshape(len(profile), -1, 3)
+    n = rings.shape[1]
+    idx = (lon / 360 - 0.25) * n
+    left = np.floor(idx).astype(int) % n
+    right = (left + 1) % n
+    u = (idx % 1)[:, None]
+    top = profile[:, 0].argmax() + 1
+    row = np.interp(z, profile[:top, 0], np.arange(top)).clip(0, top - 1.000001)
+    j = row.astype(int)
+    t = (row - j)[:, None]
+    return ((1 - t) * rings[j, left] + t * rings[j + 1, left]) * (1 - u) + (
+        (1 - t) * rings[j, right] + t * rings[j + 1, right]
+    ) * u
+
+
+def remap(im, px):
+    uv = np.pad(px, ((0, (-len(px)) % 1024), (0, 0))).reshape(-1, 1024, 2).astype("f")
+    out = cv2.remap(im, uv, None, cv2.INTER_CUBIC, borderMode=cv2.BORDER_REPLICATE)
+    return out.reshape(-1, *im.shape[2:])[: len(px)]
+
+
+def curve(points, t):
+    from scipy.interpolate import CubicSpline
+
+    return CubicSpline(np.linspace(0, 1, len(points)), points)(t)
+
+
+def apply_bands(work, cams, cfg, data, atlas, valid):
+    style = cfg["appearance"]
+    profile = np.asarray(
+        json.loads((work.parent / "reconstruction.json").read_text()).get(
+            "sections", []
+        )
+    )
+    if profile.ndim != 2 or profile.shape[1] != 2:
+        raise ValueError("环向贴图要求圆形截面")
+    if style.get("wrap") and np.any(
+        np.diff(profile[: profile[:, 0].argmax() + 1, 0]) < 0
+    ):
+        raise ValueError("圆筒侧面的截面高度应递增")
+    angle, z, _ = chart_coordinates(data, valid.shape, valid, profile)
+    rgb = atlas[valid]
+    bands(rgb, z, style.get("bands", []))
+    for panel in style.get("wrap", []):
+        k = panel["view"]
+        if k in cfg["holdout"]:
+            raise ValueError("留出视角不可用于贴图")
+        lo, hi = panel["longitude"]
+        bottom, top = panel["height"]
+        feather = panel.get("feather", 0)
+        dz = panel.get("edge", 0)
+        a = (angle - lo + 180 - (hi - lo) / 2) % 360 - 180 + (hi - lo) / 2
+        keep = (
+            (a >= -feather)
+            & (a < hi - lo + feather)
+            & (z >= bottom - dz)
+            & (z < top + dz)
+        )
+        if not keep.any():
+            continue
+        u = a[keep] / (hi - lo)
+        v = (top - z[keep]) / (top - bottom)
+        original = work / f"material/{k}.png"
+        im = cv2.imread(str(original if k.startswith("v") else work / f"rgb/{k}.png"))
+        if im is None:
+            raise ValueError("面板源图缺失")
+        if "curves" in panel:
+            first, last = panel["curves"]
+            xy = curve(first, u) * (1 - v[:, None]) + curve(last, u) * v[:, None]
+            xy *= np.array(im.shape[1::-1]) / panel["image_size"]
+        else:
+            cam = cams[k]
+            base = np.rad2deg(np.arctan2(cam.C[0], -cam.C[1]))
+            left, right = panel["source_angles"]
+            sz = panel.get("source_height", [bottom, top])
+            xyz = strip_xyz(
+                data,
+                profile,
+                base + left + (right - left) * u,
+                sz[1] + (sz[0] - sz[1]) * v,
+            )
+            size = cv2.imread(str(work / f"masks/{k}.png"), 0).shape
+            xy = cam.project(xyz) * np.array(im.shape[1::-1]) / size[::-1] - 0.5
+        if panel.get("sharpen"):
+            s = panel["sharpen"]
+            im = cv2.addWeighted(im, 1 + s, cv2.GaussianBlur(im, (0, 0), 1.6), -s, 0)
+        colors = remap(im, xy)[:, ::-1].astype("f")
+        if panel.get("white"):
+            white = np.percentile(colors, 91, axis=0)
+            colors *= np.clip(np.array(panel["white"]) / white.clip(1), 0.8, 1.6)
+        colors *= np.asarray(panel.get("gain", 1.0), "f")
+        if panel.get("smooth"):
+            # Low-detail reflective panels are better represented by their diffuse colour.
+            detail = 0.38 if panel["smooth"] is True else float(panel["smooth"])
+            colors = colors * detail + np.median(colors, axis=0) * (1 - detail)
+        weight = np.ones(len(colors), "f")
+        if feather:
+            weight *= ease(0.5 + np.minimum(u, 1 - u) * (hi - lo) / (2 * feather))
+        if dz:
+            weight *= ease(0.5 + np.minimum(v, 1 - v) * (top - bottom) / (2 * dz))
+        rgb[keep] += (colors - rgb[keep]) * weight[:, None]
+    atlas[valid] = rgb

@@ -1,0 +1,121 @@
+<!doctype html><html lang="zh-CN"><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>双指接触实验 · 抓取回放</title>
+<style>
+*{box-sizing:border-box}body{margin:0;background:#f2f4f6;color:#1d3042;font:15px/1.6 system-ui,sans-serif;font-variant-numeric:tabular-nums}main{max-width:1230px;margin:auto;padding:24px}
+h1,h2,p{margin:0}h1{font-size:28px;letter-spacing:.5px}h2{font-size:18px;margin-bottom:8px}small,.sub,summary{color:#53677b;font-size:13px}.eyebrow{color:#08766d;font-size:12px;font-weight:700;letter-spacing:1.6px}header,nav,.flex,.control{display:flex;justify-content:space-between;align-items:center;gap:10px;flex-wrap:wrap}
+a{color:#075d9d;text-underline-offset:4px}nav,.control{justify-content:start;gap:8px}section,.tile{border-radius:14px;padding:18px;background:white;box-shadow:0 1px 3px #122c4510;border:1px solid #dee5eb}section,.grid{margin-top:14px}
+.grid{display:grid;grid-template-columns:repeat(4,1fr);gap:12px}.tile{padding:12px 18px}.big{font-size:26px;font-weight:650}.tile:nth-child(2) .big{color:#00786d}button,select{color:inherit;background:#fff;cursor:pointer;border:1px solid #ccd7de;border-radius:8px;padding:7px 11px;font:inherit;font-size:14px}button:hover,button.active{color:white;background:#1b435d;border-color:#1b435d}
+.two{display:grid;grid-template-columns:36% 1fr;gap:24px;align-items:center;margin-top:15px}.track{min-width:0}img{width:100%;border-radius:9px;aspect-ratio:1.6;background:#1b3148;display:block;margin:8px auto}.plot{width:100%;display:block;max-height:185px}input{flex:1;min-width:70px;accent-color:#047970}b{font-weight:650}.legend{display:flex;gap:16px;flex-wrap:wrap;font-size:13px}i{display:inline-block;width:14px;height:3px;margin-right:5px;vertical-align:middle}
+.notice{padding:10px 14px;border-radius:9px;background:#fff5dd;color:#784500;font-size:14px;margin-top:13px}
+table{width:100%;border-collapse:collapse;font-size:14px;white-space:nowrap}td,th{padding:7px 11px;text-align:right;border-bottom:1px solid #e5ebf0}th{font-weight:500;color:#516980}td:first-child,th:first-child{text-align:left}tr.mark{background:#e7f6f2}.scroll{overflow-x:auto}details{margin-top:12px}summary{cursor:pointer}footer{padding:14px 0}#path{font-size:13px;margin-top:8px}#heat{width:100%;max-width:530px}.spaced{margin-top:10px}
+@media(max-width:830px){main{padding:12px}.grid{grid-template-columns:1fr 1fr;gap:7px}.tile{padding:9px}.big{font-size:21px}.two{grid-template-columns:1fr;gap:8px}section{padding:13px}h1{font-size:22px}img{max-width:410px}nav{font-size:13px}td,th{padding:6px}.sub,small{font-size:12px}}
+</style>
+<main>
+<header><div><div class="eyebrow">UR7e × XHAND　 /　CONTACT</div><h1>双指接触与抬升回放</h1></div>
+<nav><select id="object" aria-label="物体"></select><select id="backend" aria-label="求解器"></select><a id="source">原始跟踪</a></nav></header>
+<p class="sub spaced" id="intro"></p><div class="grid" id="tiles"></div>
+<section><div class="flex"><h2>逐次抓取</h2><select id="variant" aria-label="回放条件"></select></div>
+<div class="control" id="clips"></div>
+<div class="two"><div><img id="shot" alt="真机前视与左视同步裁切"><div class="control"><button id="play">播放</button><input type="range" min="0" id="seek" aria-label="帧"><span id="time"></span></div><div id="path"></div></div>
+<div class="track"><div class="legend" id="legend"></div><div id="height"></div><div id="force"></div><p class="sub">灰色竖线对应当前帧。视频缺测处断开，触觉汇总仅显示两指均未饱和的采样点。</p></div></div>
+<div id="info" class="notice"></div><p id="pose" class="sub spaced"></p></section>
+<section><div class="flex"><h2>参数对照与稳定性</h2><select id="part" aria-label="对照分区"><option value="check">留出段</option><option value="fit">拟合段</option></select></div>
+<div class="scroll" id="comparison"></div>
+<p class="sub spaced">高度误差先在各片段内按有效帧平均，再对同次抓取求均值，最后各组等权。最差列取单条轨迹的最大 MAE。命中数以视频抬升为分母。位置扰动合并中心及四个 ±3 mm 偏移，同一条记录会重复五次。求解器差异为各轨迹两种积分器之间的最大平均高度差。旧版为原生硬接触，接触几何与初始化也不同。</p></section>
+<section><div class="flex"><h2>摩擦与等效弹性</h2><select id="landscape" aria-label="材料拟合条件" hidden><option value="refit">实测手势 + 新限力</option><option value="profile">实测手势 + 原接触</option></select></div><div class="two"><div id="params"></div><div id="heat"></div></div><p class="sub">浅色区域损失较低，十字标出网格最优值。候选范围取最低损失加 0.25 以内各轴的最小值和最大值，并非统计置信区间。只利用拟合段选参数，留出段不参与网格搜索。</p></section>
+<section><h2>手指响应标定</h2><p id="refs"></p><details><summary>查看各物体接触帧的拇指与食指关节角平均误差</summary><div id="joints" class="scroll"></div></details></section>
+<footer><nav><a href="summary.csv">汇总 CSV</a><a href="trials.csv">逐次 CSV</a><a href="joints.csv">关节 CSV</a><a href="calibration.json">标定</a><a href="freeze.json">冻结配置</a><a id="raw">当前轨迹</a></nav></footer>
+</main>
+<script>
+const D=__DATA__;
+const $=id=>document.getElementById(id),fmt=(n,d=2)=>n==null?'—':Number(n).toFixed(d),esc=x=>String(x).replaceAll('&','&amp;').replaceAll('<','&lt;').replaceAll('>','&gt;');
+const labels={no_response:'同一指令 · 关闭反馈',no_response_pose:'实测关节 · 关闭反馈',dynamic:'滑动摩擦衰减对照',base_cmd:'原指令模型 · 先验',base_anchor:'首帧增量模型 · 先验',limit_only:'原指令模型 + 限力',limited_anchor:'首帧增量模型 + 限力',force_pose:'实测关节 + 限力 · 先验',control_only:'新控制 · 不限力',governed:'新控制 + 限力 · 先验',refit_cmd:'新控制 + 限力 · 重拟合',refit_pose:'实测关节 + 限力 · 重拟合',drive_sensitivity:'新控制 + 限力 · 位置扰动',xy_only:'只校正水平位置 + 先验',radius_only:'只校正接触半径 + 先验',point:'对齐 + 先验 · 无指腹阻转矩',anchored:'联合候选 · 首帧关节与指令增量',old:'旧版整手 · 硬接触',nominal:'几何中点 + 先验',aligned:'对齐 + 先验',no_pad:'对齐 + 先验 · 无指腹压缩',shared:'开发集共享参数',E_only:'只替换 E',mu_only:'只替换 μ',joint:'联合候选 · 实测关节',sensitivity:'联合候选 · 位置扰动',feedback:'联合候选 · 指令与实测电流',delay:'联合候选 · 仅手指指令',pad_low:'联合候选 · 指腹变形下限',pad_high:'联合候选 · 指腹变形上限'};
+let o,engine,C,trial,timer,idx,colors=['#162f49','#008674','#ce7326','#985ea1'];
+function options(el,values,names){el.replaceChildren(...values.map((x,i)=>new Option(names[i],x)))}
+function table(cols,rows){return '<table><thead><tr>'+cols.map(x=>'<th>'+x+'</th>').join('')+'</tr></thead><tbody>'+rows.map(([a,m])=>'<tr class="'+(m?'mark':'')+'">'+a.map(x=>'<td>'+esc(x)+'</td>').join('')+'</tr>').join('')+'</tbody></table>'}
+function plot(title,series){
+let data=series.flat().filter(x=>x!=null),lo=Math.floor(Math.min(0,...data)),hi=Math.ceil(Math.max(1,...data)),end=C.time.at(-1),x=j=>48+C.time[j]*562/end,y=v=>123-95*(v-lo)/(hi-lo);
+let s='<svg class="plot" viewBox="0 0 625 150" fill="#546879" font-size="12"><text x="5" y="15">'+title+'</text>';
+for(let j=0;j<3;j++){let v=lo+(hi-lo)*j/2;s+='<path stroke="#e3e9ed" d="M48 '+y(v)+'H610"/><text text-anchor="end" x="40" y="'+(y(v)+4)+'">'+fmt(v,1)+'</text>'}
+for(let j=0;j<=4;j++)s+='<text x="'+(48+562*j/4)+'" text-anchor="middle" y="142">'+fmt(end*j/4,1)+'s</text>';
+for(let k of [3,2,1,0]){
+let pen=false,d='',a=series[k];if(!a)continue;
+a.forEach((v,i)=>{if(v==null){pen=false;return}d+=(pen?'L':'M')+x(i).toFixed(1)+' '+y(v).toFixed(1);pen=true});
+s+='<path fill="none" stroke="'+colors[k]+'" stroke-width="2" '+(k===2?'stroke-dasharray="4,3"':'')+' d="'+d+'"/>'}
+return s+'<line class="cursor" x1="48" x2="48" y1="20" y2="124" stroke="#65768b"/></svg>'}
+function show(i){
+$('shot').src='data:image/jpeg;base64,'+C.media[i];$('seek').value=i;$('time').textContent='#'+(i+C.start)+' · '+fmt(C.time[i])+'s';
+document.querySelectorAll('.cursor').forEach(el=>{for(let k of ['x1','x2'])el.setAttribute(k,48+562*C.time[i]/C.time.at(-1))})}
+function stop(){clearTimeout(timer);timer=null;$('play').textContent='播放'}
+function next(){let i=+$('seek').value;if(i===C.time.length-1)return stop();timer=setTimeout(()=>{show(i+1);next()},1000*(C.time[i+1]-C.time[i]))}
+$('play').onclick=()=>{if(timer)return stop();if(+$('seek').value===C.time.length-1)show(0);$('play').textContent='暂停';next()};
+$('seek').oninput=()=>{stop();show(+$('seek').value)};
+function draw(reset){
+stop();let r=trial[$('variant').value],v=r[engine],base=trial.find(t=>t.kind==='aligned')[engine];
+let prev=reset?C.observed.indexOf(Math.max(...C.observed.filter(x=>x!=null))):+$('seek').value;
+$('legend').innerHTML=['真机观测','所选回放','对齐 + 先验',...(C.old?['旧版硬接触']:[])].map((l,k)=>'<span><i style="background:'+colors[k]+'"></i>'+l+'</span>').join('');
+$('height').innerHTML=plot('相对高度　mm',[C.observed,v.z_mm,base.z_mm,C.old?.z_mm]);
+let sum=x=>x.map((p,i)=>i?p[0]+p[1]:null);
+$('force').innerHTML=plot('两指 Z 读数之和 / 模拟法向力之和　N',[sum(C.loaded).map((n,i)=>C.reliable[i].every(Boolean)?n:null),sum(v.forces),sum(base.forces)]);
+$('path').textContent='视频峰值 '+fmt(Math.max(...C.observed.filter(x=>x!=null)),1)+' mm　模拟 '+fmt(v.peak_mm,1)+' mm　MAE '+fmt(v.mae_mm)+' mm';
+$('info').textContent='视频'+(C.observed_lift?'已':'未')+'抬起，模拟'+(v.lifted?'已':'未')+'抬起。μ = '+r.mu+'，E = '+r.E_Pa/1000+' kPa。指腹与物体合计在 1 N 下压入 '+fmt(r.config[3])+' mm。模拟单指峰值 '+fmt(v.peak_N,1)+' N。该段记录饱和占比 '+fmt(100*C.saturation_fraction,1)+'%。'+' 视频有效帧以外也计入时，模拟高度峰值 '+fmt(v.all_frames_peak_mm??Math.max(...v.z_mm),1)+' mm。'
++((v.peak_N>2*Math.max(...C.loaded.flat()))?' 模拟力超过记录峰值两倍，请检查接触和饱和。':'')
++(r.drive!=='measured'&&r.grip_joint_mae_rad!=null?' 本片段拇指与食指关节角 MAE '+fmt(r.grip_joint_mae_rad,3)+' rad。':'');
+$('pose').textContent='首帧水平修正量 ('+C.initial_xyr_mm.slice(0,2).map((v,j)=>fmt(v-C.nominal_xyr_mm[j],1)).join(', ')+') mm　·　局部半径 '+fmt(C.nominal_xyr_mm[2],1)+' → '+fmt(C.initial_xyr_mm[2],1)+' mm。该半径只用于接触计算，原网格尺寸不变。';
+if(C.pose){
+const p=C.pose;
+$('pose').textContent='初始位置 '+p.xyz_m.map(v=>fmt(v*1000,1)).join(' / ')+' mm　·　网格支撑高度 '+fmt(p.support_mm,1)+' mm　·　接触面修正 '+fmt(p.skin_m*1000,2)+' mm　·　长轴方向 ('+p.axis_world.map(v=>fmt(v)).join(', ')+')';
+if(v.sliding_mm)$('info').textContent+=' 两指累计滑动估计 '+v.sliding_mm.at(-1).map(x=>fmt(x,1)).join(' / ')+' mm，仿真诊断值。'
+}
+show(Math.max(0,prev))}
+function clip(j){
+let old=trial?.[$('variant').value];C=o.clips[j];idx=j;
+trial=o.trials.filter(t=>t.clip===j);
+options($('variant'),trial.map((r,k)=>k),trial.map(r=>labels[r.kind]+(r.shift.some(x=>x)?' ('+r.shift.join(', ')+') mm':'')));
+let selected=trial.findIndex(r=>r.kind===(old?.kind||(trial.some(r=>r.kind==='governed')?'governed':'joint')) && String(r.shift)==String(old?.shift||[0,0]));
+$('variant').selectedIndex=selected<0?trial.findIndex(r=>r.kind==='shared'):selected;
+$('seek').max=C.time.length-1;
+Array.from($('clips').children).forEach((b,i)=>b.classList.toggle('active',i===j));draw(true)}
+function compare(){
+let rows=o.metrics[engine].filter(r=>r.part===$('part').value);
+$('comparison').innerHTML=rows.length?table(['回放条件','组数','高度 MAE / mm','最差 / mm','命中','误抬','力 log 误差','求解器差异上限 / mm'],rows.map(r=>[[labels[r.kind],r.groups,fmt(r.mae_mm),fmt(r.max_error_mm),r.hits+' / '+r.observed,r.false_lifts,fmt(r.load_log_mae,3),fmt(r.max_solver_delta_mm)],r.kind===(rows.some(a=>a.kind==='governed')?'governed':'joint')])):'无可比较片段'}
+function heat(p){
+if(!p)return '';
+let s='<svg viewBox="0 0 550 344" width="100%" font-size="12" fill="#34516b"><text x="6" y="14">E / kPa</text><text x="460" y="14">损失　μ →</text>';
+let values=p.objective.flat().filter(x=>x!=null),min=Math.min(...values),max=Math.max(...values);
+p.grid_mu.forEach((m,j)=>s+='<text text-anchor="middle" x="'+(86+30*j)+'" y="333">'+m+'</text>');
+p.grid_e.forEach((e,i)=>{let y=22+i*21;s+='<text text-anchor="end" x="63" y="'+(y+15)+'">'+e/1000+'</text>';
+p.grid_mu.forEach((m,j)=>{let x=72+30*j,v=p.objective[i][j],a=(v-min)/(max-min||1),col=v==null?'#ccc':'hsl('+(172+35*a)+' 50% '+(94-70*Math.sqrt(a))+'%)';
+s+='<rect rx="2" x="'+x+'" y="'+y+'" width="29" height="20" fill="'+col+'"><title>μ '+m+'　E '+e/1000+' kPa　损失 '+fmt(v,3)+'</title></rect>';
+if(e===p.E_Pa&&m===p.mu)s+='<path stroke="#bb4611" stroke-width="2.8" d="M'+(x+14)+' '+(y+3)+'v14m-7 -7h14"/>'})});
+return s+'</svg>'}
+function render(){
+stop();o=D.objects[+$('object').value];engine=$('backend').value;
+$('source').href=o.link;$('raw').href=o.file;
+$('intro').textContent=(o.split==='fit'?'开发物体':'验证物体 · 共享参数未用本物体拟合')+'　·　实测质量 '+fmt(o.mass_kg*1000,1)+' g　·　局部球面接触，实测机械臂轨迹，双指施力。初始位置及接触半径来自首帧触觉和实测关节。连续 4 帧超过 10 mm 计为抬起。所有候选仅供诊断。';
+if(o.clips[0]?.pose){
+$('intro').textContent=$('intro').textContent.replace('局部球面接触','定向椭球接触').replace('初始位置及接触半径来自首帧触觉和实测关节。','初始位姿来自双视角和首帧接触。');
+labels.governed='定向接触 · 拟合设置';labels.force_pose='实测关节 · 拟合设置';
+}
+let check=o.metrics[engine].filter(r=>r.part==='check'),find=k=>check.find(r=>r.kind===k),metric=k=>fmt(find(k)?.mae_mm);
+let drive=find('governed'),focus=drive||find('joint')||find('shared'),s=find(drive?'drive_sensitivity':'sensitivity');
+$('tiles').innerHTML=[[drive?'首帧增量模型 · 先验':'对齐 + 先验',metric(drive?'base_anchor':'aligned')+' mm','留出高度 MAE'],[drive?'新控制 + 限力 · 先验':find('joint')?'联合候选':'共享参数',fmt(focus?.mae_mm)+' mm','留出高度 MAE'],['留出段抬升命中',focus?focus.hits+' / '+focus.observed:'—',(focus?.groups||0)+' 个留出组'],['位置扰动命中',s?s.hits+' / '+s.observed:'—','含中心，偏移 3 mm']].map(([a,b,c])=>'<div class="tile"><span class="sub">'+a+'</span><div class="big">'+b+'</div><small>'+c+'</small></div>').join('');
+$('clips').replaceChildren(...o.clips.map((c,i)=>{let b=document.createElement('button');b.textContent=(c.part==='fit'?'拟合':'留出')+' · #'+c.start;b.onclick=()=>clip(i);return b}));
+$('landscape').hidden=!o.refit;
+$('landscape').value=o.refit?'refit':'profile';
+landscape();
+$('part').value=check.length?'check':'fit';compare();
+trial=null;clip(Math.max(0,o.clips.findIndex(c=>c.part==='check')))}
+function landscape(){
+let p=o[$('landscape').value],pr=o.prior;
+$('params').innerHTML='<p>外观先验　μ '+pr.friction+' · E '+pr.E_Pa/1000+' kPa</p><p>开发集共享（原接触）　μ '+D.shared.mu+' · E '+D.shared.E_Pa/1000+' kPa</p>'+(p?'<p><b>单件候选（未写入）　μ '+p.mu+' · E '+p.E_Pa/1000+' kPa</b></p><p>μ 范围 '+p.mu_range.join(' – ')+'<br>E 范围 '+p.E_range.map(n=>n/1000).join(' – ')+' kPa</p><p class="sub">来自 '+p.train_groups+' 组拟合抓取，含 '+p.n_probes+' 次有效加载。固定 ν = '+o.nu+'。'+(p.boundary?'候选触及搜索边界。':'')+'</p>':'无单件训练组')+'<p class="notice">指腹和物体变形可能互相补偿。模拟采用局部压入模型，未做有限元材料测试。视频高度依赖手部运动估计。</p>';
+$('heat').innerHTML=heat(p);
+}
+$('landscape').onchange=landscape;
+$('variant').onchange=()=>draw(false);$('part').onchange=compare;
+options($('object'),D.objects.map((o,i)=>i),D.objects.map(o=>o.name));options($('backend'),D.engines,D.engines.map(e=>e==='native'?'Genesis + 柔性接触':'快速近似'));
+$('object').onchange=render;$('backend').onchange=render;
+$('refs').textContent=D.cal.sources.length+' 件开发刚体用于标定。接触斑等效半径 '+fmt(D.cal.patch*1000)+' mm，单个指腹在 1 N 下的等效压缩量 '+fmt(D.cal.pad,3)+' mm。电流来自真机记录，仅用于条件回放。';
+$('joints').innerHTML=table(['物体','分组','原始指令 / rad','仅指令标定 / rad','含实测电流 / rad'],D.joints.map(r=>[[r.name,r.split,fmt(r.raw,4),fmt(r.delay,4),fmt(r.feedback,4)],r.split==='validation']));
+render()
+</script></html>

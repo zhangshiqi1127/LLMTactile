@@ -1,0 +1,67 @@
+<!doctype html><html lang="zh-CN"><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1">
+<title>接触实验 · 批次复核</title>
+<style>
+*{box-sizing:border-box}body{margin:0;background:#f2f5f3;color:#16333b;font:14px/1.6 system-ui,"Microsoft YaHei",sans-serif;font-variant-numeric:tabular-nums}
+main{max-width:1310px;margin:auto;padding:34px 32px 54px}header,nav,.stats,.links{display:flex;flex-wrap:wrap;align-items:center;gap:10px}
+header{justify-content:space-between}h1{font-size:30px;letter-spacing:-.7px;margin:2px 0}.logo{color:#116957;font:bold 12px monospace;letter-spacing:2.2px}
+a{color:#086854;text-decoration:none;font-weight:600}a:hover{text-decoration:underline}button,.links a{display:inline-block;cursor:pointer;padding:6px 14px;font:inherit;border:1px solid #cadbd6;border-radius:7px;background:white;color:#235750}
+button[aria-pressed=true]{background:#115e50;color:white;border-color:#115e50}
+.stats{margin:21px 0;display:grid;grid-template-columns:repeat(4,1fr)}
+.stats>div,.sheet,details{border:1px solid #d4e1de;background:white;border-radius:12px}.stats>div{padding:12px 18px;color:#51696c}.stats strong{display:block;font-size:27px;line-height:1.4;color:#194441}
+nav{margin-bottom:12px}input{font:inherit;border-radius:7px;border:1px solid #b6cec8;padding:7px 10px;margin-left:auto;max-width:100%}
+.sheet{overflow:auto}table{border-collapse:collapse;width:100%;white-space:nowrap;text-align:right}
+th,td{padding:12px 13px;border-bottom:1px solid #e9eeec}th{background:#eaf0ed;color:#365657;font-weight:500;font-size:13px}td:first-child,th:first-child{text-align:left;padding-left:18px;position:sticky;left:0;background:#fbfcfb}
+td>a{font-weight:700}td small{display:block}tr:hover td{background:#f2f9f7}
+small,.muted{color:#62757a;font-size:12px}b{color:#146f59}i{color:#98551f;font-style:normal}
+mark{background:#ece8f9;color:#553a80;font-size:11px;padding:2px 5px;border-radius:4px;margin-left:5px}
+td:last-child,th:last-child{text-align:left}details{padding:14px 18px;margin-top:14px}summary{cursor:pointer;font-weight:600}p{margin:10px 0;color:#445f64}
+@media(max-width:750px){main{padding:20px 12px}.stats{grid-template-columns:1fr 1fr}.stats strong{font-size:22px}input{width:100%}td,th{padding:9px}button{padding:5px 10px}}
+</style>
+<main>
+<header><div><div class="logo">TACTILE GENESIS　/　CONTACT LAB</div><h1>物体参数与接触复核</h1></div>
+<div class="links"><!--bundle--><a href="summary.csv">导出 CSV</a><a href="summary.json">汇总 JSON</a></div></header>
+<div class="stats" id="stats"></div>
+<nav id="filters"><input id="search" type="search" placeholder="按物体名筛选" aria-label="按物体名筛选"></nav>
+<div class="sheet"><table><thead><tr><th>物体 / 记录</th><th>质量 g<br>密度 kg/m³</th><th>摩擦 μ<br>泊松比 ν</th><th>仿真 E<br>kPa</th><th>候选 E<br>kPa</th><th>组间误差 mm<br>先验 → 候选</th><th>留出误差 mm<br>先验 → 导出</th><th>抓 / 压 / 横移 / 滑移<br>动作候选数</th><th>Genesis</th><th>采用依据</th></tr></thead><tbody id="data"></tbody></table></div>
+<p>点击物体名查看视频、触觉和指距曲线。滑移与横移只标记疑似动作。横线表示缺少证据或不适用。</p>
+<details open><summary>怎样解读结果</summary>
+<p>质量取自称重，密度按封闭网格折算。刚体跳过 E 和 ν。摩擦与泊松比的来源见逐件报告，先验只供仿真起步。Genesis 回读检查质量、重力和可用的竖直载荷，偏差为自由下落位移的相对误差。未复演整套抓取。</p>
+<p>夹压误差是去掉每段平均指距后的平均绝对误差。组间误差在拟合数据中逐组留一计算，用于筛选参数。右侧留出误差来自预留的接触组。验证物体使用自身部分记录估计参数，代码和先验已在开发结束时冻结。</p>
+<p>点击候选值可对照夹压曲线。棕色候选未写入仿真。形变估计包含指垫、外壳和内部空隙的共同影响。</p></details>
+</main>
+<script>
+const rows=__DATA__, el=id=>document.getElementById(id);
+const fmt=(v,n=2,scale=1)=>v==null?'—':(v*scale).toFixed(n);
+const esc=v=>String(v).replaceAll('&','&amp;').replaceAll('<','&lt;').replaceAll('>','&gt;').replaceAll('"','&quot;');
+const pair=(x,y)=>x==null||y==null?'—':fmt(x,3)+' → '+fmt(y,3);
+const count=f=>rows.filter(f).length;
+for(const [key,value] of [['开发 / 冻结验证',count(r=>r.split==='fit')+' / '+count(r=>r.split==='validation')],['刚体 / 软体',count(r=>r.model==='rigid')+' / '+count(r=>r.model==='fem')],['采用夹压拟合 E',count(r=>r.accepted)+' / '+count(r=>r.model==='fem')],['Genesis 回读通过',count(r=>r.native_status==='ok')+' / '+rows.length]]){
+ el('stats').innerHTML+='<div>'+key+'<strong>'+value+'</strong></div>';
+}
+const filters={'全部':r=>true,'软体':r=>r.model==='fem','刚体':r=>r.model==='rigid','采用拟合':r=>r.accepted,'软体待补证据':r=>r.model==='fem'&&!r.accepted,'独立验证':r=>r.split==='validation'};
+let state='全部';
+function render(){
+ const dest=el('data');dest.replaceChildren();
+ for(const btn of document.querySelectorAll('button'))btn.setAttribute('aria-pressed',btn.textContent===state);
+ for(const r of rows.filter(x=>filters[state](x)&&x.name.toLowerCase().includes(el('search').value.trim().toLowerCase()))){
+  const link=(href,title)=>href?'<a href="'+esc(href)+'">'+title+'</a>':title;
+  const sub=x=>'<small>'+x+'</small>';
+  const row=dest.insertRow();
+  if(!r.report){row.insertCell().innerHTML=link(r.log,esc(r.name)+' · 失败，检查日志');continue}
+  const fem=r.model==='fem',tag=r.split==='validation'?'<mark>验证</mark>':'';
+  const src=r.accepted?'<b>夹压拟合</b>':r.E_Pa==null?'待定':'<i>先验</i>';
+  const status=r.native_status==='ok'?link(r.native_check,'已回读'):r.native_status==='failed'?link(r.log,'失败'):'未运行';
+  const cells=[link(r.report,esc(r.name))+tag+sub((fem?'软体':r.model==='rigid'?'刚体':'待标注')+'　'+link(r.mesh,'网格')),
+  fmt(r.mass_g)+sub(fmt(r.density_kg_m3,0)),fmt(r.friction)+sub(fmt(r.nu)),
+  fem?fmt(r.E_Pa,1,.001)+sub(src):'—',
+  r.candidate_E_Pa==null?'—':link(r.report,r.accepted?fmt(r.candidate_E_Pa,1,.001):'<i>'+fmt(r.candidate_E_Pa,1,.001)+'</i>')+sub(r.fit_bouts+' 组'),
+  pair(r.cv_prior_mm,r.cv_fit_mm),pair(r.check_prior_mm,r.check_exported_mm),
+  [r.grasp,r.press,r.slide,r.slip].join(' / ')+sub(r.lifts+' 段抬升'),status+(r.gravity_error!=null?sub('偏差 '+fmt(r.gravity_error,2,100)+'%'):'')+sub(r.genesis?link(r.genesis,'参数'):'待补参数'),
+  esc(r.decision||(fem?'缺少加载证据':'按物体标注'))+sub(r.warnings.filter(x=>/1300|断裂|小指|0\.1 N/.test(x)).map(esc).join('<br>'))];
+  cells.forEach(x=>row.insertCell().innerHTML=x);
+ }
+ if(!dest.rows.length)dest.insertRow().insertCell().textContent='无匹配结果';
+}
+for(const key of Object.keys(filters)){const btn=document.createElement('button');btn.textContent=key;btn.onclick=()=>{state=key;render()};el('filters').insertBefore(btn,el('search'))}
+el('search').oninput=render;render();
+</script></html>

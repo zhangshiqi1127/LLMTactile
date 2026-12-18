@@ -1,0 +1,5445 @@
+{
+  "version": "review-v3",
+  "based_on": "docs/dataset_48_parameter_candidates_v2.json",
+  "warning": "Documentation only; all values provisional, no measured XHand pair friction or verified physical damage distribution; not a loader configuration.",
+  "evidence_levels": {
+    "A": "标准／同款资产的匹配背景，仍非当前样本实测",
+    "B": "同类样品或近似材料／加载，不能证明范围端点",
+    "C": "估计、弱类比或不同判据，暂不构成数值验证",
+    "NA": "该建模方式下未设或不适用整体杨氏模量"
+  },
+  "changes": [
+    "桃子质量 80–230 → 105–165 g（当前约 62 mm 模型的暂定范围；跨尺寸样本另记）",
+    "纸杯质量 5–15 → 3–15 g；补上 DeliGrasp 宽 75 mm、3.6 g 的同类样本",
+    "冰淇淋脆筒损伤阈值暂不定；保留 v2 的 0.5–6 N 为历史合成情景，8.28–21.66 N 为另一工况峰值"
+  ],
+  "sources": {
+    "glass_spec": {
+      "description": "玻璃杯 60×103 mm，164 g",
+      "url": "https://www.okcandle.com/products/tempered-water-glass-glass-tumbler.html"
+    },
+    "glass_spec_2": {
+      "description": "玻璃杯最大径 60.8 mm、高 100 mm，168±10 g",
+      "url": "https://bengalglass.com/tableware.php"
+    },
+    "tea_spec": {
+      "description": "陶瓷茶杯 75×75×60 mm，155 g",
+      "url": "https://pm.loveramics.com/pp/pro-tea_en_pp_landscape.pdf#page=13"
+    },
+    "bulb_size": {
+      "description": "A60 灯泡直径 60 mm、高 110 mm",
+      "url": "https://www.assets.signify.com/is/content/Signify/Assets/philips-lighting/netherlands/20220102-led-lampen-en-buizen-led-ballonlampen.pdf#page=14"
+    },
+    "bulb_mass": {
+      "description": "另一款 A60 LED 灯泡 40 g，材质与具体灯型待匹配",
+      "url": "https://d.otto.de/files/ad271efb-4129-41fd-8b95-f362556146e8.pdf#page=3"
+    },
+    "goose_egg": {
+      "description": "鹅蛋样本 126.15–215.35 g，均值 163.69 g",
+      "url": "https://pmc.ncbi.nlm.nih.gov/articles/PMC4788625/"
+    },
+    "goose_specific": {
+      "description": "不同品种鹅蛋长 80.3–86.7 mm、宽 53.8–57 mm、质量 154.5–192.3 g（均值）",
+      "url": "https://agriculturejournals.cz/artkey/vet-202110-0004_estimation-of-the-external-quality-characteristics-of-goose-eggs-of-known-breadth-and-length.php"
+    },
+    "kaiser": {
+      "description": "全烤迷你凯撒面包 35±3 g，直径 80±5 mm、高 35±5 mm",
+      "url": "https://shop.driesen.biz/image/pdf/nl/2103506.pdf"
+    },
+    "cinnamon": {
+      "description": "迷你肉桂卷 45 g 为冷冻生坯，烤后质量会变",
+      "url": "https://www.kohberg.com/products-solutions/core-products/soft-dough/mini-cinnamon-roll/"
+    },
+    "bread_catalog": {
+      "description": "迷你小面包／凯撒面包 35 g、直径约 70–80 mm，部分需再烤",
+      "url": "https://orizonwest.be/wp-content/uploads/2026/01/Diversifoods-Catalogus-BELUX-2025.03.pdf#page=62"
+    },
+    "plush": {
+      "description": "毛绒兔长 110、宽 90、高 150 mm，65 g",
+      "url": "https://www.uni-toys.de/en/floppy-eared-rabbit-beige-15-cm-height-plush-bunny-bh162a25-b"
+    },
+    "cake": {
+      "description": "单包装海绵蛋糕 50 g，形状与杯子蛋糕不完全相同",
+      "url": "https://www.garden.com.hk/en/product/mainland/user/cake/sponge-cake/"
+    },
+    "bottle": {
+      "description": "150 ml HDPE 瓶 20 g、盖 3 g；不含洗护液",
+      "url": "https://plasware.com/product/shampoo-bottle/112274191"
+    },
+    "eggplant": {
+      "description": "特定茄子鲜果长度 160–220 mm、直径 85–110 mm",
+      "url": "https://bgbrisbane.com.au/wp-content/uploads/2016/12/Eggplant.pdf"
+    },
+    "strawberry": {
+      "description": "研究中草莓大小及质量随品种变化，引用范围 5.26–35 g",
+      "url": "https://www.mdpi.com/2311-7524/11/11/1281"
+    },
+    "banana": {
+      "description": "多种食用香蕉样本带皮鲜果质量约 95–129 g，品种与状态不同",
+      "url": "https://pmc.ncbi.nlm.nih.gov/articles/PMC4252470/"
+    },
+    "tofu_density": {
+      "description": "受试豆腐密度 1.02–1.07 g/cm³；配方不同",
+      "url": "https://ir.canterbury.ac.nz/server/api/core/bitstreams/bd7c148a-834b-4cbe-a412-deb87737bf16/content#page=171"
+    },
+    "gel_density": {
+      "description": "明胶水凝胶密度约 1009–1043 kg/m³，浓度相关，非所有食用果冻",
+      "url": "https://static.cambridge.org/content/id/urn%3Acambridge.org%3Aid%3Aarticle%3AS0022112019006967/resource/name/S0022112019006967sup010.pdf"
+    },
+    "soft_ball": {
+      "description": "70 mm PU 泡沫解压球 25 g",
+      "url": "https://www.preseli.ie/datasheet.php?product_id=1441#page=1"
+    },
+    "silicone_glass": {
+      "description": "某硅胶指尖与玻璃瓶、塑料托盘静摩擦分别约 0.44、0.41",
+      "url": "https://www.sciencedirect.com/science/article/abs/pii/S092188902500315X"
+    },
+    "silicone_friction": {
+      "description": "硅橡胶—钢、纸板、木材等动摩擦数据，依赖接触压力及牌号",
+      "url": "https://link.springer.com/content/pdf/10.1007/s11012-023-01719-5.pdf#page=8"
+    },
+    "apple_silicone": {
+      "description": "苹果—硅胶垫最大静摩擦约 0.8",
+      "url": "https://www.mdpi.com/2077-0472/12/11/1802"
+    },
+    "peach_silicone": {
+      "description": "桃—硅胶静摩擦约 1.044–1.328，两个载荷及速度",
+      "url": "https://ijabe.org/index.php/ijabe/article/download/7901/pdf/30480#page=6"
+    },
+    "tomato_silicone": {
+      "description": "番茄—Dragon Skin 30 静摩擦 1.41；研究还报告特定设计的非破坏夹持力 11.13 N，不等于 XHand 单指阈值",
+      "url": "https://ijabe.org/index.php/ijabe/article/download/6672/pdf/24399#page=11"
+    },
+    "fruit_modulus": {
+      "description": "猕猴桃、苹果、桃、梨整果平板表观模量 720、360、290、360 kPa；屈服／破裂另有表",
+      "url": "https://pmc.ncbi.nlm.nih.gov/articles/PMC12294237/"
+    },
+    "food_modulus": {
+      "description": "草莓、小番茄、青椒样本 E 29.55、410.3、166 kPa，每种一次",
+      "url": "https://www.mdpi.com/2304-8158/12/22/4062"
+    },
+    "bread_modulus": {
+      "description": "50 mm 面包块平板压缩 E 8–18 kPa；与整面包仿真设定不同",
+      "url": "https://academic.oup.com/view-large/484337088"
+    },
+    "softvt": {
+      "description": "SoftVTBench 旧面包模型为仿真设定",
+      "url": "https://softvtbench.github.io/"
+    },
+    "tofu_modulus": {
+      "description": "两种豆腐样本由剪切模量换算 E 约 26.53、27.08 kPa",
+      "url": "https://www.nature.com/articles/s41538-024-00330-6"
+    },
+    "foam_modulus": {
+      "description": "指定 PU 海绵样本压缩模量约 39 kPa",
+      "url": "https://www.mdpi.com/2079-4991/10/12/2365"
+    },
+    "gel_modulus": {
+      "description": "2–8% 食品明胶凝胶数据集，配方、变形方式决定模量",
+      "url": "https://pmc.ncbi.nlm.nih.gov/articles/PMC8479625/"
+    },
+    "strawberry_damage": {
+      "description": "草莓 15 mm 探头、100 mm/min、7 N 压伤工况",
+      "url": "https://www.jstage.jst.go.jp/article/ecb/60/2/60_137/_pdf"
+    },
+    "tofu_force": {
+      "description": "豆腐条剪切实验平均峰值约 886–1337 gf，不是指尖压碎阈值",
+      "url": "https://www.stablemicrosystems.com/blog/2021/tofu-texture/"
+    },
+    "goose_break": {
+      "description": "鹅蛋平板短轴破裂均值 74.169 N，长轴 105.319 N，接触条件非指腹",
+      "url": "https://www.scielo.br/j/rbca/a/4JqwQZCVgppHgzCW3zK4tQr/?lang=en"
+    },
+    "cone_force": {
+      "description": "特定配方威化脆筒用 50 mm 圆柱压头、10 mm/min，压缩峰值 8.28–21.66 N；不一定是首次破裂力",
+      "url": "https://www.sciencedirect.com/science/article/pii/S240584402300347X"
+    },
+    "ycb": {
+      "description": "YCB 标称实物物品表；外形、内容物和缩放需匹配",
+      "url": "https://www2.eecs.berkeley.edu/Pubs/TechRpts/2016/Archive/EECS-2016-142.pdf#page=82"
+    },
+    "itf": {
+      "description": "常见 Type 1/2 网球质量 56.0–59.4 g、直径 65.4–68.6 mm",
+      "url": "https://m.itftennis.com/media/4421/2021-rules-of-tennis-english.pdf#page=22"
+    },
+    "cup_spec": {
+      "description": "单壁纸杯产品示例，质量与口径、高度相关",
+      "url": "https://cupernican.com/paper-cups/8-oz-single-wall/"
+    },
+    "pet_spec": {
+      "description": "500 ml PET 成品瓶 172×73 mm、22±1 g",
+      "url": "https://caledcontainers.com.au/wp-content/uploads/2025/11/PET500M2.pdf"
+    },
+    "plastic_cup": {
+      "description": "9 oz 塑料杯产品上口 90、底 53、高 77 mm，8.5 g",
+      "url": "https://variabox.com/wp-content/uploads/2024/04/variabox-catalogue-202404.pdf#page=11"
+    },
+    "pot_spec": {
+      "description": "塑料花盆样本 90×90×90 mm、43 g",
+      "url": "https://www.elho.com/en/products/jazz-round-mini/jazz-round-mini-9cm-living-black/"
+    },
+    "pencil_holder": {
+      "description": "塑料笔筒兼花盆样本 70×70×90 mm、40 g",
+      "url": "https://meekestrade.com/en/products/2022383-elami-bloempot-kunststof-blauw-9-cm"
+    },
+    "wafer_spec": {
+      "description": "空威化卷样本直径 26 mm、2.6 g；另有脆筒质量样本",
+      "url": "https://lekorna.com/en/products/b2b"
+    },
+    "sponge_spec": {
+      "description": "厨房海绵产品 110×70×15 mm 18 g、96×57×15 mm 7 g，材质与层数不同",
+      "url": "https://pub-mediabox-storage.rxweb-prd.com/exhibitor/document/exh-3fd23f8c-e36a-4294-afa6-1c3d905b6e1d/1d70d8c6-aed7-4233-970d-b745ce47d19b.pdf#page=6"
+    },
+    "duck_spec": {
+      "description": "PVC 玩具鸭 73×66×64 mm，35 g",
+      "url": "https://www.igopromo.ie/INTERSHOP/web/WFS/IGOPOST-IE-Site/en_IE/-/EUR/ViewProductPDF-Generate?ProductSKU=30083801#page=1"
+    },
+    "fruit_bg": {
+      "description": "FDA 水果单份量参考；部分是可食部分而非整果",
+      "url": "https://www.fda.gov/food/food-labeling-nutrition/raw-fruits-poster-text-version-accessible-version"
+    },
+    "veg_bg": {
+      "description": "FDA 蔬菜单份量参考；需确认整果或可食部分",
+      "url": "https://www.fda.gov/food/food-labeling-nutrition/nutrition-information-raw-vegetables"
+    },
+    "wood_density": {
+      "description": "USDA 木材密度参考，木材材种、含水率与结构需匹配",
+      "url": "https://research.fs.usda.gov/download/treesearch/5914.pdf"
+    },
+    "paper_deli": {
+      "description": "DeliGrasp 空纸杯样本宽约 75 mm，质量 3.6 g；Fmin 是抓稳估算，不是损伤力。",
+      "url": "https://deligrasp.github.io/assets/dg.pdf#page=3"
+    },
+    "container_case": {
+      "description": "6 英寸 PP 盒每箱 171 个，整箱重 10.59 磅；平均每盒含箱均摊约 28.1 g，无法确知单盒净重及与模型的一致性。",
+      "url": "https://www.innopak.com/wp-content/uploads/2020/09/Rigid_Microwavable_Carry_Out_Containers_4.1_IPSS.pdf"
+    },
+    "pokeflex": {
+      "description": "PokeFlex 海绵 220×120×61 mm、28 g、拟合力位移刚度 1045 N/m；不同于杨氏模量，不是本模型数值。",
+      "url": "https://pokeflex-dataset.github.io/"
+    },
+    "fruit_individual": {
+      "description": "同一研究 n=10：桃 136.57±8.40 g、苹果 160.70±14.34 g、猕猴桃 80.51±3.78 g、梨 173.30±12.22 g。尺寸及品种见原文；均值±标准差不是整体实物范围。",
+      "url": "https://www.mdpi.com/2304-8158/14/14/2521"
+    },
+    "peach_mass": {
+      "description": "水蜜桃样本重力 1.20–2.27 N（约 122–231 g），三轴尺寸随样本变化；并非相同 62 mm 桃子的重量分布。",
+      "url": "https://ijabe.org/index.php/ijabe/article/download/7901/pdf/30480#page=6"
+    },
+    "kiwi_size": {
+      "description": "490 个猕猴桃的质量均值 97.9 g、长度 65.9 mm。不是现有模型实测。",
+      "url": "https://www.mdpi.com/1424-8220/16/7/1012"
+    },
+    "bread_crumb": {
+      "description": "文献总结：50 mm 面包块压缩模量 8–18 kPa；与不同面包、面包皮及整只模型不能直接等同。",
+      "url": "https://ifst.onlinelibrary.wiley.com/doi/10.1111/ijfs.13671"
+    }
+  },
+  "qualitative_user_judgments": {
+    "status": "review_only_not_applied_to_sampling_or_parameters",
+    "interpretation": "pairwise subjective judgment under ordinary dry clean conditions; not measured coefficients or material moduli",
+    "friction_easier_to_slip": [
+      {
+        "more_slippery": "new_02",
+        "less_slippery": "new_01",
+        "condition": "apple skin vs banana peel"
+      },
+      {
+        "more_slippery": "glass_cup",
+        "less_slippery": "new_11",
+        "condition": "outer surface glass cup vs empty plastic bottle"
+      },
+      {
+        "more_slippery": "005_tomato_soup_can",
+        "less_slippery": "new_09",
+        "condition": "metal can vs paper box outer surface"
+      }
+    ],
+    "whole_object_light_press_deformation": [
+      {
+        "more_deformable": "new_25",
+        "less_deformable": "new_31",
+        "condition": "assumed dry kitchen sponge vs medium tofu"
+      },
+      {
+        "approximately_equal": [
+          "new_30",
+          "new_31"
+        ],
+        "condition": "ordinary jelly and medium tofu; uncertainty, not identical modulus"
+      },
+      {
+        "more_deformable": "bread_kaiser",
+        "less_deformable": "015_peach",
+        "condition": "small bread roll vs ripe peach; representative bread subtype assumed"
+      }
+    ]
+  },
+  "objects": [
+    {
+      "id": "012_strawberry",
+      "name": "草莓",
+      "group": "局部易损",
+      "geometry_path": "risk_mvp/assets/ycb/012_strawberry/google_16k/textured.obj",
+      "size_xyz_mm": [
+        45.22,
+        45.29,
+        45.68
+      ],
+      "size_status": "current prepared mesh bbox; not independent real-world range",
+      "size_suggestion": {
+        "baseline_uniform_scale": 1.0,
+        "sampling_range": null,
+        "status": "review-only baseline bbox; no measured physical size distribution; choose target before scaling"
+      },
+      "mass_g": {
+        "range": [
+          12,
+          35
+        ],
+        "status": "proposed estimated range",
+        "scenario": "较大成熟鲜草莓；压伤",
+        "field_evidence_ids": [
+          "strawberry"
+        ],
+        "v2_evidence_match": "相关样本／材料证据；与模型及内容物仍须核对",
+        "v2_basis": "retained v1 prior or rounded candidate; source describes comparable instance, not endpoint proof",
+        "v3_evidence_match": "B",
+        "v3_evidence_explanation": "同类样品或密度推算",
+        "v3_endpoints_verified": false,
+        "v3_notes": "不等于相同条件下的实测分布；须后续验证。"
+      },
+      "friction_mu": {
+        "range": [
+          0.45,
+          1.0
+        ],
+        "status": "review-only effective hand-object pair candidate, uncalibrated; not directly measured XHand friction",
+        "measured_for_xhand": false,
+        "field_evidence_ids": [],
+        "v3_evidence_match": "C",
+        "v3_evidence_explanation": "经验范围；引用如有也是弱类比，不能反推 XHand 摩擦",
+        "v3_endpoints_verified": false,
+        "v3_notes": "不等于相同条件下的实测分布；须后续验证。"
+      },
+      "stiffness": {
+        "class_label": "软",
+        "young_modulus_kPa_range": [
+          15,
+          80
+        ],
+        "usage": "descriptive only; current rigid proxy does not use Young modulus",
+        "poisson_ratio_range": null,
+        "status": "unvalidated expert prior; geometric and constitutive transfer not calibrated",
+        "field_evidence_ids": [
+          "food_modulus"
+        ],
+        "v3_evidence_match": "B",
+        "v3_evidence_explanation": "同类实物材料或整果测试；不等于本资产、局部接触或 FEM 的 E",
+        "v3_endpoints_verified": false,
+        "v3_notes": "不等于相同条件下的实测分布；须后续验证。"
+      },
+      "density_kg_m3_derived_from_candidate_volume": null,
+      "candidate_fem_volume_m3": null,
+      "damage_force_N": {
+        "range": [
+          3,
+          12
+        ],
+        "status": "unvalidated synthetic stress-test prior retained from v1; not measured threshold or physical ground truth",
+        "scope": "sum of normal force on a single region; old bread implementation uses thumb only; adapters required",
+        "criterion": "较大成熟鲜草莓；压伤",
+        "distribution": "undecided; no implied uniform physical distribution",
+        "ready_for_training": false,
+        "field_evidence_ids": [
+          "strawberry_damage"
+        ],
+        "enabled": false,
+        "v3_evidence_match": "B",
+        "v3_evidence_explanation": "同类物体加载或压伤工况，可供讨论；不同于当前指腹阈值",
+        "v3_endpoints_verified": false,
+        "v3_notes": "不等于相同条件下的实测分布；须后续验证。"
+      },
+      "legacy_audit": {
+        "id": "012_strawberry",
+        "group": "local",
+        "source": "outputs/risk_mvp/collect/012_strawberry.jsonl",
+        "n_trajectories": 300,
+        "n_instances": 30,
+        "mass_g_p10_p50_p90": [
+          5.0,
+          5.0,
+          5.298
+        ],
+        "mu_p10_p50_p90": [
+          0.603,
+          0.737,
+          0.856
+        ],
+        "mu_source": "recorded per-instance sampled coefficient; applied to robot and object",
+        "success_count": 0,
+        "dropped_count": 128,
+        "broke_count": 172,
+        "hold_thumb_N_p10_p50_p90": [
+          null,
+          null,
+          null
+        ],
+        "by_mu": [
+          {
+            "mu": [
+              0.5,
+              0.6
+            ],
+            "n": 30,
+            "n_instances": 3,
+            "success": 0,
+            "drop": 22,
+            "broke": 8
+          },
+          {
+            "mu": [
+              0.6,
+              0.7
+            ],
+            "n": 100,
+            "n_instances": 10,
+            "success": 0,
+            "drop": 39,
+            "broke": 61
+          },
+          {
+            "mu": [
+              0.7,
+              0.8
+            ],
+            "n": 110,
+            "n_instances": 11,
+            "success": 0,
+            "drop": 29,
+            "broke": 81
+          },
+          {
+            "mu": [
+              0.8,
+              0.9
+            ],
+            "n": 60,
+            "n_instances": 6,
+            "success": 0,
+            "drop": 38,
+            "broke": 22
+          }
+        ]
+      },
+      "limitations": [],
+      "needs_user_review": true,
+      "enabled": false
+    },
+    {
+      "id": "015_peach",
+      "name": "桃子",
+      "group": "局部易损",
+      "geometry_path": "risk_mvp/assets/ycb/015_peach/google_16k/textured.obj",
+      "size_xyz_mm": [
+        62.12,
+        62.63,
+        58.64
+      ],
+      "size_status": "current prepared mesh bbox; not independent real-world range",
+      "size_suggestion": {
+        "baseline_uniform_scale": 1.0,
+        "sampling_range": null,
+        "status": "review-only baseline bbox; no measured physical size distribution; choose target before scaling"
+      },
+      "mass_g": {
+        "range": [
+          105,
+          165
+        ],
+        "status": "proposed estimated range",
+        "scenario": "鲜桃；表面压伤",
+        "field_evidence_ids": [
+          "fruit_individual",
+          "peach_mass"
+        ],
+        "v2_evidence_match": "桃样本尺寸和质量",
+        "v2_basis": "retained v1 prior or rounded candidate; source describes comparable instance, not endpoint proof",
+        "v3_basis": "当前模型约 62 mm；同类样本约 63–65 mm、136.57±8.40 g。105–165 g 是针对当前尺寸的人工宽范围，未对模型实例测量。122–231 g 的另一组跨尺寸样本单列，不直接给固定模型。",
+        "v3_evidence_match": "B",
+        "v3_evidence_explanation": "同类样品或密度推算",
+        "v3_endpoints_verified": false,
+        "v3_notes": "不等于相同条件下的实测分布；须后续验证。"
+      },
+      "friction_mu": {
+        "range": [
+          0.4,
+          1.4
+        ],
+        "status": "review-only effective hand-object pair candidate, uncalibrated; not directly measured XHand friction",
+        "measured_for_xhand": false,
+        "field_evidence_ids": [
+          "peach_silicone"
+        ],
+        "v3_evidence_match": "B",
+        "v3_evidence_explanation": "同类表面—硅胶替代接触，非 XHand 实测；静动摩擦可能不同",
+        "v3_endpoints_verified": false,
+        "v3_notes": "不等于相同条件下的实测分布；须后续验证。"
+      },
+      "stiffness": {
+        "class_label": "中软",
+        "young_modulus_kPa_range": [
+          40,
+          300
+        ],
+        "usage": "descriptive only; current rigid proxy does not use Young modulus",
+        "poisson_ratio_range": null,
+        "status": "unvalidated expert prior; geometric and constitutive transfer not calibrated",
+        "field_evidence_ids": [
+          "fruit_modulus"
+        ],
+        "v3_evidence_match": "B",
+        "v3_evidence_explanation": "同类实物材料或整果测试；不等于本资产、局部接触或 FEM 的 E",
+        "v3_endpoints_verified": false,
+        "v3_notes": "不等于相同条件下的实测分布；须后续验证。"
+      },
+      "density_kg_m3_derived_from_candidate_volume": null,
+      "candidate_fem_volume_m3": null,
+      "damage_force_N": {
+        "range": [
+          4,
+          20
+        ],
+        "status": "unvalidated synthetic stress-test prior retained from v1; not measured threshold or physical ground truth",
+        "scope": "sum of normal force on a single region; old bread implementation uses thumb only; adapters required",
+        "criterion": "鲜桃；表面压伤",
+        "distribution": "undecided; no implied uniform physical distribution",
+        "ready_for_training": false,
+        "field_evidence_ids": [
+          "fruit_modulus"
+        ],
+        "enabled": false,
+        "v3_evidence_match": "C",
+        "v3_evidence_explanation": "人工情景；来源若有仅作不同判据或加载条件的背景",
+        "v3_endpoints_verified": false,
+        "v3_notes": "不等于相同条件下的实测分布；须后续验证。"
+      },
+      "legacy_audit": {
+        "id": "015_peach",
+        "group": "local",
+        "source": "outputs/risk_mvp/collect/015_peach.jsonl",
+        "n_trajectories": 300,
+        "n_instances": 30,
+        "mass_g_p10_p50_p90": [
+          14.488,
+          43.086,
+          69.34
+        ],
+        "mu_p10_p50_p90": [
+          0.541,
+          0.697,
+          0.863
+        ],
+        "mu_source": "recorded per-instance sampled coefficient; applied to robot and object",
+        "success_count": 119,
+        "dropped_count": 28,
+        "broke_count": 153,
+        "hold_thumb_N_p10_p50_p90": [
+          0.351,
+          0.969,
+          1.424
+        ],
+        "by_mu": [
+          {
+            "mu": [
+              0.5,
+              0.6
+            ],
+            "n": 80,
+            "n_instances": 8,
+            "success": 25,
+            "drop": 11,
+            "broke": 44
+          },
+          {
+            "mu": [
+              0.6,
+              0.7
+            ],
+            "n": 70,
+            "n_instances": 7,
+            "success": 26,
+            "drop": 4,
+            "broke": 40
+          },
+          {
+            "mu": [
+              0.7,
+              0.8
+            ],
+            "n": 90,
+            "n_instances": 9,
+            "success": 42,
+            "drop": 10,
+            "broke": 38
+          },
+          {
+            "mu": [
+              0.8,
+              0.9
+            ],
+            "n": 60,
+            "n_instances": 6,
+            "success": 26,
+            "drop": 3,
+            "broke": 31
+          }
+        ]
+      },
+      "limitations": [],
+      "needs_user_review": true,
+      "enabled": false
+    },
+    {
+      "id": "014_lemon",
+      "name": "柠檬",
+      "group": "局部易损",
+      "geometry_path": "risk_mvp/assets/ycb/014_lemon/google_16k/textured.obj",
+      "size_xyz_mm": [
+        60.59,
+        59.3,
+        53.02
+      ],
+      "size_status": "current prepared mesh bbox; not independent real-world range",
+      "size_suggestion": {
+        "baseline_uniform_scale": 1.0,
+        "sampling_range": null,
+        "status": "review-only baseline bbox; no measured physical size distribution; choose target before scaling"
+      },
+      "mass_g": {
+        "range": [
+          60,
+          130
+        ],
+        "status": "proposed estimated range",
+        "scenario": "完整带皮柠檬；明显压伤或破皮",
+        "field_evidence_ids": [
+          "fruit_bg"
+        ],
+        "v2_evidence_match": "类别背景，可能为可食部分，不是模型实测",
+        "v2_basis": "retained v1 prior or rounded candidate; source describes comparable instance, not endpoint proof",
+        "v3_evidence_match": "C",
+        "v3_evidence_explanation": "背景或估计；未匹配当前尺寸与内容",
+        "v3_endpoints_verified": false,
+        "v3_notes": "不等于相同条件下的实测分布；须后续验证。"
+      },
+      "friction_mu": {
+        "range": [
+          0.4,
+          0.9
+        ],
+        "status": "review-only effective hand-object pair candidate, uncalibrated; not directly measured XHand friction",
+        "measured_for_xhand": false,
+        "field_evidence_ids": [],
+        "v3_evidence_match": "C",
+        "v3_evidence_explanation": "经验范围；引用如有也是弱类比，不能反推 XHand 摩擦",
+        "v3_endpoints_verified": false,
+        "v3_notes": "不等于相同条件下的实测分布；须后续验证。"
+      },
+      "stiffness": {
+        "class_label": "较硬",
+        "young_modulus_kPa_range": [
+          150,
+          1200
+        ],
+        "usage": "descriptive only; current rigid proxy does not use Young modulus",
+        "poisson_ratio_range": null,
+        "status": "unvalidated expert prior; geometric and constitutive transfer not calibrated",
+        "field_evidence_ids": [],
+        "v3_evidence_match": "C",
+        "v3_evidence_explanation": "假设或弱类比；不是已证实材料模量",
+        "v3_endpoints_verified": false,
+        "v3_notes": "不等于相同条件下的实测分布；须后续验证。"
+      },
+      "density_kg_m3_derived_from_candidate_volume": null,
+      "candidate_fem_volume_m3": null,
+      "damage_force_N": {
+        "range": [
+          10,
+          40
+        ],
+        "status": "unvalidated synthetic stress-test prior retained from v1; not measured threshold or physical ground truth",
+        "scope": "sum of normal force on a single region; old bread implementation uses thumb only; adapters required",
+        "criterion": "完整带皮柠檬；明显压伤或破皮",
+        "distribution": "undecided; no implied uniform physical distribution",
+        "ready_for_training": false,
+        "field_evidence_ids": [],
+        "enabled": false,
+        "v3_evidence_match": "C",
+        "v3_evidence_explanation": "人工情景；来源若有仅作不同判据或加载条件的背景",
+        "v3_endpoints_verified": false,
+        "v3_notes": "不等于相同条件下的实测分布；须后续验证。"
+      },
+      "legacy_audit": {
+        "id": "014_lemon",
+        "group": "local",
+        "source": "outputs/risk_mvp/collect/014_lemon.jsonl",
+        "n_trajectories": 300,
+        "n_instances": 30,
+        "mass_g_p10_p50_p90": [
+          72.167,
+          159.229,
+          297.094
+        ],
+        "mu_p10_p50_p90": [
+          0.536,
+          0.68,
+          0.827
+        ],
+        "mu_source": "recorded per-instance sampled coefficient; applied to robot and object",
+        "success_count": 1,
+        "dropped_count": 31,
+        "broke_count": 268,
+        "hold_thumb_N_p10_p50_p90": [
+          1.321,
+          1.321,
+          1.321
+        ],
+        "by_mu": [
+          {
+            "mu": [
+              0.5,
+              0.6
+            ],
+            "n": 90,
+            "n_instances": 9,
+            "success": 0,
+            "drop": 10,
+            "broke": 80
+          },
+          {
+            "mu": [
+              0.6,
+              0.7
+            ],
+            "n": 70,
+            "n_instances": 7,
+            "success": 0,
+            "drop": 9,
+            "broke": 61
+          },
+          {
+            "mu": [
+              0.7,
+              0.8
+            ],
+            "n": 80,
+            "n_instances": 8,
+            "success": 0,
+            "drop": 11,
+            "broke": 69
+          },
+          {
+            "mu": [
+              0.8,
+              0.9
+            ],
+            "n": 60,
+            "n_instances": 6,
+            "success": 1,
+            "drop": 1,
+            "broke": 58
+          }
+        ]
+      },
+      "limitations": [],
+      "needs_user_review": true,
+      "enabled": false
+    },
+    {
+      "id": "018_plum",
+      "name": "李子",
+      "group": "局部易损",
+      "geometry_path": "risk_mvp/assets/ycb/018_plum/google_16k/textured.obj",
+      "size_xyz_mm": [
+        57.19,
+        54.94,
+        53.04
+      ],
+      "size_status": "current prepared mesh bbox; not independent real-world range",
+      "size_suggestion": {
+        "baseline_uniform_scale": 1.0,
+        "sampling_range": null,
+        "status": "review-only baseline bbox; no measured physical size distribution; choose target before scaling"
+      },
+      "mass_g": {
+        "range": [
+          40,
+          85
+        ],
+        "status": "proposed estimated range",
+        "scenario": "鲜李子；明显压伤或破皮",
+        "field_evidence_ids": [
+          "fruit_bg"
+        ],
+        "v2_evidence_match": "类别背景，可能为可食部分，不是模型实测",
+        "v2_basis": "retained v1 prior or rounded candidate; source describes comparable instance, not endpoint proof",
+        "v3_evidence_match": "C",
+        "v3_evidence_explanation": "背景或估计；未匹配当前尺寸与内容",
+        "v3_endpoints_verified": false,
+        "v3_notes": "不等于相同条件下的实测分布；须后续验证。"
+      },
+      "friction_mu": {
+        "range": [
+          0.3,
+          0.8
+        ],
+        "status": "review-only effective hand-object pair candidate, uncalibrated; not directly measured XHand friction",
+        "measured_for_xhand": false,
+        "field_evidence_ids": [],
+        "v3_evidence_match": "C",
+        "v3_evidence_explanation": "经验范围；引用如有也是弱类比，不能反推 XHand 摩擦",
+        "v3_endpoints_verified": false,
+        "v3_notes": "不等于相同条件下的实测分布；须后续验证。"
+      },
+      "stiffness": {
+        "class_label": "中软",
+        "young_modulus_kPa_range": [
+          40,
+          300
+        ],
+        "usage": "descriptive only; current rigid proxy does not use Young modulus",
+        "poisson_ratio_range": null,
+        "status": "unvalidated expert prior; geometric and constitutive transfer not calibrated",
+        "field_evidence_ids": [],
+        "v3_evidence_match": "C",
+        "v3_evidence_explanation": "假设或弱类比；不是已证实材料模量",
+        "v3_endpoints_verified": false,
+        "v3_notes": "不等于相同条件下的实测分布；须后续验证。"
+      },
+      "density_kg_m3_derived_from_candidate_volume": null,
+      "candidate_fem_volume_m3": null,
+      "damage_force_N": {
+        "range": [
+          4,
+          20
+        ],
+        "status": "unvalidated synthetic stress-test prior retained from v1; not measured threshold or physical ground truth",
+        "scope": "sum of normal force on a single region; old bread implementation uses thumb only; adapters required",
+        "criterion": "鲜李子；明显压伤或破皮",
+        "distribution": "undecided; no implied uniform physical distribution",
+        "ready_for_training": false,
+        "field_evidence_ids": [],
+        "enabled": false,
+        "v3_evidence_match": "C",
+        "v3_evidence_explanation": "人工情景；来源若有仅作不同判据或加载条件的背景",
+        "v3_endpoints_verified": false,
+        "v3_notes": "不等于相同条件下的实测分布；须后续验证。"
+      },
+      "legacy_audit": {
+        "id": "018_plum",
+        "group": "local",
+        "source": "outputs/risk_mvp/collect/018_plum.jsonl",
+        "n_trajectories": 300,
+        "n_instances": 30,
+        "mass_g_p10_p50_p90": [
+          5.0,
+          7.144,
+          16.538
+        ],
+        "mu_p10_p50_p90": [
+          0.572,
+          0.673,
+          0.836
+        ],
+        "mu_source": "recorded per-instance sampled coefficient; applied to robot and object",
+        "success_count": 81,
+        "dropped_count": 99,
+        "broke_count": 120,
+        "hold_thumb_N_p10_p50_p90": [
+          0.499,
+          0.842,
+          1.568
+        ],
+        "by_mu": [
+          {
+            "mu": [
+              0.5,
+              0.6
+            ],
+            "n": 80,
+            "n_instances": 8,
+            "success": 29,
+            "drop": 15,
+            "broke": 36
+          },
+          {
+            "mu": [
+              0.6,
+              0.7
+            ],
+            "n": 90,
+            "n_instances": 9,
+            "success": 16,
+            "drop": 32,
+            "broke": 42
+          },
+          {
+            "mu": [
+              0.7,
+              0.8
+            ],
+            "n": 50,
+            "n_instances": 5,
+            "success": 15,
+            "drop": 21,
+            "broke": 14
+          },
+          {
+            "mu": [
+              0.8,
+              0.9
+            ],
+            "n": 80,
+            "n_instances": 8,
+            "success": 21,
+            "drop": 31,
+            "broke": 28
+          }
+        ]
+      },
+      "limitations": [],
+      "needs_user_review": true,
+      "enabled": false
+    },
+    {
+      "id": "paper_cup",
+      "name": "纸杯",
+      "group": "薄壁与脆弱结构",
+      "geometry_path": "risk_mvp/assets/ycb/paper_cup/google_16k/textured.obj",
+      "size_xyz_mm": [
+        68.5,
+        68.5,
+        82.0
+      ],
+      "size_status": "current prepared mesh bbox; not independent real-world range",
+      "size_suggestion": {
+        "baseline_uniform_scale": 1.0,
+        "sampling_range": null,
+        "status": "review-only baseline bbox; no measured physical size distribution; choose target before scaling"
+      },
+      "mass_g": {
+        "range": [
+          3,
+          15
+        ],
+        "status": "proposed estimated range",
+        "scenario": "空纸杯；明显不可恢复折痕",
+        "field_evidence_ids": [
+          "cup_spec",
+          "paper_deli"
+        ],
+        "v2_evidence_match": "相关样本／材料证据；与模型及内容物仍须核对",
+        "v2_basis": "retained v1 prior or rounded candidate; source describes comparable instance, not endpoint proof",
+        "v3_basis": "参考 75 mm 空纸杯 3.6 g 及其他规格，3–15 g 是扩充后的同类候选，非当前模型实测。",
+        "v3_evidence_match": "B",
+        "v3_evidence_explanation": "同类样品或密度推算",
+        "v3_endpoints_verified": false,
+        "v3_notes": "不等于相同条件下的实测分布；须后续验证。"
+      },
+      "friction_mu": {
+        "range": [
+          0.4,
+          0.9
+        ],
+        "status": "review-only effective hand-object pair candidate, uncalibrated; not directly measured XHand friction",
+        "measured_for_xhand": false,
+        "field_evidence_ids": [
+          "silicone_friction"
+        ],
+        "v3_evidence_match": "B",
+        "v3_evidence_explanation": "同类表面—硅胶替代接触，非 XHand 实测；静动摩擦可能不同",
+        "v3_endpoints_verified": false,
+        "v3_notes": "不等于相同条件下的实测分布；须后续验证。"
+      },
+      "stiffness": {
+        "class_label": "薄壁",
+        "young_modulus_kPa_range": null,
+        "usage": "descriptive only; current rigid proxy does not use Young modulus",
+        "poisson_ratio_range": null,
+        "status": "unvalidated expert prior; geometric and constitutive transfer not calibrated",
+        "field_evidence_ids": [],
+        "v3_evidence_match": "NA",
+        "v3_evidence_explanation": "未设置或不适用该整体 E；薄壳刚度受结构影响",
+        "v3_endpoints_verified": false,
+        "v3_notes": "不等于相同条件下的实测分布；须后续验证。"
+      },
+      "density_kg_m3_derived_from_candidate_volume": null,
+      "candidate_fem_volume_m3": null,
+      "damage_force_N": {
+        "range": [
+          1,
+          8
+        ],
+        "status": "unvalidated synthetic stress-test prior retained from v1; not measured threshold or physical ground truth",
+        "scope": "sum of normal force on a single region; old bread implementation uses thumb only; adapters required",
+        "criterion": "空纸杯；明显不可恢复折痕",
+        "distribution": "undecided; no implied uniform physical distribution",
+        "ready_for_training": false,
+        "field_evidence_ids": [],
+        "enabled": false,
+        "v3_evidence_match": "C",
+        "v3_evidence_explanation": "人工情景；来源若有仅作不同判据或加载条件的背景",
+        "v3_endpoints_verified": false,
+        "v3_notes": "不等于相同条件下的实测分布；须后续验证。"
+      },
+      "legacy_audit": {
+        "id": "paper_cup",
+        "group": "fragile",
+        "source": "outputs/risk_mvp/collect_v2/paper_cup.jsonl",
+        "n_trajectories": 300,
+        "n_instances": 30,
+        "mass_g_p10_p50_p90": [
+          9.291,
+          10.084,
+          10.708
+        ],
+        "mu_p10_p50_p90": [
+          0.585,
+          0.705,
+          0.857
+        ],
+        "mu_source": "recorded per-instance sampled coefficient; applied to robot and object",
+        "success_count": 274,
+        "dropped_count": 15,
+        "broke_count": 11,
+        "hold_thumb_N_p10_p50_p90": [
+          0.123,
+          0.157,
+          0.293
+        ],
+        "by_mu": [
+          {
+            "mu": [
+              0.5,
+              0.6
+            ],
+            "n": 50,
+            "n_instances": 5,
+            "success": 47,
+            "drop": 3,
+            "broke": 0
+          },
+          {
+            "mu": [
+              0.6,
+              0.7
+            ],
+            "n": 100,
+            "n_instances": 10,
+            "success": 83,
+            "drop": 6,
+            "broke": 11
+          },
+          {
+            "mu": [
+              0.7,
+              0.8
+            ],
+            "n": 70,
+            "n_instances": 7,
+            "success": 64,
+            "drop": 6,
+            "broke": 0
+          },
+          {
+            "mu": [
+              0.8,
+              0.9
+            ],
+            "n": 80,
+            "n_instances": 8,
+            "success": 80,
+            "drop": 0,
+            "broke": 0
+          }
+        ]
+      },
+      "limitations": [
+        "current rigid baseline cannot physically buckle/fracture; damage label is external"
+      ],
+      "needs_user_review": true,
+      "enabled": false
+    },
+    {
+      "id": "glass_cup",
+      "name": "玻璃杯",
+      "group": "薄壁与脆弱结构",
+      "geometry_path": "risk_mvp/assets/ycb/glass_cup/google_16k/textured.obj",
+      "size_xyz_mm": [
+        56.05,
+        56.05,
+        100.0
+      ],
+      "size_status": "current prepared mesh bbox; not independent real-world range",
+      "size_suggestion": {
+        "baseline_uniform_scale": 1.0,
+        "sampling_range": null,
+        "status": "review-only baseline bbox; no measured physical size distribution; choose target before scaling"
+      },
+      "mass_g": {
+        "range": [
+          90,
+          220
+        ],
+        "status": "proposed estimated range",
+        "scenario": "空薄玻璃杯；裂纹；玻璃和载荷差异大",
+        "field_evidence_ids": [
+          "glass_spec",
+          "glass_spec_2"
+        ],
+        "v2_evidence_match": "相关样本／材料证据；与模型及内容物仍须核对",
+        "v2_basis": "retained v1 prior or rounded candidate; source describes comparable instance, not endpoint proof",
+        "v3_evidence_match": "B",
+        "v3_evidence_explanation": "同类样品或密度推算",
+        "v3_endpoints_verified": false,
+        "v3_notes": "不等于相同条件下的实测分布；须后续验证。"
+      },
+      "friction_mu": {
+        "range": [
+          0.25,
+          0.75
+        ],
+        "status": "review-only effective hand-object pair candidate, uncalibrated; not directly measured XHand friction",
+        "measured_for_xhand": false,
+        "field_evidence_ids": [
+          "silicone_glass"
+        ],
+        "v3_evidence_match": "B",
+        "v3_evidence_explanation": "同类表面—硅胶替代接触，非 XHand 实测；静动摩擦可能不同",
+        "v3_endpoints_verified": false,
+        "v3_notes": "不等于相同条件下的实测分布；须后续验证。"
+      },
+      "stiffness": {
+        "class_label": "硬脆",
+        "young_modulus_kPa_range": null,
+        "usage": "descriptive only; current rigid proxy does not use Young modulus",
+        "poisson_ratio_range": null,
+        "status": "unvalidated expert prior; geometric and constitutive transfer not calibrated",
+        "field_evidence_ids": [],
+        "v3_evidence_match": "NA",
+        "v3_evidence_explanation": "未设置或不适用该整体 E；薄壳刚度受结构影响",
+        "v3_endpoints_verified": false,
+        "v3_notes": "不等于相同条件下的实测分布；须后续验证。"
+      },
+      "density_kg_m3_derived_from_candidate_volume": null,
+      "candidate_fem_volume_m3": null,
+      "damage_force_N": {
+        "range": [
+          8,
+          40
+        ],
+        "status": "unvalidated synthetic stress-test prior retained from v1; not measured threshold or physical ground truth",
+        "scope": "sum of normal force on a single region; old bread implementation uses thumb only; adapters required",
+        "criterion": "空薄玻璃杯；裂纹；玻璃和载荷差异大",
+        "distribution": "undecided; no implied uniform physical distribution",
+        "ready_for_training": false,
+        "field_evidence_ids": [],
+        "enabled": false,
+        "v3_evidence_match": "C",
+        "v3_evidence_explanation": "人工情景；来源若有仅作不同判据或加载条件的背景",
+        "v3_endpoints_verified": false,
+        "v3_notes": "不等于相同条件下的实测分布；须后续验证。"
+      },
+      "legacy_audit": {
+        "id": "glass_cup",
+        "group": "fragile",
+        "source": "outputs/risk_mvp/collect_v2/glass_cup.jsonl",
+        "n_trajectories": 300,
+        "n_instances": 30,
+        "mass_g_p10_p50_p90": [
+          139.092,
+          154.055,
+          162.294
+        ],
+        "mu_p10_p50_p90": [
+          0.544,
+          0.69,
+          0.857
+        ],
+        "mu_source": "recorded per-instance sampled coefficient; applied to robot and object",
+        "success_count": 135,
+        "dropped_count": 0,
+        "broke_count": 165,
+        "hold_thumb_N_p10_p50_p90": [
+          1.785,
+          1.974,
+          2.713
+        ],
+        "by_mu": [
+          {
+            "mu": [
+              0.5,
+              0.6
+            ],
+            "n": 60,
+            "n_instances": 6,
+            "success": 26,
+            "drop": 0,
+            "broke": 34
+          },
+          {
+            "mu": [
+              0.6,
+              0.7
+            ],
+            "n": 110,
+            "n_instances": 11,
+            "success": 52,
+            "drop": 0,
+            "broke": 58
+          },
+          {
+            "mu": [
+              0.7,
+              0.8
+            ],
+            "n": 50,
+            "n_instances": 5,
+            "success": 25,
+            "drop": 0,
+            "broke": 25
+          },
+          {
+            "mu": [
+              0.8,
+              0.9
+            ],
+            "n": 80,
+            "n_instances": 8,
+            "success": 32,
+            "drop": 0,
+            "broke": 48
+          }
+        ]
+      },
+      "limitations": [
+        "current rigid baseline cannot physically buckle/fracture; damage label is external"
+      ],
+      "needs_user_review": true,
+      "enabled": false
+    },
+    {
+      "id": "teacup",
+      "name": "陶瓷茶杯",
+      "group": "薄壁与脆弱结构",
+      "geometry_path": "risk_mvp/assets/ycb/teacup/google_16k/textured.obj",
+      "size_xyz_mm": [
+        95.13,
+        77.98,
+        65.0
+      ],
+      "size_status": "current prepared mesh bbox; not independent real-world range",
+      "size_suggestion": {
+        "baseline_uniform_scale": 1.0,
+        "sampling_range": null,
+        "status": "review-only baseline bbox; no measured physical size distribution; choose target before scaling"
+      },
+      "mass_g": {
+        "range": [
+          100,
+          220
+        ],
+        "status": "proposed estimated range",
+        "scenario": "空陶瓷茶杯；可见缺口或裂纹",
+        "field_evidence_ids": [
+          "tea_spec"
+        ],
+        "v2_evidence_match": "相关样本／材料证据；与模型及内容物仍须核对",
+        "v2_basis": "retained v1 prior or rounded candidate; source describes comparable instance, not endpoint proof",
+        "v3_evidence_match": "B",
+        "v3_evidence_explanation": "同类样品或密度推算",
+        "v3_endpoints_verified": false,
+        "v3_notes": "不等于相同条件下的实测分布；须后续验证。"
+      },
+      "friction_mu": {
+        "range": [
+          0.25,
+          0.75
+        ],
+        "status": "review-only effective hand-object pair candidate, uncalibrated; not directly measured XHand friction",
+        "measured_for_xhand": false,
+        "field_evidence_ids": [],
+        "v3_evidence_match": "C",
+        "v3_evidence_explanation": "经验范围；引用如有也是弱类比，不能反推 XHand 摩擦",
+        "v3_endpoints_verified": false,
+        "v3_notes": "不等于相同条件下的实测分布；须后续验证。"
+      },
+      "stiffness": {
+        "class_label": "硬脆",
+        "young_modulus_kPa_range": null,
+        "usage": "descriptive only; current rigid proxy does not use Young modulus",
+        "poisson_ratio_range": null,
+        "status": "unvalidated expert prior; geometric and constitutive transfer not calibrated",
+        "field_evidence_ids": [],
+        "v3_evidence_match": "NA",
+        "v3_evidence_explanation": "未设置或不适用该整体 E；薄壳刚度受结构影响",
+        "v3_endpoints_verified": false,
+        "v3_notes": "不等于相同条件下的实测分布；须后续验证。"
+      },
+      "density_kg_m3_derived_from_candidate_volume": null,
+      "candidate_fem_volume_m3": null,
+      "damage_force_N": {
+        "range": [
+          10,
+          60
+        ],
+        "status": "unvalidated synthetic stress-test prior retained from v1; not measured threshold or physical ground truth",
+        "scope": "sum of normal force on a single region; old bread implementation uses thumb only; adapters required",
+        "criterion": "空陶瓷茶杯；可见缺口或裂纹",
+        "distribution": "undecided; no implied uniform physical distribution",
+        "ready_for_training": false,
+        "field_evidence_ids": [],
+        "enabled": false,
+        "v3_evidence_match": "C",
+        "v3_evidence_explanation": "人工情景；来源若有仅作不同判据或加载条件的背景",
+        "v3_endpoints_verified": false,
+        "v3_notes": "不等于相同条件下的实测分布；须后续验证。"
+      },
+      "legacy_audit": {
+        "id": "teacup",
+        "group": "fragile",
+        "source": "outputs/risk_mvp/collect_v2/teacup.jsonl",
+        "n_trajectories": 300,
+        "n_instances": 30,
+        "mass_g_p10_p50_p90": [
+          110.548,
+          115.838,
+          127.732
+        ],
+        "mu_p10_p50_p90": [
+          0.551,
+          0.717,
+          0.863
+        ],
+        "mu_source": "recorded per-instance sampled coefficient; applied to robot and object",
+        "success_count": 229,
+        "dropped_count": 0,
+        "broke_count": 71,
+        "hold_thumb_N_p10_p50_p90": [
+          1.812,
+          2.002,
+          2.675
+        ],
+        "by_mu": [
+          {
+            "mu": [
+              0.5,
+              0.6
+            ],
+            "n": 90,
+            "n_instances": 9,
+            "success": 67,
+            "drop": 0,
+            "broke": 23
+          },
+          {
+            "mu": [
+              0.6,
+              0.7
+            ],
+            "n": 40,
+            "n_instances": 4,
+            "success": 24,
+            "drop": 0,
+            "broke": 16
+          },
+          {
+            "mu": [
+              0.7,
+              0.8
+            ],
+            "n": 90,
+            "n_instances": 9,
+            "success": 76,
+            "drop": 0,
+            "broke": 14
+          },
+          {
+            "mu": [
+              0.8,
+              0.9
+            ],
+            "n": 80,
+            "n_instances": 8,
+            "success": 62,
+            "drop": 0,
+            "broke": 18
+          }
+        ]
+      },
+      "limitations": [
+        "current rigid baseline cannot physically buckle/fracture; damage label is external"
+      ],
+      "needs_user_review": true,
+      "enabled": false
+    },
+    {
+      "id": "lightbulb",
+      "name": "灯泡",
+      "group": "薄壁与脆弱结构",
+      "geometry_path": "risk_mvp/assets/ycb/lightbulb/google_16k/textured.obj",
+      "size_xyz_mm": [
+        65.91,
+        65.91,
+        110.0
+      ],
+      "size_status": "current prepared mesh bbox; not independent real-world range",
+      "size_suggestion": {
+        "baseline_uniform_scale": 1.0,
+        "sampling_range": null,
+        "status": "review-only baseline bbox; no measured physical size distribution; choose target before scaling"
+      },
+      "mass_g": {
+        "range": [
+          20,
+          50
+        ],
+        "status": "proposed estimated range",
+        "scenario": "普通薄玻璃灯泡；破裂",
+        "field_evidence_ids": [
+          "bulb_size",
+          "bulb_mass"
+        ],
+        "v2_evidence_match": "相关样本／材料证据；与模型及内容物仍须核对",
+        "v2_basis": "retained v1 prior or rounded candidate; source describes comparable instance, not endpoint proof",
+        "v3_evidence_match": "B",
+        "v3_evidence_explanation": "同类样品或密度推算",
+        "v3_endpoints_verified": false,
+        "v3_notes": "不等于相同条件下的实测分布；须后续验证。"
+      },
+      "friction_mu": {
+        "range": [
+          0.25,
+          0.75
+        ],
+        "status": "review-only effective hand-object pair candidate, uncalibrated; not directly measured XHand friction",
+        "measured_for_xhand": false,
+        "field_evidence_ids": [],
+        "v3_evidence_match": "C",
+        "v3_evidence_explanation": "经验范围；引用如有也是弱类比，不能反推 XHand 摩擦",
+        "v3_endpoints_verified": false,
+        "v3_notes": "不等于相同条件下的实测分布；须后续验证。"
+      },
+      "stiffness": {
+        "class_label": "硬脆",
+        "young_modulus_kPa_range": null,
+        "usage": "descriptive only; current rigid proxy does not use Young modulus",
+        "poisson_ratio_range": null,
+        "status": "unvalidated expert prior; geometric and constitutive transfer not calibrated",
+        "field_evidence_ids": [],
+        "v3_evidence_match": "NA",
+        "v3_evidence_explanation": "未设置或不适用该整体 E；薄壳刚度受结构影响",
+        "v3_endpoints_verified": false,
+        "v3_notes": "不等于相同条件下的实测分布；须后续验证。"
+      },
+      "density_kg_m3_derived_from_candidate_volume": null,
+      "candidate_fem_volume_m3": null,
+      "damage_force_N": {
+        "range": [
+          3,
+          20
+        ],
+        "status": "unvalidated synthetic stress-test prior retained from v1; not measured threshold or physical ground truth",
+        "scope": "sum of normal force on a single region; old bread implementation uses thumb only; adapters required",
+        "criterion": "普通薄玻璃灯泡；破裂",
+        "distribution": "undecided; no implied uniform physical distribution",
+        "ready_for_training": false,
+        "field_evidence_ids": [],
+        "enabled": false,
+        "v3_evidence_match": "C",
+        "v3_evidence_explanation": "人工情景；来源若有仅作不同判据或加载条件的背景",
+        "v3_endpoints_verified": false,
+        "v3_notes": "不等于相同条件下的实测分布；须后续验证。"
+      },
+      "legacy_audit": {
+        "id": "lightbulb",
+        "group": "fragile",
+        "source": "outputs/risk_mvp/collect_v2/lightbulb.jsonl",
+        "n_trajectories": 300,
+        "n_instances": 30,
+        "mass_g_p10_p50_p90": [
+          28.859,
+          31.144,
+          31.95
+        ],
+        "mu_p10_p50_p90": [
+          0.522,
+          0.666,
+          0.873
+        ],
+        "mu_source": "recorded per-instance sampled coefficient; applied to robot and object",
+        "success_count": 298,
+        "dropped_count": 0,
+        "broke_count": 2,
+        "hold_thumb_N_p10_p50_p90": [
+          0.337,
+          0.524,
+          0.897
+        ],
+        "by_mu": [
+          {
+            "mu": [
+              0.5,
+              0.6
+            ],
+            "n": 60,
+            "n_instances": 6,
+            "success": 60,
+            "drop": 0,
+            "broke": 0
+          },
+          {
+            "mu": [
+              0.6,
+              0.7
+            ],
+            "n": 120,
+            "n_instances": 12,
+            "success": 119,
+            "drop": 0,
+            "broke": 1
+          },
+          {
+            "mu": [
+              0.7,
+              0.8
+            ],
+            "n": 40,
+            "n_instances": 4,
+            "success": 40,
+            "drop": 0,
+            "broke": 0
+          },
+          {
+            "mu": [
+              0.8,
+              0.9
+            ],
+            "n": 80,
+            "n_instances": 8,
+            "success": 79,
+            "drop": 0,
+            "broke": 1
+          }
+        ]
+      },
+      "limitations": [
+        "current rigid baseline cannot physically buckle/fracture; damage label is external"
+      ],
+      "needs_user_review": true,
+      "enabled": false
+    },
+    {
+      "id": "056_tennis_ball",
+      "name": "网球",
+      "group": "坚固物体",
+      "geometry_path": "risk_mvp/assets/ycb/056_tennis_ball/google_16k/textured.obj",
+      "size_xyz_mm": [
+        66.98,
+        67.03,
+        66.46
+      ],
+      "size_status": "current prepared mesh bbox; not independent real-world range",
+      "size_suggestion": {
+        "baseline_uniform_scale": 1.0,
+        "sampling_range": null,
+        "status": "review-only baseline bbox; no measured physical size distribution; choose target before scaling"
+      },
+      "mass_g": {
+        "range": [
+          55,
+          60
+        ],
+        "status": "proposed estimated range",
+        "scenario": "标准充气网球；破裂或不可恢复损坏",
+        "field_evidence_ids": [
+          "itf",
+          "ycb"
+        ],
+        "v2_evidence_match": "相关样本／材料证据；与模型及内容物仍须核对",
+        "v2_basis": "retained v1 prior or rounded candidate; source describes comparable instance, not endpoint proof",
+        "v3_evidence_match": "A",
+        "v3_evidence_explanation": "标准/标称同款，仍需确认缩放和实物状态",
+        "v3_endpoints_verified": false,
+        "v3_notes": "不等于相同条件下的实测分布；须后续验证。"
+      },
+      "friction_mu": {
+        "range": [
+          0.55,
+          1.1
+        ],
+        "status": "review-only effective hand-object pair candidate, uncalibrated; not directly measured XHand friction",
+        "measured_for_xhand": false,
+        "field_evidence_ids": [],
+        "v3_evidence_match": "C",
+        "v3_evidence_explanation": "经验范围；引用如有也是弱类比，不能反推 XHand 摩擦",
+        "v3_endpoints_verified": false,
+        "v3_notes": "不等于相同条件下的实测分布；须后续验证。"
+      },
+      "stiffness": {
+        "class_label": "弹性",
+        "young_modulus_kPa_range": null,
+        "usage": "descriptive only; current rigid proxy does not use Young modulus",
+        "poisson_ratio_range": null,
+        "status": "unvalidated expert prior; geometric and constitutive transfer not calibrated",
+        "field_evidence_ids": [],
+        "v3_evidence_match": "NA",
+        "v3_evidence_explanation": "未设置或不适用该整体 E；薄壳刚度受结构影响",
+        "v3_endpoints_verified": false,
+        "v3_notes": "不等于相同条件下的实测分布；须后续验证。"
+      },
+      "density_kg_m3_derived_from_candidate_volume": null,
+      "candidate_fem_volume_m3": null,
+      "damage_force_N": {
+        "range": [
+          30,
+          100
+        ],
+        "status": "unvalidated synthetic stress-test prior retained from v1; not measured threshold or physical ground truth",
+        "scope": "sum of normal force on a single region; old bread implementation uses thumb only; adapters required",
+        "criterion": "标准充气网球；破裂或不可恢复损坏",
+        "distribution": "undecided; no implied uniform physical distribution",
+        "ready_for_training": false,
+        "field_evidence_ids": [],
+        "enabled": false,
+        "v3_evidence_match": "C",
+        "v3_evidence_explanation": "人工情景；来源若有仅作不同判据或加载条件的背景",
+        "v3_endpoints_verified": false,
+        "v3_notes": "不等于相同条件下的实测分布；须后续验证。"
+      },
+      "legacy_audit": {
+        "id": "056_tennis_ball",
+        "group": "hard",
+        "source": "outputs/risk_mvp/collect_v2/056_tennis_ball.jsonl",
+        "n_trajectories": 300,
+        "n_instances": 30,
+        "mass_g_p10_p50_p90": [
+          245.913,
+          329.688,
+          387.44
+        ],
+        "mu_p10_p50_p90": [
+          0.544,
+          0.69,
+          0.857
+        ],
+        "mu_source": "recorded per-instance sampled coefficient; applied to robot and object",
+        "success_count": 256,
+        "dropped_count": 44,
+        "broke_count": 0,
+        "hold_thumb_N_p10_p50_p90": [
+          5.905,
+          7.954,
+          11.61
+        ],
+        "by_mu": [
+          {
+            "mu": [
+              0.5,
+              0.6
+            ],
+            "n": 60,
+            "n_instances": 6,
+            "success": 49,
+            "drop": 11,
+            "broke": 0
+          },
+          {
+            "mu": [
+              0.6,
+              0.7
+            ],
+            "n": 110,
+            "n_instances": 11,
+            "success": 92,
+            "drop": 18,
+            "broke": 0
+          },
+          {
+            "mu": [
+              0.7,
+              0.8
+            ],
+            "n": 50,
+            "n_instances": 5,
+            "success": 48,
+            "drop": 2,
+            "broke": 0
+          },
+          {
+            "mu": [
+              0.8,
+              0.9
+            ],
+            "n": 80,
+            "n_instances": 8,
+            "success": 67,
+            "drop": 13,
+            "broke": 0
+          }
+        ]
+      },
+      "limitations": [],
+      "needs_user_review": true,
+      "enabled": false
+    },
+    {
+      "id": "061_foam_brick",
+      "name": "泡沫块",
+      "group": "坚固物体",
+      "geometry_path": "risk_mvp/assets/ycb/061_foam_brick/google_16k/textured.obj",
+      "size_xyz_mm": [
+        52.56,
+        77.87,
+        51.19
+      ],
+      "size_status": "current prepared mesh bbox; not independent real-world range",
+      "size_suggestion": {
+        "baseline_uniform_scale": 1.0,
+        "sampling_range": null,
+        "status": "review-only baseline bbox; no measured physical size distribution; choose target before scaling"
+      },
+      "mass_g": {
+        "range": [
+          20,
+          50
+        ],
+        "status": "proposed estimated range",
+        "scenario": "轻质泡沫块；撕裂或明显永久压痕",
+        "field_evidence_ids": [
+          "ycb"
+        ],
+        "v2_evidence_match": "相关样本／材料证据；与模型及内容物仍须核对",
+        "v2_basis": "retained v1 prior or rounded candidate; source describes comparable instance, not endpoint proof",
+        "v3_evidence_match": "B",
+        "v3_evidence_explanation": "同类样品或密度推算",
+        "v3_endpoints_verified": false,
+        "v3_notes": "不等于相同条件下的实测分布；须后续验证。"
+      },
+      "friction_mu": {
+        "range": [
+          0.5,
+          1.1
+        ],
+        "status": "review-only effective hand-object pair candidate, uncalibrated; not directly measured XHand friction",
+        "measured_for_xhand": false,
+        "field_evidence_ids": [],
+        "v3_evidence_match": "C",
+        "v3_evidence_explanation": "经验范围；引用如有也是弱类比，不能反推 XHand 摩擦",
+        "v3_endpoints_verified": false,
+        "v3_notes": "不等于相同条件下的实测分布；须后续验证。"
+      },
+      "stiffness": {
+        "class_label": "软",
+        "young_modulus_kPa_range": [
+          20,
+          100
+        ],
+        "usage": "descriptive only; current rigid proxy does not use Young modulus",
+        "poisson_ratio_range": null,
+        "status": "unvalidated expert prior; geometric and constitutive transfer not calibrated",
+        "field_evidence_ids": [],
+        "v3_evidence_match": "C",
+        "v3_evidence_explanation": "假设或弱类比；不是已证实材料模量",
+        "v3_endpoints_verified": false,
+        "v3_notes": "不等于相同条件下的实测分布；须后续验证。"
+      },
+      "density_kg_m3_derived_from_candidate_volume": null,
+      "candidate_fem_volume_m3": null,
+      "damage_force_N": {
+        "range": [
+          20,
+          80
+        ],
+        "status": "unvalidated synthetic stress-test prior retained from v1; not measured threshold or physical ground truth",
+        "scope": "sum of normal force on a single region; old bread implementation uses thumb only; adapters required",
+        "criterion": "轻质泡沫块；撕裂或明显永久压痕",
+        "distribution": "undecided; no implied uniform physical distribution",
+        "ready_for_training": false,
+        "field_evidence_ids": [],
+        "enabled": false,
+        "v3_evidence_match": "C",
+        "v3_evidence_explanation": "人工情景；来源若有仅作不同判据或加载条件的背景",
+        "v3_endpoints_verified": false,
+        "v3_notes": "不等于相同条件下的实测分布；须后续验证。"
+      },
+      "legacy_audit": {
+        "id": "061_foam_brick",
+        "group": "hard",
+        "source": "outputs/risk_mvp/collect_v2/061_foam_brick.jsonl",
+        "n_trajectories": 300,
+        "n_instances": 30,
+        "mass_g_p10_p50_p90": [
+          148.528,
+          169.082,
+          226.248
+        ],
+        "mu_p10_p50_p90": [
+          0.551,
+          0.717,
+          0.863
+        ],
+        "mu_source": "recorded per-instance sampled coefficient; applied to robot and object",
+        "success_count": 299,
+        "dropped_count": 0,
+        "broke_count": 1,
+        "hold_thumb_N_p10_p50_p90": [
+          3.266,
+          7.436,
+          13.717
+        ],
+        "by_mu": [
+          {
+            "mu": [
+              0.5,
+              0.6
+            ],
+            "n": 90,
+            "n_instances": 9,
+            "success": 89,
+            "drop": 0,
+            "broke": 1
+          },
+          {
+            "mu": [
+              0.6,
+              0.7
+            ],
+            "n": 40,
+            "n_instances": 4,
+            "success": 40,
+            "drop": 0,
+            "broke": 0
+          },
+          {
+            "mu": [
+              0.7,
+              0.8
+            ],
+            "n": 90,
+            "n_instances": 9,
+            "success": 90,
+            "drop": 0,
+            "broke": 0
+          },
+          {
+            "mu": [
+              0.8,
+              0.9
+            ],
+            "n": 80,
+            "n_instances": 8,
+            "success": 80,
+            "drop": 0,
+            "broke": 0
+          }
+        ]
+      },
+      "limitations": [],
+      "needs_user_review": true,
+      "enabled": false
+    },
+    {
+      "id": "005_tomato_soup_can",
+      "name": "番茄汤罐头",
+      "group": "坚固物体",
+      "geometry_path": "risk_mvp/assets/ycb/005_tomato_soup_can/google_16k/textured.obj",
+      "size_xyz_mm": [
+        67.91,
+        67.74,
+        101.86
+      ],
+      "size_status": "current prepared mesh bbox; not independent real-world range",
+      "size_suggestion": {
+        "baseline_uniform_scale": 1.0,
+        "sampling_range": null,
+        "status": "review-only baseline bbox; no measured physical size distribution; choose target before scaling"
+      },
+      "mass_g": {
+        "range": [
+          320,
+          380
+        ],
+        "status": "proposed estimated range",
+        "scenario": "装满的番茄汤金属罐；可见凹陷",
+        "field_evidence_ids": [
+          "ycb"
+        ],
+        "v2_evidence_match": "相关样本／材料证据；与模型及内容物仍须核对",
+        "v2_basis": "retained v1 prior or rounded candidate; source describes comparable instance, not endpoint proof",
+        "v3_evidence_match": "A",
+        "v3_evidence_explanation": "标准/标称同款，仍需确认缩放和实物状态",
+        "v3_endpoints_verified": false,
+        "v3_notes": "不等于相同条件下的实测分布；须后续验证。"
+      },
+      "friction_mu": {
+        "range": [
+          0.25,
+          0.75
+        ],
+        "status": "review-only effective hand-object pair candidate, uncalibrated; not directly measured XHand friction",
+        "measured_for_xhand": false,
+        "field_evidence_ids": [
+          "silicone_friction"
+        ],
+        "v3_evidence_match": "B",
+        "v3_evidence_explanation": "同类表面—硅胶替代接触，非 XHand 实测；静动摩擦可能不同",
+        "v3_endpoints_verified": false,
+        "v3_notes": "不等于相同条件下的实测分布；须后续验证。"
+      },
+      "stiffness": {
+        "class_label": "坚固",
+        "young_modulus_kPa_range": null,
+        "usage": "descriptive only; current rigid proxy does not use Young modulus",
+        "poisson_ratio_range": null,
+        "status": "unvalidated expert prior; geometric and constitutive transfer not calibrated",
+        "field_evidence_ids": [],
+        "v3_evidence_match": "NA",
+        "v3_evidence_explanation": "未设置或不适用该整体 E；薄壳刚度受结构影响",
+        "v3_endpoints_verified": false,
+        "v3_notes": "不等于相同条件下的实测分布；须后续验证。"
+      },
+      "density_kg_m3_derived_from_candidate_volume": null,
+      "candidate_fem_volume_m3": null,
+      "damage_force_N": {
+        "range": [
+          30,
+          120
+        ],
+        "status": "unvalidated synthetic stress-test prior retained from v1; not measured threshold or physical ground truth",
+        "scope": "sum of normal force on a single region; old bread implementation uses thumb only; adapters required",
+        "criterion": "装满的番茄汤金属罐；可见凹陷",
+        "distribution": "undecided; no implied uniform physical distribution",
+        "ready_for_training": false,
+        "field_evidence_ids": [],
+        "enabled": false,
+        "v3_evidence_match": "C",
+        "v3_evidence_explanation": "人工情景；来源若有仅作不同判据或加载条件的背景",
+        "v3_endpoints_verified": false,
+        "v3_notes": "不等于相同条件下的实测分布；须后续验证。"
+      },
+      "legacy_audit": {
+        "id": "005_tomato_soup_can",
+        "group": "hard",
+        "source": "outputs/risk_mvp/collect_v2/005_tomato_soup_can.jsonl",
+        "n_trajectories": 300,
+        "n_instances": 30,
+        "mass_g_p10_p50_p90": [
+          320.037,
+          343.127,
+          372.531
+        ],
+        "mu_p10_p50_p90": [
+          0.574,
+          0.723,
+          0.848
+        ],
+        "mu_source": "recorded per-instance sampled coefficient; applied to robot and object",
+        "success_count": 153,
+        "dropped_count": 147,
+        "broke_count": 0,
+        "hold_thumb_N_p10_p50_p90": [
+          6.835,
+          7.872,
+          12.579
+        ],
+        "by_mu": [
+          {
+            "mu": [
+              0.5,
+              0.6
+            ],
+            "n": 40,
+            "n_instances": 4,
+            "success": 19,
+            "drop": 21,
+            "broke": 0
+          },
+          {
+            "mu": [
+              0.6,
+              0.7
+            ],
+            "n": 90,
+            "n_instances": 9,
+            "success": 55,
+            "drop": 35,
+            "broke": 0
+          },
+          {
+            "mu": [
+              0.7,
+              0.8
+            ],
+            "n": 90,
+            "n_instances": 9,
+            "success": 42,
+            "drop": 48,
+            "broke": 0
+          },
+          {
+            "mu": [
+              0.8,
+              0.9
+            ],
+            "n": 80,
+            "n_instances": 8,
+            "success": 37,
+            "drop": 43,
+            "broke": 0
+          }
+        ]
+      },
+      "limitations": [],
+      "needs_user_review": true,
+      "enabled": false
+    },
+    {
+      "id": "goose_egg_lying",
+      "name": "鹅蛋（横放）",
+      "group": "坚固物体",
+      "geometry_path": "risk_mvp/assets/ycb/goose_egg_lying/google_16k/textured.obj",
+      "size_xyz_mm": [
+        55.53,
+        76.95,
+        55.66
+      ],
+      "size_status": "current prepared mesh bbox; not independent real-world range",
+      "size_suggestion": {
+        "baseline_uniform_scale": 1.0,
+        "sampling_range": null,
+        "status": "review-only baseline bbox; no measured physical size distribution; choose target before scaling"
+      },
+      "mass_g": {
+        "range": [
+          120,
+          220
+        ],
+        "status": "proposed estimated range",
+        "scenario": "完整带壳鹅蛋；壳裂；方向很重要",
+        "field_evidence_ids": [
+          "goose_egg",
+          "goose_specific"
+        ],
+        "v2_evidence_match": "相关样本／材料证据；与模型及内容物仍须核对",
+        "v2_basis": "retained v1 prior or rounded candidate; source describes comparable instance, not endpoint proof",
+        "v3_evidence_match": "B",
+        "v3_evidence_explanation": "同类样品或密度推算",
+        "v3_endpoints_verified": false,
+        "v3_notes": "不等于相同条件下的实测分布；须后续验证。"
+      },
+      "friction_mu": {
+        "range": [
+          0.3,
+          0.8
+        ],
+        "status": "review-only effective hand-object pair candidate, uncalibrated; not directly measured XHand friction",
+        "measured_for_xhand": false,
+        "field_evidence_ids": [],
+        "v3_evidence_match": "C",
+        "v3_evidence_explanation": "经验范围；引用如有也是弱类比，不能反推 XHand 摩擦",
+        "v3_endpoints_verified": false,
+        "v3_notes": "不等于相同条件下的实测分布；须后续验证。"
+      },
+      "stiffness": {
+        "class_label": "硬脆",
+        "young_modulus_kPa_range": null,
+        "usage": "descriptive only; current rigid proxy does not use Young modulus",
+        "poisson_ratio_range": null,
+        "status": "unvalidated expert prior; geometric and constitutive transfer not calibrated",
+        "field_evidence_ids": [],
+        "v3_evidence_match": "NA",
+        "v3_evidence_explanation": "未设置或不适用该整体 E；薄壳刚度受结构影响",
+        "v3_endpoints_verified": false,
+        "v3_notes": "不等于相同条件下的实测分布；须后续验证。"
+      },
+      "density_kg_m3_derived_from_candidate_volume": null,
+      "candidate_fem_volume_m3": null,
+      "damage_force_N": {
+        "range": [
+          20,
+          100
+        ],
+        "status": "unvalidated synthetic stress-test prior retained from v1; not measured threshold or physical ground truth",
+        "scope": "sum of normal force on a single region; old bread implementation uses thumb only; adapters required",
+        "criterion": "完整带壳鹅蛋；壳裂；方向很重要",
+        "distribution": "undecided; no implied uniform physical distribution",
+        "ready_for_training": false,
+        "field_evidence_ids": [
+          "goose_break"
+        ],
+        "enabled": false,
+        "v3_evidence_match": "B",
+        "v3_evidence_explanation": "同类物体加载或压伤工况，可供讨论；不同于当前指腹阈值",
+        "v3_endpoints_verified": false,
+        "v3_notes": "不等于相同条件下的实测分布；须后续验证。"
+      },
+      "legacy_audit": {
+        "id": "goose_egg_lying",
+        "group": "hard",
+        "source": "outputs/risk_mvp/collect_v2/goose_egg_lying.jsonl",
+        "n_trajectories": 300,
+        "n_instances": 30,
+        "mass_g_p10_p50_p90": [
+          139.368,
+          151.255,
+          160.613
+        ],
+        "mu_p10_p50_p90": [
+          0.585,
+          0.705,
+          0.857
+        ],
+        "mu_source": "recorded per-instance sampled coefficient; applied to robot and object",
+        "success_count": 143,
+        "dropped_count": 157,
+        "broke_count": 0,
+        "hold_thumb_N_p10_p50_p90": [
+          3.315,
+          4.671,
+          7.421
+        ],
+        "by_mu": [
+          {
+            "mu": [
+              0.5,
+              0.6
+            ],
+            "n": 50,
+            "n_instances": 5,
+            "success": 21,
+            "drop": 29,
+            "broke": 0
+          },
+          {
+            "mu": [
+              0.6,
+              0.7
+            ],
+            "n": 100,
+            "n_instances": 10,
+            "success": 50,
+            "drop": 50,
+            "broke": 0
+          },
+          {
+            "mu": [
+              0.7,
+              0.8
+            ],
+            "n": 70,
+            "n_instances": 7,
+            "success": 32,
+            "drop": 38,
+            "broke": 0
+          },
+          {
+            "mu": [
+              0.8,
+              0.9
+            ],
+            "n": 80,
+            "n_instances": 8,
+            "success": 40,
+            "drop": 40,
+            "broke": 0
+          }
+        ]
+      },
+      "limitations": [],
+      "needs_user_review": true,
+      "enabled": false
+    },
+    {
+      "id": "bread_cinnamon_roll",
+      "name": "肉桂卷",
+      "group": "柔软可压缩",
+      "geometry_path": "configs/v1/objaverse_assets/bread_cinnamon_roll/textured.obj",
+      "size_xyz_mm": [
+        70.0,
+        69.69,
+        46.21
+      ],
+      "size_status": "current prepared mesh bbox; not independent real-world range",
+      "size_suggestion": {
+        "baseline_uniform_scale": 1.0,
+        "sampling_range": null,
+        "status": "review-only baseline bbox; no measured physical size distribution; choose target before scaling"
+      },
+      "mass_g": {
+        "range": [
+          20,
+          35
+        ],
+        "status": "proposed estimated range",
+        "scenario": "小号肉桂卷；明显不可恢复压坏",
+        "field_evidence_ids": [
+          "cinnamon"
+        ],
+        "v2_evidence_match": "相关样本／材料证据；与模型及内容物仍须核对",
+        "v2_basis": "retained v1 prior or rounded candidate; source describes comparable instance, not endpoint proof",
+        "v3_evidence_match": "B",
+        "v3_evidence_explanation": "同类样品或密度推算",
+        "v3_endpoints_verified": false,
+        "v3_notes": "不等于相同条件下的实测分布；须后续验证。"
+      },
+      "friction_mu": {
+        "range": [
+          0.5,
+          1.0
+        ],
+        "status": "review-only effective hand-object pair candidate, uncalibrated; not directly measured XHand friction",
+        "measured_for_xhand": false,
+        "field_evidence_ids": [],
+        "v3_evidence_match": "C",
+        "v3_evidence_explanation": "经验范围；引用如有也是弱类比，不能反推 XHand 摩擦",
+        "v3_endpoints_verified": false,
+        "v3_notes": "不等于相同条件下的实测分布；须后续验证。"
+      },
+      "stiffness": {
+        "class_label": "软",
+        "young_modulus_kPa_range": [
+          40,
+          100
+        ],
+        "usage": "FEM candidate prior",
+        "poisson_ratio_range": [
+          0.25,
+          0.4
+        ],
+        "status": "unvalidated expert prior; geometric and constitutive transfer not calibrated",
+        "field_evidence_ids": [
+          "softvt",
+          "bread_modulus",
+          "bread_crumb"
+        ],
+        "alternative_crumb_measurement_kPa": [
+          8,
+          18
+        ],
+        "alternatives_note": "8–18 kPa 为面包块实验参考，不可直接取代整只模型值；旧 SoftVTBench 模拟设定与之分开。",
+        "v3_evidence_match": "B",
+        "v3_evidence_explanation": "旧仿真材料设置＋面包块实验；不等于同一物体的实测 E",
+        "v3_endpoints_verified": false,
+        "v3_notes": "不等于相同条件下的实测分布；须后续验证。"
+      },
+      "density_kg_m3_derived_from_candidate_volume": [
+        189.1,
+        330.9
+      ],
+      "candidate_fem_volume_m3": 0.00010576827866773604,
+      "damage_force_N": {
+        "range": [
+          3,
+          12
+        ],
+        "status": "unvalidated synthetic stress-test prior retained from v1; not measured threshold or physical ground truth",
+        "scope": "sum of normal force on a single region; old bread implementation uses thumb only; adapters required",
+        "criterion": "小号肉桂卷；明显不可恢复压坏",
+        "distribution": "undecided; no implied uniform physical distribution",
+        "ready_for_training": false,
+        "field_evidence_ids": [],
+        "enabled": false,
+        "v3_evidence_match": "C",
+        "v3_evidence_explanation": "人工情景；来源若有仅作不同判据或加载条件的背景",
+        "v3_endpoints_verified": false,
+        "v3_notes": "不等于相同条件下的实测分布；须后续验证。"
+      },
+      "legacy_audit": {
+        "id": "bread_cinnamon_roll",
+        "group": "deformable",
+        "source": "outputs/risk_mvp/soft_collect_b1/records.jsonl",
+        "n_trajectories": 144,
+        "n_instances": 12,
+        "mass_g_p10_p50_p90": [
+          23.1,
+          23.95,
+          26.4
+        ],
+        "mu_p10_p50_p90": null,
+        "mu_source": "soft_grasp.py default FEM friction_mu=0.8 and hand coup_friction=0.8; not logged per trial",
+        "success_count": 0,
+        "dropped_count": 130,
+        "broke_count": 110,
+        "hold_thumb_N_p10_p50_p90": [
+          7.163,
+          7.953,
+          9.606
+        ],
+        "by_mu": []
+      },
+      "limitations": [],
+      "needs_user_review": true,
+      "enabled": false
+    },
+    {
+      "id": "bread_braid",
+      "name": "编织面包",
+      "group": "柔软可压缩",
+      "geometry_path": "configs/v1/objaverse_assets/bread_braid/textured.obj",
+      "size_xyz_mm": [
+        90.0,
+        53.43,
+        31.82
+      ],
+      "size_status": "current prepared mesh bbox; not independent real-world range",
+      "size_suggestion": {
+        "baseline_uniform_scale": 1.0,
+        "sampling_range": null,
+        "status": "review-only baseline bbox; no measured physical size distribution; choose target before scaling"
+      },
+      "mass_g": {
+        "range": [
+          18,
+          35
+        ],
+        "status": "proposed estimated range",
+        "scenario": "小号编织面包；明显不可恢复压坏",
+        "field_evidence_ids": [],
+        "v2_evidence_match": "尚无具体匹配实例",
+        "v2_basis": "retained v1 prior or rounded candidate; source describes comparable instance, not endpoint proof",
+        "v3_evidence_match": "C",
+        "v3_evidence_explanation": "背景或估计；未匹配当前尺寸与内容",
+        "v3_endpoints_verified": false,
+        "v3_notes": "不等于相同条件下的实测分布；须后续验证。"
+      },
+      "friction_mu": {
+        "range": [
+          0.5,
+          1.0
+        ],
+        "status": "review-only effective hand-object pair candidate, uncalibrated; not directly measured XHand friction",
+        "measured_for_xhand": false,
+        "field_evidence_ids": [],
+        "v3_evidence_match": "C",
+        "v3_evidence_explanation": "经验范围；引用如有也是弱类比，不能反推 XHand 摩擦",
+        "v3_endpoints_verified": false,
+        "v3_notes": "不等于相同条件下的实测分布；须后续验证。"
+      },
+      "stiffness": {
+        "class_label": "软",
+        "young_modulus_kPa_range": [
+          50,
+          120
+        ],
+        "usage": "FEM candidate prior",
+        "poisson_ratio_range": [
+          0.25,
+          0.4
+        ],
+        "status": "unvalidated expert prior; geometric and constitutive transfer not calibrated",
+        "field_evidence_ids": [
+          "softvt",
+          "bread_modulus",
+          "bread_crumb"
+        ],
+        "alternative_crumb_measurement_kPa": [
+          8,
+          18
+        ],
+        "alternatives_note": "8–18 kPa 为面包块实验参考，不可直接取代整只模型值；旧 SoftVTBench 模拟设定与之分开。",
+        "v3_evidence_match": "B",
+        "v3_evidence_explanation": "旧仿真材料设置＋面包块实验；不等于同一物体的实测 E",
+        "v3_endpoints_verified": false,
+        "v3_notes": "不等于相同条件下的实测分布；须后续验证。"
+      },
+      "density_kg_m3_derived_from_candidate_volume": [
+        225.0,
+        437.6
+      ],
+      "candidate_fem_volume_m3": 7.998686879888477e-05,
+      "damage_force_N": {
+        "range": [
+          3,
+          14
+        ],
+        "status": "unvalidated synthetic stress-test prior retained from v1; not measured threshold or physical ground truth",
+        "scope": "sum of normal force on a single region; old bread implementation uses thumb only; adapters required",
+        "criterion": "小号编织面包；明显不可恢复压坏",
+        "distribution": "undecided; no implied uniform physical distribution",
+        "ready_for_training": false,
+        "field_evidence_ids": [],
+        "enabled": false,
+        "v3_evidence_match": "C",
+        "v3_evidence_explanation": "人工情景；来源若有仅作不同判据或加载条件的背景",
+        "v3_endpoints_verified": false,
+        "v3_notes": "不等于相同条件下的实测分布；须后续验证。"
+      },
+      "legacy_audit": {
+        "id": "bread_braid",
+        "group": "deformable",
+        "source": "outputs/risk_mvp/soft_collect_b1/records.jsonl",
+        "n_trajectories": 144,
+        "n_instances": 12,
+        "mass_g_p10_p50_p90": [
+          20.9,
+          22.25,
+          23.9
+        ],
+        "mu_p10_p50_p90": null,
+        "mu_source": "soft_grasp.py default FEM friction_mu=0.8 and hand coup_friction=0.8; not logged per trial",
+        "success_count": 14,
+        "dropped_count": 53,
+        "broke_count": 114,
+        "hold_thumb_N_p10_p50_p90": [
+          4.738,
+          6.687,
+          8.474
+        ],
+        "by_mu": []
+      },
+      "limitations": [],
+      "needs_user_review": true,
+      "enabled": false
+    },
+    {
+      "id": "bread_kaiser",
+      "name": "凯撒面包",
+      "group": "柔软可压缩",
+      "geometry_path": "configs/v1/objaverse_assets/bread_kaiser/textured.obj",
+      "size_xyz_mm": [
+        70.0,
+        68.08,
+        33.99
+      ],
+      "size_status": "current prepared mesh bbox; not independent real-world range",
+      "size_suggestion": {
+        "baseline_uniform_scale": 1.0,
+        "sampling_range": null,
+        "status": "review-only baseline bbox; no measured physical size distribution; choose target before scaling"
+      },
+      "mass_g": {
+        "range": [
+          25,
+          45
+        ],
+        "status": "proposed estimated range",
+        "scenario": "小号凯撒面包；明显不可恢复压坏",
+        "field_evidence_ids": [
+          "kaiser",
+          "bread_catalog"
+        ],
+        "v2_evidence_match": "相关样本／材料证据；与模型及内容物仍须核对",
+        "v2_basis": "retained v1 prior or rounded candidate; source describes comparable instance, not endpoint proof",
+        "v3_evidence_match": "B",
+        "v3_evidence_explanation": "同类样品或密度推算",
+        "v3_endpoints_verified": false,
+        "v3_notes": "不等于相同条件下的实测分布；须后续验证。"
+      },
+      "friction_mu": {
+        "range": [
+          0.5,
+          1.0
+        ],
+        "status": "review-only effective hand-object pair candidate, uncalibrated; not directly measured XHand friction",
+        "measured_for_xhand": false,
+        "field_evidence_ids": [],
+        "v3_evidence_match": "C",
+        "v3_evidence_explanation": "经验范围；引用如有也是弱类比，不能反推 XHand 摩擦",
+        "v3_endpoints_verified": false,
+        "v3_notes": "不等于相同条件下的实测分布；须后续验证。"
+      },
+      "stiffness": {
+        "class_label": "软",
+        "young_modulus_kPa_range": [
+          100,
+          250
+        ],
+        "usage": "FEM candidate prior",
+        "poisson_ratio_range": [
+          0.25,
+          0.4
+        ],
+        "status": "unvalidated expert prior; geometric and constitutive transfer not calibrated",
+        "field_evidence_ids": [
+          "softvt",
+          "bread_modulus",
+          "bread_crumb"
+        ],
+        "alternative_crumb_measurement_kPa": [
+          8,
+          18
+        ],
+        "alternatives_note": "8–18 kPa 为面包块实验参考，不可直接取代整只模型值；旧 SoftVTBench 模拟设定与之分开。",
+        "v3_evidence_match": "B",
+        "v3_evidence_explanation": "旧仿真材料设置＋面包块实验；不等于同一物体的实测 E",
+        "v3_endpoints_verified": false,
+        "v3_notes": "不等于相同条件下的实测分布；须后续验证。"
+      },
+      "density_kg_m3_derived_from_candidate_volume": [
+        264.3,
+        475.7
+      ],
+      "candidate_fem_volume_m3": 9.459938183151403e-05,
+      "damage_force_N": {
+        "range": [
+          4,
+          20
+        ],
+        "status": "unvalidated synthetic stress-test prior retained from v1; not measured threshold or physical ground truth",
+        "scope": "sum of normal force on a single region; old bread implementation uses thumb only; adapters required",
+        "criterion": "小号凯撒面包；明显不可恢复压坏",
+        "distribution": "undecided; no implied uniform physical distribution",
+        "ready_for_training": false,
+        "field_evidence_ids": [],
+        "enabled": false,
+        "v3_evidence_match": "C",
+        "v3_evidence_explanation": "人工情景；来源若有仅作不同判据或加载条件的背景",
+        "v3_endpoints_verified": false,
+        "v3_notes": "不等于相同条件下的实测分布；须后续验证。"
+      },
+      "legacy_audit": {
+        "id": "bread_kaiser",
+        "group": "deformable",
+        "source": "outputs/risk_mvp/soft_collect_b1/records.jsonl",
+        "n_trajectories": 144,
+        "n_instances": 12,
+        "mass_g_p10_p50_p90": [
+          31.9,
+          33.85,
+          35.4
+        ],
+        "mu_p10_p50_p90": null,
+        "mu_source": "soft_grasp.py default FEM friction_mu=0.8 and hand coup_friction=0.8; not logged per trial",
+        "success_count": 80,
+        "dropped_count": 40,
+        "broke_count": 26,
+        "hold_thumb_N_p10_p50_p90": [
+          4.05,
+          5.725,
+          7.348
+        ],
+        "by_mu": []
+      },
+      "limitations": [],
+      "needs_user_review": true,
+      "enabled": false
+    },
+    {
+      "id": "bread_sesame_ring",
+      "name": "芝麻面包圈",
+      "group": "柔软可压缩",
+      "geometry_path": "configs/v1/objaverse_assets/bread_sesame_ring/textured.obj",
+      "size_xyz_mm": [
+        66.72,
+        75.0,
+        21.34
+      ],
+      "size_status": "current prepared mesh bbox; not independent real-world range",
+      "size_suggestion": {
+        "baseline_uniform_scale": 1.0,
+        "sampling_range": null,
+        "status": "review-only baseline bbox; no measured physical size distribution; choose target before scaling"
+      },
+      "mass_g": {
+        "range": [
+          15,
+          30
+        ],
+        "status": "proposed estimated range",
+        "scenario": "小号芝麻面包圈；明显不可恢复压坏",
+        "field_evidence_ids": [],
+        "v2_evidence_match": "尚无具体匹配实例",
+        "v2_basis": "retained v1 prior or rounded candidate; source describes comparable instance, not endpoint proof",
+        "v3_evidence_match": "C",
+        "v3_evidence_explanation": "背景或估计；未匹配当前尺寸与内容",
+        "v3_endpoints_verified": false,
+        "v3_notes": "不等于相同条件下的实测分布；须后续验证。"
+      },
+      "friction_mu": {
+        "range": [
+          0.5,
+          1.0
+        ],
+        "status": "review-only effective hand-object pair candidate, uncalibrated; not directly measured XHand friction",
+        "measured_for_xhand": false,
+        "field_evidence_ids": [],
+        "v3_evidence_match": "C",
+        "v3_evidence_explanation": "经验范围；引用如有也是弱类比，不能反推 XHand 摩擦",
+        "v3_endpoints_verified": false,
+        "v3_notes": "不等于相同条件下的实测分布；须后续验证。"
+      },
+      "stiffness": {
+        "class_label": "软",
+        "young_modulus_kPa_range": [
+          70,
+          170
+        ],
+        "usage": "FEM candidate prior",
+        "poisson_ratio_range": [
+          0.25,
+          0.4
+        ],
+        "status": "unvalidated expert prior; geometric and constitutive transfer not calibrated",
+        "field_evidence_ids": [
+          "softvt",
+          "bread_modulus",
+          "bread_crumb"
+        ],
+        "alternative_crumb_measurement_kPa": [
+          8,
+          18
+        ],
+        "alternatives_note": "8–18 kPa 为面包块实验参考，不可直接取代整只模型值；旧 SoftVTBench 模拟设定与之分开。",
+        "v3_evidence_match": "B",
+        "v3_evidence_explanation": "旧仿真材料设置＋面包块实验；不等于同一物体的实测 E",
+        "v3_endpoints_verified": false,
+        "v3_notes": "不等于相同条件下的实测分布；须后续验证。"
+      },
+      "density_kg_m3_derived_from_candidate_volume": [
+        254.5,
+        508.9
+      ],
+      "candidate_fem_volume_m3": 5.8947792780591435e-05,
+      "damage_force_N": {
+        "range": [
+          3,
+          16
+        ],
+        "status": "unvalidated synthetic stress-test prior retained from v1; not measured threshold or physical ground truth",
+        "scope": "sum of normal force on a single region; old bread implementation uses thumb only; adapters required",
+        "criterion": "小号芝麻面包圈；明显不可恢复压坏",
+        "distribution": "undecided; no implied uniform physical distribution",
+        "ready_for_training": false,
+        "field_evidence_ids": [],
+        "enabled": false,
+        "v3_evidence_match": "C",
+        "v3_evidence_explanation": "人工情景；来源若有仅作不同判据或加载条件的背景",
+        "v3_endpoints_verified": false,
+        "v3_notes": "不等于相同条件下的实测分布；须后续验证。"
+      },
+      "legacy_audit": {
+        "id": "bread_sesame_ring",
+        "group": "deformable",
+        "source": "outputs/risk_mvp/soft_collect_b1/records.jsonl",
+        "n_trajectories": 144,
+        "n_instances": 12,
+        "mass_g_p10_p50_p90": [
+          17.6,
+          19.1,
+          20.0
+        ],
+        "mu_p10_p50_p90": null,
+        "mu_source": "soft_grasp.py default FEM friction_mu=0.8 and hand coup_friction=0.8; not logged per trial",
+        "success_count": 5,
+        "dropped_count": 112,
+        "broke_count": 103,
+        "hold_thumb_N_p10_p50_p90": [
+          4.114,
+          7.109,
+          8.807
+        ],
+        "by_mu": []
+      },
+      "limitations": [],
+      "needs_user_review": true,
+      "enabled": false
+    },
+    {
+      "id": "new_01",
+      "name": "香蕉",
+      "group": "局部易损",
+      "geometry_path": "risk_mvp/assets/expansion_48/visual_v1/01/visual.glb",
+      "size_xyz_mm": [
+        108.94,
+        178.45,
+        36.74
+      ],
+      "size_status": "current prepared mesh bbox; not independent real-world range",
+      "size_suggestion": {
+        "baseline_uniform_scale": 1.0,
+        "sampling_range": null,
+        "status": "review-only baseline bbox; no measured physical size distribution; choose target before scaling"
+      },
+      "mass_g": {
+        "range": [
+          100,
+          180
+        ],
+        "status": "proposed estimated range",
+        "scenario": "单根带皮香蕉；明显压伤",
+        "field_evidence_ids": [
+          "banana"
+        ],
+        "v2_evidence_match": "相关样本／材料证据；与模型及内容物仍须核对",
+        "v2_basis": "retained v1 prior or rounded candidate; source describes comparable instance, not endpoint proof",
+        "v3_evidence_match": "B",
+        "v3_evidence_explanation": "同类样品或密度推算",
+        "v3_endpoints_verified": false,
+        "v3_notes": "不等于相同条件下的实测分布；须后续验证。"
+      },
+      "friction_mu": {
+        "range": [
+          0.35,
+          0.85
+        ],
+        "status": "review-only effective hand-object pair candidate, uncalibrated; not directly measured XHand friction",
+        "measured_for_xhand": false,
+        "field_evidence_ids": [],
+        "v3_evidence_match": "C",
+        "v3_evidence_explanation": "经验范围；引用如有也是弱类比，不能反推 XHand 摩擦",
+        "v3_endpoints_verified": false,
+        "v3_notes": "不等于相同条件下的实测分布；须后续验证。"
+      },
+      "stiffness": {
+        "class_label": "中软",
+        "young_modulus_kPa_range": [
+          50,
+          350
+        ],
+        "usage": "descriptive only; current rigid proxy does not use Young modulus",
+        "poisson_ratio_range": null,
+        "status": "unvalidated expert prior; geometric and constitutive transfer not calibrated",
+        "field_evidence_ids": [],
+        "v3_evidence_match": "C",
+        "v3_evidence_explanation": "假设或弱类比；不是已证实材料模量",
+        "v3_endpoints_verified": false,
+        "v3_notes": "不等于相同条件下的实测分布；须后续验证。"
+      },
+      "density_kg_m3_derived_from_candidate_volume": null,
+      "candidate_fem_volume_m3": null,
+      "damage_force_N": {
+        "range": [
+          5,
+          25
+        ],
+        "status": "unvalidated synthetic stress-test prior retained from v1; not measured threshold or physical ground truth",
+        "scope": "sum of normal force on a single region; old bread implementation uses thumb only; adapters required",
+        "criterion": "单根带皮香蕉；明显压伤",
+        "distribution": "undecided; no implied uniform physical distribution",
+        "ready_for_training": false,
+        "field_evidence_ids": [],
+        "enabled": false,
+        "v3_evidence_match": "C",
+        "v3_evidence_explanation": "人工情景；来源若有仅作不同判据或加载条件的背景",
+        "v3_endpoints_verified": false,
+        "v3_notes": "不等于相同条件下的实测分布；须后续验证。"
+      },
+      "legacy_audit": null,
+      "limitations": [],
+      "needs_user_review": true,
+      "enabled": false
+    },
+    {
+      "id": "new_02",
+      "name": "苹果",
+      "group": "局部易损",
+      "geometry_path": "risk_mvp/assets/expansion_48/visual_v1/02/visual.glb",
+      "size_xyz_mm": [
+        75.45,
+        74.87,
+        71.89
+      ],
+      "size_status": "current prepared mesh bbox; not independent real-world range",
+      "size_suggestion": {
+        "baseline_uniform_scale": 1.0,
+        "sampling_range": null,
+        "status": "review-only baseline bbox; no measured physical size distribution; choose target before scaling"
+      },
+      "mass_g": {
+        "range": [
+          130,
+          240
+        ],
+        "status": "proposed estimated range",
+        "scenario": "完整带皮苹果；明显压伤或破皮",
+        "field_evidence_ids": [
+          "fruit_bg",
+          "fruit_individual"
+        ],
+        "v2_evidence_match": "类别背景，可能为可食部分，不是模型实测",
+        "v2_basis": "retained v1 prior or rounded candidate; source describes comparable instance, not endpoint proof",
+        "v3_evidence_match": "B",
+        "v3_evidence_explanation": "同类样品或密度推算",
+        "v3_endpoints_verified": false,
+        "v3_notes": "不等于相同条件下的实测分布；须后续验证。"
+      },
+      "friction_mu": {
+        "range": [
+          0.35,
+          1.0
+        ],
+        "status": "review-only effective hand-object pair candidate, uncalibrated; not directly measured XHand friction",
+        "measured_for_xhand": false,
+        "field_evidence_ids": [
+          "apple_silicone"
+        ],
+        "v3_evidence_match": "B",
+        "v3_evidence_explanation": "同类表面—硅胶替代接触，非 XHand 实测；静动摩擦可能不同",
+        "v3_endpoints_verified": false,
+        "v3_notes": "不等于相同条件下的实测分布；须后续验证。"
+      },
+      "stiffness": {
+        "class_label": "较硬",
+        "young_modulus_kPa_range": [
+          150,
+          1500
+        ],
+        "usage": "descriptive only; current rigid proxy does not use Young modulus",
+        "poisson_ratio_range": null,
+        "status": "unvalidated expert prior; geometric and constitutive transfer not calibrated",
+        "field_evidence_ids": [
+          "fruit_modulus"
+        ],
+        "v3_evidence_match": "B",
+        "v3_evidence_explanation": "同类实物材料或整果测试；不等于本资产、局部接触或 FEM 的 E",
+        "v3_endpoints_verified": false,
+        "v3_notes": "不等于相同条件下的实测分布；须后续验证。"
+      },
+      "density_kg_m3_derived_from_candidate_volume": null,
+      "candidate_fem_volume_m3": null,
+      "damage_force_N": {
+        "range": [
+          12,
+          55
+        ],
+        "status": "unvalidated synthetic stress-test prior retained from v1; not measured threshold or physical ground truth",
+        "scope": "sum of normal force on a single region; old bread implementation uses thumb only; adapters required",
+        "criterion": "完整带皮苹果；明显压伤或破皮",
+        "distribution": "undecided; no implied uniform physical distribution",
+        "ready_for_training": false,
+        "field_evidence_ids": [
+          "fruit_modulus"
+        ],
+        "enabled": false,
+        "v3_evidence_match": "C",
+        "v3_evidence_explanation": "人工情景；来源若有仅作不同判据或加载条件的背景",
+        "v3_endpoints_verified": false,
+        "v3_notes": "不等于相同条件下的实测分布；须后续验证。"
+      },
+      "legacy_audit": null,
+      "limitations": [],
+      "needs_user_review": true,
+      "enabled": false
+    },
+    {
+      "id": "new_03",
+      "name": "橙子",
+      "group": "局部易损",
+      "geometry_path": "risk_mvp/assets/expansion_48/visual_v1/03/visual.glb",
+      "size_xyz_mm": [
+        72.16,
+        73.99,
+        71.35
+      ],
+      "size_status": "current prepared mesh bbox; not independent real-world range",
+      "size_suggestion": {
+        "baseline_uniform_scale": 1.0,
+        "sampling_range": null,
+        "status": "review-only baseline bbox; no measured physical size distribution; choose target before scaling"
+      },
+      "mass_g": {
+        "range": [
+          100,
+          210
+        ],
+        "status": "proposed estimated range",
+        "scenario": "完整带皮橙子；明显不可恢复损伤",
+        "field_evidence_ids": [
+          "fruit_bg"
+        ],
+        "v2_evidence_match": "类别背景，可能为可食部分，不是模型实测",
+        "v2_basis": "retained v1 prior or rounded candidate; source describes comparable instance, not endpoint proof",
+        "v3_evidence_match": "C",
+        "v3_evidence_explanation": "背景或估计；未匹配当前尺寸与内容",
+        "v3_endpoints_verified": false,
+        "v3_notes": "不等于相同条件下的实测分布；须后续验证。"
+      },
+      "friction_mu": {
+        "range": [
+          0.4,
+          1.0
+        ],
+        "status": "review-only effective hand-object pair candidate, uncalibrated; not directly measured XHand friction",
+        "measured_for_xhand": false,
+        "field_evidence_ids": [],
+        "v3_evidence_match": "C",
+        "v3_evidence_explanation": "经验范围；引用如有也是弱类比，不能反推 XHand 摩擦",
+        "v3_endpoints_verified": false,
+        "v3_notes": "不等于相同条件下的实测分布；须后续验证。"
+      },
+      "stiffness": {
+        "class_label": "较硬",
+        "young_modulus_kPa_range": [
+          120,
+          1000
+        ],
+        "usage": "descriptive only; current rigid proxy does not use Young modulus",
+        "poisson_ratio_range": null,
+        "status": "unvalidated expert prior; geometric and constitutive transfer not calibrated",
+        "field_evidence_ids": [],
+        "v3_evidence_match": "C",
+        "v3_evidence_explanation": "假设或弱类比；不是已证实材料模量",
+        "v3_endpoints_verified": false,
+        "v3_notes": "不等于相同条件下的实测分布；须后续验证。"
+      },
+      "density_kg_m3_derived_from_candidate_volume": null,
+      "candidate_fem_volume_m3": null,
+      "damage_force_N": {
+        "range": [
+          12,
+          50
+        ],
+        "status": "unvalidated synthetic stress-test prior retained from v1; not measured threshold or physical ground truth",
+        "scope": "sum of normal force on a single region; old bread implementation uses thumb only; adapters required",
+        "criterion": "完整带皮橙子；明显不可恢复损伤",
+        "distribution": "undecided; no implied uniform physical distribution",
+        "ready_for_training": false,
+        "field_evidence_ids": [],
+        "enabled": false,
+        "v3_evidence_match": "C",
+        "v3_evidence_explanation": "人工情景；来源若有仅作不同判据或加载条件的背景",
+        "v3_endpoints_verified": false,
+        "v3_notes": "不等于相同条件下的实测分布；须后续验证。"
+      },
+      "legacy_audit": null,
+      "limitations": [],
+      "needs_user_review": true,
+      "enabled": false
+    },
+    {
+      "id": "new_04",
+      "name": "猕猴桃",
+      "group": "局部易损",
+      "geometry_path": "risk_mvp/assets/expansion_48/visual_v1/04/visual.glb",
+      "size_xyz_mm": [
+        75.0,
+        59.28,
+        52.9
+      ],
+      "size_status": "current prepared mesh bbox; not independent real-world range",
+      "size_suggestion": {
+        "baseline_uniform_scale": 1.0,
+        "sampling_range": null,
+        "status": "review-only baseline bbox; no measured physical size distribution; choose target before scaling"
+      },
+      "mass_g": {
+        "range": [
+          70,
+          115
+        ],
+        "status": "proposed estimated range",
+        "scenario": "单个带皮猕猴桃；明显压伤",
+        "field_evidence_ids": [
+          "fruit_bg",
+          "fruit_individual",
+          "kiwi_size"
+        ],
+        "v2_evidence_match": "类别背景，可能为可食部分，不是模型实测",
+        "v2_basis": "retained v1 prior or rounded candidate; source describes comparable instance, not endpoint proof",
+        "v3_evidence_match": "B",
+        "v3_evidence_explanation": "同类样品或密度推算",
+        "v3_endpoints_verified": false,
+        "v3_notes": "不等于相同条件下的实测分布；须后续验证。"
+      },
+      "friction_mu": {
+        "range": [
+          0.35,
+          0.95
+        ],
+        "status": "review-only effective hand-object pair candidate, uncalibrated; not directly measured XHand friction",
+        "measured_for_xhand": false,
+        "field_evidence_ids": [],
+        "v3_evidence_match": "C",
+        "v3_evidence_explanation": "经验范围；引用如有也是弱类比，不能反推 XHand 摩擦",
+        "v3_endpoints_verified": false,
+        "v3_notes": "不等于相同条件下的实测分布；须后续验证。"
+      },
+      "stiffness": {
+        "class_label": "中软",
+        "young_modulus_kPa_range": [
+          40,
+          800
+        ],
+        "usage": "descriptive only; current rigid proxy does not use Young modulus",
+        "poisson_ratio_range": null,
+        "status": "unvalidated expert prior; geometric and constitutive transfer not calibrated",
+        "field_evidence_ids": [
+          "fruit_modulus"
+        ],
+        "v3_evidence_match": "B",
+        "v3_evidence_explanation": "同类实物材料或整果测试；不等于本资产、局部接触或 FEM 的 E",
+        "v3_endpoints_verified": false,
+        "v3_notes": "不等于相同条件下的实测分布；须后续验证。"
+      },
+      "density_kg_m3_derived_from_candidate_volume": null,
+      "candidate_fem_volume_m3": null,
+      "damage_force_N": {
+        "range": [
+          5,
+          25
+        ],
+        "status": "unvalidated synthetic stress-test prior retained from v1; not measured threshold or physical ground truth",
+        "scope": "sum of normal force on a single region; old bread implementation uses thumb only; adapters required",
+        "criterion": "单个带皮猕猴桃；明显压伤",
+        "distribution": "undecided; no implied uniform physical distribution",
+        "ready_for_training": false,
+        "field_evidence_ids": [
+          "fruit_modulus"
+        ],
+        "enabled": false,
+        "v3_evidence_match": "C",
+        "v3_evidence_explanation": "人工情景；来源若有仅作不同判据或加载条件的背景",
+        "v3_endpoints_verified": false,
+        "v3_notes": "不等于相同条件下的实测分布；须后续验证。"
+      },
+      "legacy_audit": null,
+      "limitations": [],
+      "needs_user_review": true,
+      "enabled": false
+    },
+    {
+      "id": "new_05",
+      "name": "梨",
+      "group": "局部易损",
+      "geometry_path": "risk_mvp/assets/expansion_48/visual_v1/05/visual.glb",
+      "size_xyz_mm": [
+        66.55,
+        100.46,
+        65.66
+      ],
+      "size_status": "current prepared mesh bbox; not independent real-world range",
+      "size_suggestion": {
+        "baseline_uniform_scale": 1.0,
+        "sampling_range": null,
+        "status": "review-only baseline bbox; no measured physical size distribution; choose target before scaling"
+      },
+      "mass_g": {
+        "range": [
+          100,
+          210
+        ],
+        "status": "proposed estimated range",
+        "scenario": "单个带皮梨；明显压伤",
+        "field_evidence_ids": [
+          "fruit_bg",
+          "fruit_individual"
+        ],
+        "v2_evidence_match": "类别背景，可能为可食部分，不是模型实测",
+        "v2_basis": "retained v1 prior or rounded candidate; source describes comparable instance, not endpoint proof",
+        "v3_evidence_match": "B",
+        "v3_evidence_explanation": "同类样品或密度推算",
+        "v3_endpoints_verified": false,
+        "v3_notes": "不等于相同条件下的实测分布；须后续验证。"
+      },
+      "friction_mu": {
+        "range": [
+          0.35,
+          0.95
+        ],
+        "status": "review-only effective hand-object pair candidate, uncalibrated; not directly measured XHand friction",
+        "measured_for_xhand": false,
+        "field_evidence_ids": [],
+        "v3_evidence_match": "C",
+        "v3_evidence_explanation": "经验范围；引用如有也是弱类比，不能反推 XHand 摩擦",
+        "v3_endpoints_verified": false,
+        "v3_notes": "不等于相同条件下的实测分布；须后续验证。"
+      },
+      "stiffness": {
+        "class_label": "中软",
+        "young_modulus_kPa_range": [
+          80,
+          700
+        ],
+        "usage": "descriptive only; current rigid proxy does not use Young modulus",
+        "poisson_ratio_range": null,
+        "status": "unvalidated expert prior; geometric and constitutive transfer not calibrated",
+        "field_evidence_ids": [
+          "fruit_modulus"
+        ],
+        "v3_evidence_match": "B",
+        "v3_evidence_explanation": "同类实物材料或整果测试；不等于本资产、局部接触或 FEM 的 E",
+        "v3_endpoints_verified": false,
+        "v3_notes": "不等于相同条件下的实测分布；须后续验证。"
+      },
+      "density_kg_m3_derived_from_candidate_volume": null,
+      "candidate_fem_volume_m3": null,
+      "damage_force_N": {
+        "range": [
+          8,
+          40
+        ],
+        "status": "unvalidated synthetic stress-test prior retained from v1; not measured threshold or physical ground truth",
+        "scope": "sum of normal force on a single region; old bread implementation uses thumb only; adapters required",
+        "criterion": "单个带皮梨；明显压伤",
+        "distribution": "undecided; no implied uniform physical distribution",
+        "ready_for_training": false,
+        "field_evidence_ids": [
+          "fruit_modulus"
+        ],
+        "enabled": false,
+        "v3_evidence_match": "C",
+        "v3_evidence_explanation": "人工情景；来源若有仅作不同判据或加载条件的背景",
+        "v3_endpoints_verified": false,
+        "v3_notes": "不等于相同条件下的实测分布；须后续验证。"
+      },
+      "legacy_audit": null,
+      "limitations": [],
+      "needs_user_review": true,
+      "enabled": false
+    },
+    {
+      "id": "new_06",
+      "name": "番茄",
+      "group": "局部易损",
+      "geometry_path": "risk_mvp/assets/expansion_48/visual_v1/06/visual.glb",
+      "size_xyz_mm": [
+        80.0,
+        76.44,
+        69.88
+      ],
+      "size_status": "current prepared mesh bbox; not independent real-world range",
+      "size_suggestion": {
+        "baseline_uniform_scale": 1.0,
+        "sampling_range": null,
+        "status": "review-only baseline bbox; no measured physical size distribution; choose target before scaling"
+      },
+      "mass_g": {
+        "range": [
+          100,
+          210
+        ],
+        "status": "proposed estimated range",
+        "scenario": "直径约 8 cm 番茄；明显压烂或破皮",
+        "field_evidence_ids": [
+          "veg_bg"
+        ],
+        "v2_evidence_match": "类别背景，可能为可食部分，不是模型实测",
+        "v2_basis": "retained v1 prior or rounded candidate; source describes comparable instance, not endpoint proof",
+        "v3_evidence_match": "C",
+        "v3_evidence_explanation": "背景或估计；未匹配当前尺寸与内容",
+        "v3_endpoints_verified": false,
+        "v3_notes": "不等于相同条件下的实测分布；须后续验证。"
+      },
+      "friction_mu": {
+        "range": [
+          0.3,
+          1.5
+        ],
+        "status": "review-only effective hand-object pair candidate, uncalibrated; not directly measured XHand friction",
+        "measured_for_xhand": false,
+        "field_evidence_ids": [
+          "tomato_silicone"
+        ],
+        "v3_evidence_match": "B",
+        "v3_evidence_explanation": "同类表面—硅胶替代接触，非 XHand 实测；静动摩擦可能不同",
+        "v3_endpoints_verified": false,
+        "v3_notes": "不等于相同条件下的实测分布；须后续验证。"
+      },
+      "stiffness": {
+        "class_label": "中软",
+        "young_modulus_kPa_range": [
+          80,
+          600
+        ],
+        "usage": "descriptive only; current rigid proxy does not use Young modulus",
+        "poisson_ratio_range": null,
+        "status": "unvalidated expert prior; geometric and constitutive transfer not calibrated",
+        "field_evidence_ids": [
+          "food_modulus"
+        ],
+        "v3_evidence_match": "B",
+        "v3_evidence_explanation": "同类实物材料或整果测试；不等于本资产、局部接触或 FEM 的 E",
+        "v3_endpoints_verified": false,
+        "v3_notes": "不等于相同条件下的实测分布；须后续验证。"
+      },
+      "density_kg_m3_derived_from_candidate_volume": null,
+      "candidate_fem_volume_m3": null,
+      "damage_force_N": {
+        "range": [
+          5,
+          25
+        ],
+        "status": "unvalidated synthetic stress-test prior retained from v1; not measured threshold or physical ground truth",
+        "scope": "sum of normal force on a single region; old bread implementation uses thumb only; adapters required",
+        "criterion": "直径约 8 cm 番茄；明显压烂或破皮",
+        "distribution": "undecided; no implied uniform physical distribution",
+        "ready_for_training": false,
+        "field_evidence_ids": [
+          "tomato_silicone"
+        ],
+        "enabled": false,
+        "v3_evidence_match": "C",
+        "v3_evidence_explanation": "人工情景；来源若有仅作不同判据或加载条件的背景",
+        "v3_endpoints_verified": false,
+        "v3_notes": "不等于相同条件下的实测分布；须后续验证。"
+      },
+      "legacy_audit": null,
+      "limitations": [],
+      "needs_user_review": true,
+      "enabled": false
+    },
+    {
+      "id": "new_07",
+      "name": "茄子",
+      "group": "局部易损",
+      "geometry_path": "risk_mvp/assets/expansion_48/visual_v1/07/visual.glb",
+      "size_xyz_mm": [
+        213.4,
+        77.01,
+        76.33
+      ],
+      "size_status": "current prepared mesh bbox; not independent real-world range",
+      "size_suggestion": {
+        "baseline_uniform_scale": 1.0,
+        "sampling_range": null,
+        "status": "review-only baseline bbox; no measured physical size distribution; choose target before scaling"
+      },
+      "mass_g": {
+        "range": [
+          150,
+          380
+        ],
+        "status": "proposed estimated range",
+        "scenario": "约 21 cm 茄子；明显不可恢复压痕",
+        "field_evidence_ids": [
+          "eggplant"
+        ],
+        "v2_evidence_match": "相关样本／材料证据；与模型及内容物仍须核对",
+        "v2_basis": "retained v1 prior or rounded candidate; source describes comparable instance, not endpoint proof",
+        "v3_evidence_match": "C",
+        "v3_evidence_explanation": "背景或估计；未匹配当前尺寸与内容",
+        "v3_endpoints_verified": false,
+        "v3_notes": "不等于相同条件下的实测分布；须后续验证。"
+      },
+      "friction_mu": {
+        "range": [
+          0.3,
+          0.8
+        ],
+        "status": "review-only effective hand-object pair candidate, uncalibrated; not directly measured XHand friction",
+        "measured_for_xhand": false,
+        "field_evidence_ids": [],
+        "v3_evidence_match": "C",
+        "v3_evidence_explanation": "经验范围；引用如有也是弱类比，不能反推 XHand 摩擦",
+        "v3_endpoints_verified": false,
+        "v3_notes": "不等于相同条件下的实测分布；须后续验证。"
+      },
+      "stiffness": {
+        "class_label": "中软",
+        "young_modulus_kPa_range": [
+          80,
+          600
+        ],
+        "usage": "descriptive only; current rigid proxy does not use Young modulus",
+        "poisson_ratio_range": null,
+        "status": "unvalidated expert prior; geometric and constitutive transfer not calibrated",
+        "field_evidence_ids": [],
+        "v3_evidence_match": "C",
+        "v3_evidence_explanation": "假设或弱类比；不是已证实材料模量",
+        "v3_endpoints_verified": false,
+        "v3_notes": "不等于相同条件下的实测分布；须后续验证。"
+      },
+      "density_kg_m3_derived_from_candidate_volume": null,
+      "candidate_fem_volume_m3": null,
+      "damage_force_N": {
+        "range": [
+          8,
+          40
+        ],
+        "status": "unvalidated synthetic stress-test prior retained from v1; not measured threshold or physical ground truth",
+        "scope": "sum of normal force on a single region; old bread implementation uses thumb only; adapters required",
+        "criterion": "约 21 cm 茄子；明显不可恢复压痕",
+        "distribution": "undecided; no implied uniform physical distribution",
+        "ready_for_training": false,
+        "field_evidence_ids": [],
+        "enabled": false,
+        "v3_evidence_match": "C",
+        "v3_evidence_explanation": "人工情景；来源若有仅作不同判据或加载条件的背景",
+        "v3_endpoints_verified": false,
+        "v3_notes": "不等于相同条件下的实测分布；须后续验证。"
+      },
+      "legacy_audit": null,
+      "limitations": [],
+      "needs_user_review": true,
+      "enabled": false
+    },
+    {
+      "id": "new_08",
+      "name": "彩椒",
+      "group": "局部易损",
+      "geometry_path": "risk_mvp/assets/expansion_48/visual_v1/08/visual.glb",
+      "size_xyz_mm": [
+        85.62,
+        90.0,
+        66.35
+      ],
+      "size_status": "current prepared mesh bbox; not independent real-world range",
+      "size_suggestion": {
+        "baseline_uniform_scale": 1.0,
+        "sampling_range": null,
+        "status": "review-only baseline bbox; no measured physical size distribution; choose target before scaling"
+      },
+      "mass_g": {
+        "range": [
+          90,
+          190
+        ],
+        "status": "proposed estimated range",
+        "scenario": "完整彩椒；裂开或不可恢复压瘪",
+        "field_evidence_ids": [
+          "veg_bg"
+        ],
+        "v2_evidence_match": "类别背景，可能为可食部分，不是模型实测",
+        "v2_basis": "retained v1 prior or rounded candidate; source describes comparable instance, not endpoint proof",
+        "v3_evidence_match": "C",
+        "v3_evidence_explanation": "背景或估计；未匹配当前尺寸与内容",
+        "v3_endpoints_verified": false,
+        "v3_notes": "不等于相同条件下的实测分布；须后续验证。"
+      },
+      "friction_mu": {
+        "range": [
+          0.3,
+          0.85
+        ],
+        "status": "review-only effective hand-object pair candidate, uncalibrated; not directly measured XHand friction",
+        "measured_for_xhand": false,
+        "field_evidence_ids": [],
+        "v3_evidence_match": "C",
+        "v3_evidence_explanation": "经验范围；引用如有也是弱类比，不能反推 XHand 摩擦",
+        "v3_endpoints_verified": false,
+        "v3_notes": "不等于相同条件下的实测分布；须后续验证。"
+      },
+      "stiffness": {
+        "class_label": "薄壳",
+        "young_modulus_kPa_range": [
+          80,
+          400
+        ],
+        "usage": "descriptive only; current rigid proxy does not use Young modulus",
+        "poisson_ratio_range": null,
+        "status": "unvalidated expert prior; geometric and constitutive transfer not calibrated",
+        "field_evidence_ids": [
+          "food_modulus"
+        ],
+        "v3_evidence_match": "B",
+        "v3_evidence_explanation": "同类实物材料或整果测试；不等于本资产、局部接触或 FEM 的 E",
+        "v3_endpoints_verified": false,
+        "v3_notes": "不等于相同条件下的实测分布；须后续验证。"
+      },
+      "density_kg_m3_derived_from_candidate_volume": null,
+      "candidate_fem_volume_m3": null,
+      "damage_force_N": {
+        "range": [
+          7,
+          35
+        ],
+        "status": "unvalidated synthetic stress-test prior retained from v1; not measured threshold or physical ground truth",
+        "scope": "sum of normal force on a single region; old bread implementation uses thumb only; adapters required",
+        "criterion": "完整彩椒；裂开或不可恢复压瘪",
+        "distribution": "undecided; no implied uniform physical distribution",
+        "ready_for_training": false,
+        "field_evidence_ids": [],
+        "enabled": false,
+        "v3_evidence_match": "C",
+        "v3_evidence_explanation": "人工情景；来源若有仅作不同判据或加载条件的背景",
+        "v3_endpoints_verified": false,
+        "v3_notes": "不等于相同条件下的实测分布；须后续验证。"
+      },
+      "legacy_audit": null,
+      "limitations": [],
+      "needs_user_review": true,
+      "enabled": false
+    },
+    {
+      "id": "new_09",
+      "name": "薄纸盒",
+      "group": "薄壁与脆弱结构",
+      "geometry_path": "risk_mvp/assets/expansion_48/visual_v1/09/visual.glb",
+      "size_xyz_mm": [
+        74.02,
+        29.61,
+        116.6
+      ],
+      "size_status": "current prepared mesh bbox; not independent real-world range",
+      "size_suggestion": {
+        "baseline_uniform_scale": 1.0,
+        "sampling_range": null,
+        "status": "review-only baseline bbox; no measured physical size distribution; choose target before scaling"
+      },
+      "mass_g": {
+        "range": [
+          8,
+          35
+        ],
+        "status": "proposed estimated range",
+        "scenario": "空薄纸盒；明显不可恢复折痕",
+        "field_evidence_ids": [],
+        "v2_evidence_match": "尚无具体匹配实例",
+        "v2_basis": "retained v1 prior or rounded candidate; source describes comparable instance, not endpoint proof",
+        "v3_evidence_match": "C",
+        "v3_evidence_explanation": "背景或估计；未匹配当前尺寸与内容",
+        "v3_endpoints_verified": false,
+        "v3_notes": "不等于相同条件下的实测分布；须后续验证。"
+      },
+      "friction_mu": {
+        "range": [
+          0.4,
+          0.9
+        ],
+        "status": "review-only effective hand-object pair candidate, uncalibrated; not directly measured XHand friction",
+        "measured_for_xhand": false,
+        "field_evidence_ids": [
+          "silicone_friction"
+        ],
+        "v3_evidence_match": "B",
+        "v3_evidence_explanation": "同类表面—硅胶替代接触，非 XHand 实测；静动摩擦可能不同",
+        "v3_endpoints_verified": false,
+        "v3_notes": "不等于相同条件下的实测分布；须后续验证。"
+      },
+      "stiffness": {
+        "class_label": "薄壁",
+        "young_modulus_kPa_range": null,
+        "usage": "descriptive only; current rigid proxy does not use Young modulus",
+        "poisson_ratio_range": null,
+        "status": "unvalidated expert prior; geometric and constitutive transfer not calibrated",
+        "field_evidence_ids": [],
+        "v3_evidence_match": "NA",
+        "v3_evidence_explanation": "未设置或不适用该整体 E；薄壳刚度受结构影响",
+        "v3_endpoints_verified": false,
+        "v3_notes": "不等于相同条件下的实测分布；须后续验证。"
+      },
+      "density_kg_m3_derived_from_candidate_volume": null,
+      "candidate_fem_volume_m3": null,
+      "damage_force_N": {
+        "range": [
+          2,
+          15
+        ],
+        "status": "unvalidated synthetic stress-test prior retained from v1; not measured threshold or physical ground truth",
+        "scope": "sum of normal force on a single region; old bread implementation uses thumb only; adapters required",
+        "criterion": "空薄纸盒；明显不可恢复折痕",
+        "distribution": "undecided; no implied uniform physical distribution",
+        "ready_for_training": false,
+        "field_evidence_ids": [],
+        "enabled": false,
+        "v3_evidence_match": "C",
+        "v3_evidence_explanation": "人工情景；来源若有仅作不同判据或加载条件的背景",
+        "v3_endpoints_verified": false,
+        "v3_notes": "不等于相同条件下的实测分布；须后续验证。"
+      },
+      "legacy_audit": null,
+      "limitations": [
+        "current rigid baseline cannot physically buckle/fracture; damage label is external"
+      ],
+      "needs_user_review": true,
+      "enabled": false
+    },
+    {
+      "id": "new_10",
+      "name": "纸筒",
+      "group": "薄壁与脆弱结构",
+      "geometry_path": "risk_mvp/assets/expansion_48/visual_v1/10/visual.glb",
+      "size_xyz_mm": [
+        50.0,
+        50.0,
+        100.0
+      ],
+      "size_status": "current prepared mesh bbox; not independent real-world range",
+      "size_suggestion": {
+        "baseline_uniform_scale": 1.0,
+        "sampling_range": null,
+        "status": "review-only baseline bbox; no measured physical size distribution; choose target before scaling"
+      },
+      "mass_g": {
+        "range": [
+          8,
+          30
+        ],
+        "status": "proposed estimated range",
+        "scenario": "约 50 mm 纸筒；明显不可恢复屈曲",
+        "field_evidence_ids": [],
+        "v2_evidence_match": "尚无具体匹配实例",
+        "v2_basis": "retained v1 prior or rounded candidate; source describes comparable instance, not endpoint proof",
+        "v3_evidence_match": "C",
+        "v3_evidence_explanation": "背景或估计；未匹配当前尺寸与内容",
+        "v3_endpoints_verified": false,
+        "v3_notes": "不等于相同条件下的实测分布；须后续验证。"
+      },
+      "friction_mu": {
+        "range": [
+          0.4,
+          0.95
+        ],
+        "status": "review-only effective hand-object pair candidate, uncalibrated; not directly measured XHand friction",
+        "measured_for_xhand": false,
+        "field_evidence_ids": [
+          "silicone_friction"
+        ],
+        "v3_evidence_match": "B",
+        "v3_evidence_explanation": "同类表面—硅胶替代接触，非 XHand 实测；静动摩擦可能不同",
+        "v3_endpoints_verified": false,
+        "v3_notes": "不等于相同条件下的实测分布；须后续验证。"
+      },
+      "stiffness": {
+        "class_label": "薄壁",
+        "young_modulus_kPa_range": null,
+        "usage": "descriptive only; current rigid proxy does not use Young modulus",
+        "poisson_ratio_range": null,
+        "status": "unvalidated expert prior; geometric and constitutive transfer not calibrated",
+        "field_evidence_ids": [],
+        "v3_evidence_match": "NA",
+        "v3_evidence_explanation": "未设置或不适用该整体 E；薄壳刚度受结构影响",
+        "v3_endpoints_verified": false,
+        "v3_notes": "不等于相同条件下的实测分布；须后续验证。"
+      },
+      "density_kg_m3_derived_from_candidate_volume": null,
+      "candidate_fem_volume_m3": null,
+      "damage_force_N": {
+        "range": [
+          3,
+          20
+        ],
+        "status": "unvalidated synthetic stress-test prior retained from v1; not measured threshold or physical ground truth",
+        "scope": "sum of normal force on a single region; old bread implementation uses thumb only; adapters required",
+        "criterion": "约 50 mm 纸筒；明显不可恢复屈曲",
+        "distribution": "undecided; no implied uniform physical distribution",
+        "ready_for_training": false,
+        "field_evidence_ids": [],
+        "enabled": false,
+        "v3_evidence_match": "C",
+        "v3_evidence_explanation": "人工情景；来源若有仅作不同判据或加载条件的背景",
+        "v3_endpoints_verified": false,
+        "v3_notes": "不等于相同条件下的实测分布；须后续验证。"
+      },
+      "legacy_audit": null,
+      "limitations": [
+        "current rigid baseline cannot physically buckle/fracture; damage label is external"
+      ],
+      "needs_user_review": true,
+      "enabled": false
+    },
+    {
+      "id": "new_11",
+      "name": "空薄塑料瓶",
+      "group": "薄壁与脆弱结构",
+      "geometry_path": "risk_mvp/assets/expansion_48/visual_v1/11/visual.glb",
+      "size_xyz_mm": [
+        51.28,
+        51.28,
+        200.0
+      ],
+      "size_status": "current prepared mesh bbox; not independent real-world range",
+      "size_suggestion": {
+        "baseline_uniform_scale": 1.0,
+        "sampling_range": null,
+        "status": "review-only baseline bbox; no measured physical size distribution; choose target before scaling"
+      },
+      "mass_g": {
+        "range": [
+          10,
+          35
+        ],
+        "status": "proposed estimated range",
+        "scenario": "空塑料瓶并带盖；明显不可恢复压瘪",
+        "field_evidence_ids": [
+          "pet_spec"
+        ],
+        "v2_evidence_match": "相关样本／材料证据；与模型及内容物仍须核对",
+        "v2_basis": "retained v1 prior or rounded candidate; source describes comparable instance, not endpoint proof",
+        "v3_evidence_match": "B",
+        "v3_evidence_explanation": "同类样品或密度推算",
+        "v3_endpoints_verified": false,
+        "v3_notes": "不等于相同条件下的实测分布；须后续验证。"
+      },
+      "friction_mu": {
+        "range": [
+          0.3,
+          0.8
+        ],
+        "status": "review-only effective hand-object pair candidate, uncalibrated; not directly measured XHand friction",
+        "measured_for_xhand": false,
+        "field_evidence_ids": [],
+        "v3_evidence_match": "C",
+        "v3_evidence_explanation": "经验范围；引用如有也是弱类比，不能反推 XHand 摩擦",
+        "v3_endpoints_verified": false,
+        "v3_notes": "不等于相同条件下的实测分布；须后续验证。"
+      },
+      "stiffness": {
+        "class_label": "薄壁",
+        "young_modulus_kPa_range": null,
+        "usage": "descriptive only; current rigid proxy does not use Young modulus",
+        "poisson_ratio_range": null,
+        "status": "unvalidated expert prior; geometric and constitutive transfer not calibrated",
+        "field_evidence_ids": [],
+        "v3_evidence_match": "NA",
+        "v3_evidence_explanation": "未设置或不适用该整体 E；薄壳刚度受结构影响",
+        "v3_endpoints_verified": false,
+        "v3_notes": "不等于相同条件下的实测分布；须后续验证。"
+      },
+      "density_kg_m3_derived_from_candidate_volume": null,
+      "candidate_fem_volume_m3": null,
+      "damage_force_N": {
+        "range": [
+          2,
+          12
+        ],
+        "status": "unvalidated synthetic stress-test prior retained from v1; not measured threshold or physical ground truth",
+        "scope": "sum of normal force on a single region; old bread implementation uses thumb only; adapters required",
+        "criterion": "空塑料瓶并带盖；明显不可恢复压瘪",
+        "distribution": "undecided; no implied uniform physical distribution",
+        "ready_for_training": false,
+        "field_evidence_ids": [],
+        "enabled": false,
+        "v3_evidence_match": "C",
+        "v3_evidence_explanation": "人工情景；来源若有仅作不同判据或加载条件的背景",
+        "v3_endpoints_verified": false,
+        "v3_notes": "不等于相同条件下的实测分布；须后续验证。"
+      },
+      "legacy_audit": null,
+      "limitations": [
+        "current rigid baseline cannot physically buckle/fracture; damage label is external"
+      ],
+      "needs_user_review": true,
+      "enabled": false
+    },
+    {
+      "id": "new_12",
+      "name": "薄塑料餐盒",
+      "group": "薄壁与脆弱结构",
+      "geometry_path": "risk_mvp/assets/expansion_48/visual_v1/12/visual.glb",
+      "size_xyz_mm": [
+        148.05,
+        152.4,
+        51.01
+      ],
+      "size_status": "current prepared mesh bbox; not independent real-world range",
+      "size_suggestion": {
+        "baseline_uniform_scale": 1.0,
+        "sampling_range": null,
+        "status": "review-only baseline bbox; no measured physical size distribution; choose target before scaling"
+      },
+      "mass_g": {
+        "range": [
+          15,
+          45
+        ],
+        "status": "proposed estimated range",
+        "scenario": "约 6 英寸空薄塑料餐盒；明显不可恢复折痕",
+        "field_evidence_ids": [
+          "container_case"
+        ],
+        "v2_evidence_match": "尚无具体匹配实例",
+        "v2_basis": "retained v1 prior or rounded candidate; source describes comparable instance, not endpoint proof",
+        "v3_evidence_match": "C",
+        "v3_evidence_explanation": "背景或估计；未匹配当前尺寸与内容",
+        "v3_endpoints_verified": false,
+        "v3_notes": "不等于相同条件下的实测分布；须后续验证。"
+      },
+      "friction_mu": {
+        "range": [
+          0.3,
+          0.8
+        ],
+        "status": "review-only effective hand-object pair candidate, uncalibrated; not directly measured XHand friction",
+        "measured_for_xhand": false,
+        "field_evidence_ids": [
+          "silicone_glass"
+        ],
+        "v3_evidence_match": "C",
+        "v3_evidence_explanation": "经验范围；引用如有也是弱类比，不能反推 XHand 摩擦",
+        "v3_endpoints_verified": false,
+        "v3_notes": "不等于相同条件下的实测分布；须后续验证。"
+      },
+      "stiffness": {
+        "class_label": "薄壁",
+        "young_modulus_kPa_range": null,
+        "usage": "descriptive only; current rigid proxy does not use Young modulus",
+        "poisson_ratio_range": null,
+        "status": "unvalidated expert prior; geometric and constitutive transfer not calibrated",
+        "field_evidence_ids": [],
+        "v3_evidence_match": "NA",
+        "v3_evidence_explanation": "未设置或不适用该整体 E；薄壳刚度受结构影响",
+        "v3_endpoints_verified": false,
+        "v3_notes": "不等于相同条件下的实测分布；须后续验证。"
+      },
+      "density_kg_m3_derived_from_candidate_volume": null,
+      "candidate_fem_volume_m3": null,
+      "damage_force_N": {
+        "range": [
+          3,
+          18
+        ],
+        "status": "unvalidated synthetic stress-test prior retained from v1; not measured threshold or physical ground truth",
+        "scope": "sum of normal force on a single region; old bread implementation uses thumb only; adapters required",
+        "criterion": "约 6 英寸空薄塑料餐盒；明显不可恢复折痕",
+        "distribution": "undecided; no implied uniform physical distribution",
+        "ready_for_training": false,
+        "field_evidence_ids": [],
+        "enabled": false,
+        "v3_evidence_match": "C",
+        "v3_evidence_explanation": "人工情景；来源若有仅作不同判据或加载条件的背景",
+        "v3_endpoints_verified": false,
+        "v3_notes": "不等于相同条件下的实测分布；须后续验证。"
+      },
+      "legacy_audit": null,
+      "limitations": [
+        "current rigid baseline cannot physically buckle/fracture; damage label is external"
+      ],
+      "needs_user_review": true,
+      "enabled": false
+    },
+    {
+      "id": "new_13",
+      "name": "薄塑料杯",
+      "group": "薄壁与脆弱结构",
+      "geometry_path": "risk_mvp/assets/expansion_48/visual_v1/13/visual.glb",
+      "size_xyz_mm": [
+        90.18,
+        90.18,
+        100.0
+      ],
+      "size_status": "current prepared mesh bbox; not independent real-world range",
+      "size_suggestion": {
+        "baseline_uniform_scale": 1.0,
+        "sampling_range": null,
+        "status": "review-only baseline bbox; no measured physical size distribution; choose target before scaling"
+      },
+      "mass_g": {
+        "range": [
+          5,
+          18
+        ],
+        "status": "proposed estimated range",
+        "scenario": "空薄塑料杯；明显不可恢复折痕",
+        "field_evidence_ids": [
+          "plastic_cup"
+        ],
+        "v2_evidence_match": "相关样本／材料证据；与模型及内容物仍须核对",
+        "v2_basis": "retained v1 prior or rounded candidate; source describes comparable instance, not endpoint proof",
+        "v3_evidence_match": "B",
+        "v3_evidence_explanation": "同类样品或密度推算",
+        "v3_endpoints_verified": false,
+        "v3_notes": "不等于相同条件下的实测分布；须后续验证。"
+      },
+      "friction_mu": {
+        "range": [
+          0.3,
+          0.8
+        ],
+        "status": "review-only effective hand-object pair candidate, uncalibrated; not directly measured XHand friction",
+        "measured_for_xhand": false,
+        "field_evidence_ids": [],
+        "v3_evidence_match": "C",
+        "v3_evidence_explanation": "经验范围；引用如有也是弱类比，不能反推 XHand 摩擦",
+        "v3_endpoints_verified": false,
+        "v3_notes": "不等于相同条件下的实测分布；须后续验证。"
+      },
+      "stiffness": {
+        "class_label": "薄壁",
+        "young_modulus_kPa_range": null,
+        "usage": "descriptive only; current rigid proxy does not use Young modulus",
+        "poisson_ratio_range": null,
+        "status": "unvalidated expert prior; geometric and constitutive transfer not calibrated",
+        "field_evidence_ids": [],
+        "v3_evidence_match": "NA",
+        "v3_evidence_explanation": "未设置或不适用该整体 E；薄壳刚度受结构影响",
+        "v3_endpoints_verified": false,
+        "v3_notes": "不等于相同条件下的实测分布；须后续验证。"
+      },
+      "density_kg_m3_derived_from_candidate_volume": null,
+      "candidate_fem_volume_m3": null,
+      "damage_force_N": {
+        "range": [
+          1,
+          8
+        ],
+        "status": "unvalidated synthetic stress-test prior retained from v1; not measured threshold or physical ground truth",
+        "scope": "sum of normal force on a single region; old bread implementation uses thumb only; adapters required",
+        "criterion": "空薄塑料杯；明显不可恢复折痕",
+        "distribution": "undecided; no implied uniform physical distribution",
+        "ready_for_training": false,
+        "field_evidence_ids": [],
+        "enabled": false,
+        "v3_evidence_match": "C",
+        "v3_evidence_explanation": "人工情景；来源若有仅作不同判据或加载条件的背景",
+        "v3_endpoints_verified": false,
+        "v3_notes": "不等于相同条件下的实测分布；须后续验证。"
+      },
+      "legacy_audit": null,
+      "limitations": [
+        "current rigid baseline cannot physically buckle/fracture; damage label is external"
+      ],
+      "needs_user_review": true,
+      "enabled": false
+    },
+    {
+      "id": "new_14",
+      "name": "粗蛋卷",
+      "group": "薄壁与脆弱结构",
+      "geometry_path": "risk_mvp/assets/expansion_48/visual_v1/14/visual.glb",
+      "size_xyz_mm": [
+        38.15,
+        36.24,
+        93.49
+      ],
+      "size_status": "current prepared mesh bbox; not independent real-world range",
+      "size_suggestion": {
+        "baseline_uniform_scale": 1.0,
+        "sampling_range": null,
+        "status": "review-only baseline bbox; no measured physical size distribution; choose target before scaling"
+      },
+      "mass_g": {
+        "range": [
+          2.5,
+          12
+        ],
+        "status": "proposed estimated range",
+        "scenario": "约直径 17 mm 的空心粗威化卷；断裂",
+        "field_evidence_ids": [
+          "wafer_spec"
+        ],
+        "v2_evidence_match": "相关样本／材料证据；与模型及内容物仍须核对",
+        "v2_basis": "retained v1 prior or rounded candidate; source describes comparable instance, not endpoint proof",
+        "v3_evidence_match": "B",
+        "v3_evidence_explanation": "同类样品或密度推算",
+        "v3_endpoints_verified": false,
+        "v3_notes": "不等于相同条件下的实测分布；须后续验证。"
+      },
+      "friction_mu": {
+        "range": [
+          0.4,
+          0.9
+        ],
+        "status": "review-only effective hand-object pair candidate, uncalibrated; not directly measured XHand friction",
+        "measured_for_xhand": false,
+        "field_evidence_ids": [],
+        "v3_evidence_match": "C",
+        "v3_evidence_explanation": "经验范围；引用如有也是弱类比，不能反推 XHand 摩擦",
+        "v3_endpoints_verified": false,
+        "v3_notes": "不等于相同条件下的实测分布；须后续验证。"
+      },
+      "stiffness": {
+        "class_label": "硬脆",
+        "young_modulus_kPa_range": null,
+        "usage": "descriptive only; current rigid proxy does not use Young modulus",
+        "poisson_ratio_range": null,
+        "status": "unvalidated expert prior; geometric and constitutive transfer not calibrated",
+        "field_evidence_ids": [],
+        "v3_evidence_match": "NA",
+        "v3_evidence_explanation": "未设置或不适用该整体 E；薄壳刚度受结构影响",
+        "v3_endpoints_verified": false,
+        "v3_notes": "不等于相同条件下的实测分布；须后续验证。"
+      },
+      "density_kg_m3_derived_from_candidate_volume": null,
+      "candidate_fem_volume_m3": null,
+      "damage_force_N": {
+        "range": [
+          0.5,
+          5
+        ],
+        "status": "unvalidated synthetic stress-test prior retained from v1; not measured threshold or physical ground truth",
+        "scope": "sum of normal force on a single region; old bread implementation uses thumb only; adapters required",
+        "criterion": "约直径 17 mm 的空心粗威化卷；断裂",
+        "distribution": "undecided; no implied uniform physical distribution",
+        "ready_for_training": false,
+        "field_evidence_ids": [],
+        "enabled": false,
+        "v3_evidence_match": "C",
+        "v3_evidence_explanation": "人工情景；来源若有仅作不同判据或加载条件的背景",
+        "v3_endpoints_verified": false,
+        "v3_notes": "不等于相同条件下的实测分布；须后续验证。"
+      },
+      "legacy_audit": null,
+      "limitations": [
+        "current rigid baseline cannot physically buckle/fracture; damage label is external"
+      ],
+      "needs_user_review": true,
+      "enabled": false
+    },
+    {
+      "id": "new_15",
+      "name": "空冰淇淋脆筒",
+      "group": "薄壁与脆弱结构",
+      "geometry_path": "risk_mvp/assets/expansion_48/visual_v1/15/visual.glb",
+      "size_xyz_mm": [
+        62.97,
+        62.97,
+        100.0
+      ],
+      "size_status": "current prepared mesh bbox; not independent real-world range",
+      "size_suggestion": {
+        "baseline_uniform_scale": 1.0,
+        "sampling_range": null,
+        "status": "review-only baseline bbox; no measured physical size distribution; choose target before scaling"
+      },
+      "mass_g": {
+        "range": [
+          4,
+          18
+        ],
+        "status": "proposed estimated range",
+        "scenario": "空脆筒；开裂",
+        "field_evidence_ids": [
+          "wafer_spec"
+        ],
+        "v2_evidence_match": "相关样本／材料证据；与模型及内容物仍须核对",
+        "v2_basis": "retained v1 prior or rounded candidate; source describes comparable instance, not endpoint proof",
+        "v3_evidence_match": "B",
+        "v3_evidence_explanation": "同类样品或密度推算",
+        "v3_endpoints_verified": false,
+        "v3_notes": "不等于相同条件下的实测分布；须后续验证。"
+      },
+      "friction_mu": {
+        "range": [
+          0.4,
+          0.95
+        ],
+        "status": "review-only effective hand-object pair candidate, uncalibrated; not directly measured XHand friction",
+        "measured_for_xhand": false,
+        "field_evidence_ids": [],
+        "v3_evidence_match": "C",
+        "v3_evidence_explanation": "经验范围；引用如有也是弱类比，不能反推 XHand 摩擦",
+        "v3_endpoints_verified": false,
+        "v3_notes": "不等于相同条件下的实测分布；须后续验证。"
+      },
+      "stiffness": {
+        "class_label": "硬脆",
+        "young_modulus_kPa_range": null,
+        "usage": "descriptive only; current rigid proxy does not use Young modulus",
+        "poisson_ratio_range": null,
+        "status": "unvalidated expert prior; geometric and constitutive transfer not calibrated",
+        "field_evidence_ids": [],
+        "v3_evidence_match": "NA",
+        "v3_evidence_explanation": "未设置或不适用该整体 E；薄壳刚度受结构影响",
+        "v3_endpoints_verified": false,
+        "v3_notes": "不等于相同条件下的实测分布；须后续验证。"
+      },
+      "density_kg_m3_derived_from_candidate_volume": null,
+      "candidate_fem_volume_m3": null,
+      "damage_force_N": {
+        "range": null,
+        "status": "unvalidated synthetic stress-test prior retained from v1; not measured threshold or physical ground truth",
+        "scope": "sum of normal force on a single region; old bread implementation uses thumb only; adapters required",
+        "criterion": "空脆筒；开裂",
+        "distribution": "undecided; no implied uniform physical distribution",
+        "ready_for_training": false,
+        "field_evidence_ids": [
+          "cone_force"
+        ],
+        "enabled": false,
+        "legacy_v2_exploratory_range_N": [
+          0.5,
+          6
+        ],
+        "v3_reason": "撤回无直接依据的 0.5–6 N 作为建议阈值；相关论文 8.28–21.66 N 是 50 mm 压头的压缩峰值，不是首次裂纹的 XHand 阈值。两者均单列，等待定义和验证。",
+        "alternative_reported_peak_N": [
+          8.28,
+          21.66
+        ],
+        "v3_evidence_match": "C",
+        "v3_evidence_explanation": "当前未定；已有压缩峰值非首次裂纹阈值",
+        "v3_endpoints_verified": false,
+        "v3_notes": "不等于相同条件下的实测分布；须后续验证。"
+      },
+      "legacy_audit": null,
+      "limitations": [
+        "current rigid baseline cannot physically buckle/fracture; damage label is external"
+      ],
+      "needs_user_review": true,
+      "enabled": false
+    },
+    {
+      "id": "new_16",
+      "name": "薄壁花盆",
+      "group": "薄壁与脆弱结构",
+      "geometry_path": "risk_mvp/assets/expansion_48/visual_v1/16/visual.glb",
+      "size_xyz_mm": [
+        94.11,
+        94.21,
+        86.44
+      ],
+      "size_status": "current prepared mesh bbox; not independent real-world range",
+      "size_suggestion": {
+        "baseline_uniform_scale": 1.0,
+        "sampling_range": null,
+        "status": "review-only baseline bbox; no measured physical size distribution; choose target before scaling"
+      },
+      "mass_g": {
+        "range": [
+          20,
+          80
+        ],
+        "status": "proposed estimated range",
+        "scenario": "空薄塑料花盆；破裂或不可恢复屈曲",
+        "field_evidence_ids": [
+          "pot_spec"
+        ],
+        "v2_evidence_match": "相关样本／材料证据；与模型及内容物仍须核对",
+        "v2_basis": "retained v1 prior or rounded candidate; source describes comparable instance, not endpoint proof",
+        "v3_evidence_match": "B",
+        "v3_evidence_explanation": "同类样品或密度推算",
+        "v3_endpoints_verified": false,
+        "v3_notes": "不等于相同条件下的实测分布；须后续验证。"
+      },
+      "friction_mu": {
+        "range": [
+          0.35,
+          0.85
+        ],
+        "status": "review-only effective hand-object pair candidate, uncalibrated; not directly measured XHand friction",
+        "measured_for_xhand": false,
+        "field_evidence_ids": [],
+        "v3_evidence_match": "C",
+        "v3_evidence_explanation": "经验范围；引用如有也是弱类比，不能反推 XHand 摩擦",
+        "v3_endpoints_verified": false,
+        "v3_notes": "不等于相同条件下的实测分布；须后续验证。"
+      },
+      "stiffness": {
+        "class_label": "薄壁",
+        "young_modulus_kPa_range": null,
+        "usage": "descriptive only; current rigid proxy does not use Young modulus",
+        "poisson_ratio_range": null,
+        "status": "unvalidated expert prior; geometric and constitutive transfer not calibrated",
+        "field_evidence_ids": [],
+        "v3_evidence_match": "NA",
+        "v3_evidence_explanation": "未设置或不适用该整体 E；薄壳刚度受结构影响",
+        "v3_endpoints_verified": false,
+        "v3_notes": "不等于相同条件下的实测分布；须后续验证。"
+      },
+      "density_kg_m3_derived_from_candidate_volume": null,
+      "candidate_fem_volume_m3": null,
+      "damage_force_N": {
+        "range": [
+          4,
+          25
+        ],
+        "status": "unvalidated synthetic stress-test prior retained from v1; not measured threshold or physical ground truth",
+        "scope": "sum of normal force on a single region; old bread implementation uses thumb only; adapters required",
+        "criterion": "空薄塑料花盆；破裂或不可恢复屈曲",
+        "distribution": "undecided; no implied uniform physical distribution",
+        "ready_for_training": false,
+        "field_evidence_ids": [],
+        "enabled": false,
+        "v3_evidence_match": "C",
+        "v3_evidence_explanation": "人工情景；来源若有仅作不同判据或加载条件的背景",
+        "v3_endpoints_verified": false,
+        "v3_notes": "不等于相同条件下的实测分布；须后续验证。"
+      },
+      "legacy_audit": null,
+      "limitations": [
+        "current rigid baseline cannot physically buckle/fracture; damage label is external"
+      ],
+      "needs_user_review": true,
+      "enabled": false
+    },
+    {
+      "id": "new_17",
+      "name": "金枪鱼罐头",
+      "group": "坚固物体",
+      "geometry_path": "risk_mvp/assets/expansion_48/visual_v1/17/visual.glb",
+      "size_xyz_mm": [
+        85.56,
+        85.54,
+        33.54
+      ],
+      "size_status": "current prepared mesh bbox; not independent real-world range",
+      "size_suggestion": {
+        "baseline_uniform_scale": 1.0,
+        "sampling_range": null,
+        "status": "review-only baseline bbox; no measured physical size distribution; choose target before scaling"
+      },
+      "mass_g": {
+        "range": [
+          140,
+          210
+        ],
+        "status": "proposed estimated range",
+        "scenario": "密封带内容物金枪鱼罐头；可见凹陷",
+        "field_evidence_ids": [
+          "ycb"
+        ],
+        "v2_evidence_match": "相关样本／材料证据；与模型及内容物仍须核对",
+        "v2_basis": "retained v1 prior or rounded candidate; source describes comparable instance, not endpoint proof",
+        "v3_evidence_match": "A",
+        "v3_evidence_explanation": "标准/标称同款，仍需确认缩放和实物状态",
+        "v3_endpoints_verified": false,
+        "v3_notes": "不等于相同条件下的实测分布；须后续验证。"
+      },
+      "friction_mu": {
+        "range": [
+          0.25,
+          0.75
+        ],
+        "status": "review-only effective hand-object pair candidate, uncalibrated; not directly measured XHand friction",
+        "measured_for_xhand": false,
+        "field_evidence_ids": [
+          "silicone_friction"
+        ],
+        "v3_evidence_match": "B",
+        "v3_evidence_explanation": "同类表面—硅胶替代接触，非 XHand 实测；静动摩擦可能不同",
+        "v3_endpoints_verified": false,
+        "v3_notes": "不等于相同条件下的实测分布；须后续验证。"
+      },
+      "stiffness": {
+        "class_label": "坚固",
+        "young_modulus_kPa_range": null,
+        "usage": "descriptive only; current rigid proxy does not use Young modulus",
+        "poisson_ratio_range": null,
+        "status": "unvalidated expert prior; geometric and constitutive transfer not calibrated",
+        "field_evidence_ids": [],
+        "v3_evidence_match": "NA",
+        "v3_evidence_explanation": "未设置或不适用该整体 E；薄壳刚度受结构影响",
+        "v3_endpoints_verified": false,
+        "v3_notes": "不等于相同条件下的实测分布；须后续验证。"
+      },
+      "density_kg_m3_derived_from_candidate_volume": null,
+      "candidate_fem_volume_m3": null,
+      "damage_force_N": {
+        "range": [
+          30,
+          120
+        ],
+        "status": "unvalidated synthetic stress-test prior retained from v1; not measured threshold or physical ground truth",
+        "scope": "sum of normal force on a single region; old bread implementation uses thumb only; adapters required",
+        "criterion": "密封带内容物金枪鱼罐头；可见凹陷",
+        "distribution": "undecided; no implied uniform physical distribution",
+        "ready_for_training": false,
+        "field_evidence_ids": [],
+        "enabled": false,
+        "v3_evidence_match": "C",
+        "v3_evidence_explanation": "人工情景；来源若有仅作不同判据或加载条件的背景",
+        "v3_endpoints_verified": false,
+        "v3_notes": "不等于相同条件下的实测分布；须后续验证。"
+      },
+      "legacy_audit": null,
+      "limitations": [],
+      "needs_user_review": true,
+      "enabled": false
+    },
+    {
+      "id": "new_18",
+      "name": "小食品盒",
+      "group": "坚固物体",
+      "geometry_path": "risk_mvp/assets/expansion_48/visual_v1/18/visual.glb",
+      "size_xyz_mm": [
+        89.4,
+        101.11,
+        30.07
+      ],
+      "size_status": "current prepared mesh bbox; not independent real-world range",
+      "size_suggestion": {
+        "baseline_uniform_scale": 1.0,
+        "sampling_range": null,
+        "status": "review-only baseline bbox; no measured physical size distribution; choose target before scaling"
+      },
+      "mass_g": {
+        "range": [
+          60,
+          130
+        ],
+        "status": "proposed estimated range",
+        "scenario": "含干食品小纸盒；显著压坏",
+        "field_evidence_ids": [
+          "ycb"
+        ],
+        "v2_evidence_match": "相关样本／材料证据；与模型及内容物仍须核对",
+        "v2_basis": "retained v1 prior or rounded candidate; source describes comparable instance, not endpoint proof",
+        "v3_evidence_match": "A",
+        "v3_evidence_explanation": "标准/标称同款，仍需确认缩放和实物状态",
+        "v3_endpoints_verified": false,
+        "v3_notes": "不等于相同条件下的实测分布；须后续验证。"
+      },
+      "friction_mu": {
+        "range": [
+          0.4,
+          0.9
+        ],
+        "status": "review-only effective hand-object pair candidate, uncalibrated; not directly measured XHand friction",
+        "measured_for_xhand": false,
+        "field_evidence_ids": [],
+        "v3_evidence_match": "C",
+        "v3_evidence_explanation": "经验范围；引用如有也是弱类比，不能反推 XHand 摩擦",
+        "v3_endpoints_verified": false,
+        "v3_notes": "不等于相同条件下的实测分布；须后续验证。"
+      },
+      "stiffness": {
+        "class_label": "较硬",
+        "young_modulus_kPa_range": null,
+        "usage": "descriptive only; current rigid proxy does not use Young modulus",
+        "poisson_ratio_range": null,
+        "status": "unvalidated expert prior; geometric and constitutive transfer not calibrated",
+        "field_evidence_ids": [],
+        "v3_evidence_match": "NA",
+        "v3_evidence_explanation": "未设置或不适用该整体 E；薄壳刚度受结构影响",
+        "v3_endpoints_verified": false,
+        "v3_notes": "不等于相同条件下的实测分布；须后续验证。"
+      },
+      "density_kg_m3_derived_from_candidate_volume": null,
+      "candidate_fem_volume_m3": null,
+      "damage_force_N": {
+        "range": [
+          10,
+          45
+        ],
+        "status": "unvalidated synthetic stress-test prior retained from v1; not measured threshold or physical ground truth",
+        "scope": "sum of normal force on a single region; old bread implementation uses thumb only; adapters required",
+        "criterion": "含干食品小纸盒；显著压坏",
+        "distribution": "undecided; no implied uniform physical distribution",
+        "ready_for_training": false,
+        "field_evidence_ids": [],
+        "enabled": false,
+        "v3_evidence_match": "C",
+        "v3_evidence_explanation": "人工情景；来源若有仅作不同判据或加载条件的背景",
+        "v3_endpoints_verified": false,
+        "v3_notes": "不等于相同条件下的实测分布；须后续验证。"
+      },
+      "legacy_audit": null,
+      "limitations": [],
+      "needs_user_review": true,
+      "enabled": false
+    },
+    {
+      "id": "new_19",
+      "name": "木块",
+      "group": "坚固物体",
+      "geometry_path": "risk_mvp/assets/expansion_48/visual_v1/19/visual.glb",
+      "size_xyz_mm": [
+        73.14,
+        72.83,
+        145.0
+      ],
+      "size_status": "current prepared mesh bbox; not independent real-world range",
+      "size_suggestion": {
+        "baseline_uniform_scale": 1.0,
+        "sampling_range": null,
+        "status": "review-only baseline bbox; no measured physical size distribution; choose target before scaling"
+      },
+      "mass_g": {
+        "range": [
+          250,
+          650
+        ],
+        "status": "proposed estimated range",
+        "scenario": "73×73×145 mm 实心木块；可见压坏",
+        "field_evidence_ids": [
+          "wood_density"
+        ],
+        "v2_evidence_match": "相关样本／材料证据；与模型及内容物仍须核对",
+        "v2_basis": "retained v1 prior or rounded candidate; source describes comparable instance, not endpoint proof",
+        "v3_evidence_match": "B",
+        "v3_evidence_explanation": "同类样品或密度推算",
+        "v3_endpoints_verified": false,
+        "v3_notes": "不等于相同条件下的实测分布；须后续验证。"
+      },
+      "friction_mu": {
+        "range": [
+          0.4,
+          1.0
+        ],
+        "status": "review-only effective hand-object pair candidate, uncalibrated; not directly measured XHand friction",
+        "measured_for_xhand": false,
+        "field_evidence_ids": [
+          "silicone_friction"
+        ],
+        "v3_evidence_match": "B",
+        "v3_evidence_explanation": "同类表面—硅胶替代接触，非 XHand 实测；静动摩擦可能不同",
+        "v3_endpoints_verified": false,
+        "v3_notes": "不等于相同条件下的实测分布；须后续验证。"
+      },
+      "stiffness": {
+        "class_label": "坚固",
+        "young_modulus_kPa_range": null,
+        "usage": "descriptive only; current rigid proxy does not use Young modulus",
+        "poisson_ratio_range": null,
+        "status": "unvalidated expert prior; geometric and constitutive transfer not calibrated",
+        "field_evidence_ids": [],
+        "v3_evidence_match": "NA",
+        "v3_evidence_explanation": "未设置或不适用该整体 E；薄壳刚度受结构影响",
+        "v3_endpoints_verified": false,
+        "v3_notes": "不等于相同条件下的实测分布；须后续验证。"
+      },
+      "density_kg_m3_derived_from_candidate_volume": null,
+      "candidate_fem_volume_m3": null,
+      "damage_force_N": {
+        "range": [
+          30,
+          120
+        ],
+        "status": "unvalidated synthetic stress-test prior retained from v1; not measured threshold or physical ground truth",
+        "scope": "sum of normal force on a single region; old bread implementation uses thumb only; adapters required",
+        "criterion": "73×73×145 mm 实心木块；可见压坏",
+        "distribution": "undecided; no implied uniform physical distribution",
+        "ready_for_training": false,
+        "field_evidence_ids": [],
+        "enabled": false,
+        "v3_evidence_match": "C",
+        "v3_evidence_explanation": "人工情景；来源若有仅作不同判据或加载条件的背景",
+        "v3_endpoints_verified": false,
+        "v3_notes": "不等于相同条件下的实测分布；须后续验证。"
+      },
+      "legacy_audit": null,
+      "limitations": [],
+      "needs_user_review": true,
+      "enabled": false
+    },
+    {
+      "id": "new_20",
+      "name": "塑料机器人玩具",
+      "group": "坚固物体",
+      "geometry_path": "risk_mvp/assets/expansion_48/visual_v1/20/visual.glb",
+      "size_xyz_mm": [
+        69.47,
+        45.81,
+        79.18
+      ],
+      "size_status": "current prepared mesh bbox; not independent real-world range",
+      "size_suggestion": {
+        "baseline_uniform_scale": 1.0,
+        "sampling_range": null,
+        "status": "review-only baseline bbox; no measured physical size distribution; choose target before scaling"
+      },
+      "mass_g": {
+        "range": [
+          30,
+          120
+        ],
+        "status": "proposed estimated range",
+        "scenario": "小塑料玩具；裂开或明显永久变形",
+        "field_evidence_ids": [],
+        "v2_evidence_match": "尚无具体匹配实例",
+        "v2_basis": "retained v1 prior or rounded candidate; source describes comparable instance, not endpoint proof",
+        "v3_evidence_match": "C",
+        "v3_evidence_explanation": "背景或估计；未匹配当前尺寸与内容",
+        "v3_endpoints_verified": false,
+        "v3_notes": "不等于相同条件下的实测分布；须后续验证。"
+      },
+      "friction_mu": {
+        "range": [
+          0.3,
+          0.9
+        ],
+        "status": "review-only effective hand-object pair candidate, uncalibrated; not directly measured XHand friction",
+        "measured_for_xhand": false,
+        "field_evidence_ids": [],
+        "v3_evidence_match": "C",
+        "v3_evidence_explanation": "经验范围；引用如有也是弱类比，不能反推 XHand 摩擦",
+        "v3_endpoints_verified": false,
+        "v3_notes": "不等于相同条件下的实测分布；须后续验证。"
+      },
+      "stiffness": {
+        "class_label": "坚固",
+        "young_modulus_kPa_range": null,
+        "usage": "descriptive only; current rigid proxy does not use Young modulus",
+        "poisson_ratio_range": null,
+        "status": "unvalidated expert prior; geometric and constitutive transfer not calibrated",
+        "field_evidence_ids": [],
+        "v3_evidence_match": "NA",
+        "v3_evidence_explanation": "未设置或不适用该整体 E；薄壳刚度受结构影响",
+        "v3_endpoints_verified": false,
+        "v3_notes": "不等于相同条件下的实测分布；须后续验证。"
+      },
+      "density_kg_m3_derived_from_candidate_volume": null,
+      "candidate_fem_volume_m3": null,
+      "damage_force_N": {
+        "range": [
+          20,
+          80
+        ],
+        "status": "unvalidated synthetic stress-test prior retained from v1; not measured threshold or physical ground truth",
+        "scope": "sum of normal force on a single region; old bread implementation uses thumb only; adapters required",
+        "criterion": "小塑料玩具；裂开或明显永久变形",
+        "distribution": "undecided; no implied uniform physical distribution",
+        "ready_for_training": false,
+        "field_evidence_ids": [],
+        "enabled": false,
+        "v3_evidence_match": "C",
+        "v3_evidence_explanation": "人工情景；来源若有仅作不同判据或加载条件的背景",
+        "v3_endpoints_verified": false,
+        "v3_notes": "不等于相同条件下的实测分布；须后续验证。"
+      },
+      "legacy_audit": null,
+      "limitations": [],
+      "needs_user_review": true,
+      "enabled": false
+    },
+    {
+      "id": "new_21",
+      "name": "洗护瓶",
+      "group": "坚固物体",
+      "geometry_path": "risk_mvp/assets/expansion_48/visual_v1/21/visual.glb",
+      "size_xyz_mm": [
+        51.07,
+        32.4,
+        160.0
+      ],
+      "size_status": "current prepared mesh bbox; not independent real-world range",
+      "size_suggestion": {
+        "baseline_uniform_scale": 1.0,
+        "sampling_range": null,
+        "status": "review-only baseline bbox; no measured physical size distribution; choose target before scaling"
+      },
+      "mass_g": {
+        "range": [
+          100,
+          250
+        ],
+        "status": "proposed estimated range",
+        "scenario": "约 160 mm 小号洗护瓶，内含部分洗护液；明显压坏",
+        "field_evidence_ids": [
+          "bottle"
+        ],
+        "v2_evidence_match": "相关样本／材料证据；与模型及内容物仍须核对",
+        "v2_basis": "retained v1 prior or rounded candidate; source describes comparable instance, not endpoint proof",
+        "v3_evidence_match": "C",
+        "v3_evidence_explanation": "背景或估计；未匹配当前尺寸与内容",
+        "v3_endpoints_verified": false,
+        "v3_notes": "不等于相同条件下的实测分布；须后续验证。"
+      },
+      "friction_mu": {
+        "range": [
+          0.3,
+          0.85
+        ],
+        "status": "review-only effective hand-object pair candidate, uncalibrated; not directly measured XHand friction",
+        "measured_for_xhand": false,
+        "field_evidence_ids": [],
+        "v3_evidence_match": "C",
+        "v3_evidence_explanation": "经验范围；引用如有也是弱类比，不能反推 XHand 摩擦",
+        "v3_endpoints_verified": false,
+        "v3_notes": "不等于相同条件下的实测分布；须后续验证。"
+      },
+      "stiffness": {
+        "class_label": "较硬",
+        "young_modulus_kPa_range": null,
+        "usage": "descriptive only; current rigid proxy does not use Young modulus",
+        "poisson_ratio_range": null,
+        "status": "unvalidated expert prior; geometric and constitutive transfer not calibrated",
+        "field_evidence_ids": [],
+        "v3_evidence_match": "NA",
+        "v3_evidence_explanation": "未设置或不适用该整体 E；薄壳刚度受结构影响",
+        "v3_endpoints_verified": false,
+        "v3_notes": "不等于相同条件下的实测分布；须后续验证。"
+      },
+      "density_kg_m3_derived_from_candidate_volume": null,
+      "candidate_fem_volume_m3": null,
+      "damage_force_N": {
+        "range": [
+          15,
+          70
+        ],
+        "status": "unvalidated synthetic stress-test prior retained from v1; not measured threshold or physical ground truth",
+        "scope": "sum of normal force on a single region; old bread implementation uses thumb only; adapters required",
+        "criterion": "约 160 mm 小号洗护瓶，内含部分洗护液；明显压坏",
+        "distribution": "undecided; no implied uniform physical distribution",
+        "ready_for_training": false,
+        "field_evidence_ids": [],
+        "enabled": false,
+        "v3_evidence_match": "C",
+        "v3_evidence_explanation": "人工情景；来源若有仅作不同判据或加载条件的背景",
+        "v3_endpoints_verified": false,
+        "v3_notes": "不等于相同条件下的实测分布；须后续验证。"
+      },
+      "legacy_audit": null,
+      "limitations": [],
+      "needs_user_review": true,
+      "enabled": false
+    },
+    {
+      "id": "new_22",
+      "name": "金属文具盒",
+      "group": "坚固物体",
+      "geometry_path": "risk_mvp/assets/expansion_48/visual_v1/22/visual.glb",
+      "size_xyz_mm": [
+        231.3,
+        99.3,
+        34.0
+      ],
+      "size_status": "current prepared mesh bbox; not independent real-world range",
+      "size_suggestion": {
+        "baseline_uniform_scale": 1.0,
+        "sampling_range": null,
+        "status": "review-only baseline bbox; no measured physical size distribution; choose target before scaling"
+      },
+      "mass_g": {
+        "range": [
+          80,
+          250
+        ],
+        "status": "proposed estimated range",
+        "scenario": "空薄金属文具盒；可见凹陷",
+        "field_evidence_ids": [],
+        "v2_evidence_match": "尚无具体匹配实例",
+        "v2_basis": "retained v1 prior or rounded candidate; source describes comparable instance, not endpoint proof",
+        "v3_evidence_match": "C",
+        "v3_evidence_explanation": "背景或估计；未匹配当前尺寸与内容",
+        "v3_endpoints_verified": false,
+        "v3_notes": "不等于相同条件下的实测分布；须后续验证。"
+      },
+      "friction_mu": {
+        "range": [
+          0.25,
+          0.8
+        ],
+        "status": "review-only effective hand-object pair candidate, uncalibrated; not directly measured XHand friction",
+        "measured_for_xhand": false,
+        "field_evidence_ids": [
+          "silicone_friction"
+        ],
+        "v3_evidence_match": "B",
+        "v3_evidence_explanation": "同类表面—硅胶替代接触，非 XHand 实测；静动摩擦可能不同",
+        "v3_endpoints_verified": false,
+        "v3_notes": "不等于相同条件下的实测分布；须后续验证。"
+      },
+      "stiffness": {
+        "class_label": "坚固",
+        "young_modulus_kPa_range": null,
+        "usage": "descriptive only; current rigid proxy does not use Young modulus",
+        "poisson_ratio_range": null,
+        "status": "unvalidated expert prior; geometric and constitutive transfer not calibrated",
+        "field_evidence_ids": [],
+        "v3_evidence_match": "NA",
+        "v3_evidence_explanation": "未设置或不适用该整体 E；薄壳刚度受结构影响",
+        "v3_endpoints_verified": false,
+        "v3_notes": "不等于相同条件下的实测分布；须后续验证。"
+      },
+      "density_kg_m3_derived_from_candidate_volume": null,
+      "candidate_fem_volume_m3": null,
+      "damage_force_N": {
+        "range": [
+          25,
+          100
+        ],
+        "status": "unvalidated synthetic stress-test prior retained from v1; not measured threshold or physical ground truth",
+        "scope": "sum of normal force on a single region; old bread implementation uses thumb only; adapters required",
+        "criterion": "空薄金属文具盒；可见凹陷",
+        "distribution": "undecided; no implied uniform physical distribution",
+        "ready_for_training": false,
+        "field_evidence_ids": [],
+        "enabled": false,
+        "v3_evidence_match": "C",
+        "v3_evidence_explanation": "人工情景；来源若有仅作不同判据或加载条件的背景",
+        "v3_endpoints_verified": false,
+        "v3_notes": "不等于相同条件下的实测分布；须后续验证。"
+      },
+      "legacy_audit": null,
+      "limitations": [],
+      "needs_user_review": true,
+      "enabled": false
+    },
+    {
+      "id": "new_23",
+      "name": "马克杯",
+      "group": "坚固物体",
+      "geometry_path": "risk_mvp/assets/expansion_48/visual_v1/23/visual.glb",
+      "size_xyz_mm": [
+        116.98,
+        93.13,
+        81.3
+      ],
+      "size_status": "current prepared mesh bbox; not independent real-world range",
+      "size_suggestion": {
+        "baseline_uniform_scale": 1.0,
+        "sampling_range": null,
+        "status": "review-only baseline bbox; no measured physical size distribution; choose target before scaling"
+      },
+      "mass_g": {
+        "range": [
+          100,
+          200
+        ],
+        "status": "proposed estimated range",
+        "scenario": "空金属马克杯，按 YCB 模型；明显变形",
+        "field_evidence_ids": [
+          "ycb"
+        ],
+        "v2_evidence_match": "相关样本／材料证据；与模型及内容物仍须核对",
+        "v2_basis": "retained v1 prior or rounded candidate; source describes comparable instance, not endpoint proof",
+        "v3_evidence_match": "A",
+        "v3_evidence_explanation": "标准/标称同款，仍需确认缩放和实物状态",
+        "v3_endpoints_verified": false,
+        "v3_notes": "不等于相同条件下的实测分布；须后续验证。"
+      },
+      "friction_mu": {
+        "range": [
+          0.25,
+          0.8
+        ],
+        "status": "review-only effective hand-object pair candidate, uncalibrated; not directly measured XHand friction",
+        "measured_for_xhand": false,
+        "field_evidence_ids": [
+          "silicone_friction"
+        ],
+        "v3_evidence_match": "B",
+        "v3_evidence_explanation": "同类表面—硅胶替代接触，非 XHand 实测；静动摩擦可能不同",
+        "v3_endpoints_verified": false,
+        "v3_notes": "不等于相同条件下的实测分布；须后续验证。"
+      },
+      "stiffness": {
+        "class_label": "坚固",
+        "young_modulus_kPa_range": null,
+        "usage": "descriptive only; current rigid proxy does not use Young modulus",
+        "poisson_ratio_range": null,
+        "status": "unvalidated expert prior; geometric and constitutive transfer not calibrated",
+        "field_evidence_ids": [],
+        "v3_evidence_match": "NA",
+        "v3_evidence_explanation": "未设置或不适用该整体 E；薄壳刚度受结构影响",
+        "v3_endpoints_verified": false,
+        "v3_notes": "不等于相同条件下的实测分布；须后续验证。"
+      },
+      "density_kg_m3_derived_from_candidate_volume": null,
+      "candidate_fem_volume_m3": null,
+      "damage_force_N": {
+        "range": [
+          20,
+          100
+        ],
+        "status": "unvalidated synthetic stress-test prior retained from v1; not measured threshold or physical ground truth",
+        "scope": "sum of normal force on a single region; old bread implementation uses thumb only; adapters required",
+        "criterion": "空金属马克杯，按 YCB 模型；明显变形",
+        "distribution": "undecided; no implied uniform physical distribution",
+        "ready_for_training": false,
+        "field_evidence_ids": [],
+        "enabled": false,
+        "v3_evidence_match": "C",
+        "v3_evidence_explanation": "人工情景；来源若有仅作不同判据或加载条件的背景",
+        "v3_endpoints_verified": false,
+        "v3_notes": "不等于相同条件下的实测分布；须后续验证。"
+      },
+      "legacy_audit": null,
+      "limitations": [],
+      "needs_user_review": true,
+      "enabled": false
+    },
+    {
+      "id": "new_24",
+      "name": "笔筒",
+      "group": "坚固物体",
+      "geometry_path": "risk_mvp/assets/expansion_48/visual_v1/24/visual.glb",
+      "size_xyz_mm": [
+        100.0,
+        100.0,
+        100.0
+      ],
+      "size_status": "current prepared mesh bbox; not independent real-world range",
+      "size_suggestion": {
+        "baseline_uniform_scale": 1.0,
+        "sampling_range": null,
+        "status": "review-only baseline bbox; no measured physical size distribution; choose target before scaling"
+      },
+      "mass_g": {
+        "range": [
+          35,
+          180
+        ],
+        "status": "proposed estimated range",
+        "scenario": "空硬塑料笔筒；明显永久形变",
+        "field_evidence_ids": [
+          "pencil_holder"
+        ],
+        "v2_evidence_match": "相关样本／材料证据；与模型及内容物仍须核对",
+        "v2_basis": "retained v1 prior or rounded candidate; source describes comparable instance, not endpoint proof",
+        "v3_evidence_match": "B",
+        "v3_evidence_explanation": "同类样品或密度推算",
+        "v3_endpoints_verified": false,
+        "v3_notes": "不等于相同条件下的实测分布；须后续验证。"
+      },
+      "friction_mu": {
+        "range": [
+          0.3,
+          0.85
+        ],
+        "status": "review-only effective hand-object pair candidate, uncalibrated; not directly measured XHand friction",
+        "measured_for_xhand": false,
+        "field_evidence_ids": [],
+        "v3_evidence_match": "C",
+        "v3_evidence_explanation": "经验范围；引用如有也是弱类比，不能反推 XHand 摩擦",
+        "v3_endpoints_verified": false,
+        "v3_notes": "不等于相同条件下的实测分布；须后续验证。"
+      },
+      "stiffness": {
+        "class_label": "较硬",
+        "young_modulus_kPa_range": null,
+        "usage": "descriptive only; current rigid proxy does not use Young modulus",
+        "poisson_ratio_range": null,
+        "status": "unvalidated expert prior; geometric and constitutive transfer not calibrated",
+        "field_evidence_ids": [],
+        "v3_evidence_match": "NA",
+        "v3_evidence_explanation": "未设置或不适用该整体 E；薄壳刚度受结构影响",
+        "v3_endpoints_verified": false,
+        "v3_notes": "不等于相同条件下的实测分布；须后续验证。"
+      },
+      "density_kg_m3_derived_from_candidate_volume": null,
+      "candidate_fem_volume_m3": null,
+      "damage_force_N": {
+        "range": [
+          15,
+          70
+        ],
+        "status": "unvalidated synthetic stress-test prior retained from v1; not measured threshold or physical ground truth",
+        "scope": "sum of normal force on a single region; old bread implementation uses thumb only; adapters required",
+        "criterion": "空硬塑料笔筒；明显永久形变",
+        "distribution": "undecided; no implied uniform physical distribution",
+        "ready_for_training": false,
+        "field_evidence_ids": [],
+        "enabled": false,
+        "v3_evidence_match": "C",
+        "v3_evidence_explanation": "人工情景；来源若有仅作不同判据或加载条件的背景",
+        "v3_endpoints_verified": false,
+        "v3_notes": "不等于相同条件下的实测分布；须后续验证。"
+      },
+      "legacy_audit": null,
+      "limitations": [],
+      "needs_user_review": true,
+      "enabled": false
+    },
+    {
+      "id": "new_25",
+      "name": "厨房海绵",
+      "group": "柔软可压缩",
+      "geometry_path": "risk_mvp/assets/expansion_48/visual_v1/25/visual.glb",
+      "size_xyz_mm": [
+        110.0,
+        73.53,
+        27.5
+      ],
+      "size_status": "current prepared mesh bbox; not independent real-world range",
+      "size_suggestion": {
+        "baseline_uniform_scale": 1.0,
+        "sampling_range": null,
+        "status": "review-only baseline bbox; no measured physical size distribution; choose target before scaling"
+      },
+      "mass_g": {
+        "range": [
+          4,
+          20
+        ],
+        "status": "proposed estimated range",
+        "scenario": "干燥小厨房海绵；撕裂或显著不可恢复压痕",
+        "field_evidence_ids": [
+          "sponge_spec"
+        ],
+        "v2_evidence_match": "相关样本／材料证据；与模型及内容物仍须核对",
+        "v2_basis": "retained v1 prior or rounded candidate; source describes comparable instance, not endpoint proof",
+        "v3_evidence_match": "B",
+        "v3_evidence_explanation": "同类样品或密度推算",
+        "v3_endpoints_verified": false,
+        "v3_notes": "不等于相同条件下的实测分布；须后续验证。"
+      },
+      "friction_mu": {
+        "range": [
+          0.5,
+          1.2
+        ],
+        "status": "review-only effective hand-object pair candidate, uncalibrated; not directly measured XHand friction",
+        "measured_for_xhand": false,
+        "field_evidence_ids": [],
+        "v3_evidence_match": "C",
+        "v3_evidence_explanation": "经验范围；引用如有也是弱类比，不能反推 XHand 摩擦",
+        "v3_endpoints_verified": false,
+        "v3_notes": "不等于相同条件下的实测分布；须后续验证。"
+      },
+      "stiffness": {
+        "class_label": "软",
+        "young_modulus_kPa_range": [
+          15,
+          80
+        ],
+        "usage": "FEM candidate prior",
+        "poisson_ratio_range": [
+          0.25,
+          0.4
+        ],
+        "status": "unvalidated expert prior; geometric and constitutive transfer not calibrated",
+        "field_evidence_ids": [
+          "foam_modulus"
+        ],
+        "whole_object_stiffness_reference": {
+          "estimated_N_per_m": 1045,
+          "source_id": "pokeflex",
+          "status": "different larger specimen and loading; not a FEM Young modulus"
+        },
+        "v3_evidence_match": "B",
+        "v3_evidence_explanation": "同类实物材料或整果测试；不等于本资产、局部接触或 FEM 的 E",
+        "v3_endpoints_verified": false,
+        "v3_notes": "不等于相同条件下的实测分布；须后续验证。"
+      },
+      "density_kg_m3_derived_from_candidate_volume": [
+        20.9,
+        104.4
+      ],
+      "candidate_fem_volume_m3": 0.00019149306643296378,
+      "damage_force_N": {
+        "range": [
+          10,
+          45
+        ],
+        "status": "unvalidated synthetic stress-test prior retained from v1; not measured threshold or physical ground truth",
+        "scope": "sum of normal force on a single region; old bread implementation uses thumb only; adapters required",
+        "criterion": "干燥小厨房海绵；撕裂或显著不可恢复压痕",
+        "distribution": "undecided; no implied uniform physical distribution",
+        "ready_for_training": false,
+        "field_evidence_ids": [],
+        "enabled": false,
+        "v3_evidence_match": "C",
+        "v3_evidence_explanation": "人工情景；来源若有仅作不同判据或加载条件的背景",
+        "v3_endpoints_verified": false,
+        "v3_notes": "不等于相同条件下的实测分布；须后续验证。"
+      },
+      "legacy_audit": null,
+      "limitations": [],
+      "needs_user_review": true,
+      "enabled": false
+    },
+    {
+      "id": "new_26",
+      "name": "天然沐浴海绵",
+      "group": "柔软可压缩",
+      "geometry_path": "risk_mvp/assets/expansion_48/visual_v1/26/visual.glb",
+      "size_xyz_mm": [
+        120.0,
+        79.21,
+        77.22
+      ],
+      "size_status": "current prepared mesh bbox; not independent real-world range",
+      "size_suggestion": {
+        "baseline_uniform_scale": 1.0,
+        "sampling_range": null,
+        "status": "review-only baseline bbox; no measured physical size distribution; choose target before scaling"
+      },
+      "mass_g": {
+        "range": [
+          8,
+          35
+        ],
+        "status": "proposed estimated range",
+        "scenario": "干燥天然海绵；撕裂或明显不可恢复损坏",
+        "field_evidence_ids": [],
+        "v2_evidence_match": "尚无具体匹配实例",
+        "v2_basis": "retained v1 prior or rounded candidate; source describes comparable instance, not endpoint proof",
+        "v3_evidence_match": "C",
+        "v3_evidence_explanation": "背景或估计；未匹配当前尺寸与内容",
+        "v3_endpoints_verified": false,
+        "v3_notes": "不等于相同条件下的实测分布；须后续验证。"
+      },
+      "friction_mu": {
+        "range": [
+          0.55,
+          1.2
+        ],
+        "status": "review-only effective hand-object pair candidate, uncalibrated; not directly measured XHand friction",
+        "measured_for_xhand": false,
+        "field_evidence_ids": [],
+        "v3_evidence_match": "C",
+        "v3_evidence_explanation": "经验范围；引用如有也是弱类比，不能反推 XHand 摩擦",
+        "v3_endpoints_verified": false,
+        "v3_notes": "不等于相同条件下的实测分布；须后续验证。"
+      },
+      "stiffness": {
+        "class_label": "软",
+        "young_modulus_kPa_range": [
+          10,
+          80
+        ],
+        "usage": "FEM candidate prior",
+        "poisson_ratio_range": [
+          0.25,
+          0.4
+        ],
+        "status": "unvalidated expert prior; geometric and constitutive transfer not calibrated",
+        "field_evidence_ids": [
+          "foam_modulus"
+        ],
+        "v3_evidence_match": "C",
+        "v3_evidence_explanation": "假设或弱类比；不是已证实材料模量",
+        "v3_endpoints_verified": false,
+        "v3_notes": "不等于相同条件下的实测分布；须后续验证。"
+      },
+      "density_kg_m3_derived_from_candidate_volume": [
+        23.6,
+        103.2
+      ],
+      "candidate_fem_volume_m3": 0.0003390146457087033,
+      "damage_force_N": {
+        "range": [
+          8,
+          40
+        ],
+        "status": "unvalidated synthetic stress-test prior retained from v1; not measured threshold or physical ground truth",
+        "scope": "sum of normal force on a single region; old bread implementation uses thumb only; adapters required",
+        "criterion": "干燥天然海绵；撕裂或明显不可恢复损坏",
+        "distribution": "undecided; no implied uniform physical distribution",
+        "ready_for_training": false,
+        "field_evidence_ids": [],
+        "enabled": false,
+        "v3_evidence_match": "C",
+        "v3_evidence_explanation": "人工情景；来源若有仅作不同判据或加载条件的背景",
+        "v3_endpoints_verified": false,
+        "v3_notes": "不等于相同条件下的实测分布；须后续验证。"
+      },
+      "legacy_audit": null,
+      "limitations": [],
+      "needs_user_review": true,
+      "enabled": false
+    },
+    {
+      "id": "new_27",
+      "name": "杯子蛋糕",
+      "group": "柔软可压缩",
+      "geometry_path": "risk_mvp/assets/expansion_48/visual_v1/27/visual.glb",
+      "size_xyz_mm": [
+        86.33,
+        87.16,
+        90.0
+      ],
+      "size_status": "current prepared mesh bbox; not independent real-world range",
+      "size_suggestion": {
+        "baseline_uniform_scale": 1.0,
+        "sampling_range": null,
+        "status": "review-only baseline bbox; no measured physical size distribution; choose target before scaling"
+      },
+      "mass_g": {
+        "range": [
+          45,
+          100
+        ],
+        "status": "proposed estimated range",
+        "scenario": "单个杯子蛋糕；明显压坏",
+        "field_evidence_ids": [
+          "cake"
+        ],
+        "v2_evidence_match": "相关样本／材料证据；与模型及内容物仍须核对",
+        "v2_basis": "retained v1 prior or rounded candidate; source describes comparable instance, not endpoint proof",
+        "v3_evidence_match": "C",
+        "v3_evidence_explanation": "背景或估计；未匹配当前尺寸与内容",
+        "v3_endpoints_verified": false,
+        "v3_notes": "不等于相同条件下的实测分布；须后续验证。"
+      },
+      "friction_mu": {
+        "range": [
+          0.5,
+          1.0
+        ],
+        "status": "review-only effective hand-object pair candidate, uncalibrated; not directly measured XHand friction",
+        "measured_for_xhand": false,
+        "field_evidence_ids": [],
+        "v3_evidence_match": "C",
+        "v3_evidence_explanation": "经验范围；引用如有也是弱类比，不能反推 XHand 摩擦",
+        "v3_endpoints_verified": false,
+        "v3_notes": "不等于相同条件下的实测分布；须后续验证。"
+      },
+      "stiffness": {
+        "class_label": "软",
+        "young_modulus_kPa_range": [
+          15,
+          70
+        ],
+        "usage": "FEM candidate prior",
+        "poisson_ratio_range": [
+          0.25,
+          0.4
+        ],
+        "status": "unvalidated expert prior; geometric and constitutive transfer not calibrated",
+        "field_evidence_ids": [],
+        "v3_evidence_match": "C",
+        "v3_evidence_explanation": "假设或弱类比；不是已证实材料模量",
+        "v3_endpoints_verified": false,
+        "v3_notes": "不等于相同条件下的实测分布；须后续验证。"
+      },
+      "density_kg_m3_derived_from_candidate_volume": [
+        126.8,
+        281.7
+      ],
+      "candidate_fem_volume_m3": 0.0003549264218754258,
+      "damage_force_N": {
+        "range": [
+          2,
+          12
+        ],
+        "status": "unvalidated synthetic stress-test prior retained from v1; not measured threshold or physical ground truth",
+        "scope": "sum of normal force on a single region; old bread implementation uses thumb only; adapters required",
+        "criterion": "单个杯子蛋糕；明显压坏",
+        "distribution": "undecided; no implied uniform physical distribution",
+        "ready_for_training": false,
+        "field_evidence_ids": [],
+        "enabled": false,
+        "v3_evidence_match": "C",
+        "v3_evidence_explanation": "人工情景；来源若有仅作不同判据或加载条件的背景",
+        "v3_endpoints_verified": false,
+        "v3_notes": "不等于相同条件下的实测分布；须后续验证。"
+      },
+      "legacy_audit": null,
+      "limitations": [],
+      "needs_user_review": true,
+      "enabled": false
+    },
+    {
+      "id": "new_28",
+      "name": "小毛绒兔",
+      "group": "柔软可压缩",
+      "geometry_path": "risk_mvp/assets/expansion_48/visual_v1/28/visual.glb",
+      "size_xyz_mm": [
+        80.43,
+        90.25,
+        130.0
+      ],
+      "size_status": "current prepared mesh bbox; not independent real-world range",
+      "size_suggestion": {
+        "baseline_uniform_scale": 1.0,
+        "sampling_range": null,
+        "status": "review-only baseline bbox; no measured physical size distribution; choose target before scaling"
+      },
+      "mass_g": {
+        "range": [
+          20,
+          70
+        ],
+        "status": "proposed estimated range",
+        "scenario": "小毛绒兔；撕裂或明显永久变形",
+        "field_evidence_ids": [
+          "plush"
+        ],
+        "v2_evidence_match": "相关样本／材料证据；与模型及内容物仍须核对",
+        "v2_basis": "retained v1 prior or rounded candidate; source describes comparable instance, not endpoint proof",
+        "v3_evidence_match": "B",
+        "v3_evidence_explanation": "同类样品或密度推算",
+        "v3_endpoints_verified": false,
+        "v3_notes": "不等于相同条件下的实测分布；须后续验证。"
+      },
+      "friction_mu": {
+        "range": [
+          0.5,
+          1.1
+        ],
+        "status": "review-only effective hand-object pair candidate, uncalibrated; not directly measured XHand friction",
+        "measured_for_xhand": false,
+        "field_evidence_ids": [],
+        "v3_evidence_match": "C",
+        "v3_evidence_explanation": "经验范围；引用如有也是弱类比，不能反推 XHand 摩擦",
+        "v3_endpoints_verified": false,
+        "v3_notes": "不等于相同条件下的实测分布；须后续验证。"
+      },
+      "stiffness": {
+        "class_label": "软",
+        "young_modulus_kPa_range": [
+          10,
+          100
+        ],
+        "usage": "FEM candidate prior",
+        "poisson_ratio_range": [
+          0.25,
+          0.4
+        ],
+        "status": "unvalidated expert prior; geometric and constitutive transfer not calibrated",
+        "field_evidence_ids": [],
+        "v3_evidence_match": "C",
+        "v3_evidence_explanation": "假设或弱类比；不是已证实材料模量",
+        "v3_endpoints_verified": false,
+        "v3_notes": "不等于相同条件下的实测分布；须后续验证。"
+      },
+      "density_kg_m3_derived_from_candidate_volume": [
+        99.4,
+        348.0
+      ],
+      "candidate_fem_volume_m3": 0.00020116917662328952,
+      "damage_force_N": {
+        "range": [
+          15,
+          60
+        ],
+        "status": "unvalidated synthetic stress-test prior retained from v1; not measured threshold or physical ground truth",
+        "scope": "sum of normal force on a single region; old bread implementation uses thumb only; adapters required",
+        "criterion": "小毛绒兔；撕裂或明显永久变形",
+        "distribution": "undecided; no implied uniform physical distribution",
+        "ready_for_training": false,
+        "field_evidence_ids": [],
+        "enabled": false,
+        "v3_evidence_match": "C",
+        "v3_evidence_explanation": "人工情景；来源若有仅作不同判据或加载条件的背景",
+        "v3_endpoints_verified": false,
+        "v3_notes": "不等于相同条件下的实测分布；须后续验证。"
+      },
+      "legacy_audit": null,
+      "limitations": [],
+      "needs_user_review": true,
+      "enabled": false
+    },
+    {
+      "id": "new_29",
+      "name": "橡胶鸭",
+      "group": "柔软可压缩",
+      "geometry_path": "risk_mvp/assets/expansion_48/visual_v1/29/visual.glb",
+      "size_xyz_mm": [
+        69.19,
+        90.0,
+        75.52
+      ],
+      "size_status": "current prepared mesh bbox; not independent real-world range",
+      "size_suggestion": {
+        "baseline_uniform_scale": 1.0,
+        "sampling_range": null,
+        "status": "review-only baseline bbox; no measured physical size distribution; choose target before scaling"
+      },
+      "mass_g": {
+        "range": [
+          25,
+          65
+        ],
+        "status": "proposed estimated range",
+        "scenario": "中空橡胶鸭；结构近似未验证，数值是实体占位而非壳材料",
+        "field_evidence_ids": [
+          "duck_spec"
+        ],
+        "v2_evidence_match": "相关样本／材料证据；与模型及内容物仍须核对",
+        "v2_basis": "retained v1 prior or rounded candidate; source describes comparable instance, not endpoint proof",
+        "v3_evidence_match": "B",
+        "v3_evidence_explanation": "同类样品或密度推算",
+        "v3_endpoints_verified": false,
+        "v3_notes": "不等于相同条件下的实测分布；须后续验证。"
+      },
+      "friction_mu": {
+        "range": [
+          0.45,
+          1.1
+        ],
+        "status": "review-only effective hand-object pair candidate, uncalibrated; not directly measured XHand friction",
+        "measured_for_xhand": false,
+        "field_evidence_ids": [],
+        "v3_evidence_match": "C",
+        "v3_evidence_explanation": "经验范围；引用如有也是弱类比，不能反推 XHand 摩擦",
+        "v3_endpoints_verified": false,
+        "v3_notes": "不等于相同条件下的实测分布；须后续验证。"
+      },
+      "stiffness": {
+        "class_label": "空心弹性",
+        "young_modulus_kPa_range": [
+          30,
+          200
+        ],
+        "usage": "FEM candidate prior",
+        "poisson_ratio_range": [
+          0.4,
+          0.48
+        ],
+        "status": "unvalidated expert prior; geometric and constitutive transfer not calibrated",
+        "field_evidence_ids": [],
+        "v3_evidence_match": "C",
+        "v3_evidence_explanation": "假设或弱类比；不是已证实材料模量",
+        "v3_endpoints_verified": false,
+        "v3_notes": "不等于相同条件下的实测分布；须后续验证。"
+      },
+      "density_kg_m3_derived_from_candidate_volume": [
+        140.5,
+        365.2
+      ],
+      "candidate_fem_volume_m3": 0.00017796997092570143,
+      "damage_force_N": {
+        "range": [
+          15,
+          80
+        ],
+        "status": "unvalidated synthetic stress-test prior retained from v1; not measured threshold or physical ground truth",
+        "scope": "sum of normal force on a single region; old bread implementation uses thumb only; adapters required",
+        "criterion": "中空橡胶鸭；结构近似未验证，数值是实体占位而非壳材料",
+        "distribution": "undecided; no implied uniform physical distribution",
+        "ready_for_training": false,
+        "field_evidence_ids": [],
+        "enabled": false,
+        "v3_evidence_match": "C",
+        "v3_evidence_explanation": "人工情景；来源若有仅作不同判据或加载条件的背景",
+        "v3_endpoints_verified": false,
+        "v3_notes": "不等于相同条件下的实测分布；须后续验证。"
+      },
+      "legacy_audit": null,
+      "limitations": [
+        "real rubber duck is likely hollow; solid FEM candidate not physically equivalent"
+      ],
+      "needs_user_review": true,
+      "enabled": false
+    },
+    {
+      "id": "new_30",
+      "name": "大果冻",
+      "group": "柔软可压缩",
+      "geometry_path": "risk_mvp/assets/expansion_48/visual_v1/30/visual.glb",
+      "size_xyz_mm": [
+        85.0,
+        84.78,
+        52.98
+      ],
+      "size_status": "current prepared mesh bbox; not independent real-world range",
+      "size_suggestion": {
+        "baseline_uniform_scale": 1.0,
+        "sampling_range": null,
+        "status": "review-only baseline bbox; no measured physical size distribution; choose target before scaling"
+      },
+      "mass_g": {
+        "range": [
+          65,
+          72
+        ],
+        "status": "proposed estimated range",
+        "scenario": "无容器大果冻；明显破碎；参考网格体积偏小",
+        "field_evidence_ids": [
+          "gel_density"
+        ],
+        "v2_evidence_match": "相关样本／材料证据；与模型及内容物仍须核对",
+        "v2_basis": "FEM volume 66.172 cm³ × example gelatin-gel density 1.009–1.043 g/cm³ ≈ 66.8–69.0 g; 65–72 g is rounded heuristic.",
+        "v3_needs_geometry_review": true,
+        "v3_geometry_note": "FEM 候选体积 66.17 cm³，仅为视觉轴对齐包围盒体积约 381.8 cm³ 的 17.3%；需检查内部几何，不以此证明资产为完整果冻。65–72 g 仅在当前候选体积确实代表实体时成立。",
+        "v3_evidence_match": "B",
+        "v3_evidence_explanation": "同类样品或密度推算",
+        "v3_endpoints_verified": false,
+        "v3_notes": "不等于相同条件下的实测分布；须后续验证。"
+      },
+      "friction_mu": {
+        "range": [
+          0.25,
+          0.85
+        ],
+        "status": "review-only effective hand-object pair candidate, uncalibrated; not directly measured XHand friction",
+        "measured_for_xhand": false,
+        "field_evidence_ids": [],
+        "v3_evidence_match": "C",
+        "v3_evidence_explanation": "经验范围；引用如有也是弱类比，不能反推 XHand 摩擦",
+        "v3_endpoints_verified": false,
+        "v3_notes": "不等于相同条件下的实测分布；须后续验证。"
+      },
+      "stiffness": {
+        "class_label": "很软",
+        "young_modulus_kPa_range": [
+          3,
+          40
+        ],
+        "usage": "FEM candidate prior",
+        "poisson_ratio_range": [
+          0.4,
+          0.48
+        ],
+        "status": "unvalidated expert prior; geometric and constitutive transfer not calibrated",
+        "field_evidence_ids": [
+          "gel_modulus"
+        ],
+        "v3_evidence_match": "C",
+        "v3_evidence_explanation": "假设或弱类比；不是已证实材料模量",
+        "v3_endpoints_verified": false,
+        "v3_notes": "不等于相同条件下的实测分布；须后续验证。"
+      },
+      "density_kg_m3_derived_from_candidate_volume": [
+        982.3,
+        1088.1
+      ],
+      "candidate_fem_volume_m3": 6.61720710287858e-05,
+      "damage_force_N": {
+        "range": [
+          1,
+          8
+        ],
+        "status": "unvalidated synthetic stress-test prior retained from v1; not measured threshold or physical ground truth",
+        "scope": "sum of normal force on a single region; old bread implementation uses thumb only; adapters required",
+        "criterion": "无容器大果冻；明显破碎；参考网格体积偏小",
+        "distribution": "undecided; no implied uniform physical distribution",
+        "ready_for_training": false,
+        "field_evidence_ids": [],
+        "enabled": false,
+        "v3_evidence_match": "C",
+        "v3_evidence_explanation": "人工情景；来源若有仅作不同判据或加载条件的背景",
+        "v3_endpoints_verified": false,
+        "v3_notes": "不等于相同条件下的实测分布；须后续验证。"
+      },
+      "legacy_audit": null,
+      "limitations": [
+        "candidate volume about 66 cm3; assumed 55-90 g produces effective density; geometry needs review"
+      ],
+      "needs_user_review": true,
+      "enabled": false
+    },
+    {
+      "id": "new_31",
+      "name": "豆腐块",
+      "group": "柔软可压缩",
+      "geometry_path": "risk_mvp/assets/expansion_48/visual_v1/31/visual.glb",
+      "size_xyz_mm": [
+        80.0,
+        70.0,
+        45.0
+      ],
+      "size_status": "current prepared mesh bbox; not independent real-world range",
+      "size_suggestion": {
+        "baseline_uniform_scale": 1.0,
+        "sampling_range": null,
+        "status": "review-only baseline bbox; no measured physical size distribution; choose target before scaling"
+      },
+      "mass_g": {
+        "range": [
+          245,
+          257
+        ],
+        "status": "proposed estimated range",
+        "scenario": "约 80×70×45 mm 嫩至中等豆腐；明显碎裂",
+        "field_evidence_ids": [
+          "tofu_density"
+        ],
+        "v2_evidence_match": "相关样本／材料证据；与模型及内容物仍须核对",
+        "v2_basis": "FEM volume 240.335 cm³ × sample tofu density 1.02–1.07 g/cm³ ≈ 245.1–257.2 g; rounded heuristic; same geometry only.",
+        "v3_evidence_match": "B",
+        "v3_evidence_explanation": "同类样品或密度推算",
+        "v3_endpoints_verified": false,
+        "v3_notes": "不等于相同条件下的实测分布；须后续验证。"
+      },
+      "friction_mu": {
+        "range": [
+          0.3,
+          0.85
+        ],
+        "status": "review-only effective hand-object pair candidate, uncalibrated; not directly measured XHand friction",
+        "measured_for_xhand": false,
+        "field_evidence_ids": [],
+        "v3_evidence_match": "C",
+        "v3_evidence_explanation": "经验范围；引用如有也是弱类比，不能反推 XHand 摩擦",
+        "v3_endpoints_verified": false,
+        "v3_notes": "不等于相同条件下的实测分布；须后续验证。"
+      },
+      "stiffness": {
+        "class_label": "很软",
+        "young_modulus_kPa_range": [
+          10,
+          60
+        ],
+        "usage": "FEM candidate prior",
+        "poisson_ratio_range": [
+          0.4,
+          0.48
+        ],
+        "status": "unvalidated expert prior; geometric and constitutive transfer not calibrated",
+        "field_evidence_ids": [
+          "tofu_modulus"
+        ],
+        "v3_evidence_match": "B",
+        "v3_evidence_explanation": "同类实物材料或整果测试；不等于本资产、局部接触或 FEM 的 E",
+        "v3_endpoints_verified": false,
+        "v3_notes": "不等于相同条件下的实测分布；须后续验证。"
+      },
+      "density_kg_m3_derived_from_candidate_volume": [
+        1019.4,
+        1069.3
+      ],
+      "candidate_fem_volume_m3": 0.00024033510747489134,
+      "damage_force_N": {
+        "range": [
+          0.5,
+          8
+        ],
+        "status": "unvalidated synthetic stress-test prior retained from v1; not measured threshold or physical ground truth",
+        "scope": "sum of normal force on a single region; old bread implementation uses thumb only; adapters required",
+        "criterion": "约 80×70×45 mm 嫩至中等豆腐；明显碎裂",
+        "distribution": "undecided; no implied uniform physical distribution",
+        "ready_for_training": false,
+        "field_evidence_ids": [
+          "tofu_force"
+        ],
+        "enabled": false,
+        "v3_evidence_match": "C",
+        "v3_evidence_explanation": "人工情景；来源若有仅作不同判据或加载条件的背景",
+        "v3_endpoints_verified": false,
+        "v3_notes": "不等于相同条件下的实测分布；须后续验证。"
+      },
+      "legacy_audit": null,
+      "limitations": [],
+      "needs_user_review": true,
+      "enabled": false
+    },
+    {
+      "id": "new_32",
+      "name": "软解压球",
+      "group": "柔软可压缩",
+      "geometry_path": "risk_mvp/assets/expansion_48/visual_v1/32/visual.glb",
+      "size_xyz_mm": [
+        70.0,
+        70.0,
+        70.0
+      ],
+      "size_status": "current prepared mesh bbox; not independent real-world range",
+      "size_suggestion": {
+        "baseline_uniform_scale": 1.0,
+        "sampling_range": null,
+        "status": "review-only baseline bbox; no measured physical size distribution; choose target before scaling"
+      },
+      "mass_g": {
+        "range": [
+          20,
+          35
+        ],
+        "status": "proposed estimated range",
+        "scenario": "软解压球；破裂或明显永久变形，填充结构未知",
+        "field_evidence_ids": [
+          "soft_ball"
+        ],
+        "v2_evidence_match": "相关样本／材料证据；与模型及内容物仍须核对",
+        "v2_basis": "Assume 70 mm PU foam ball, not gel-filled; example 25 g; interval is proposed.",
+        "v3_evidence_match": "B",
+        "v3_evidence_explanation": "同类样品或密度推算",
+        "v3_endpoints_verified": false,
+        "v3_notes": "不等于相同条件下的实测分布；须后续验证。"
+      },
+      "friction_mu": {
+        "range": [
+          0.45,
+          1.1
+        ],
+        "status": "review-only effective hand-object pair candidate, uncalibrated; not directly measured XHand friction",
+        "measured_for_xhand": false,
+        "field_evidence_ids": [],
+        "v3_evidence_match": "C",
+        "v3_evidence_explanation": "经验范围；引用如有也是弱类比，不能反推 XHand 摩擦",
+        "v3_endpoints_verified": false,
+        "v3_notes": "不等于相同条件下的实测分布；须后续验证。"
+      },
+      "stiffness": {
+        "class_label": "软",
+        "young_modulus_kPa_range": [
+          15,
+          120
+        ],
+        "usage": "FEM candidate prior",
+        "poisson_ratio_range": [
+          0.25,
+          0.4
+        ],
+        "status": "unvalidated expert prior; geometric and constitutive transfer not calibrated",
+        "field_evidence_ids": [],
+        "v3_evidence_match": "C",
+        "v3_evidence_explanation": "假设或弱类比；不是已证实材料模量",
+        "v3_endpoints_verified": false,
+        "v3_notes": "不等于相同条件下的实测分布；须后续验证。"
+      },
+      "density_kg_m3_derived_from_candidate_volume": [
+        115.3,
+        201.8
+      ],
+      "candidate_fem_volume_m3": 0.00017342719044170318,
+      "damage_force_N": {
+        "range": [
+          15,
+          70
+        ],
+        "status": "unvalidated synthetic stress-test prior retained from v1; not measured threshold or physical ground truth",
+        "scope": "sum of normal force on a single region; old bread implementation uses thumb only; adapters required",
+        "criterion": "软解压球；破裂或明显永久变形，填充结构未知",
+        "distribution": "undecided; no implied uniform physical distribution",
+        "ready_for_training": false,
+        "field_evidence_ids": [],
+        "enabled": false,
+        "v3_evidence_match": "C",
+        "v3_evidence_explanation": "人工情景；来源若有仅作不同判据或加载条件的背景",
+        "v3_endpoints_verified": false,
+        "v3_notes": "不等于相同条件下的实测分布；须后续验证。"
+      },
+      "legacy_audit": null,
+      "limitations": [],
+      "needs_user_review": true,
+      "enabled": false
+    }
+  ]
+}

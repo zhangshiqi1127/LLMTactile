@@ -1,0 +1,659 @@
+{
+  "scope": "documentation review only; no asset, parameter or old simulation change",
+  "parameters_input": "docs/dataset_48_nominal_parameter_review_v1.json",
+  "n_objects": 48,
+  "mass_review_status": "current draft values retained; discrepancies and conditional alternatives require review",
+  "flags": {
+    "012_strawberry": {
+      "name": "草莓",
+      "current_mass_g": 23.5,
+      "volume_cm3": 48.32,
+      "volume_method": "视觉网格焊接后闭合体积",
+      "current_effective_density_g_cm3": 0.486,
+      "reference_density_g_cm3": 0.896,
+      "sample_density_times_volume_g": 43.3,
+      "interpretation": "近似估算，品种、外形、叶片和模型体积均影响；非实测质量",
+      "reference_url": "https://cris.unibo.it/retrieve/3e82ad58-c684-466b-92f6-be8e471915d9/j.jfoodeng.2018.03.030.pdf#page=7",
+      "changed": false
+    },
+    "015_peach": {
+      "name": "桃子",
+      "current_mass_g": 135.0,
+      "volume_cm3": 117.21,
+      "volume_method": "视觉网格焊接后闭合体积",
+      "current_effective_density_g_cm3": 1.152,
+      "reference_density_g_cm3": 1.0,
+      "sample_density_times_volume_g": 117.2,
+      "interpretation": "近似估算，品种、外形、叶片和模型体积均影响；非实测质量",
+      "reference_url": "https://www.mdpi.com/2304-8158/14/14/2521",
+      "changed": false
+    },
+    "goose_egg_lying": {
+      "name": "鹅蛋（横放）",
+      "current_mass_g": 170.0,
+      "volume_cm3": 122.01,
+      "volume_method": "凸包体积（外形体积的上界）",
+      "current_effective_density_g_cm3": 1.393,
+      "reference_density_g_cm3": 1.11,
+      "sample_density_times_volume_g": 135.4,
+      "interpretation": "近似估算，品种、外形、叶片和模型体积均影响；非实测质量",
+      "reference_url": "https://vetmed.agriculturejournals.cz/pdfs/vet/2021/10/04.pdf",
+      "changed": false
+    },
+    "new_30": {
+      "name": "大果冻",
+      "current_mass_g": 68.5,
+      "visual_mesh_watertight": false,
+      "visual_mesh_signed_volume_cm3_unreliable": 196.14,
+      "visual_convex_hull_volume_cm3": 217.21,
+      "fem_candidate_volume_cm3": 66.17,
+      "interpretation": "开放视觉网格的有符号体积不可当真实体积；FEM 候选体积与视觉外形需先比对，故不据此确定质量",
+      "reference_url": "https://static.cambridge.org/content/id/urn%3Acambridge.org%3Aid%3Aarticle%3AS0022112019006967/resource/name/S0022112019006967sup010.pdf",
+      "changed": false
+    }
+  },
+  "sanity_checks": [
+    {
+      "claim": "纸杯比空金属马克杯轻",
+      "first_g": 9.0,
+      "second_g": 150.0,
+      "passed": true
+    },
+    {
+      "claim": "泡沫块比木块轻",
+      "first_g": 35.0,
+      "second_g": 450.0,
+      "passed": true
+    },
+    {
+      "claim": "空塑料瓶比装满汤的罐头轻",
+      "first_g": 22.5,
+      "second_g": 350.0,
+      "passed": true
+    },
+    {
+      "claim": "解压泡沫球比木块轻",
+      "first_g": 27.5,
+      "second_g": 450.0,
+      "passed": true
+    }
+  ],
+  "objects": [
+    {
+      "id": "012_strawberry",
+      "name": "草莓",
+      "group": "局部易损",
+      "dimensions_mm": [
+        45.22,
+        45.29,
+        45.68
+      ],
+      "mass_g": 23.5,
+      "status": "需复核"
+    },
+    {
+      "id": "015_peach",
+      "name": "桃子",
+      "group": "局部易损",
+      "dimensions_mm": [
+        62.12,
+        62.63,
+        58.64
+      ],
+      "mass_g": 135.0,
+      "status": "需复核"
+    },
+    {
+      "id": "014_lemon",
+      "name": "柠檬",
+      "group": "局部易损",
+      "dimensions_mm": [
+        60.59,
+        59.3,
+        53.02
+      ],
+      "mass_g": 95.0,
+      "status": "无明显反常（未实测）"
+    },
+    {
+      "id": "018_plum",
+      "name": "李子",
+      "group": "局部易损",
+      "dimensions_mm": [
+        57.19,
+        54.94,
+        53.04
+      ],
+      "mass_g": 62.5,
+      "status": "无明显反常（未实测）"
+    },
+    {
+      "id": "paper_cup",
+      "name": "纸杯",
+      "group": "薄壁与脆弱结构",
+      "dimensions_mm": [
+        68.5,
+        68.5,
+        82.0
+      ],
+      "mass_g": 9.0,
+      "status": "无明显反常（未实测）"
+    },
+    {
+      "id": "glass_cup",
+      "name": "玻璃杯",
+      "group": "薄壁与脆弱结构",
+      "dimensions_mm": [
+        56.05,
+        56.05,
+        100.0
+      ],
+      "mass_g": 155.0,
+      "status": "无明显反常（未实测）"
+    },
+    {
+      "id": "teacup",
+      "name": "陶瓷茶杯",
+      "group": "薄壁与脆弱结构",
+      "dimensions_mm": [
+        95.13,
+        77.98,
+        65.0
+      ],
+      "mass_g": 160.0,
+      "status": "无明显反常（未实测）"
+    },
+    {
+      "id": "lightbulb",
+      "name": "灯泡",
+      "group": "薄壁与脆弱结构",
+      "dimensions_mm": [
+        65.91,
+        65.91,
+        110.0
+      ],
+      "mass_g": 35.0,
+      "status": "无明显反常（未实测）"
+    },
+    {
+      "id": "056_tennis_ball",
+      "name": "网球",
+      "group": "坚固物体",
+      "dimensions_mm": [
+        66.98,
+        67.03,
+        66.46
+      ],
+      "mass_g": 57.5,
+      "status": "无明显反常（未实测）"
+    },
+    {
+      "id": "061_foam_brick",
+      "name": "泡沫块",
+      "group": "坚固物体",
+      "dimensions_mm": [
+        52.56,
+        77.87,
+        51.19
+      ],
+      "mass_g": 35.0,
+      "status": "无明显反常（未实测）"
+    },
+    {
+      "id": "005_tomato_soup_can",
+      "name": "番茄汤罐头",
+      "group": "坚固物体",
+      "dimensions_mm": [
+        67.91,
+        67.74,
+        101.86
+      ],
+      "mass_g": 350.0,
+      "status": "无明显反常（未实测）"
+    },
+    {
+      "id": "goose_egg_lying",
+      "name": "鹅蛋（横放）",
+      "group": "坚固物体",
+      "dimensions_mm": [
+        55.53,
+        76.95,
+        55.66
+      ],
+      "mass_g": 170.0,
+      "status": "需复核"
+    },
+    {
+      "id": "bread_cinnamon_roll",
+      "name": "肉桂卷",
+      "group": "柔软可压缩",
+      "dimensions_mm": [
+        70.0,
+        69.69,
+        46.21
+      ],
+      "mass_g": 27.5,
+      "status": "无明显反常（未实测）"
+    },
+    {
+      "id": "bread_braid",
+      "name": "编织面包",
+      "group": "柔软可压缩",
+      "dimensions_mm": [
+        90.0,
+        53.43,
+        31.82
+      ],
+      "mass_g": 26.5,
+      "status": "无明显反常（未实测）"
+    },
+    {
+      "id": "bread_kaiser",
+      "name": "凯撒面包",
+      "group": "柔软可压缩",
+      "dimensions_mm": [
+        70.0,
+        68.08,
+        33.99
+      ],
+      "mass_g": 35.0,
+      "status": "无明显反常（未实测）"
+    },
+    {
+      "id": "bread_sesame_ring",
+      "name": "芝麻面包圈",
+      "group": "柔软可压缩",
+      "dimensions_mm": [
+        66.72,
+        75.0,
+        21.34
+      ],
+      "mass_g": 22.5,
+      "status": "无明显反常（未实测）"
+    },
+    {
+      "id": "new_01",
+      "name": "香蕉",
+      "group": "局部易损",
+      "dimensions_mm": [
+        108.94,
+        178.45,
+        36.74
+      ],
+      "mass_g": 140.0,
+      "status": "无明显反常（未实测）"
+    },
+    {
+      "id": "new_02",
+      "name": "苹果",
+      "group": "局部易损",
+      "dimensions_mm": [
+        75.45,
+        74.87,
+        71.89
+      ],
+      "mass_g": 185.0,
+      "status": "无明显反常（未实测）"
+    },
+    {
+      "id": "new_03",
+      "name": "橙子",
+      "group": "局部易损",
+      "dimensions_mm": [
+        72.16,
+        73.99,
+        71.35
+      ],
+      "mass_g": 155.0,
+      "status": "无明显反常（未实测）"
+    },
+    {
+      "id": "new_04",
+      "name": "猕猴桃",
+      "group": "局部易损",
+      "dimensions_mm": [
+        75.0,
+        59.28,
+        52.9
+      ],
+      "mass_g": 92.5,
+      "status": "无明显反常（未实测）"
+    },
+    {
+      "id": "new_05",
+      "name": "梨",
+      "group": "局部易损",
+      "dimensions_mm": [
+        66.55,
+        100.46,
+        65.66
+      ],
+      "mass_g": 155.0,
+      "status": "无明显反常（未实测）"
+    },
+    {
+      "id": "new_06",
+      "name": "番茄",
+      "group": "局部易损",
+      "dimensions_mm": [
+        80.0,
+        76.44,
+        69.88
+      ],
+      "mass_g": 155.0,
+      "status": "无明显反常（未实测）"
+    },
+    {
+      "id": "new_07",
+      "name": "茄子",
+      "group": "局部易损",
+      "dimensions_mm": [
+        213.4,
+        77.01,
+        76.33
+      ],
+      "mass_g": 265.0,
+      "status": "无明显反常（未实测）"
+    },
+    {
+      "id": "new_08",
+      "name": "彩椒",
+      "group": "局部易损",
+      "dimensions_mm": [
+        85.62,
+        90.0,
+        66.35
+      ],
+      "mass_g": 140.0,
+      "status": "无明显反常（未实测）"
+    },
+    {
+      "id": "new_09",
+      "name": "薄纸盒",
+      "group": "薄壁与脆弱结构",
+      "dimensions_mm": [
+        74.02,
+        29.61,
+        116.6
+      ],
+      "mass_g": 21.5,
+      "status": "无明显反常（未实测）"
+    },
+    {
+      "id": "new_10",
+      "name": "纸筒",
+      "group": "薄壁与脆弱结构",
+      "dimensions_mm": [
+        50.0,
+        50.0,
+        100.0
+      ],
+      "mass_g": 19.0,
+      "status": "无明显反常（未实测）"
+    },
+    {
+      "id": "new_11",
+      "name": "空薄塑料瓶",
+      "group": "薄壁与脆弱结构",
+      "dimensions_mm": [
+        51.28,
+        51.28,
+        200.0
+      ],
+      "mass_g": 22.5,
+      "status": "无明显反常（未实测）"
+    },
+    {
+      "id": "new_12",
+      "name": "薄塑料餐盒",
+      "group": "薄壁与脆弱结构",
+      "dimensions_mm": [
+        148.05,
+        152.4,
+        51.01
+      ],
+      "mass_g": 30.0,
+      "status": "无明显反常（未实测）"
+    },
+    {
+      "id": "new_13",
+      "name": "薄塑料杯",
+      "group": "薄壁与脆弱结构",
+      "dimensions_mm": [
+        90.18,
+        90.18,
+        100.0
+      ],
+      "mass_g": 11.5,
+      "status": "无明显反常（未实测）"
+    },
+    {
+      "id": "new_14",
+      "name": "粗蛋卷",
+      "group": "薄壁与脆弱结构",
+      "dimensions_mm": [
+        38.15,
+        36.24,
+        93.49
+      ],
+      "mass_g": 7.25,
+      "status": "无明显反常（未实测）"
+    },
+    {
+      "id": "new_15",
+      "name": "空冰淇淋脆筒",
+      "group": "薄壁与脆弱结构",
+      "dimensions_mm": [
+        62.97,
+        62.97,
+        100.0
+      ],
+      "mass_g": 11.0,
+      "status": "无明显反常（未实测）"
+    },
+    {
+      "id": "new_16",
+      "name": "薄壁花盆",
+      "group": "薄壁与脆弱结构",
+      "dimensions_mm": [
+        94.11,
+        94.21,
+        86.44
+      ],
+      "mass_g": 50.0,
+      "status": "无明显反常（未实测）"
+    },
+    {
+      "id": "new_17",
+      "name": "金枪鱼罐头",
+      "group": "坚固物体",
+      "dimensions_mm": [
+        85.56,
+        85.54,
+        33.54
+      ],
+      "mass_g": 175.0,
+      "status": "无明显反常（未实测）"
+    },
+    {
+      "id": "new_18",
+      "name": "小食品盒",
+      "group": "坚固物体",
+      "dimensions_mm": [
+        89.4,
+        101.11,
+        30.07
+      ],
+      "mass_g": 95.0,
+      "status": "无明显反常（未实测）"
+    },
+    {
+      "id": "new_19",
+      "name": "木块",
+      "group": "坚固物体",
+      "dimensions_mm": [
+        73.14,
+        72.83,
+        145.0
+      ],
+      "mass_g": 450.0,
+      "status": "无明显反常（未实测）"
+    },
+    {
+      "id": "new_20",
+      "name": "塑料机器人玩具",
+      "group": "坚固物体",
+      "dimensions_mm": [
+        69.47,
+        45.81,
+        79.18
+      ],
+      "mass_g": 75.0,
+      "status": "无明显反常（未实测）"
+    },
+    {
+      "id": "new_21",
+      "name": "洗护瓶",
+      "group": "坚固物体",
+      "dimensions_mm": [
+        51.07,
+        32.4,
+        160.0
+      ],
+      "mass_g": 175.0,
+      "status": "无明显反常（未实测）"
+    },
+    {
+      "id": "new_22",
+      "name": "金属文具盒",
+      "group": "坚固物体",
+      "dimensions_mm": [
+        231.3,
+        99.3,
+        34.0
+      ],
+      "mass_g": 165.0,
+      "status": "无明显反常（未实测）"
+    },
+    {
+      "id": "new_23",
+      "name": "马克杯",
+      "group": "坚固物体",
+      "dimensions_mm": [
+        116.98,
+        93.13,
+        81.3
+      ],
+      "mass_g": 150.0,
+      "status": "无明显反常（未实测）"
+    },
+    {
+      "id": "new_24",
+      "name": "笔筒",
+      "group": "坚固物体",
+      "dimensions_mm": [
+        100.0,
+        100.0,
+        100.0
+      ],
+      "mass_g": 107.5,
+      "status": "无明显反常（未实测）"
+    },
+    {
+      "id": "new_25",
+      "name": "厨房海绵",
+      "group": "柔软可压缩",
+      "dimensions_mm": [
+        110.0,
+        73.53,
+        27.5
+      ],
+      "mass_g": 12.0,
+      "status": "无明显反常（未实测）"
+    },
+    {
+      "id": "new_26",
+      "name": "天然沐浴海绵",
+      "group": "柔软可压缩",
+      "dimensions_mm": [
+        120.0,
+        79.21,
+        77.22
+      ],
+      "mass_g": 21.5,
+      "status": "无明显反常（未实测）"
+    },
+    {
+      "id": "new_27",
+      "name": "杯子蛋糕",
+      "group": "柔软可压缩",
+      "dimensions_mm": [
+        86.33,
+        87.16,
+        90.0
+      ],
+      "mass_g": 72.5,
+      "status": "无明显反常（未实测）"
+    },
+    {
+      "id": "new_28",
+      "name": "小毛绒兔",
+      "group": "柔软可压缩",
+      "dimensions_mm": [
+        80.43,
+        90.25,
+        130.0
+      ],
+      "mass_g": 45.0,
+      "status": "无明显反常（未实测）"
+    },
+    {
+      "id": "new_29",
+      "name": "橡胶鸭",
+      "group": "柔软可压缩",
+      "dimensions_mm": [
+        69.19,
+        90.0,
+        75.52
+      ],
+      "mass_g": 45.0,
+      "status": "无明显反常（未实测）"
+    },
+    {
+      "id": "new_30",
+      "name": "大果冻",
+      "group": "柔软可压缩",
+      "dimensions_mm": [
+        85.0,
+        84.78,
+        52.98
+      ],
+      "mass_g": 68.5,
+      "status": "需复核"
+    },
+    {
+      "id": "new_31",
+      "name": "豆腐块",
+      "group": "柔软可压缩",
+      "dimensions_mm": [
+        80.0,
+        70.0,
+        45.0
+      ],
+      "mass_g": 251.0,
+      "status": "无明显反常（未实测）"
+    },
+    {
+      "id": "new_32",
+      "name": "软解压球",
+      "group": "柔软可压缩",
+      "dimensions_mm": [
+        70.0,
+        70.0,
+        70.0
+      ],
+      "mass_g": 27.5,
+      "status": "无明显反常（未实测）"
+    }
+  ]
+}

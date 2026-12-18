@@ -1,0 +1,982 @@
+<!doctype html>
+<html lang="zh-CN">
+  <meta charset="utf-8" /><meta name="viewport" content="width=device-width,initial-scale=1" />
+  <title>真机与仿真 · 交互回放</title>
+  <style>
+    :root {
+      --ink: #152c46;
+      --sub: #52667b;
+      --line: #dde5e9;
+      --teal: #007a70;
+      --amber: #ba540d;
+      --blue: #395dbe;
+    }
+    * {
+      box-sizing: border-box;
+    }
+    body {
+      background: #f4f7f8;
+      margin: 0;
+      color: var(--ink);
+      font:
+        14px/1.6 system-ui,
+        "Microsoft Yahei",
+        sans-serif;
+      font-variant-numeric: tabular-nums;
+    }
+    main {
+      max-width: 1232px;
+      padding: 28px 24px 60px;
+      margin: auto;
+    }
+    header,
+    .flex,
+    nav,
+    .seek,
+    .head {
+      display: flex;
+      gap: 10px;
+      align-items: center;
+      flex-wrap: wrap;
+    }
+    nav,
+    header,
+    .head {
+      justify-content: space-between;
+    }
+    nav {
+      padding: 0 0 15px;
+      border-bottom: 1px solid #d4e0e5;
+      font-size: 13px;
+    }
+    nav b,
+    .num {
+      color: var(--teal);
+      letter-spacing: 1.4px;
+      font-weight: 650;
+    }
+    h1,
+    h2,
+    h3,
+    p {
+      margin: 0;
+    }
+    h1 {
+      font-size: 30px;
+      letter-spacing: -1px;
+    }
+    h2 {
+      font-size: 19px;
+    }
+    h3 {
+      font-weight: 600;
+      font-size: 14px;
+    }
+    header {
+      margin: 23px 0 16px;
+    }
+    a {
+      color: #125899;
+      text-decoration: none;
+    }
+    a:hover {
+      text-decoration: underline;
+    }
+    p,
+    small,
+    summary,
+    .muted,
+    .notes {
+      color: var(--sub);
+    }
+    small,
+    .notes {
+      font-size: 12px;
+    }
+    summary {
+      cursor: pointer;
+    }
+    select,
+    button,
+    input {
+      font: inherit;
+      accent-color: var(--teal);
+      cursor: pointer;
+    }
+    select,
+    button {
+      border: 1px solid #cad6de;
+      padding: 7px 12px;
+      border-radius: 7px;
+      background: #fff;
+      color: inherit;
+    }
+    button:hover,
+    select:hover {
+      background: #f1faf9;
+      border-color: var(--teal);
+    }
+    button.main {
+      background: var(--teal);
+      color: white;
+      border-color: var(--teal);
+      min-width: 64px;
+    }
+    button:disabled {
+      opacity: 0.5;
+      cursor: default;
+    }
+    section {
+      background: white;
+      border: 1px solid var(--line);
+      border-radius: 14px;
+      box-shadow: 0 3px 12px #18475806;
+      margin-bottom: 16px;
+      padding: 20px;
+    }
+    .grid {
+      display: grid;
+      grid-template-columns: 1fr 1fr 1fr;
+      gap: 10px;
+      text-align: center;
+    }
+    .key {
+      font-weight: 650;
+    }
+    .label {
+      margin: 14px 0 8px;
+      gap: 0;
+    }
+    .label span {
+      display: block;
+      font-size: 12px;
+      font-weight: 400;
+    }
+    .real {
+      color: var(--ink);
+    }
+    .prior {
+      color: var(--blue);
+    }
+    .robust {
+      color: var(--teal);
+    }
+    .neg {
+      color: var(--amber);
+    }
+    .pos {
+      color: var(--teal);
+    }
+    .pill {
+      background: #fff4e8;
+      color: #924510;
+      font-size: 13px;
+      padding: 5px 10px;
+      border-radius: 6px;
+    }
+    .video {
+      background: #eff4f6;
+      border-radius: 9px;
+      overflow: hidden;
+      position: relative;
+    }
+    .video:after,
+    .video:before {
+      content: "";
+      position: absolute;
+      top: 0;
+      bottom: 0;
+      width: 2px;
+      background: white;
+      left: 33.33%;
+      z-index: 1;
+    }
+    .video:after {
+      left: 66.66%;
+    }
+    video {
+      width: 100%;
+      display: block;
+      aspect-ratio: 4/1;
+      cursor: pointer;
+    }
+    video[hidden],
+    div[hidden] {
+      display: none;
+    }
+    .seek {
+      margin: 12px 0;
+    }
+    .seek input {
+      min-width: 60px;
+      flex: 1;
+    }
+    .seek output {
+      min-width: 102px;
+      text-align: center;
+    }
+    .scores {
+      display: grid;
+      grid-template-columns: repeat(4, 1fr);
+      gap: 12px;
+      margin-top: 14px;
+    }
+    .stat,
+    .plot {
+      padding: 12px 14px;
+      border-radius: 9px;
+      border: 1px solid var(--line);
+      min-width: 0;
+    }
+    .stat strong {
+      font-size: 19px;
+      margin-right: 6px;
+    }
+    .stat b {
+      font-weight: 500;
+    }
+    .plot svg {
+      display: block;
+      width: 100%;
+    }
+    .plot .values {
+      display: flex;
+      justify-content: space-between;
+      gap: 4px;
+      font-size: 12px;
+      font-weight: 600;
+    }
+    .maps {
+      display: grid;
+      grid-template-columns: repeat(3, 1fr);
+      gap: 8px;
+      margin: 8px 0;
+    }
+    .maps svg {
+      width: 100%;
+      max-height: 119px;
+      display: block;
+    }
+    .maps > div {
+      text-align: center;
+      border-radius: 8px;
+      background: #f6f9fa;
+      padding: 8px;
+    }
+    .maps small {
+      display: block;
+    }
+    hr {
+      border: none;
+      border-top: 1px solid var(--line);
+      margin: 17px 0;
+    }
+    .table {
+      overflow: auto;
+      margin: 12px 0;
+    }
+    table {
+      border-collapse: collapse;
+      white-space: nowrap;
+      width: 100%;
+      font-size: 13px;
+    }
+    th,
+    td {
+      padding: 10px 8px;
+      text-align: right;
+      border-bottom: 1px solid #eaeff3;
+    }
+    th {
+      color: var(--sub);
+      font-weight: 500;
+      background: #f3f7f9;
+    }
+    td:first-child,
+    th:first-child {
+      text-align: left;
+    }
+    tr.sel {
+      background: #eaf8f5;
+      font-weight: 600;
+    }
+    td button {
+      color: #125899;
+      padding: 1px 2px;
+      border: none;
+      background: none;
+    }
+    td.reason {
+      text-align: left;
+      white-space: normal;
+      min-width: 180px;
+      max-width: 350px;
+      color: var(--sub);
+    }
+    .why {
+      margin: 10px 0 0;
+      border-left: 3px solid #d99a56;
+      background: #fff8ee;
+      padding: 10px 13px;
+      color: #84460c;
+    }
+    summary {
+      padding: 8px 0;
+    }
+    details p {
+      margin: 6px 0;
+    }
+    #missing {
+      padding: 22px;
+      text-align: center;
+    }
+    @media (max-width: 860px) {
+      .scores {
+        grid-template-columns: repeat(2, minmax(0, 1fr));
+      }
+      main {
+        padding: 16px;
+      }
+      section {
+        padding: 14px;
+      }
+      .head {
+        gap: 6px;
+      }
+    }
+    @media (max-width: 600px) {
+      main {
+        padding: 10px;
+      }
+      section {
+        padding: 10px;
+        border-radius: 9px;
+      }
+      h1 {
+        font-size: 24px;
+      }
+      .flex,
+      .seek {
+        gap: 5px;
+      }
+      select,
+      button {
+        padding: 6px;
+        font-size: 13px;
+      }
+      header {
+        margin: 12px 0;
+      }
+      .stat,
+      .plot {
+        padding: 8px;
+      }
+      .stat strong {
+        font-size: 16px;
+      }
+      .scores {
+        gap: 6px;
+      }
+      .seek output {
+        font-size: 12px;
+        min-width: auto;
+      }
+      .maps > div {
+        padding: 4px;
+      }
+      .maps {
+        gap: 3px;
+      }
+      .maps small {
+        font-size: 11px;
+      }
+      .label {
+        font-size: 12px;
+      }
+      .plot .values {
+        font-size: 11px;
+      }
+      .plot svg {
+        min-height: 68px;
+      }
+      h2 {
+        font-size: 16px;
+      }
+    }
+  </style>
+  <main>
+    <nav>
+      <b>TACTILE GENESIS　/　交互回放</b>
+      <div class="flex">
+        <span class="muted" id="engine"></span><a href="scores.csv">误差表 ↗</a
+        ><a href="assets.json">资产清单 ↗</a><a href="protocol.json">实验协议 ↗</a>
+      </div>
+    </nav>
+    <header>
+      <div>
+        <h1>真机与仿真对比</h1>
+        <p id="overview"></p>
+        <p id="lifts"></p>
+      </div>
+      <div class="pill" id="state"></div>
+    </header>
+    <section id="viewer">
+      <div class="head">
+        <h2>留出抓取 <small id="split"></small></h2>
+        <div class="flex">
+          <select aria-label="选择物体" id="obj"></select
+          ><select id="event" aria-label="选择抓取"></select
+          ><select id="cam" aria-label="选择相机">
+            <option value="front">正面</option>
+            <option value="left">左侧</option>
+          </select>
+        </div>
+      </div>
+      <div class="grid key label" id="labels"></div>
+      <div class="video" id="panel"><video id="video" preload="auto" muted playsinline></video></div>
+      <div id="missing" hidden>本次未生成对应视频，可拖动时间轴查看信号。</div>
+      <div class="seek">
+        <button class="main" id="play">播放</button><button id="prev" aria-label="上一帧">−1</button
+        ><button id="next" aria-label="下一帧">+1</button
+        ><input id="seek" aria-label="逐帧查看" type="range" min="0" step="1" value="0" /><output
+          id="time"
+        ></output
+        ><select id="speed" aria-label="速度">
+          <option value="0.5">0.5×</option>
+          <option value="1" selected>1×</option>
+          <option value="2">2×</option>
+        </select>
+      </div>
+      <p class="notes" id="scene"></p>
+      <div id="signals" class="scores"></div>
+      <hr />
+      <div class="head">
+        <h3>指腹压力分布</h3>
+        <small>每侧 120 个测点 · 深色表示该指受压更集中 · 灰色为零</small>
+      </div>
+      <div class="maps" id="maps"></div>
+      <p class="notes">
+        双指载荷取传感器 Z
+        轴分量。星号标记未参与载荷评分的观测。压力图按每指总量归一化，仿真按接触深度分配。夹压量含指腹变形，仅比较连续加载期。空白或「—」表示该时刻无可比观测。
+      </p>
+    </section>
+    <section id="comparison">
+      <div class="head">
+        <h2 id="title"></h2>
+        <small>同一物体的全部留出组 · 误差越小越好</small>
+      </div>
+      <div class="scores" id="stats"></div>
+      <div class="why" id="why"></div>
+      <div class="table">
+        <table>
+          <thead>
+            <tr>
+              <th>拟合方式</th>
+              <th>μ</th>
+              <th>E / kPa</th>
+              <th>总误差</th>
+              <th>高度 mm</th>
+              <th>轨迹 px</th>
+              <th>力 N</th>
+              <th>峰值 N</th>
+              <th>接触错判</th>
+              <th>夹压 mm</th>
+              <th>压力距离</th>
+              <th>抬升错判</th>
+            </tr>
+          </thead>
+          <tbody id="detail"></tbody>
+        </table>
+      </div>
+      <p class="notes" id="fold"></p>
+      <div class="flex"><a id="fit">拟合记录 ↗</a><a id="trace">逐帧数据 ↗</a></div>
+    </section>
+    <section id="diagnostics" hidden>
+      <div class="head">
+        <h2>单项替换诊断</h2>
+        <a href="diagnostics.json">查看结果 ↗</a>
+      </div>
+      <p>固定当前物体的手指轨迹和首帧，仅替换表中参数。下表是主实验结束后的解释性对照，不参与候选选择。</p>
+      <div class="table">
+        <table>
+          <thead>
+            <tr>
+              <th>使用参数</th>
+              <th>μ</th>
+              <th>E / kPa</th>
+              <th>高度误差 mm</th>
+              <th>力误差 N</th>
+              <th>夹压误差 mm</th>
+              <th>总误差</th>
+              <th>抬升（逐段）</th>
+            </tr>
+          </thead>
+          <tbody id="diag"></tbody>
+        </table>
+      </div>
+      <p class="notes" id="diagNote"></p>
+    </section>
+    <section>
+      <h2>全批次结果</h2>
+      <p>点击物体查看回放。左列为外观先验，右列为拟合时选定的稳健候选。总误差只在同一物体内比较。</p>
+      <div class="table">
+        <table>
+          <thead>
+            <tr>
+              <th>物体</th>
+              <th>分区</th>
+              <th>拟合 / 留出组</th>
+              <th>先验</th>
+              <th>候选</th>
+              <th>误差变化</th>
+              <th>建议</th>
+              <th style="text-align: left">限制或跳过原因</th>
+            </tr>
+          </thead>
+          <tbody id="rows"></tbody>
+        </table>
+      </div>
+      <details open>
+        <summary>如何解读这轮实验</summary>
+        <p>
+          每次固定实测手臂轨迹、手指指令、首帧双指预载和物体配准。片段范围由记录事后确定。接触后的真机载荷、手指实测状态与图像用于评分，不驱动材料候选。视频两列仿真共享手指轨迹，物体由接触力驱动。
+        </p>
+        <p>
+          运动包括双视角轮廓位移和融合高度估计，抬升要求连续 4 帧超过 10 mm。接触以 0.25 N
+          判定。综合误差为高度、图像轨迹、力、峰值、接触错判、夹压、压力 Hellinger 距离和抬升错判分别除以 5
+          mm、4 px、1 N、4 N、20%、1.5 mm、0.35 和 50%
+          后求和。先按片段再按整组平均，缺测项不计分并阻止推荐。
+        </p>
+        <p>
+          外观先验是本轮起点。既有资产的旧拟合值仅在资产清单中保存。稳健候选还考虑水平位置各方向 ±1.5 mm
+          扰动及偏离先验的代价。拟合组内选定参数，留出数据仅做比较。验证物体也用自身拟合组适配，历史上已查看过这批数据。
+        </p>
+        <p>
+          须通过首帧质量、积分器一致性与位姿扰动检查，拟合和留出各至少两组，综合误差下降至少
+          5%，各项退步不超过各自尺度的 5%，抬升错判不增加。推荐也需人工确认，流程不改写原资产。
+        </p>
+        <p>
+          这是双指局部弹性接触模型。视频显示刚体运动，未模拟完整软体网格形变。E 和摩擦为等效量，ν 与 E
+          在本模型中耦合，固定
+          ν。每个候选共用称重质量、网格和密度设定。当前仅验证同类抓取，无法说明其他动作的预测能力。
+        </p>
+      </details>
+    </section>
+  </main>
+  <script type="application/json" id="data">
+    __PAYLOAD__
+  </script>
+  <script>
+    "use strict";
+    const $ = (id) => document.getElementById(id),
+      data = JSON.parse($("data").textContent),
+      all = data.objects,
+      rows = all.filter((r) => !r.skip),
+      v = $("video"),
+      sel = $("obj"),
+      eventSel = $("event"),
+      seek = $("seek"),
+      colors = ["#152c46", "#395dbe", "#007a70"],
+      names = ["真机", "外观先验", "稳健候选"],
+      classes = ["real", "prior", "robust"],
+      modes = {
+        prior: "外观先验",
+        height: "只拟合高度",
+        force: "运动与力",
+        joint: "联合拟合",
+        robust: "稳健候选",
+      },
+      fmt = (n, d = 2) => (n == null ? "—" : n.toFixed(d)),
+      pct = (x) => (x == null ? "—" : fmt(100 * x, 1) + "%"),
+      diff = (r) => (r.costs.prior > 0 ? r.costs.robust / r.costs.prior - 1 : null),
+      add = (node, tag, txt, cls = "") => {
+        const el = document.createElement(tag);
+        el.textContent = txt;
+        el.className = cls;
+        node.append(el);
+        return el;
+      },
+      param = (m) => "μ " + fmt(m.mu, 3) + " · " + fmt(m.E_Pa / 1000, 1) + " kPa";
+    let r,
+      c,
+      frames,
+      media,
+      series,
+      frame = 0;
+    $("engine").textContent = data.run + " · " + data.engine;
+    $("overview").textContent =
+      all.length +
+      " 个物体，" +
+      rows.length +
+      " 个可比较，" +
+      rows.filter((x) => x.costs.robust < x.costs.prior).length +
+      " 个留出综合误差下降。每次对比使用同一段指令。";
+    const positives = rows.flatMap((x) => x.clips.filter((c) => c.lift));
+    if (positives.length) {
+      const matched = (key) => positives.filter((c) => c.results[key].lift).length;
+      $("lifts").textContent =
+        "真机抬起的 " +
+        positives.length +
+        " 段中，外观先验复现 " +
+        matched("prior") +
+        " 段，稳健候选复现 " +
+        matched("robust") +
+        " 段。";
+    }
+    $("state").textContent =
+      rows.filter((x) => x.decision.recommend).length + " 个通过推荐条件　·　原资产未改动";
+    for (const [i, x] of rows.entries()) sel.add(new Option(x.name, i));
+    function overview() {
+      $("rows").replaceChildren();
+      for (const x of [...rows, ...all.filter((x) => x.skip)]) {
+        let tr = add($("rows"), "tr", "", x === r ? "sel" : ""),
+          td = (label, cl) => add(tr, "td", label, cl);
+        if (x.skip) td(x.name);
+        else
+          add(td(""), "button", x.name).onclick = () => {
+            sel.value = rows.indexOf(x);
+            choose();
+            $("viewer").scrollIntoView();
+          };
+        td(x.split === "validation" ? "验证" : "开发");
+        if (x.skip) {
+          for (let i = 0; i < 4; i++) td("—");
+          td("保留");
+          td(x.skip, "reason");
+          continue;
+        }
+        td(x.train + " / " + x.check);
+        td(fmt(x.costs.prior));
+        td(fmt(x.costs.robust));
+        td(pct(diff(x)), diff(x) < 0 ? "pos" : "neg");
+        td(x.decision.recommend ? "待审核" : "保留");
+        td(x.decision.reasons.join("、") || "通过", "reason");
+      }
+    }
+    function compare() {
+      $("title").textContent = r.name + " · 拟合方案比较";
+      $("split").textContent =
+        (r.split === "validation" ? "验证物体" : "开发物体") +
+        "　" +
+        r.train +
+        " 组拟合 / " +
+        r.check +
+        " 组留出";
+      $("why").textContent = r.decision.recommend
+        ? "候选通过，等待审核"
+        : "保留现有资产。" + r.decision.reasons.join("、") + "。";
+      $("detail").replaceChildren();
+      for (const [k, label] of Object.entries(modes)) {
+        const s = r.scores[k],
+          m = r.params[k],
+          tr = add($("detail"), "tr", "", k === "robust" ? "sel" : "");
+        for (const cell of [
+          label,
+          fmt(m.mu, 3),
+          fmt(m.E_Pa / 1000, 1),
+          fmt(r.costs[k]),
+          fmt(s.height_mm),
+          fmt(s.path_px),
+          fmt(s.force_N),
+          fmt(s.peak_N),
+          pct(s.contact_error),
+          fmt(s.closure_mm),
+          fmt(s.patch),
+          pct(s.missed),
+        ])
+          add(tr, "td", cell);
+      }
+      $("stats").replaceChildren();
+      for (const [k, title] of [
+        ["total", "综合误差"],
+        ["height_mm", "高度误差 · mm"],
+        ["force_N", "单指载荷误差 · N"],
+        ["closure_mm", "夹压误差 · mm"],
+      ]) {
+        const get = (m) => (k === "total" ? r.costs[m] : r.scores[m][k]),
+          a = get("prior"),
+          b = get("robust"),
+          box = add($("stats"), "div", "", "stat");
+        add(box, "p", title);
+        add(box, "strong", fmt(a) + " → " + fmt(b), b < a ? "pos" : b > a ? "neg" : "");
+      }
+      const folds = r.folds.map((f) => (f ? f.map((n) => fmt(n)).join(" → ") : "不稳定"));
+      $("fold").textContent =
+        "拟合组内轮流留出（近似求解器）　" +
+        (folds.join("　/　") || "未执行") +
+        "　·　联合拟合误差距最优 0.25 内的网格范围　μ " +
+        r.joint_band.mu.map((v) => fmt(v)).join("–") +
+        "，E " +
+        r.joint_band.E_Pa.map((v) => fmt(v / 1000, 1)).join("–") +
+        " kPa。此范围只反映搜索结果。";
+      $("fit").href = "fits/" + encodeURIComponent(r.name) + ".json";
+      $("trace").href = "objects/" + encodeURIComponent(r.name) + ".json";
+    }
+    function diagnose() {
+      const x = data.diagnostics?.[r.name];
+      $("diagnostics").hidden = !x;
+      if (!x) return;
+      $("diag").replaceChildren();
+      const groups = {
+        prior: "外观先验",
+        mu_only: "只换 μ",
+        E_only: "只换 E",
+        robust: "两项都换",
+        existing: "已有资产值",
+      };
+      const lifted = (flag) => (flag ? "已抬起" : "未抬起");
+      for (const [k, title] of Object.entries(groups)) {
+        const a = x[k],
+          s = a.metrics,
+          tr = add($("diag"), "tr", "", k === "robust" ? "sel" : "");
+        for (const value of [
+          title,
+          fmt(a.params.mu, 3),
+          fmt(a.params.E_Pa / 1000, 1),
+          fmt(s.height_mm),
+          fmt(s.force_N),
+          fmt(s.closure_mm),
+          fmt(a.cost),
+          a.events.map((e) => lifted(e.predicted_lift)).join(" / "),
+        ])
+          add(tr, "td", value);
+      }
+      $("diagNote").textContent =
+        "真机逐段结果为 " +
+        x.prior.events.map((e) => lifted(e.observed_lift)).join(" / ") +
+        "。已有资产值来自历史拟合，可能接触过相同记录，仅供排查。";
+    }
+    function choose() {
+      r = rows[+sel.value];
+      eventSel.replaceChildren();
+      r.clips.forEach((x, i) =>
+        eventSel.add(new Option("片段 " + (i + 1) + " · " + fmt(x.time.at(-1), 1) + " 秒", i)),
+      );
+      compare();
+      diagnose();
+      overview();
+      openClip();
+    }
+    function openClip() {
+      c = r.clips[+eventSel.value];
+      frames = [c, c.results.prior, c.results.robust];
+      frame = 0;
+      seek.max = c.time.length - 1;
+      $("labels").replaceChildren();
+      frames.forEach((x, i) => {
+        let box = add($("labels"), "div", names[i] + " · " + (x.lift ? "已抬起" : "未抬起"), classes[i]);
+        add(
+          box,
+          "span",
+          i ? param(r.params[i === 1 ? "prior" : "robust"]) : "记录 " + c.group[0] + " / " + c.group[1],
+        );
+      });
+      const iou = ["front", "left"].map((k) => pct(c.pose.views[k].registered.iou)).join(" / ");
+      $("scene").textContent =
+        "起始帧 " +
+        c.start +
+        "　·　首帧轮廓重合率（正 / 左） " +
+        iou +
+        "　·　初始指尖间隙残差 " +
+        c.pose.gap_residual_mm.map((v) => fmt(v)).join(" / ") +
+        " mm　·　质量 " +
+        fmt(1000 * r.mass_kg) +
+        " g";
+      plots();
+      camera();
+    }
+    function hideVideo() {
+      $("panel").hidden = true;
+      $("missing").hidden = false;
+      $("play").disabled = true;
+      media = null;
+    }
+    function camera() {
+      v.pause();
+      media = data.media.find(
+        (a) => a.name === r.name && a.clip === +eventSel.value && a.cam === $("cam").value,
+      );
+      if (media) {
+        $("panel").hidden = false;
+        $("missing").hidden = true;
+        $("play").disabled = false;
+        v.src = media.path;
+        v.playbackRate = +$("speed").value;
+      } else {
+        v.removeAttribute("src");
+        hideVideo();
+      }
+      paint(frame);
+    }
+    function plots() {
+      const channels = [
+        ["抬升高度", "mm"],
+        ["拇指载荷", "N"],
+        ["食指载荷", "N"],
+        ["双指夹压", "mm"],
+      ];
+      $("signals").replaceChildren();
+      series = [];
+      channels.forEach(([name, unit], j) => {
+        const lines = frames.map((a, i) =>
+          c.time.map((t, l) => {
+            if (j === 0) return c.z[l] == null ? null : a.z[l];
+            if (j === 3) return c.loading[l] ? a.compression[l] : null;
+            return c.valid[l][j - 1] ? (i ? a.force : c.loaded)[l][j - 1] : null;
+          }),
+        );
+        series.push(lines);
+        const box = add($("signals"), "div", "", "plot");
+        add(box, "h3", name + " · " + unit);
+        const values = lines.flat().filter((x) => x != null);
+        const max = Math.max(1, ...values),
+          min = Math.min(0, ...values),
+          x = (i) => 6 + (238 * i) / (c.time.length - 1),
+          y = (a) => 90 - (66 * (a - min)) / (max - min);
+        let code =
+          '<svg viewBox="0 0 250 102"><text x="5" y="14" fill="#77899b" font-size="12">' +
+          (values.length ? fmt(min, 1) + " – " + fmt(max, 1) : "无有效加载段") +
+          "</text>";
+        for (let k = 0; k < 3; k++) code += '<path d="M5 ' + (24 + k * 33) + 'h240" stroke="#e0e8ed"/>';
+        lines.forEach((line, i) => {
+          let path = "",
+            gap = true;
+          line.forEach((a, l) => {
+            if (a == null) {
+              gap = true;
+              return;
+            }
+            path += (gap ? "M" : "L") + x(l).toFixed(2) + " " + y(a).toFixed(2) + " ";
+            gap = false;
+            if (line[l + 1] == null) path += "l0.1 0 ";
+          });
+          code +=
+            '<path stroke="' +
+            colors[i] +
+            '" stroke-width="2.2" stroke-linecap="round" fill="none" ' +
+            (i === 1 ? 'stroke-dasharray="5 3"' : "") +
+            ' d="' +
+            path +
+            '"/>';
+        });
+        box.insertAdjacentHTML(
+          "beforeend",
+          code + '<path id="bar' + j + '" stroke="#b85416" stroke-width="1.4" d="M0 19V95"/></svg>',
+        );
+        const vals = add(box, "div", "", "values");
+        lines.forEach((a, i) => {
+          add(vals, "span", "", classes[i]).id = "val" + j + i;
+        });
+        box.querySelector("svg").onclick = (e) => {
+          let b = e.currentTarget.getBoundingClientRect();
+          jump(Math.round(((((e.clientX - b.left) / b.width) * 250 - 6) / 238) * (c.time.length - 1)));
+        };
+      });
+    }
+    const positions = data.layout.map((pts, j) => {
+      const xs = pts.map((p) => p[0]),
+        ys = pts.map((p) => p[1]),
+        cx = (Math.max(...xs) + Math.min(...xs)) / 2,
+        cy = (Math.max(...ys) + Math.min(...ys)) / 2;
+      return pts.map(([x, y]) => [65 + 130 * j + 3.55 * (x - cx), 66 - 3.55 * (y - cy)]);
+    });
+    const dots = names.map((name, i) => {
+      const box = add($("maps"), "div", "");
+      add(box, "b", name, classes[i]);
+      box.insertAdjacentHTML(
+        "beforeend",
+        '<svg viewBox="0 0 260 132">' +
+          positions
+            .flatMap((pts) => pts.map(([x, y]) => '<circle cx="' + x + '" cy="' + y + '" r="3.35"/>'))
+            .join("") +
+          "</svg>",
+      );
+      add(box, "small", "拇指　　　 食指");
+      return [...box.querySelectorAll("circle")];
+    });
+    function paint(k) {
+      frame = k;
+      seek.value = k;
+      $("time").textContent = fmt(c.time[k]) + " s · " + (k + 1) + "/" + c.time.length;
+      series.forEach((lines, j) => {
+        $("bar" + j).setAttribute(
+          "transform",
+          "translate(" + (6 + (238 * k) / (c.time.length - 1)) + " 0)",
+        );
+        lines.forEach((line, i) => {
+          $("val" + j + i).textContent = fmt(line[k]);
+        });
+      });
+      document.querySelectorAll("#maps small").forEach((el, i) => {
+        el.textContent =
+          k === 0 && i !== 0
+            ? "首帧仅作初始化"
+            : [0, 1]
+                .map((j) => (j === 0 ? "拇指" : "食指") + (k > 0 && !c.valid[k][j] ? " *" : ""))
+                .join("　　　 ");
+      });
+      frames.forEach((a, i) =>
+        a.pressure[k].forEach((vals, j) =>
+          vals.forEach((w, l) => {
+            const el = dots[i][j * 120 + l],
+              level = Math.min(1, Math.sqrt(w / 36));
+            el.setAttribute("fill", level ? colors[i] : "#d3dee4");
+            el.setAttribute("opacity", level ? 0.15 + 0.85 * level : 1);
+          }),
+        ),
+      );
+    }
+    function jump(k) {
+      v.pause();
+      k = Math.max(0, Math.min(k, +seek.max));
+      paint(k);
+      if (media) v.currentTime = (k + 0.1) / media.fps;
+    }
+    function tick() {
+      if (!v.paused && media) {
+        const k = Math.min(+seek.max, Math.floor(v.currentTime * media.fps + 0.001));
+        if (k !== frame) paint(k);
+        requestAnimationFrame(tick);
+      }
+    }
+    v.onloadedmetadata = () => {
+      if (media) {
+        v.playbackRate = +$("speed").value;
+        jump(frame);
+      }
+    };
+    v.onplay = () => {
+      $("play").textContent = "暂停";
+      tick();
+    };
+    v.onpause = () => {
+      $("play").textContent = "播放";
+    };
+    v.onended = () => paint(+seek.max);
+    v.onerror = hideVideo;
+    v.onclick = $("play").onclick = () => {
+      if (v.paused) {
+        if (frame === +seek.max) jump(0);
+        v.play().catch((e) => {
+          if (e.name !== "AbortError") hideVideo();
+        });
+      } else v.pause();
+    };
+    $("next").onclick = () => jump(frame + 1);
+    $("prev").onclick = () => jump(frame - 1);
+    $("speed").onchange = () => (v.playbackRate = +$("speed").value);
+    seek.oninput = () => jump(+seek.value);
+    $("cam").onchange = camera;
+    sel.onchange = choose;
+    eventSel.onchange = openClip;
+    if (rows.length) {
+      const initial = rows.findIndex((x) => encodeURIComponent(x.name) === location.hash.slice(1));
+      if (initial >= 0) sel.value = initial;
+      choose();
+    } else {
+      $("viewer").hidden = true;
+      $("comparison").hidden = true;
+      overview();
+    }
+  </script>
+</html>
