@@ -19,7 +19,7 @@
 
 现在抓重物掉得多：一次抓取里力是定死的，滑了也不会加力。这次把 ForceBelief（Astra 估计 → 信念 → 分力器）接进抓取评价，并加滑移反射，先在 51 物体数据集里 15 个手机重建的物体上小范围测试。
 
-- **物体**：`dataset_release/51/manifest.json` 里模型在 `phone_capture_dataset_v1` 下的 15 个（刚体 5：灯泡、金属文具盒、薯片筒、漱口水瓶、单片薯片；软体 10 个在这里按刚体仿真，和刚体一起报、在表里标注）。仿真 id 是 `ph_<文件夹名>`，和 48 物体的旧模型不冲突。质量用清单的称重值，压坏区间用 `damage_force_N`（用户审阅的排序）；摩擦照旧每个摆放 0.6–1.0（清单的摩擦只是视觉先验）。划分 `phone`（15 个，种子 3000，24 个摆放）。
+- **物体**：`dataset_release/51/manifest.json` 里模型在 `phone_capture_dataset_v1` 下的 15 个（刚体 5：灯泡、金属文具盒、薯片筒、漱口水瓶、单片薯片；软体 10 个在这里按刚体仿真，和刚体一起报、在表里标注）。仿真 id 是 `ph_<文件夹名>`，和 48 物体的旧模型不冲突。质量用清单的称重值，压坏区间用 `damage_force_N`（用户审阅的排序）；摩擦照旧每个摆放 0.6–1.0（清单的摩擦只是视觉先验）。划分 `docs/dataset_phone15_split.json`（用户要求随机分）：训练 12 个（`phone_train`，种子 3000），测试 3 个（`phone_test`，种子 4000：灯泡、漱口水瓶、橘子；和 48 的测试集一样要 `FRONTEND_HOLDOUT=1`）；每个物体 24 个摆放。
 - **程序**：当前 PoseCoder（`risk_mvp/frontend/policies/agent_AC.py`，MD5 `3a54bdf77e72808ec4c8f90d6af7e04c`）。抓法不变，只换力。
 - **2 种力**（都判压坏，`--damage`；用户决定这次只跑这两种，不跑 `own`、`k8`）：
   - `fb`：ForceBelief，不加反射。Astra 只看照片给质量和安全力范围（`astra_props.py`），信念是一个区域的对数正态；三指都碰到后分力器在"压坏概率 ≤ 5%"下分配力，物体还在桌上时就预紧到这个力，提起和保持时每 4 步按当前姿态重解；
@@ -65,20 +65,22 @@ IDS=$(.venv/bin/python -c "import sys; sys.path.insert(0,'.'); from risk_mvp.fro
 ```
 
 ```bash
-# 3. 两种力（每种 15 物体 x 24 摆放），两路并行
-R="--policy $POL --split phone --layouts 24 --damage"
-.venv/bin/python risk_mvp/frontend/phone15.py eval -- run $R --hold moduleB_fb --astra $P/astra_props.json --out $P/fb > $L/3_fb.log 2>&1 &
-.venv/bin/python risk_mvp/frontend/phone15.py eval -- run $R --hold moduleB_fb_slip --astra $P/astra_props.json --out $P/fb_slip > $L/3_fb_slip.log 2>&1 &
+# 3. 两种力 x 训练 12 / 测试 3（每个物体 24 摆放），四路并行
+R="--policy $POL --layouts 24 --damage --astra $P/astra_props.json"
+for H in moduleB_fb moduleB_fb_slip; do n=${H#moduleB_}
+  .venv/bin/python risk_mvp/frontend/phone15.py eval -- run $R --split phone_train --hold $H --out $P/${n}_train > $L/3_${n}_train.log 2>&1 &
+  FRONTEND_HOLDOUT=1 .venv/bin/python risk_mvp/frontend/phone15.py eval -- run $R --split phone_test --hold $H --out $P/${n}_test > $L/3_${n}_test.log 2>&1 &
+done
 wait
 tail -3 $L/3_*.log
 ```
 
 ```bash
 # 4. 汇总（15 个一起，软体标注按刚体仿真；每个物体按质量从重到轻）
-.venv/bin/python risk_mvp/frontend/phone15.py table --runs fb=$P/fb fb_slip=$P/fb_slip --out $P/table 2>&1 | tee $L/4_table.log
+.venv/bin/python risk_mvp/frontend/phone15.py table --runs fb_train=$P/fb_train fb_slip_train=$P/fb_slip_train fb_test=$P/fb_test fb_slip_test=$P/fb_slip_test --out $P/table 2>&1 | tee $L/4_table.log
 ```
 
-检查：`fb_slip/results.json` 里每条记录的 `force_module` 应有 `mode: moduleB_fb_slip`、`allocated: true`（大多数）、`solves` > 0；`astra_props.json` 应有 15 个物体。不满足时照常上传，但告诉用户。
+检查：`fb_slip_train/results.json` 里每条记录的 `force_module` 应有 `mode: moduleB_fb_slip`、`allocated: true`（大多数）、`solves` > 0；`astra_props.json` 应有 15 个物体。不满足时照常上传，但告诉用户。
 
 #### 上传
 

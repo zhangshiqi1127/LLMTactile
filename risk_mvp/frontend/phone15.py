@@ -14,11 +14,12 @@ Objects: the entries of dataset_release/51/manifest.json whose model is under ri
   friction  per layout 0.6-1.0 like every object. The manifest's reference_friction is a visual prior, not the XHand's
           friction (dataset_release/51/README.md), so it is not used.
   soft    the 10 deformable ones are rigid here; reported together with the rigid ones, marked (user's decision).
-Split 'phone' (all 15, seed 3000) in harness.SPLITS for this process only.
+Splits (docs/dataset_phone15_split.json, random 12 / 3, user's request): 'phone_train' (seed 3000) and 'phone_test'
+(seed 4000, scored only with FRONTEND_HOLDOUT=1, like the 48's holdout) in harness.SPLITS for this process only.
 
   python risk_mvp/frontend/phone15.py prepare --out $P/prepare                 # convert + size / settle check
   python risk_mvp/frontend/phone15.py astra -- render --objects ... --out $P/astra   (astra_props.py, the 15 installed)
-  python risk_mvp/frontend/phone15.py eval -- run --policy $POL --split phone --hold ... --damage --out $P/<run>
+  python risk_mvp/frontend/phone15.py eval -- run --policy $POL --split phone_train --hold ... --damage --out $P/<run>
   python risk_mvp/frontend/phone15.py table --runs own=$P/own k8=$P/k8 fb=$P/fb fb_slip=$P/fb_slip --out $P/table
 """
 from __future__ import annotations
@@ -36,7 +37,8 @@ sys.path.insert(0, str(ROOT))
 
 MANIFEST = ROOT/'dataset_release/51/manifest.json'
 PHONE_DIR = 'phone_capture_dataset_v1'
-SPLIT, SPLIT_SEED = 'phone', 3000
+SPLIT_FILE = ROOT/'docs/dataset_phone15_split.json'
+SPLIT_SEEDS = dict(phone_train=3000, phone_test=4000)
 SIZE_TOL_MM, SIZE_TOL_REL = 3., .03
 SETTLE_STEPS = 100
 UNSTABLE_TILT_DEG, UNSTABLE_DRIFT_MM = 10., 10.
@@ -91,8 +93,13 @@ def install(manifest: Path = MANIFEST) -> dict:
         O.CATEGORIES[cat] = tuple(sorted(e['damage_N']))
         O.CATALOG[sid] = dict(category=cat, mass_kg=e['mass_g']/1000., cue='crease', group=e['group'],
                               conditions=('plain',), mass_mode='catalog')
-    H.SPLITS[SPLIT] = tuple(objs)
-    H.SPLIT_SEED[SPLIT] = SPLIT_SEED
+    sp = json.loads(SPLIT_FILE.read_text())
+    for name, key in (('phone_train', 'train'), ('phone_test', 'test')):
+        H.SPLITS[name] = tuple(e['id'] for e in sp[key])
+        H.SPLIT_SEED[name] = SPLIT_SEEDS[name]
+    if sorted(H.SPLITS['phone_train']+H.SPLITS['phone_test']) != sorted(objs):
+        raise SystemExit(f'{SPLIT_FILE} does not split the 15 phone objects')
+    H.SCORED_BY_TASK = tuple(dict.fromkeys((*H.SCORED_BY_TASK, 'phone_test')))
     slip_reflex.install()
     return objs
 
@@ -242,18 +249,18 @@ def cmd_table(a):
         label, d = spec.split('=', 1)
         runs[label] = json.loads((Path(d)/'results.json').read_text())['records']
     out = dict(groups={}, objects={})
-    lines = [f'{"run":10s} {"group":16s} {"n":>4s} {"held":>6s} {"broke":>6s} {"drop":>6s} {"abort":>6s} {"no grasp":>8s}']
+    lines = [f'{"run":14s} {"group":16s} {"n":>4s} {"held":>6s} {"broke":>6s} {"drop":>6s} {"abort":>6s} {"no grasp":>8s}']
     for label, recs in runs.items():
-        for gname, sel in (('all 15', lambda o: True),):
+        for gname, sel in (('all objects', lambda o: True),):
             r = rates([x for x in recs if sel(x['object'])])
             out['groups'][f'{label}/{gname}'] = r
             if r['n']:
-                lines.append(f"{label:10s} {gname:16s} {r['n']:4d} {r['held']:6.0%} {r['broke']:6.0%} {r['dropped']:6.0%} "
+                lines.append(f"{label:14s} {gname:16s} {r['n']:4d} {r['held']:6.0%} {r['broke']:6.0%} {r['dropped']:6.0%} "
                              f"{r['abort']:6.0%} {r['no_grasp']:8.0%}")
         st = reflex_stats(recs)
         if st:
             out['groups'][f'{label}/reflex'] = st
-            lines.append(f'{label:10s} reflex: ' + ', '.join(f'{k} {v:.2f}' if isinstance(v, float) else f'{k} {v}'
+            lines.append(f'{label:14s} reflex: ' + ', '.join(f'{k} {v:.2f}' if isinstance(v, float) else f'{k} {v}'
                                                             for k, v in st.items()))
     lines.append('')
     lines.append(f'{"object":22s} {"name":10s} {"mass g":>7s} ' + ' '.join(f'{l:>22s}' for l in runs))
@@ -265,7 +272,7 @@ def cmd_table(a):
             cells.append(f"{r['held']:4.0%}/{r['broke']:3.0%}/{r['dropped']:3.0%}/{r['abort']:3.0%}" if r['n'] else '-')
         lines.append(f"{sid:22s} {e['name']:10s} {e['mass_g']:7.1f} " + ' '.join(f'{c:>22s}' for c in cells)
                      + ('  (soft, simulated rigid)' if sid in soft else ''))
-    lines.append('cells: held / broke / dropped / abort; all 15 together, the 10 soft objects simulated rigid (marked)')
+    lines.append('cells: held / broke / dropped / abort; rigid and soft together, the soft objects simulated rigid (marked)')
     a.out.mkdir(parents=True, exist_ok=True)
     (a.out/'table.json').write_text(json.dumps(out, indent=1, ensure_ascii=False)+'\n')
     (a.out/'table.txt').write_text('\n'.join(lines)+'\n')

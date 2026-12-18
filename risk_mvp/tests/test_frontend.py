@@ -1427,6 +1427,8 @@ def test_phone15_manifest_and_frame():
     assert len(objs) == 15 and len(P.deformable_ids(objs)) == 10
     assert all(e['damage_N'] and e['mass_g'] > 0 for e in objs.values())
     assert objs['ph_mouthwash']['mass_g'] == pytest.approx(272.75)
+    P.install()
+    assert len(H.SPLITS['phone_train']) == 12 and len(H.SPLITS['phone_test']) == 3 and 'phone_test' in H.SCORED_BY_TASK
     box = trimesh.creation.box(extents=(58., 125., 40.))          # y up, mm
     scale, name, S, err, ok = P.choose_frame(box, [40., 58., 125.])
     assert ok and scale == .001 and name in ('rx+90', 'rx-90') and err < 1e-6
