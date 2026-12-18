@@ -20,8 +20,7 @@
 
 - **物体**：`dataset_release/51/manifest.json` 里模型在 `phone_capture_dataset_v1` 下的 15 个（刚体 5：灯泡、金属文具盒、薯片筒、漱口水瓶、单片薯片；软体 10 个在这里按刚体仿真，单独报）。仿真 id 是 `ph_<文件夹名>`，和 48 物体的旧模型不冲突。质量用清单的称重值，压坏区间用 `damage_force_N`（用户审阅的排序）；摩擦照旧每个摆放 0.6–1.0（清单的摩擦只是视觉先验）。划分 `phone`（15 个，种子 3000，24 个摆放）。
 - **程序**：当前 PoseCoder（`risk_mvp/frontend/policies/agent_AC.py`，MD5 `3a54bdf77e72808ec4c8f90d6af7e04c`）。抓法不变，只换力。
-- **3 种力**（都判压坏，`--damage`；用户决定这次不跑 `own`）：
-  - `k8`：按真实质量和摩擦给足（k = 8），对照；
+- **2 种力**（都判压坏，`--damage`；用户决定这次只跑这两种，不跑 `own`、`k8`）：
   - `fb`：ForceBelief，不加反射。Astra 只看照片给质量和安全力范围（`astra_props.py`），信念是一个区域的对数正态；三指都碰到后分力器在"压坏概率 ≤ 5%"下分配力，物体还在桌上时就预紧到这个力，提起和保持时每 4 步按当前姿态重解；
   - `fb_slip`：`fb` + 滑移反射（`slip_reflex.py`）：提起和保持时读每根手指的切向 / 法向力，超过 0.45 就调低摩擦估计、分力器立刻重解加力；加力会超过压坏预算就不加，继续滑 3 步记为**安全放弃**（`abort`，真机上会放下）；提起分两段（先抬 5 mm 停 0.5 s，再抬到 5 cm）。
 - **不改锁定文件**：`harness.py`、`eval_stages.py`、`grasp/episode.py`、`allocator.py` 都不动，`slip_reflex.py` 在本进程里替换 / 包装。
@@ -65,9 +64,8 @@ IDS=$(.venv/bin/python -c "import sys; sys.path.insert(0,'.'); from risk_mvp.fro
 ```
 
 ```bash
-# 3. 三种力（每种 15 物体 x 24 摆放），三路并行
+# 3. 两种力（每种 15 物体 x 24 摆放），两路并行
 R="--policy $POL --split phone --layouts 24 --damage"
-.venv/bin/python risk_mvp/frontend/phone15.py eval -- run $R --hold sufficient --hold-k 8 --out $P/k8 > $L/3_k8.log 2>&1 &
 .venv/bin/python risk_mvp/frontend/phone15.py eval -- run $R --hold moduleB_fb --astra $P/astra_props.json --out $P/fb > $L/3_fb.log 2>&1 &
 .venv/bin/python risk_mvp/frontend/phone15.py eval -- run $R --hold moduleB_fb_slip --astra $P/astra_props.json --out $P/fb_slip > $L/3_fb_slip.log 2>&1 &
 wait
@@ -76,7 +74,7 @@ tail -3 $L/3_*.log
 
 ```bash
 # 4. 汇总（刚体 5 / 软体 10 分开；每个物体按质量从重到轻）
-.venv/bin/python risk_mvp/frontend/phone15.py table --runs k8=$P/k8 fb=$P/fb fb_slip=$P/fb_slip --out $P/table 2>&1 | tee $L/4_table.log
+.venv/bin/python risk_mvp/frontend/phone15.py table --runs fb=$P/fb fb_slip=$P/fb_slip --out $P/table 2>&1 | tee $L/4_table.log
 ```
 
 检查：`fb_slip/results.json` 里每条记录的 `force_module` 应有 `mode: moduleB_fb_slip`、`allocated: true`（大多数）、`solves` > 0；`astra_props.json` 应有 15 个物体。不满足时照常上传，但告诉用户。
@@ -92,7 +90,7 @@ DEST=tmp-grasp-results bash risk_mvp/share.sh $P/task_logs_grasp $P/frontend_AI
 
 #### 我会看什么
 
-1. 重物（漱口水瓶 273 g、苹果 205 g、橘子、香蕉、文具盒、猕猴桃）的掉落：`fb` → `fb_slip` 降了多少，和 `k8` 比。
+1. 重物（漱口水瓶 273 g、苹果 205 g、橘子、香蕉、文具盒、猕猴桃）的掉落：`fb` → `fb_slip` 降了多少。
 2. 反射有没有乱加力：压坏是否变多，`fb_slip` 里拿住的抓取有多少也被触发（误报）。
 3. 掉落的抓取里，反射在掉之前几步触发（`lead_ticks`），以及多少是到了压坏预算上限还滑（`abort`）。
 4. Astra 的质量估计差多少（`astra_props.json` 对清单称重）。
