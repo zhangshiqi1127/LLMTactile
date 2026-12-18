@@ -10,79 +10,7 @@
 
 ## 当前任务
 
-### 2026-12-19-grasp-AK：修正分区和最小力后重跑真值信念，并录下逐步信号
-
-- 发布者：云端 Claude 会话（抓取线）
-- 执行者：5090 上的 agent（或你本人）
-
-#### 目的（约 1 小时）
-
-任务 AJ 查出三个问题，这次按用户决定修正后重跑，设置同 AJ（真值信念，15 个手机物体，训练 12 / 测试 3，`agent_AC.py`，每个 24 个摆放，`--damage`）：
-
-1. **每根手指一个区域**（`slip_reflex.py`）：之前一个区域把三指的力加起来和单指阈值比，保守 2–3 倍；现在每根手指各自对比同一条风险曲线，和仿真按单指判压坏一致。
-2. **每根手指至少 0.3 N**：之前轻物体被分到 0–0.06 N。
-3. **录逐步信号**（`--trace`）：每次抓取从提起前 30 步到结束，记下每步物体在手里的位置 / 转动、各指法向 / 切向力和接触，打包成 `signals.npz` 上传，用来离线找出能分开"拿住"和"要掉"的信号（摩擦利用率在 AJ 里分不开）。反射本身的阈值和逻辑这次**不改**。
-
-#### 规则
-
-1. 只做下面的步骤，不加别的实验。
-2. 不调用编码 agent，不问 Astra，不训练。
-3. 第 1 步 `prepare.txt` 最后一行不是 `not usable: none` 时，停在这里上传。
-
-#### 步骤
-
-```bash
-cd ~/Documents/ChatGPT/Shiqi/tactile-genesis
-git pull --no-rebase --no-edit github main
-git ls-files --error-unmatch configs/v1/objaverse_assets >/dev/null 2>&1 || [ -f configs/v1/objaverse_assets/bread_braid/textured.obj ] || { git checkout f3f3b696ed^ -- configs/v1/objaverse_assets && git reset -q -- configs/v1/objaverse_assets; }   # 仓库不再跟踪这个目录：pull 删掉的模型从历史取回，只留在本机
-L=outputs/risk_mvp/task_logs_grasp; P=outputs/risk_mvp/frontend_AK; AJ=outputs/risk_mvp/frontend_AJ
-POL=risk_mvp/frontend/policies/agent_AC.py
-mkdir -p $L && rm -f $L/*
-rm -rf $P && mkdir -p $P
-md5sum $POL | tee $L/0_inputs.txt
-.venv/bin/python -m pytest -q risk_mvp/tests/test_frontend.py 2>&1 | tail -3 | tee $L/0_tests.log
-.venv/bin/python risk_mvp/frontend/phone15.py prepare --out $P/prepare 2>&1 | tee $L/1_prepare.log
-tail -1 $P/prepare/prepare.txt        # 应为 not usable: none
-IDS=$(.venv/bin/python -c "import sys; sys.path.insert(0,'.'); from risk_mvp.frontend import phone15 as P; print(' '.join(P.phone_objects()))")
-.venv/bin/python risk_mvp/frontend/phone15.py astra -- truth --objects $IDS --props $P/truth_props.json 2>&1 | tee $L/2_truth.log
-```
-
-```bash
-# 3. fb / fb_slip x 训练 / 测试，四路并行，录逐步信号
-R="--policy $POL --layouts 24 --damage --trace --astra $P/truth_props.json"
-for H in moduleB_fb moduleB_fb_slip; do n=${H#moduleB_}
-  .venv/bin/python risk_mvp/frontend/phone15.py eval -- run $R --split phone_train --hold $H --out $P/${n}_train > $L/3_${n}_train.log 2>&1 &
-  FRONTEND_HOLDOUT=1 .venv/bin/python risk_mvp/frontend/phone15.py eval -- run $R --split phone_test --hold $H --out $P/${n}_test > $L/3_${n}_test.log 2>&1 &
-done
-wait
-tail -3 $L/3_*.log
-for n in fb_train fb_test fb_slip_train fb_slip_test; do
-  .venv/bin/python risk_mvp/frontend/phone15.py signals --run $P/$n 2>&1 | tee -a $L/4_signals.log
-done
-ls -la $P/*/signals.npz | tee -a $L/4_signals.log      # 每个应小于 20 MB（share.sh 的上限）
-```
-
-```bash
-# 5. 汇总：这次四次，加任务 AJ（修正前）的四次作对照（$AJ 不在时去掉后四项）
-.venv/bin/python risk_mvp/frontend/phone15.py table --runs fb_train=$P/fb_train fb_slip_train=$P/fb_slip_train fb_test=$P/fb_test fb_slip_test=$P/fb_slip_test aj_fb_train=$AJ/fb_train aj_slip_train=$AJ/fb_slip_train aj_fb_test=$AJ/fb_test aj_slip_test=$AJ/fb_slip_test --out $P/table 2>&1 | tee $L/5_table.log
-```
-
-检查：`fb_train/results.json` 里分到力的抓取，`force_module.final_forces` 每根手指都应 ≥ 0.3 N。不满足时照常上传，但告诉用户。
-
-#### 上传
-
-```bash
-P=outputs/risk_mvp
-NPZ=1 DEST=tmp-grasp-results bash risk_mvp/share.sh $P/task_logs_grasp $P/frontend_AK
-```
-
-`NPZ=1` 是为了带上 4 个 `signals.npz`（`traces/*.pkl` 不上传）。上传成功后告诉用户"任务 2026-12-19-grasp-AK 已完成"。
-
-#### 我会看什么
-
-1. 修正后 `fb` 本身：拿住、压坏、掉落比 AJ 变了多少（加力不再被提前挡住，压坏会不会变多）。
-2. `fb_slip`：被预算挡住的放弃是否明显减少，掉落是否真的变成了拿住。
-3. 用 `signals.npz` 离线比较拿住和掉落两组在掉之前的信号（物体在手里的转动 / 位移、各指力），找能分开它们的检测量。
+无（等用户确认下一步；真机任务在 `TASK_real.md`）
 
 ---
 
@@ -168,6 +96,24 @@ DEST=tmp-grasp-results bash risk_mvp/share.sh $P/task_logs_grasp $P/frontend_AG
 ---
 
 ## 已完成任务（记录，不要再执行）
+
+### 2026-12-19-grasp-AK（已完成）
+
+结果在 `tmp-grasp-results/frontend_AK/`（提交 9c8bbc5，源码 e8e6c60）。同 AJ（真值信念），改成每指一个区域、每指至少 0.3 N，并录了逐步信号（`signals.npz`）。
+
+| 做法 | 拿住 | 压坏 | 掉落 | 放弃 | 没抓到 |
+|---|---|---|---|---|---|
+| 训练 `fb` | 44%（AJ 37%） | 6% | 16% | 0% | 34% |
+| 训练 `fb_slip` | 45% | 9% | 8% | 7% | 31% |
+| 测试 `fb` | 74%（AJ 65%） | 0% | 26% | 0% | 0% |
+| 测试 `fb_slip` | 67% | 0% | 15% | 18% | 0% |
+
+- **两处修正有效**：`fb` 训练 37% → 44%、测试 65% → 74%；苹果 67% → 83%，橘子 75% → 92%，猕猴桃 17% → 46%，海绵 0% → 88%（最小力）。
+- **反射仍然没用**：训练 44% → 45%，测试 74% → 67%（变差）。
+- **"掉落"里有一半其实没掉**：`fb` 训练 42 次里 25 次物体最后仍被举着（> 3.5 cm），只是有一根手指（多是食指）滑开了，按"施力手指全程接触"的标准算失败（薯片筒 11 次）。真正掉下来的：训练 17（猕猴桃 10），测试 14（灯泡 12）。
+- **离线找信号（`fb`，拿住 179 次 vs 真掉 30 次）**：没有一个信号能提前分开。误报 10% 时，提前 5 步能抓到的：摩擦利用率 13%、物体在手里的转动速度 30%、转角 7%、位移 0%、力下降 7%。掉落发生在提起后第 9–97 步（中位 42）。
+- **掉的时候力远低于压坏阈值**：灯泡掉时最大力约 2 N，阈值约 45 N（4%）；猕猴桃 3.1 N / 8.9 N。分力器只给"模型认为够"的最小力，而点接触模型没算进转动等因素。
+
 
 ### 2026-12-19-grasp-AJ（已完成）
 
