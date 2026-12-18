@@ -247,6 +247,12 @@ def cmd_astra(a):
 
 
 LOST = ('lost_lift', 'lost_hold', 'no_lift', 'lost_close')
+LIFTED_M = .035                    # library.held's lift: a lost attempt still this high had a finger slide off
+
+
+def finger_off(rec) -> bool:
+    """A dropped attempt whose object was still lifted at the end: a pressing finger slid off, the object stayed."""
+    return rec['final'] in LOST and bool(rec['attempts']) and (rec['attempts'][-1].get('lift_m') or 0.) > LIFTED_M
 
 
 def rates(recs) -> dict:
@@ -254,7 +260,10 @@ def rates(recs) -> dict:
     if not n:
         return dict(n=0)
     c = Counter(r['final'] for r in recs)
-    return dict(n=n, held=c['held']/n, broke=c['broke']/n, dropped=sum(c[o] for o in LOST)/n, abort=c['abort']/n,
+    off = sum(finger_off(r) for r in recs)
+    dropped = sum(c[o] for o in LOST)
+    return dict(n=n, held=c['held']/n, broke=c['broke']/n, dropped=dropped/n, finger_off=off/n, fell=(dropped-off)/n,
+                abort=c['abort']/n,
                 no_grasp=(n-c['held']-c['broke']-c['abort']-sum(c[o] for o in LOST))/n)
 
 
@@ -263,7 +272,7 @@ def reflex_stats(recs) -> dict:
     at limit, trigger tick after the lift start, lead before the first loss; false alarms = triggers / abort flags on
     attempts that held; r_max (largest friction use before any loss) on held vs lost attempts."""
     rows = [(r['final'], r['attempts'][-1].get('force_module')) for r in recs if r['attempts']]
-    rows = [(o, f) for o, f in rows if f and f.get('mode') in ('moduleB_fb', 'moduleB_fb_slip') and f.get('allocated')]
+    rows = [(o, f) for o, f in rows if f and str(f.get('mode', '')).startswith('moduleB_fb') and f.get('allocated')]
     if not rows:
         return {}
     fm = [f for _, f in rows]
@@ -278,7 +287,11 @@ def reflex_stats(recs) -> dict:
                 lead_ticks_median=med(lead), n_lost_after_trigger=len(lead),
                 held_triggered=sum(f['first_trigger_tick'] is not None for f in held)/len(held) if held else None,
                 held_abort_flag=sum(f['abort'] for f in held)/len(held) if held else None,
-                r_max_held_median=med([f['r_max'] for f in held]), r_max_lost_median=med([f['r_max'] for f in lost]))
+                r_max_held_median=med([f['r_max'] for f in held]), r_max_lost_median=med([f['r_max'] for f in lost]),
+                boosted=sum((f.get('boosts') or 0) > 0 for f in fm)/len(fm),
+                boosts_median=med([f.get('boosts') or 0 for f in fm]),
+                held_boosted=sum((f.get('boosts') or 0) > 0 for f in held)/len(held) if held else None,
+                boost_rejected=sum((f.get('boost_rejected') or 0) > 0 for f in fm)/len(fm))
 
 
 def cmd_table(a):
@@ -289,30 +302,32 @@ def cmd_table(a):
         label, d = spec.split('=', 1)
         runs[label] = json.loads((Path(d)/'results.json').read_text())['records']
     out = dict(groups={}, objects={})
-    lines = [f'{"run":14s} {"group":16s} {"n":>4s} {"held":>6s} {"broke":>6s} {"drop":>6s} {"abort":>6s} {"no grasp":>8s}']
+    lines = [f'{"run":14s} {"group":16s} {"n":>4s} {"held":>6s} {"broke":>6s} {"drop":>6s} {"f.off":>6s} {"fell":>6s} '
+             f'{"abort":>6s} {"no grasp":>8s}']
     for label, recs in runs.items():
         for gname, sel in (('all objects', lambda o: True),):
             r = rates([x for x in recs if sel(x['object'])])
             out['groups'][f'{label}/{gname}'] = r
             if r['n']:
                 lines.append(f"{label:14s} {gname:16s} {r['n']:4d} {r['held']:6.0%} {r['broke']:6.0%} {r['dropped']:6.0%} "
-                             f"{r['abort']:6.0%} {r['no_grasp']:8.0%}")
+                             f"{r['finger_off']:6.0%} {r['fell']:6.0%} {r['abort']:6.0%} {r['no_grasp']:8.0%}")
         st = reflex_stats(recs)
         if st:
             out['groups'][f'{label}/reflex'] = st
             lines.append(f'{label:14s} reflex: ' + ', '.join(f'{k} {v:.2f}' if isinstance(v, float) else f'{k} {v}'
                                                             for k, v in st.items()))
     lines.append('')
-    lines.append(f'{"object":22s} {"name":10s} {"mass g":>7s} ' + ' '.join(f'{l:>22s}' for l in runs))
+    lines.append(f'{"object":22s} {"name":10s} {"mass g":>7s} ' + ' '.join(f'{l:>26s}' for l in runs))
     for sid, e in sorted(objs.items(), key=lambda kv: -kv[1]['mass_g']):
         cells = []
         for label, recs in runs.items():
             r = rates([x for x in recs if x['object'] == sid])
             out['objects'].setdefault(sid, {})[label] = r
-            cells.append(f"{r['held']:4.0%}/{r['broke']:3.0%}/{r['dropped']:3.0%}/{r['abort']:3.0%}" if r['n'] else '-')
-        lines.append(f"{sid:22s} {e['name']:10s} {e['mass_g']:7.1f} " + ' '.join(f'{c:>22s}' for c in cells)
+            cells.append(f"{r['held']:4.0%}/{r['broke']:3.0%}/{r['finger_off']:3.0%}/{r['fell']:3.0%}/{r['abort']:3.0%}"
+                         if r['n'] else '-')
+        lines.append(f"{sid:22s} {e['name']:10s} {e['mass_g']:7.1f} " + ' '.join(f'{c:>26s}' for c in cells)
                      + ('  (soft, simulated rigid)' if sid in soft else ''))
-    lines.append('cells: held / broke / dropped / abort; rigid and soft together, the soft objects simulated rigid (marked)')
+    lines.append('cells: held / broke / finger slid off (object still lifted) / object fell / abort; rigid and soft together, the soft objects simulated rigid (marked)')
     a.out.mkdir(parents=True, exist_ok=True)
     (a.out/'table.json').write_text(json.dumps(out, indent=1, ensure_ascii=False)+'\n')
     (a.out/'table.txt').write_text('\n'.join(lines)+'\n')

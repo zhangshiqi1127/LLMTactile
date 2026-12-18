@@ -1404,6 +1404,49 @@ def test_slip_reflex_allocates_and_lowers_friction_on_slip():
     assert lp.at_limit[0] and lp.abort[0] > 0 and lp.aborted_first(0) and lp.summary(0)['abort']
 
 
+def test_slip_reflex_per_finger_boost():
+    """moduleB_fb_finger (task grasp-AL): the slipping finger and the thumb opposite it go up by BOOST in the same tick,
+    the quiet finger stays; again only after the cooldown; a boost the damage budget does not allow is refused."""
+    from risk_mvp.frontend import slip_reflex as S
+    from risk_mvp.grasp.episode import RAMP_TICKS
+    fingers = ('thumb', 'index', 'middle')
+    assert S.opposing(fingers, 1) == [0] and S.opposing(fingers, 0) == [1, 2]
+
+    def run(hz):
+        E = 1
+        tg = {f: np.full(E, 2. if f == 'thumb' else 1.) for f in fingers}
+        lp = S.FBLoop(_FakeScene(E), fingers, tg, .2, hz, slip=False, finger=True)
+        quiet = _contacts(E, {f: 2. for f in fingers}, {f: .3 for f in fingers})
+        for _ in range(RAMP_TICKS+S.PRELOAD_TICKS+5):
+            lp.update(quiet, 'close', np.zeros(E, int))
+        lp.update(quiet, 'lift', np.zeros(E, int))
+        before = {f: tg[f][0] for f in fingers}
+        slip = _contacts(E, {f: 2. for f in fingers}, dict(thumb=.3, index=1.4, middle=.3))   # index r = 0.7
+        lp.update(slip, 'lift', np.zeros(E, int))
+        return lp, tg, before, slip
+    lp, tg, before, slip = run(S.object_hazard([20., 60.]))
+    assert lp.boosts[0] == 1 and lp.boost[0].tolist() == pytest.approx([S.BOOST, S.BOOST, 1.])
+    assert tg['index'][0] > before['index']*1.2 and tg['thumb'][0] > before['thumb']*1.2
+    assert tg['middle'][0] == pytest.approx(before['middle'], rel=.05)
+    for _ in range(S.BOOST_COOLDOWN-1):
+        lp.update(slip, 'lift', np.zeros(1, int))
+    assert lp.boosts[0] == 1
+    lp.update(slip, 'lift', np.zeros(1, int))
+    assert lp.boosts[0] == 2
+    sm = lp.summary(0)
+    assert sm['mode'] == 'moduleB_fb_finger' and sm['boosts'] == 2 and sm['r_max_finger']['index'] == pytest.approx(.7)
+    lp, tg, before, slip = run(S.object_hazard([.5, 1.5]))                 # fragile: no room for a boost
+    assert lp.boosts[0] == 0 and lp.boost_rejected[0] >= 1 and lp.at_limit[0] and lp.abort[0] < 0
+
+
+def test_phone15_rates_split_drops():
+    from risk_mvp.frontend import phone15 as P
+    recs = [dict(final='held', attempts=[dict(lift_m=.05)]), dict(final='lost_hold', attempts=[dict(lift_m=.049)]),
+            dict(final='lost_lift', attempts=[dict(lift_m=.01)]), dict(final='broke', attempts=[dict(lift_m=.05)])]
+    r = P.rates(recs)
+    assert r['dropped'] == pytest.approx(.5) and r['finger_off'] == pytest.approx(.25) and r['fell'] == pytest.approx(.25)
+
+
 def test_slip_reflex_lift_profile_and_abort_outcome():
     from risk_mvp.frontend import slip_reflex as S
     a, b, c = S.LIFT_STAGES

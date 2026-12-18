@@ -33,6 +33,17 @@ Slip reflex ('moduleB_fb_slip' only), during the lift and the hold:
   lift       two stages: up LIFT_STAGES[0] ticks to LIFT_FRAC1 of the 5 cm, still for LIFT_STAGES[1] ticks, then the rest
              in LIFT_STAGES[2] ticks (instead of one 60-tick lift): task K saw objects come loose 7-29 ticks into the
              lift, too soon to react; the pause lets the reflex correct the grip with the object 5 mm up.
+Per-finger reflex ('moduleB_fb_finger', task grasp-AL), during the lift and the hold, same staged lift, no abort:
+  observe    each pressing finger's own friction use r_j = tangential / normal (in contact, fn > FN_MIN). Task AK
+             offline: the finger that later slid off was above 0.54 five ticks before in 52% of the cases, while
+             a finger of a grasp that held reached its 0.54 in 20% (the max over fingers caught 13%).
+  correct    r_j > R_FINGER: at once (this tick, not at the next 4-tick re-solve) that finger's force and the
+             opposing ones' (the thumb's for index / middle / ...; all the others' for the thumb) go up by BOOST
+             (a factor on the allocator's forces, kept for the rest of the grasp; each finger at most FMAX_N; a
+             finger boosted again only after BOOST_COOLDOWN ticks, the force controller's time to follow).
+  limit      the boosted forces are taken only if the damage probability they carry under the belief
+             (1 - exp(-sum_j H(f_j + MARGIN_N)), per finger region) stays <= max(EPS, that of the unboosted
+             forces): else the grip stays and the env is 'at limit' (logged; no abort in this mode).
 """
 from __future__ import annotations
 
@@ -41,13 +52,14 @@ from typing import Optional
 
 import numpy as np
 
-FB_MODES = ('moduleB_fb', 'moduleB_fb_slip')
+FB_MODES = ('moduleB_fb', 'moduleB_fb_slip', 'moduleB_fb_finger')
 MU_HAT, MIN_SAFETY, SAFETY = .5, 1.3, 2.          # eval_seq's defaults
 EPS, MARGIN_N, MASS_MARGIN, FMAX_N, SIGMA = .05, .1, .1, 25., .5
 MIN_N = .3                         # every finger at least this (keeps contact; moduleb.MIN_N)
 ALLOC_EVERY, PRELOAD_TICKS = 4, 30
 R_TARGET, STEP_MAX, K_MIN, FN_MIN, ABORT_TICKS = .45, 1.3, .2, .05, 3
 LIFT_STAGES, LIFT_FRAC1 = (30, 30, 60), .1
+R_FINGER, BOOST, BOOST_COOLDOWN = .55, 1.3, 3
 G = 9.81
 
 
@@ -55,6 +67,23 @@ def object_hazard(safe_force_N, k: int = 1, sigma: float = SIGMA) -> np.ndarray:
     from risk_mvp.prior import lognormal_hazard
     lo, hi = (float(x) for x in safe_force_N)
     return lognormal_hazard(np.full(k, np.sqrt(max(lo, 1e-3)*max(hi, 1e-3))), np.full(k, float(sigma)))
+
+
+def damage_prob(forces, hazard, margin: float = MARGIN_N) -> float:
+    """1 - exp(-sum_j H_j(f_j + margin)): the belief's damage probability of per-finger normal forces."""
+    from risk_mvp.allocator import GRID_N
+    h = np.asarray(hazard, float)
+    s = sum(float(np.interp(float(f)+margin, GRID_N, h[j])) for j, f in enumerate(forces))
+    return float(1-np.exp(-s))
+
+
+def opposing(fingers, j: int) -> list:
+    """Fingers that push against finger j: the thumb for any other finger, all the others for the thumb (and
+    for a grasp without the thumb)."""
+    names = list(fingers)
+    if names[j] != 'thumb' and 'thumb' in names:
+        return [names.index('thumb')]
+    return [i for i in range(len(names)) if i != j]
 
 
 def lift_profile(i: int) -> float:
@@ -74,10 +103,11 @@ def lift_profile(i: int) -> float:
 class FBLoop:
     """ForceBelief for the E envs of one episode; update() is the episode's on_tick (edits targets in place)."""
 
-    def __init__(self, sc, fingers, targets: dict, mass_hat: float, hazard: np.ndarray, slip: bool, com_obj=None):
+    def __init__(self, sc, fingers, targets: dict, mass_hat: float, hazard: np.ndarray, slip: bool, com_obj=None,
+                 finger: bool = False):
         from risk_mvp.grasp.episode import RAMP_TICKS
         self.sc, self.fingers, self.targets = sc, tuple(fingers), targets
-        self.mass_hat, self.slip = float(mass_hat), bool(slip)
+        self.mass_hat, self.slip, self.finger = float(mass_hat), bool(slip), bool(finger)
         h = np.asarray(hazard, float).reshape(-1, np.asarray(hazard).shape[-1])
         self.hazard = np.repeat(h[:1], len(self.fingers), 0)          # the object's curve, once per finger
         self.com = com_obj
@@ -103,6 +133,13 @@ class FBLoop:
         self.r_max = np.zeros(E)
         self.p_last = np.full(E, np.nan)
         self.max_target = np.zeros((E, n))
+        self.boost = np.ones((E, n))               # per-finger factor on the allocation (moduleB_fb_finger)
+        self.boost_tick = np.full((E, n), -10**6)
+        self.boosts = np.zeros(E, int)
+        self.boost_rejected = np.zeros(E, int)
+        self.first_boost = np.full(E, -1)
+        self.boost_finger = [[] for _ in range(E)]  # (tick, finger, r_j) of each boost
+        self.r_max_f = np.zeros((E, n))            # per-finger friction use before the first loss
         self.tick = 0
         self.lift_tick0 = -1
         self.phase = None
@@ -172,6 +209,11 @@ class FBLoop:
                     self.r_max[e] = max(self.r_max[e], r)
                 if r > R_TARGET and self.first_trigger[e] < 0:
                     self.first_trigger[e] = self.tick
+                if self.loss[e] < 0:
+                    rj = np.where(ok, ft[e]/np.maximum(fn[e], 1e-9), 0.)
+                    self.r_max_f[e] = np.maximum(self.r_max_f[e], rj)
+            if self.finger and lifting and np.all(np.isfinite(self.fn[e])):
+                self._finger_reflex(e, has[e], fn[e], ft[e])
             if self.slip and lifting and self.abort[e] < 0:
                 if r > R_TARGET:
                     if not self.at_limit[e]:
@@ -204,15 +246,44 @@ class FBLoop:
             if np.all(np.isfinite(self.fn[e])):
                 a = min(1., (self.tick-self.t0[e]+1)/PRELOAD_TICKS)
                 for i, f in enumerate(self.fingers):
-                    self.targets[f][e] = self.start[e, i]+a*(self.fn[e, i]-self.start[e, i])
+                    goal = min(FMAX_N, self.fn[e, i]*self.boost[e, i])
+                    self.targets[f][e] = self.start[e, i]+a*(goal-self.start[e, i])
                     self.max_target[e, i] = max(self.max_target[e, i], self.targets[f][e])
+
+    def _finger_reflex(self, e, has, fn, ft):
+        ok = has & (fn > FN_MIN)
+        r = np.where(ok, ft/np.maximum(fn, 1e-9), 0.)
+        for j in np.argsort(-r):
+            if r[j] <= R_FINGER:
+                break
+            if self.tick-self.boost_tick[e, j] < BOOST_COOLDOWN:
+                continue
+            idx = [j]+opposing(self.fingers, j)
+            new = self.boost[e].copy()
+            new[idx] *= BOOST
+            cur = np.minimum(FMAX_N, self.fn[e]*self.boost[e])
+            nxt = np.minimum(FMAX_N, self.fn[e]*new)
+            if np.allclose(cur, nxt):
+                continue                                   # all at FMAX_N already
+            p_cur, p_new = damage_prob(cur, self.hazard), damage_prob(nxt, self.hazard)
+            if p_new > max(EPS, p_cur)+1e-4:
+                self.boost_rejected[e] += 1
+                self.at_limit[e] = True
+                continue
+            self.boost[e] = new
+            self.boost_tick[e, idx] = self.tick
+            self.boosts[e] += 1
+            if self.first_boost[e] < 0:
+                self.first_boost[e] = self.tick
+            self.boost_finger[e].append((int(self.tick-max(self.lift_tick0, 0)), self.fingers[j], round(float(r[j]), 3)))
 
     def aborted_first(self, e) -> bool:
         return bool(self.abort[e] >= 0 and (self.loss[e] < 0 or self.abort[e] <= self.loss[e]))
 
     def summary(self, e) -> dict:
         rel = (lambda t: int(t-self.lift_tick0) if t >= 0 and self.lift_tick0 >= 0 else None)
-        return dict(mode='moduleB_fb_slip' if self.slip else 'moduleB_fb', mass_hat_kg=round(self.mass_hat, 4),
+        mode = 'moduleB_fb_finger' if self.finger else 'moduleB_fb_slip' if self.slip else 'moduleB_fb'
+        return dict(mode=mode, mass_hat_kg=round(self.mass_hat, 4),
                     allocated=self.alloc[e] is not None, solves=int(self.solves[e]), solve_fail=int(self.solve_fail[e]),
                     infeasible_solves=int(self.infeasible[e]), damage_prob_bound=None if np.isnan(self.p_last[e])
                     else round(float(self.p_last[e]), 4),
@@ -221,7 +292,12 @@ class FBLoop:
                     mu_factor=round(float(self.k[e]), 3), corrections=int(self.corrections[e]),
                     rejected=int(self.rejected[e]), at_limit=bool(self.at_limit[e]), r_max=round(float(self.r_max[e]), 3),
                     first_trigger_tick=rel(self.first_trigger[e]), abort_tick=rel(self.abort[e]),
-                    loss_tick=rel(self.loss[e]), abort=self.aborted_first(e))
+                    loss_tick=rel(self.loss[e]), abort=self.aborted_first(e),
+                    r_max_finger={f: round(float(self.r_max_f[e, i]), 3) for i, f in enumerate(self.fingers)},
+                    boosts=int(self.boosts[e]), boost_rejected=int(self.boost_rejected[e]),
+                    first_boost_tick=rel(self.first_boost[e]),
+                    boost_factor={f: round(float(self.boost[e, i]), 3) for i, f in enumerate(self.fingers)},
+                    boost_events=self.boost_finger[e][:20])
 
 
 @contextlib.contextmanager
@@ -256,7 +332,8 @@ def staged_lift(sc, loop: FBLoop):
 
 
 def install():
-    """Add the two hold modes to harness (this process only): eval_stages --hold moduleB_fb / moduleB_fb_slip --astra
+    """Add the hold modes to harness (this process only): eval_stages --hold moduleB_fb / moduleB_fb_slip /
+    moduleB_fb_finger --astra
     <astra_props.json> --damage. Outcome 'abort' as described above."""
     from risk_mvp.frontend import harness as H
     if getattr(H, '_slip_reflex', False):
@@ -292,13 +369,14 @@ def install():
 
             def wrapped(sc, spec, rel, quats, fingers=None, targets=None, on_tick=None, **kw):
                 loop = FBLoop(sc, fingers, targets, runner.astra['mass_kg'], object_hazard(runner.astra['safe_force_N']),
-                              slip=runner.fb == 'moduleB_fb_slip', com_obj=com)
+                              slip=runner.fb == 'moduleB_fb_slip', com_obj=com,
+                              finger=runner.fb == 'moduleB_fb_finger')
 
                 def tick(c, phase, att):
                     loop.update(c, phase, att)
                     if on_tick is not None:
                         on_tick(c, phase, att)
-                ctx = staged_lift(sc, loop) if loop.slip else contextlib.nullcontext()
+                ctx = staged_lift(sc, loop) if loop.slip or loop.finger else contextlib.nullcontext()
                 with ctx:
                     rows, extra = orig(sc, spec, rel, quats, fingers=fingers, targets=targets, on_tick=tick, **kw)
                 for e, row in enumerate(rows):
