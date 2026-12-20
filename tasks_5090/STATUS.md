@@ -41,3 +41,4 @@ git commit -m "status: grasp-AO 完成" && git pull --no-rebase --no-edit github
 2026-12-20 14:49 | 云端 | - | 改代码 | (本提交) | phone15 改压坏阈值：薯片 0.2–2 N，纸杯蛋糕托 0.5–2.5 N（用户定；manifest 不动）。censor-C 的数据和翻译器是旧阈值
 2026-12-20 14:50 | 云端 | censor-D | 改代码 | (本提交) | 改写 censor-D：新阈值下重采数据、重训翻译器、三种做法全部重比（约 70 分钟）
 2026-12-20 14:51 | 云端 | - | 改代码 | (本提交) | 软物体 FEM 形变阈值 τ 三个都定为 10%（phone15.SOFT_TAU_PCT，AGENTS.md）
+2026-12-20 14:56 | 云端 | soft-A | 改代码 | (本提交) | 新增 soft_phone.py 和任务 soft-A：3 个软物体 FEM 抓取，形变 >10% 算压坏，力从 censor-D 刚体结果回放

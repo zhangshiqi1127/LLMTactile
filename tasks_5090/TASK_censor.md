@@ -106,6 +106,70 @@ DEST=tmp-censor-results bash risk_mvp/share.sh outputs/risk_mvp/censor_D outputs
 2. 薯片、蛋糕纸托在新阈值下，三种做法各给多大的力，压坏有没有降下来。
 3. 翻译器和 Astra ×4 在训练、测试物体上的差别。
 
+### 2026-12-20-soft-A：3 个软物体在 FEM 里按形变判压坏（**censor-D 跑完再跑**）
+
+- 发布者：云端 Claude 会话（ForceBelief 线）
+- 执行者：5090 上的 agent（或你本人）
+
+#### 目的（约 1.5 小时，GPU，不用编码 agent，不问 Astra）
+
+按 `AGENTS.md`：端到端测试时海绵、小面包、捏捏玩具要按软物体（FEM）仿真，形变 d 超过 10% 算压坏（用户定）。这是第一次在 FEM 里测这 3 个，新脚本 `risk_mvp/frontend/soft_phone.py`（`soft_grasp.py`、`soft_e2e.py` 只打补丁，不改）：
+
+- **物体**：`phone15 prepare` 写的模型（放稳的姿态），E、ν、密度取资产清单（海绵 18 kPa，小面包 13 kPa，捏捏玩具 20 kPa）。
+- **抓取**：agent_AO 按物体表面点规划手势，流程同 W3（从 12 cm 上方下降，环指、小指在力手指碰到后再合）。两指捏（AO 捏海绵）也支持。
+- **力**：每个物体一批，每个 env 一个拇指力 T（三指时食指 = 中指 = T/2，两指时食指 = T）：
+  - 扫描 0.5 / 1 / 2 / 4 / 8 N：看形变多大力时过 10%，多大力能拿起来；
+  - 三种做法（等级查表、翻译器、Astra ×4）：各用它在 censor-D 刚体仿真里给这个物体的拇指力（中位数），各 3 次（手掌位置抖 ±3 mm）。
+  - 这是**回放**：分力器是在刚体仿真里算的力，FEM 里不再在线分力。表里照此标明。
+
+#### 规则
+
+1. **censor-D 先跑完**（要用 `outputs/risk_mvp/censor_D/eval/*_train/results.json`）。
+2. 先 `git pull`，严格按顺序执行，输出用 `tee` 写进 `outputs/risk_mvp/task_logs_soft`。某一步失败时**不要修改代码**：记下来，继续其他步骤，最后照常上传。
+3. 跑完按 `AGENTS.md` 在 `tasks_5090/STATUS.md` 末尾追加一行，再上传。
+
+#### 准备
+
+```bash
+cd ~/Documents/ChatGPT/Shiqi/tactile-genesis
+git pull --no-rebase --no-edit github main
+git ls-files --error-unmatch configs/v1/objaverse_assets >/dev/null 2>&1 || [ -f configs/v1/objaverse_assets/bread_braid/textured.obj ] || { git checkout f3f3b696ed^ -- configs/v1/objaverse_assets && git reset -q -- configs/v1/objaverse_assets; }
+L=outputs/risk_mvp/task_logs_soft; S=outputs/risk_mvp/soft_A; D=outputs/risk_mvp/censor_D
+mkdir -p $L && rm -f $L/* && rm -rf $S
+ls risk_mvp/assets/ycb/ph_{sponge,mini_bread,squeeze_toy}/google_16k/textured.obj $D/eval/{grade_table,translator,astra_x4}_train/results.json | tee $L/0_inputs.txt   # 6 个都要在
+.venv/bin/python -m pytest -q risk_mvp/tests/test_soft_phone.py 2>&1 | tail -n 2 | tee $L/0_tests.log   # 3 passed
+.venv/bin/python -c "
+from risk_mvp.frontend import phone15 as P, soft_phone as S
+P.install()
+for s in P.SOFT_IDS: print(s, S.material(s), S.plan_fingers(s), 'fingers', S.env_list('$D/eval', s))
+" 2>&1 | tee $L/0_plan.log
+```
+
+`0_plan.log` 每个物体一行：材料、AO 用几根力手指、14 个 env 的拇指力。
+
+#### 1. FEM 抓取（约 1.5 小时）
+
+```bash
+L=outputs/risk_mvp/task_logs_soft; S=outputs/risk_mvp/soft_A; D=outputs/risk_mvp/censor_D
+.venv/bin/python risk_mvp/frontend/soft_phone.py run --rigid $D/eval --out $S 2>&1 | tee $L/1_run.log
+```
+
+某个物体失败（看 `$S/<物体>.log` 最后几行）：记下来，其他物体照跑。只重跑失败的物体时加 `--objects ph_xxx`（已完成的会跳过），最后用 `soft_phone.py table --out $S` 重新出表。
+
+#### 上传
+
+```bash
+echo "$(date -u '+%F %H:%M') | 5090 | soft-A | 完成 | tmp-soft-results/soft_A | <一句话>" >> tasks_5090/STATUS.md
+git add tasks_5090/STATUS.md
+DEST=tmp-soft-results bash risk_mvp/share.sh outputs/risk_mvp/soft_A outputs/risk_mvp/task_logs_soft
+```
+
+#### 我会看什么
+
+1. 3 个物体各自的形变随力怎么涨，多大力过 10%，多大力能拿起来（扫描那 5 个）。
+2. 三种做法回放的力在 FEM 里是拿住、压坏还是掉落。
+3. FEM 里的质量和清单质量差多少（模型重新铺面后体积会变 ~10%）。
+
 ## 暂停的任务（不要执行）
 
 ### 2026-12-13-censor-B：把 24 个新的刚性物体加进 CensorBayes 的训练（**已暂停**，不要执行）
