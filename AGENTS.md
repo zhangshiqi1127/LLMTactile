@@ -66,6 +66,7 @@ git ls-files --error-unmatch configs/v1/objaverse_assets >/dev/null 2>&1 || [ -f
 - **软物体只有厨房海绵、小面包、软捏捏玩具 3 个**（2026-12-20 用户确认；`phone15.SOFT_IDS`）。数据集里标成可变形的其他物体（水果、纸盒等）一律按刚体。
   - 训练 PoseCoder、训练翻译器（CensorBayes）时，这 3 个按刚体仿真。
   - 端到端测试（PoseCoder + ForceBelief 一起评估）时，这 3 个要按软物体（FEM）仿真；还没接上 FEM 的结果，要在表里标"按刚体仿真"。
+    - FEM 里这 3 个按形变判定压坏（同 SoftVTBench：d = 100·RMS(对齐后节点位移)/包围盒对角线，全程最大 d > τ 算压坏），不用力阈值。τ 还没定，候选见 `docs/dataset_48_nominal_parameter_review_v9.json`。
   - 刚体和软体一起报，软体在表里标出来。
 - 手机重建的 15 个物体按 `docs/dataset_phone15_split.json` 划分：12 个训练，3 个测试。看测试物体要设 `FRONTEND_HOLDOUT=1`。
 - 编码 agent 一律通过 `bash risk_mvp/codex_agent.sh` 调用，模型和推理强度按任务里写的。
