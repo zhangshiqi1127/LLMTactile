@@ -8,7 +8,77 @@
 
 ## 当前任务
 
-无（等用户确认下一步）
+### 2026-12-20-censor-D：修好分力器的三个问题后，重跑 censor-C 的抓取比较
+
+- 发布者：云端 Claude 会话（ForceBelief 线）
+- 执行者：5090 上的 agent（或你本人）
+
+#### 目的（约 40 分钟，不用编码 agent，不问 Astra）
+
+censor-C 里两种信念在抓取中分不出高下，原因是分力器自己的三个问题（用户决定先修）。`slip_reflex.py` 已改，对所有分力器模式生效，76 个测试通过：
+
+1. **两指捏**：两个点接触挡不住绕两指连线的力矩，所以每次两指捏都解不出来。现在两指时，把重力的作用点投影到两指连线上，绕连线的那部分力矩交给指腹的扭转摩擦。
+2. **合拢**：以前分力器接管之前，手指按程序默认力合拢，比如 2 N 压在 0.5 N 的纸托上。现在每根手指合拢时的力不超过信念给的"安全力"，也就是这根手指分到的那一份风险预算（5% 除以手指数）对应的力。
+3. **最低力**：从固定的 0.3 N 改成 min(0.3 N, 安全力)。
+
+翻译器和 Astra ×4 的输入直接用 censor-C 本机的 `outputs/risk_mvp/censor_C/props/`，不重新训练。等级查表不受这次修改影响，不重跑。
+
+#### 规则
+
+1. 先 `git pull`，严格按顺序执行，输出用 `tee` 写进 `outputs/risk_mvp/task_logs_censor`。某一步失败时**不要修改代码**：记下来，继续其他步骤，最后照常上传。
+2. 不要设置 `FRONTEND_HOLD_K`。
+3. 跑完按 `AGENTS.md` 在 `tasks_5090/STATUS.md` 末尾追加一行，再上传。
+
+#### 步骤
+
+```bash
+cd ~/Documents/ChatGPT/Shiqi/tactile-genesis
+git pull --no-rebase --no-edit github main
+git ls-files --error-unmatch configs/v1/objaverse_assets >/dev/null 2>&1 || [ -f configs/v1/objaverse_assets/bread_braid/textured.obj ] || { git checkout f3f3b696ed^ -- configs/v1/objaverse_assets && git reset -q -- configs/v1/objaverse_assets; }
+unset FRONTEND_HOLD_K
+L=outputs/risk_mvp/task_logs_censor; C=outputs/risk_mvp/censor_C; D=outputs/risk_mvp/censor_D; POL=risk_mvp/frontend/policies/agent_AO.py
+mkdir -p $L && rm -f $L/* && rm -rf $D && mkdir -p $D
+ls $C/props/translator.json $C/props/astra_x4.json $C/eval/grade_table_test/results.json | tee $L/0_inputs.txt   # 三个都要在
+md5sum $POL | tee -a $L/0_inputs.txt                                                                  # a976d4b7...
+.venv/bin/python -m pytest -q risk_mvp/tests/test_censor_c.py risk_mvp/tests/test_frontend.py 2>&1 | tail -n 3 | tee $L/0_tests.log   # 76 passed
+```
+
+#### 1. 重跑两种分力器做法（约 30 分钟）
+
+```bash
+L=outputs/risk_mvp/task_logs_censor; C=outputs/risk_mvp/censor_C; D=outputs/risk_mvp/censor_D; POL=risk_mvp/frontend/policies/agent_AO.py
+CC="risk_mvp/frontend/censor_c.py run"
+for sp in train test; do
+  S=$([ $sp = test ] && echo phone_test || echo phone_train)
+  H=$([ $sp = test ] && echo 1 || echo 0)
+  for m in translator astra_x4; do
+    FRONTEND_HOLDOUT=$H .venv/bin/python $CC -- run --policy $POL --split $S --damage --hold moduleB_fb --astra $C/props/$m.json --out $D/${m}_$sp > $L/1_${m}_$sp.log 2>&1 &
+  done
+done
+wait
+tail -n 2 $L/1_*.log
+.venv/bin/python risk_mvp/frontend/phone15.py table --runs grade_table_test=$C/eval/grade_table_test translator_test=$D/translator_test astra_x4_test=$D/astra_x4_test grade_table_train=$C/eval/grade_table_train translator_train=$D/translator_train astra_x4_train=$D/astra_x4_train --out $D/table 2>&1 | tee $L/1_table.log
+```
+
+某一路报错（比如读 URDF 失败）就用原命令重跑那一路，再重新生成表。
+
+#### 上传
+
+censor-C 的结果一起传，`tmp-censor-results/` 会整个替换：
+
+```bash
+echo "$(date -u '+%F %H:%M') | 5090 | censor-D | 完成 | tmp-censor-results/censor_D | <一句话>" >> tasks_5090/STATUS.md
+git add tasks_5090/STATUS.md
+DEST=tmp-censor-results bash risk_mvp/share.sh outputs/risk_mvp/censor_D outputs/risk_mvp/censor_C outputs/risk_mvp/task_logs_censor
+```
+
+#### 我会看什么
+
+1. 两指捏的物体（香蕉、饼干、薯片、文具盒、海绵）还会不会"解不出来"，拿住和压坏怎么变。
+2. 蛋糕纸托、薯片的压坏有没有降下来。
+3. 翻译器和 Astra ×4 在训练、测试物体上的差别。
+
+---
 
 ---
 

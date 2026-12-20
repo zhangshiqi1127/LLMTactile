@@ -1594,3 +1594,35 @@ def test_phone15_signals_pack(tmp_path):
     d = np.load(tmp_path/'signals.npz')
     assert list(d['final']) == ['held', 'lost_lift'] and d['fn'].shape == (2, 5, 3)
     assert d['phase'][1, 3] == -1 and np.isnan(d['fn'][1, 0, 2]) and d['phase'][0, 2] == 1
+
+
+def test_slip_reflex_two_finger_grip_close_and_floor():
+    """Task censor-C fixes: a two-finger pinch off the COM is feasible once the gravity torque about the grip line
+    is left to the pads; the close starts at the belief's safe force; the floor is never above it."""
+    from risk_mvp.allocator import Allocator, Contacts, gravity_wrench
+    from risk_mvp.frontend import slip_reflex as S
+    pos = np.array([[.03, .02, 0.], [-.03, .02, 0.]])
+    nrm = np.array([[-1., 0, 0], [1., 0, 0]])
+    hz = np.repeat(S.object_hazard([20., 60.])[:1], 2, 0)
+
+    def feasible(com):
+        a = Allocator(Contacts(pos, nrm, np.arange(2), ['thumb', 'index']), 2, mode='risk')
+        rep = a.solve(w_ext=gravity_wrench(.1, np.eye(3), com=com), mu=S.MU_HAT/S.MIN_SAFETY, fmax=S.FMAX_N,
+                      margin=S.MARGIN_N, safety=max(1., S.SAFETY/S.MIN_SAFETY), hazard=hz, eps=S.EPS)
+        return rep['feasible']
+    assert not feasible(np.zeros(3))
+    c = S.grip_com(pos, np.zeros(3))
+    assert np.allclose(c, [0., .02, 0.]) and feasible(c)
+    fragile = S.object_hazard([.2, 1.])
+    f = S.safe_force(fragile[0], 2)
+    assert 0 < f < .3
+    assert 1-np.exp(-2*np.interp(f, __import__('risk_mvp.allocator', fromlist=['GRID_N']).GRID_N, fragile[0])) \
+        == pytest.approx(S.EPS, rel=.05)
+    assert S.safe_force(S.object_hazard([40., 120.])[0], 2) > 5
+    fingers = ('thumb', 'index')
+    tg = {fi: np.full(1, 2.) for fi in fingers}
+    lp = S.FBLoop(_FakeScene(1), fingers, tg, .002, fragile, slip=False)
+    assert tg['thumb'][0] == pytest.approx(f) and np.all(lp.min_n <= f+1e-9)
+    tg2 = {fi: np.full(1, 2.) for fi in fingers}
+    S.FBLoop(_FakeScene(1), fingers, tg2, .2, S.object_hazard([20., 60.]), slip=False)
+    assert tg2['thumb'][0] == 2.

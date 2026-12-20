@@ -19,6 +19,15 @@ duration of one episode (its on_tick hook may edit the force targets in place, a
              gets at least MIN_N (task AJ: light objects were left at 0-0.06 N).
   preload    the forces ramp from the plan's to the allocation over PRELOAD_TICKS while the object is still on the
              table (the close goes on after all fingers touch), so the lift starts at the allocated grip.
+Fixes of task censor-C (2026-12-20; every mode), after its run showed the allocator, not the belief, deciding:
+  two fingers  two point contacts cannot resist the torque about the line through them, so every pinch was
+             infeasible (forces pushed to FMAX_N or left at the floor). With two pressing fingers the gravity wrench
+             is applied at the COM projected onto that line: the torque about the grip line is left to the
+             fingertips' torsional friction (soft pads), which the point-contact model has no term for.
+  close      before the allocator is built the fingers closed at the plan's forces (2 N on a 0.5 N paper cup). Now
+             every finger starts at min(plan force, the belief's safe force): the force whose hazard is the
+             per-finger share of the budget, -ln(1 - EPS) / n.
+  floor      the per-finger floor is min(MIN_N, that safe force) instead of MIN_N (0.3 N broke crisps).
 Slip reflex ('moduleB_fb_slip' only), during the lift and the hold:
   observe    friction use r = max over pressing fingers in contact (fn > FN_MIN) of tangential / normal force: task K
              measured ~0.2-0.4 on grasps that held and ~0.5-0.7 on those that came loose.
@@ -70,6 +79,31 @@ def object_hazard(safe_force_N, k: int = 1, sigma: float = SIGMA) -> np.ndarray:
     from risk_mvp.prior import lognormal_hazard
     lo, hi = (float(x) for x in safe_force_N)
     return lognormal_hazard(np.full(k, np.sqrt(max(lo, 1e-3)*max(hi, 1e-3))), np.full(k, float(sigma)))
+
+
+def safe_force(hazard_row, n: int, eps: float = EPS) -> float:
+    """The force (N) whose hazard is a finger's share -ln(1 - eps) / n of the damage budget (allocator GRID_N)."""
+    from risk_mvp.allocator import GRID_N
+    h = np.maximum.accumulate(np.asarray(hazard_row, float))
+    b = -np.log(1-eps)/max(int(n), 1)
+    if h[-1] <= b:
+        return float(GRID_N[-1])
+    return float(np.interp(b, h, GRID_N))
+
+
+def grip_com(pos, com=None):
+    """Two contacts: the COM projected onto the line through them (object frame), so the gravity torque about the
+    grip line, which two point contacts cannot resist, is not asked of the allocator."""
+    p = np.asarray(pos, float)
+    c = np.zeros(3) if com is None else np.asarray(com, float)
+    if len(p) != 2:
+        return com
+    u = p[1]-p[0]
+    L = float(np.linalg.norm(u))
+    if L < 1e-6:
+        return com
+    u = u/L
+    return p[0]+float((c-p[0])@u)*u
 
 
 def damage_prob(forces, hazard, margin: float = MARGIN_N) -> float:
@@ -137,7 +171,12 @@ class FBLoop:
         self.ramp_ticks = RAMP_TICKS
         E = self.E = sc.E
         n = len(self.fingers)
-        self.start = np.stack([np.asarray(targets[f], float).copy() for f in self.fingers], 1)   # plan forces
+        self.safe = np.array([safe_force(self.hazard[i], n) for i in range(n)])      # per finger (task censor-C)
+        self.min_n = np.minimum(MIN_N, self.safe)
+        for i, f in enumerate(self.fingers):                 # the close: never above the belief's safe force
+            targets[f][:] = np.minimum(np.asarray(targets[f], float), np.maximum(self.safe[i], FN_MIN))
+        self.start = np.stack([np.asarray(targets[f], float).copy() for f in self.fingers], 1)   # close forces
+        self.com_e = [None]*E
         self.alloc = [None]*E
         self.t0 = np.full(E, -1)                   # tick the allocator was built (preload start)
         self.fn = np.full((E, n), np.nan)          # latest allocation
@@ -177,6 +216,7 @@ class FBLoop:
             nrm.append(safe_normal(R[e].T@np.asarray(c[f]['normal'][e], float), p))
             pos.append(p)
         n = len(pos)                       # one region per finger: each is judged against a single fingertip's threshold
+        self.com_e[e] = grip_com(pos, self.com) if n == 2 else self.com
         cls = floor_allocator() if self.finger else Allocator
         self.alloc[e] = cls(Contacts(np.array(pos), np.array(nrm), np.arange(n), list(self.fingers)), n,
                                   mode='risk')
@@ -184,7 +224,7 @@ class FBLoop:
 
     def _solve(self, e, R, k: float, floor=None) -> Optional[dict]:
         from risk_mvp.allocator import gravity_wrench
-        w = gravity_wrench(self.mass_hat*(1+MASS_MARGIN), R[e], com=self.com)
+        w = gravity_wrench(self.mass_hat*(1+MASS_MARGIN), R[e], com=self.com_e[e])
         kw = dict(floor=self.floor[e] if floor is None else floor) if self.finger else {}
         try:
             rep = self.alloc[e].solve(w_ext=w, mu=MU_HAT*k/MIN_SAFETY, fmax=FMAX_N, margin=MARGIN_N, **kw,
@@ -201,7 +241,7 @@ class FBLoop:
         return rep
 
     def _take(self, e, rep):
-        self.fn[e] = [max(MIN_N, rep['finger_normal'][f]) for f in self.fingers]
+        self.fn[e] = [max(self.min_n[i], rep['finger_normal'][f]) for i, f in enumerate(self.fingers)]
         self.p_last[e] = rep.get('damage_prob_bound', np.nan)
 
     # ------------------------------------------------------------ on_tick
@@ -292,7 +332,7 @@ class FBLoop:
             return False
         rep = self._solve(e, R, self.k[e], floor=floor)
         p_cur = damage_prob(self.fn[e], self.hazard)
-        if rep is None or damage_prob([max(MIN_N, rep['finger_normal'][f]) for f in self.fingers],
+        if rep is None or damage_prob([max(self.min_n[i], rep['finger_normal'][f]) for i, f in enumerate(self.fingers)],
                                       self.hazard) > max(EPS, p_cur)+1e-4:
             self.tighten_rejected[e] += 1
             self.at_limit[e] = True
