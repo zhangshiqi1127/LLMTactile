@@ -18,6 +18,7 @@ feasible; a positive slack is the structured "cannot hold safely" report.
 
 Modes (all share (1), (2), (4), the objective and the same contacts):
   'risk'    our method / handwritten belief: pass hazard curves
+  'risk_penalty' penalize total hazard directly, without a damage budget
   'tactile' TacDexGrasp-style: no (3)
   'equal'   no (3), the listed contacts carry equal normal force
   'cap'     static cap: F_r <= cap instead of (3)
@@ -63,13 +64,15 @@ class Contacts:
 class Allocator:
     def __init__(self, contacts: Contacts, n_regions: int, mode: str = 'risk', lam: float = 1.,
                  equal_group: Sequence[str] = ('index', 'middle'), slack_weight: float = 1e4,
-                 torque_scale_m: float = .02, slip_weight: float = 10., risk_slack_weight: Optional[float] = None):
-        """risk_slack_weight (default slack_weight / 100): cost of exceeding the damage budget / limit when the
+                 torque_scale_m: float = .02, slip_weight: float = 10., risk_slack_weight: Optional[float] = None,
+                 fmin: float = 0.):
+        """fmin: minimum controllable normal force per active finger (N).
+        risk_slack_weight (default slack_weight / 100): cost of exceeding the damage budget / limit when the
         problem is infeasible. Lower than the wrench-balance slack, so an infeasible allocation keeps holding
         the object and takes the least damage risk instead of dropping the grip: with equal weights a too
         pessimistic belief (a cup believed safe only to ~0.5 N) cut every finger below what the weight needs."""
         rsw = slack_weight/100. if risk_slack_weight is None else float(risk_slack_weight)
-        if mode not in ('risk', 'tactile', 'equal', 'cap', 'oracle'):
+        if mode not in ('risk', 'risk_penalty', 'tactile', 'equal', 'cap', 'oracle'):
             raise ValueError(mode)
         self.c, self.K, self.mode = contacts, n_regions, mode
         n = len(contacts.pos)
@@ -96,7 +99,7 @@ class Allocator:
         self.fmax = cp.Parameter(n, nonneg=True)
         self.margin = cp.Parameter(nonneg=True)
         s_eq = cp.Variable(6)
-        cons = [G@cp.reshape(self.f, (3*n,), order='C')+self.w == s_eq, fn >= 0, fn <= self.fmax]
+        cons = [G@cp.reshape(self.f, (3*n,), order='C')+self.w == s_eq, fn >= fmin]
         for i in range(n):
             P = np.eye(3)-np.outer(N[i], N[i])
             cons.append(cp.norm(P@self.f[i]) <= self.mu*fn[i])
@@ -109,19 +112,23 @@ class Allocator:
         obj = (cp.sum(fn)+slip_weight*cp.sum(self.slip_margin)
                +slack_weight*cp.norm1(s_eq))
         self.s_eq, self.s_risk = s_eq, None
-        if mode == 'risk':
+        if mode in ('risk', 'risk_penalty'):
             S = len(GRID_N)-1
             self.A = cp.Parameter((n_regions, S), nonneg=True)
             self.B = cp.Parameter((n_regions, S))
-            self.budget = cp.Parameter(nonneg=True)
             t = cp.Variable(n_regions)
-            self.s_risk = cp.Variable(nonneg=True)
             # The margin enters through B (B + A*margin) so the problem stays DPP.
             for r in range(n_regions):
                 cons.append(t[r] >= cp.multiply(self.A[r], F[r])+self.B[r])
-            cons += [t >= 0, cp.sum(t) <= self.budget+self.s_risk]
+            cons.append(t >= 0)
             self.t = t
-            obj = obj+rsw*self.s_risk
+            if mode == 'risk_penalty':
+                obj += rsw*cp.sum(t)
+            else:
+                self.budget = cp.Parameter(nonneg=True)
+                self.s_risk = cp.Variable(nonneg=True)
+                cons.append(cp.sum(t) <= self.budget+self.s_risk)
+                obj += rsw*self.s_risk
         elif mode in ('cap', 'oracle'):
             self.limit = cp.Parameter(n_regions, nonneg=True)
             self.s_risk = cp.Variable(n_regions, nonneg=True)
@@ -131,6 +138,9 @@ class Allocator:
             idx = [i for i, f in enumerate(contacts.finger) if f in equal_group]
             cons += [fn[idx[j]] == fn[idx[0]] for j in range(1, len(idx))]
         self.F = F
+        self._uncapped = None
+        self._base_constraints = cons
+        cons = cons + [fn <= self.fmax]
         self.prob_first = cp.Problem(cp.Minimize(obj), cons)
         self.prob = cp.Problem(cp.Minimize(obj+smooth), cons)
         self.N = N
@@ -138,28 +148,40 @@ class Allocator:
 
     def solve(self, w_ext: np.ndarray, mu: float, fmax, margin: float = 0., hazard: Optional[np.ndarray] = None,
               eps: float = .05, limit: Optional[np.ndarray] = None, safety: float = 2.,
-              solver: str = 'CLARABEL') -> dict:
-        """mu: slip-limit friction estimate (hard); safety: slip-margin factor s >= 1 (soft, mu/s)."""
+              solver: str = 'CLARABEL', *, slip_reserve: float = 0.) -> dict:
+        """Hard cone uses mu*(1-slip_reserve). The soft margin still uses mu/safety."""
+        if not 0 <= slip_reserve < 1:
+            raise ValueError('slip_reserve must be in [0, 1)')
         n = len(self.c.pos)
         w_ext = np.asarray(w_ext, float).copy()
         w_ext[3:] /= self.torque_scale_m
         self.w.value = w_ext
-        self.mu.value = float(mu)
+        self.mu.value = float(mu)*(1.-slip_reserve)
         self.mu_soft.value = float(mu)/max(float(safety), 1.)
-        self.fmax.value = np.broadcast_to(np.asarray(fmax, float), (n,)).copy()
+        if fmax is not None:
+            self.fmax.value = np.broadcast_to(np.asarray(fmax, float), (n,)).copy()
         self.margin.value = float(margin)
-        if self.mode == 'risk':
+        if self.mode in ('risk', 'risk_penalty'):
             a, b = pwl_from_hazard(hazard)
             a = np.maximum(a, 0.)
             self.A.value, self.B.value = a, b+a*float(margin)
-            self.budget.value = -np.log(1-eps)
+            if self.mode == 'risk':
+                self.budget.value = -np.log(1-eps)
         elif self.mode in ('cap', 'oracle'):
             self.limit.value = np.broadcast_to(np.asarray(limit, float), (self.K,)).copy()
         t0 = time.perf_counter()
         prob = self.prob_first if self.first else self.prob
+        if fmax is None:
+            # No artificial high bound or infinite CVXPY parameter. Keep the contact cone.
+            if self._uncapped is None:
+                self._uncapped = tuple(cp.Problem(p.objective, self._base_constraints)
+                                       for p in (self.prob_first, self.prob))
+            prob = self._uncapped[0 if self.first else 1]
         self.first = False
         prob.solve(solver=solver)
         dt = time.perf_counter()-t0
+        if self.f.value is None:
+            raise ValueError(f'Force allocation failed: {prob.status}')
         f = self.f.value
         self.f_prev.value = f
         fn = (f*self.N).sum(1)
@@ -171,7 +193,7 @@ class Allocator:
         risk_slack = 0. if self.s_risk is None else float(np.sum(self.s_risk.value))
         report.update(eq_slack=eq_slack, risk_slack=risk_slack, feasible=eq_slack < 1e-4 and risk_slack < 1e-5,
                       slip_margin_deficit={g: float(self.slip_margin.value[i]) for i, g in enumerate(self.c.finger)})
-        if self.mode == 'risk':
+        if self.mode in ('risk', 'risk_penalty'):
             report['region_hazard'] = self.t.value.copy()
             report['damage_prob_bound'] = float(1-np.exp(-self.t.value.sum()))
         if not report['feasible']:

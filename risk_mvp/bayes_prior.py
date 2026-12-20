@@ -45,7 +45,13 @@ def prior_params(vlm: dict, vlm_object: dict, k: int, sigma_obj=.5, sigma_region
     for r, v in (vlm or {}).items():
         r = int(r)
         if r < k:
-            mu_d[r] = np.log(REGION_FACTOR[v['label']])
+            # Real Astra supplies absolute per-contact medians. Legacy simulation
+            # datasets contain only class labels and retain their original baseline.
+            if 'safe_force_N' in v:
+                lo, hi = v['safe_force_N']
+                mu_d[r] = (np.log(lo)+np.log(hi))/2 - np.log(m_obj)
+            else:
+                mu_d[r] = np.log(REGION_FACTOR[v['label']])
             sd_d[r] = sigma_region*(1+(1-float(v.get('confidence', .5))))
     return np.log(m_obj), sigma_obj*(1+(1-conf_obj)), mu_d, sd_d
 

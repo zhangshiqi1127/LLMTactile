@@ -294,14 +294,14 @@ def group_of(oid: str) -> str:
     raise KeyError(f'{oid} is in no multi_data group')
 
 
-def cb_samples(recs, oid, settle, archives):
+def cb_samples(recs, oid, settle, archives, *, group=None):
     """CensorBayes samples for live instances, built like multi_data / collect_data.build builds the training ones:
     region cards = [Astra labels, geometry (zeroed: --no-geometry), settle touch (no probe), group one-hot + prior
     features, archive summary]; arc_rows = this env's earlier grasps (exact update)."""
     from risk_mvp import collect_data as CD, multi_data as MD
     from risk_mvp.risk_model import GEOM_DIM
     cfg = MD.multi_config()
-    g = group_of(oid)
+    g = group or group_of(oid)
     onehot = np.eye(len(MD.GROUPS))[MD.GROUPS.index(g)]
     out = []
     for rec, (tact, hist, fr), arc in zip(recs, settle, archives):
