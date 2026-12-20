@@ -42,3 +42,4 @@ git commit -m "status: grasp-AO 完成" && git pull --no-rebase --no-edit github
 2026-12-20 14:50 | 云端 | censor-D | 改代码 | (本提交) | 改写 censor-D：新阈值下重采数据、重训翻译器、三种做法全部重比（约 70 分钟）
 2026-12-20 14:51 | 云端 | - | 改代码 | (本提交) | 软物体 FEM 形变阈值 τ 三个都定为 10%（phone15.SOFT_TAU_PCT，AGENTS.md）
 2026-12-20 14:56 | 云端 | soft-A | 改代码 | (本提交) | 新增 soft_phone.py 和任务 soft-A：3 个软物体 FEM 抓取，形变 >10% 算压坏，力从 censor-D 刚体结果回放
+2026-12-20 15:36 | 5090 | censor-D | 完成 | tmp-censor-results/censor_D | 4 N 读取 URDF 失败后原命令重跑成功，等级表、翻译器、Astra×4 测试拿住 13、49、49/72，训练拿住 185、148、142/288，软物体按刚体仿真
