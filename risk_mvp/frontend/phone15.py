@@ -20,7 +20,8 @@ Objects: the entries of dataset_release/51/manifest.json whose model is under ri
           friction (dataset_release/51/README.md), so it is not used.
   soft    the soft objects are the kitchen sponge, the mini bread and the squeeze toy (SOFT_IDS, user, 2026-12-20; the
           manifest marks 10 'deformable_candidate', the fruits and boxes among them, which are rigid here). They are
-          rigid when PoseCoder and the translator are trained; end-to-end tests are to simulate them soft (FEM).
+          rigid when PoseCoder and the translator are trained; end-to-end tests are to simulate them soft (FEM), broken
+          when the deformation d (as soft_grasp / SoftVTBench) exceeds SOFT_TAU_PCT, 10 % for all three (user).
           Reported together with the rigid ones, marked.
   support as on the real robot (user, 2026-12-20, the crisp study of task grasp-AO): the crisp lies crest up (the
           convex side up, the rim down, like a dome) on a fixed 5 x 5 x 5 cm cube (SUPPORTS; the object's 'stand' of
@@ -98,6 +99,7 @@ def phone_objects(manifest: Path = MANIFEST) -> dict:
 
 
 SOFT_IDS = ('ph_sponge', 'ph_mini_bread', 'ph_squeeze_toy')
+SOFT_TAU_PCT = {s: 10. for s in SOFT_IDS}   # FEM damage: max deformation d > 10 % (user, 2026-12-20)
 
 
 def deformable_ids(objs: dict = None) -> set:
