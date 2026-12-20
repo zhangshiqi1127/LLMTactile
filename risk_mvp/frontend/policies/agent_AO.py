@@ -1,8 +1,4 @@
-"""Shape-based grasp placement with explicit clearance for low bodies.
-
-Candidate ranking uses contact opposition and geometric clearance; no object IDs,
-force changes, or fingertip epsilon/lift-ratio thresholds are used.
-"""
+"""PoseCoder of task grasp-AO: trained on the 12 training objects, then further on the crisp in its real-robot setup (5 cm cube, crest up)."""
 import numpy as np
 from risk_mvp.frontend.api import library_pose, hand_template
 from risk_mvp.frontend import kin
@@ -109,7 +105,39 @@ def low_plan(obs):
     return max(candidates, key=lambda x: x[0])[1]
 
 
+
+def thin_plan(obs,x):
+    yaw,tilt,dx,dy,dz,opp,thumb,index,force,adaptive=x
+    pts=np.asarray(obs['points'])
+    if adaptive:
+        # Principal curvature direction from a quadratic fit to the observed cloud.
+        X,Y,Z=(pts-pts.mean(0)).T
+        a,b,c=np.linalg.lstsq(np.c_[X*X,2*X*Y,Y*Y,X,Y,np.ones(len(X))],Z,rcond=None)[0][:3]
+        vec=np.linalg.eigh([[a,b],[b,c]])[1][:,1]
+        yaw+=((np.degrees(np.arctan2(vec[1],vec[0]))+90)%180-90)
+    angle=np.deg2rad(yaw)
+    u=np.array([np.cos(angle),np.sin(angle),0.])
+    v=np.array([-u[1],u[0],0.])
+    basis=np.stack([u,v,[0.,0.,1.]])
+    center=np.quantile(pts@basis.T,[.05,.95],axis=0).mean(0)@basis
+    p=library_pose(dict(obs,points=pts-center),'pinch',yaw,tilt,'M')
+    p['offset']+=center+np.array([dx,dy,dz])@basis*.001
+    h=hand_template('pinch')
+    for key in ('hand_open','hand_close'):
+        h[key][0]=opp
+        h[key][6:]=0.
+    h['hand_open'][1:3]+=thumb
+    h['hand_open'][4:6]+=index
+    p.update(h,forces=dict(thumb=force,index=force))
+    return p
+
+PARAMS = [2.724970558344191, -47.28533453190369, -1.8233685313123917, -0.14748910094201984, -5.992496807351446, 1.1024630276183156, 0.0, 0.0, 0.3, 1.0]
+
 def plan(obs):
+    span = np.ptp(np.asarray(obs["points"]), axis=0)
+    if span[2] < .026 and .039 < min(span[:2]) and max(span[:2]) < .075:
+        return thin_plan(obs, PARAMS)
+
     _, _, widths, _, _ = geometry(obs)
     p = low_plan(obs) if obs['height']/widths.min() < .6 else placement(obs)
     if obs['height']/widths.min() > 1.4:

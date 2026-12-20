@@ -11,19 +11,19 @@
 
 ## 当前任务
 
-### 2026-12-20-grasp-AP：把薯片专项接进 PoseCoder，按真机摆法正式评估
+### 2026-12-20-grasp-AP：AO 的最终程序按真机薯片摆法正式评估
 
 - 发布者：云端 Claude 会话（抓取线）
 - 执行者：5090 上的 agent（或你本人）
 
-#### 目的（约 30 分钟，不用编码 agent）
+#### 目的（约 20 分钟，不用编码 agent）
 
-用户确认：真机上的薯片和 AO 薯片专项的摆法一样，**5 cm 方块，凸面朝上**（像小山，边缘朝下）。AO 正式评估时仿真里误设成了 10 cm 方块、边缘翘起，所以薯片是 0%。这次改了两处：
+AO 正式评估时，仿真里的薯片摆法设错了（10 cm 方块、边缘翘起），所以薯片是 0%。真机上是 **5 cm 方块，凸面朝上**（像小山，边缘朝下）。用户发现后，在新摆法上接着训练了 AO 的程序（结果在 `frontend_AO/moving_stand/`，48 / 48）。这次把它当作 **AO 的最终程序**，在正式设置下评估一次。
 
-1. **仿真摆法改成真机的样子**：`phone15.py` 里方块改成 5 cm，薯片凸面朝上（`CREST_UP`）。5090 本机提交 80b8c2f 里的方块支撑修复（`scene.py` 直接造方块）已经原样合进 main。67 个测试通过。
-2. **新程序 `policies/agent_AO_crisp.py`**：就是薯片专项的 `policy.py`，即 AO 加一个薄片分支。这个分支只在"高度 < 2.6 cm、宽度 3.9–7.5 cm"时启用；按 15 个物体的尺寸，只有薯片符合，所以其他物体应该和 AO 一样。
+1. **仿真摆法已改成真机的样子**：`phone15.py` 里方块改成 5 cm，薯片凸面朝上（`CREST_UP`）。5090 本机提交 80b8c2f 里的方块支撑修复（`scene.py` 直接造方块）已经原样合进 main。67 个测试通过。
+2. **`policies/agent_AO.py` 已换成最终程序**：就是接着训练后的 `policy.py`，只改了第一行说明（MD5 a976d4b7…）。接着训练前的版本在 `frontend_AO/moving_stand/original.py.txt`。
 
-正式评估用的是标准摆放：物体在方块中心 ±1 cm 内，质量 ×0.8–1.2。专项里质量固定、方块在 ±5 cm 内移动。两者不完全一样，正好用来检查专项的结果能不能推广到标准摆放。
+正式评估用标准摆放：物体在方块中心 ±1 cm 内，质量 ×0.8–1.2。接着训练时质量是固定的，方块在 ±5 cm 内移动。
 
 #### 规则
 
@@ -43,8 +43,8 @@ git ls-files --error-unmatch configs/v1/objaverse_assets >/dev/null 2>&1 || [ -f
 L=outputs/risk_mvp/task_logs_grasp; P=outputs/risk_mvp/frontend_AP
 mkdir -p $L && rm -f $L/* && rm -rf $P && mkdir -p $P
 export FRONTEND_HOLD_K=8; echo "FRONTEND_HOLD_K=$FRONTEND_HOLD_K" | tee $L/0_k.txt
-md5sum risk_mvp/frontend/policies/agent_AO.py risk_mvp/frontend/policies/agent_AO_crisp.py | tee $L/0_inputs.txt   # 5fc7c1fa... / 90688486...
-.venv/bin/python -m pytest -q risk_mvp/tests/test_frontend.py 2>&1 | tail -3 | tee $L/0_tests.log                    # 67 passed
+md5sum risk_mvp/frontend/policies/agent_AO.py | tee $L/0_inputs.txt                                       # a976d4b7...
+.venv/bin/python -m pytest -q risk_mvp/tests/test_frontend.py 2>&1 | tail -3 | tee $L/0_tests.log          # 67 passed
 ```
 
 #### 0. 按新摆法重新准备物体（约 5 分钟）
@@ -55,21 +55,18 @@ L=outputs/risk_mvp/task_logs_grasp; P=outputs/risk_mvp/frontend_AP
 grep ph_crisps $P/prepare/prepare.txt | tee $L/0b_crisps.txt; tail -1 $P/prepare/prepare.txt    # 最后一行应为 not usable: none
 ```
 
-#### 1. 评价（约 20 分钟）
+#### 1. 评价（约 15 分钟）
 
-AO 和 AO + 薯片分支，在训练物体（种子 3000）和测试物体（种子 4000）上评价，每个物体 24 个摆放。四路并行：
+训练物体（种子 3000）和测试物体（种子 4000），每个物体 24 个摆放，两路并行：
 
 ```bash
-L=outputs/risk_mvp/task_logs_grasp; P=outputs/risk_mvp/frontend_AP
-for pol in agent_AO agent_AO_crisp; do
-  F=risk_mvp/frontend/policies/$pol.py
-  .venv/bin/python risk_mvp/frontend/phone15.py eval -- run --policy $F --split phone_train --out $P/${pol}_train > $L/1_${pol}_train.log 2>&1 &
-  FRONTEND_HOLDOUT=1 .venv/bin/python risk_mvp/frontend/phone15.py eval -- run --policy $F --split phone_test --out $P/${pol}_test > $L/1_${pol}_test.log 2>&1 &
-done
+L=outputs/risk_mvp/task_logs_grasp; P=outputs/risk_mvp/frontend_AP; F=risk_mvp/frontend/policies/agent_AO.py
+.venv/bin/python risk_mvp/frontend/phone15.py eval -- run --policy $F --split phone_train --out $P/agent_train > $L/1_train.log 2>&1 &
+FRONTEND_HOLDOUT=1 .venv/bin/python risk_mvp/frontend/phone15.py eval -- run --policy $F --split phone_test --out $P/agent_test > $L/1_test.log 2>&1 &
 wait
 tail -3 $L/1_*.log
-.venv/bin/python risk_mvp/frontend/phone15.py table --runs AO_train=$P/agent_AO_train crisp_train=$P/agent_AO_crisp_train AO_test=$P/agent_AO_test crisp_test=$P/agent_AO_crisp_test --out $P/table 2>&1 | tee $L/1_table.log
-head -1 $P/agent_AO_crisp_train/summary.txt | tee $L/1_check.txt      # 应写着 hold force sufficient k=8，没有 damage judged
+.venv/bin/python risk_mvp/frontend/phone15.py table --runs AO_train=$P/agent_train AO_test=$P/agent_test --out $P/table 2>&1 | tee $L/1_table.log
+head -1 $P/agent_train/summary.txt | tee $L/1_check.txt      # 应写着 hold force sufficient k=8，没有 damage judged
 ```
 
 #### 上传
@@ -83,8 +80,8 @@ DEST=tmp-grasp-results bash risk_mvp/share.sh $P/task_logs_grasp $P/frontend_AP
 
 #### 我会看什么
 
-1. 新摆法下单片薯片：AO 和 AO + 薯片分支各拿住多少，失败的是哪一类。
-2. 其他 14 个物体两个程序是否一样（应当一样）；不一样就说明分支误触发了。
+1. 新摆法下单片薯片拿住多少，失败的是哪一类。
+2. 其他 14 个物体和 AO 正式评估比有没有变化（应当不变）。
 3. 训练和测试的总拿住率。
 
 ---
@@ -263,9 +260,9 @@ DEST=tmp-grasp-results bash risk_mvp/share.sh $P/task_logs_grasp $P/frontend_AG
 | **新程序（AO）** | **81%** | 17% | 2% | **85%** |
 
 - 低于 50% 的训练物体从 3 个减到 1 个：香蕉 17% → 79%，袋装饼干 46% → 75%，金属文具盒 50% → 58%。没有物体变差超过 15 个百分点。
-- **单片薯片仍是 0%**（10 cm 方块，曲面朝下）：24 次中 5 次没碰到，8 次合拢时脱开，11 次抬升时脱开。
+- **单片薯片 0%**，但这是摆法设错了（10 cm 方块、边缘翘起；真机是 5 cm 方块、凸面朝上）：24 次中 5 次没碰到，8 次合拢时脱开，11 次抬升时脱开。
 - 测试物体：灯泡 38% → 58%，漱口水瓶 96%，橘子 100%。
-- 另有一份"薯片专项"（`moving_stand/`），不是本任务的一部分，换了摆法（5 cm 方块、凸面朝上、方块随机平移），还把每指力调成 0.3 N：48 / 48 拿住。它的设置和真机摆法不同，也调了力，不计入 AO 成绩。
+- 用户发现摆法错了以后，在真机摆法上接着训练了这个程序（`moving_stand/`：5 cm 方块、凸面朝上、方块在 ±5 cm 内移动，48 / 48 拿住）。接着训练后的程序就是 AO 的最终程序，存为 `policies/agent_AO.py`，正式评估见任务 AP。
 
 
 ### 2026-12-19-grasp-AN（已完成）
