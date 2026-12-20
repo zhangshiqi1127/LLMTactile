@@ -13,7 +13,9 @@ Objects: the entries of dataset_release/51/manifest.json whose model is under ri
           rolled from the manifest's pose). The written model is in that resting pose.
   mass    parameters.mass_g (weighed); per layout x0.8-1.2 like every object (harness.layouts).
   damage  parameters.damage_force_N (the user-reviewed ranges, dataset_release/51/damage-ranking.md), a category
-          'phone:<id>': each layout's hidden threshold is log-uniform in it (eval_stages --damage).
+          'phone:<id>': each layout's hidden threshold is log-uniform in it (eval_stages --damage). DAMAGE_OVERRIDE_N
+          replaces the manifest's range (user, 2026-12-20: crisps 0.2-2 N, cupcake liner 0.5-2.5 N; the manifest,
+          under a checksum, is left as it is).
   friction  per layout 0.6-1.0 like every object. The manifest's reference_friction is a visual prior, not the XHand's
           friction (dataset_release/51/README.md), so it is not used.
   soft    the soft objects are the kitchen sponge, the mini bread and the squeeze toy (SOFT_IDS, user, 2026-12-20; the
@@ -63,6 +65,7 @@ UNSTABLE_TILT_DEG, UNSTABLE_DRIFT_MM = 10., 10.
 REST_ROUNDS = 3
 SUPPORTS = {'ph_crisps': .05}       # cube edge (m): the object lies on it, centred
 CREST_UP = ('ph_crisps',)
+DAMAGE_OVERRIDE_N = {'ph_crisps': (.2, 2.), 'ph_cupcake_box': (.5, 2.5)}   # user, 2026-12-20
 GROUP_CATEGORY = {'局部易损': 'soft_fruit', '薄壁与脆弱结构': 'paper_cup', '坚固物体': 'sturdy', '柔软可压缩': 'bread'}
 
 
@@ -90,7 +93,7 @@ def phone_objects(manifest: Path = MANIFEST) -> dict:
         out[sid] = dict(dataset_id=o['id'], name=o['name'], group=o['group'],
                         deformable=o['representation'] == 'deformable_candidate', glb=path,
                         mass_g=float(p['mass_g']['value']), bbox_mm=[float(x) for x in p['bbox_mm']['value']],
-                        damage_N=[float(x) for x in dmg] if dmg else None)
+                        damage_N=[float(x) for x in DAMAGE_OVERRIDE_N.get(sid, dmg or ())] or None)
     return out
 
 
