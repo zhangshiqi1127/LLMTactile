@@ -1,8 +1,0 @@
-17:阅读 risk_mvp/frontend/AGENT_phone15.md 并严格照做，特别是'防止过拟合'和'规则'两节。开始改程序前先读 outputs/risk_mvp/frontend_AN/quality/quality.md 和两个基线 outputs/risk_mvp/frontend/dev/run00_template、run00_agent_AC。截止时间是今天 02:45（本机时间，用 date 查看）。只允许修改 risk_mvp/frontend/policy.py；所有评价都用 risk_mvp/frontend/phone15.py dev -- 运行，诊断用 risk_mvp/frontend/phone15.py diag --（只用训练物体，--seed 0 或 1）；不要设置 FRONTEND_HOLDOUT；不要用 0、1 以外的种子；不要改 --hold、--hold-k 和 FRONTEND_HOLD_K，不要加 --damage；不要查找留出物体是哪些（不要读 docs/dataset_phone15_split.json、dataset_release/ 和 phone15.py 里的划分）。到截止时间前停下，确保 policy.py 是你在两个种子上验证过的最好版本，结果放在 outputs/risk_mvp/frontend/dev/final，并按说明写好 outputs/risk_mvp/frontend/agent_notes.md 的总结（包括每个分支触发的训练物体、哪些物体变好了以及原因、还没解决的问题）。
-133:- **不要跑留出物体**，也不要试图找出留出物体是哪些：不要设置 `FRONTEND_HOLDOUT`，不要读 `docs/dataset_phone15_split.json`、`dataset_release/` 下的清单和 `phone15.py` 里的划分。`phone15.py dev` 只给你训练物体。
-135:- 不要改 `--hold` 和 `--hold-k`，也不要改环境变量 `FRONTEND_HOLD_K`（任务脚本设为 8）；不要加 `--damage`。
-1040:192:    r.add_argument('--hold-k', type=float, default=float(os.environ.get('FRONTEND_HOLD_K', H.HOLD_K)),
-1041:194:    r.add_argument('--damage', action='store_true',
-1770:    if a.split in H.SCORED_BY_TASK and os.environ.get('FRONTEND_HOLDOUT') != '1':
-1771:        sys.exit('the held-out objects are scored only by the task script (set FRONTEND_HOLDOUT=1 there)')
-2570:258:    r.add_argument('--hold-k', type=float, default=8.)
