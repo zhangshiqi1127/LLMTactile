@@ -77,10 +77,14 @@ class GraspScene:
         stand = self.info.get('stand')              # fixed posts under / around the object (objects.CATALOG), or None
         lift = stand['lift'] if stand else 0.
         if stand:
-            self.stand = [scene.add_entity(gs.morphs.Cylinder(height=h, radius=r, fixed=True,
-                                                              pos=(OBJECT_XY[0]+dx, OBJECT_XY[1]+dy, TABLE_TOP_Z+h/2)),
-                                           material=gs.materials.Rigid(friction=BASE_FRICTION))
-                          for dx, dy, h, r in stand['posts']]
+            self.stand = []
+            for dx, dy, h, r in stand['posts']:
+                pos = (OBJECT_XY[0]+dx, OBJECT_XY[1]+dy, TABLE_TOP_Z+h/2)
+                if stand.get('box'):
+                    post = gs.morphs.Box(size=(2*r, 2*r, h), fixed=True, pos=pos)
+                else:
+                    post = gs.morphs.Cylinder(height=h, radius=r, fixed=True, pos=pos)
+                self.stand.append(scene.add_entity(post, material=gs.materials.Rigid(friction=BASE_FRICTION)))
         self.center0 = np.array([*OBJECT_XY, TABLE_TOP_Z+lift+self.info['extent_m'][2]/2+.001])
         self.offset = np.asarray(self.info['offset'])
         self.obj = scene.add_entity(gs.morphs.Mesh(file=mesh_path or self.info['path'],

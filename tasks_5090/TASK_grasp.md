@@ -11,7 +11,81 @@
 
 ## 当前任务
 
-无（等用户确认下一步；真机任务在 `TASK_real.md`）
+### 2026-12-20-grasp-AP：把薯片专项接进 PoseCoder，按真机摆法正式评估
+
+- 发布者：云端 Claude 会话（抓取线）
+- 执行者：5090 上的 agent（或你本人）
+
+#### 目的（约 30 分钟，不用编码 agent）
+
+用户确认：真机上的薯片和 AO 薯片专项的摆法一样，**5 cm 方块，凸面朝上**（像小山，边缘朝下）。AO 正式评估时仿真里误设成了 10 cm 方块、边缘翘起，所以薯片是 0%。这次改了两处：
+
+1. **仿真摆法改成真机的样子**：`phone15.py` 里方块改成 5 cm，薯片凸面朝上（`CREST_UP`）。5090 本机提交 80b8c2f 里的方块支撑修复（`scene.py` 直接造方块）已经原样合进 main。67 个测试通过。
+2. **新程序 `policies/agent_AO_crisp.py`**：就是薯片专项的 `policy.py`，即 AO 加一个薄片分支。这个分支只在"高度 < 2.6 cm、宽度 3.9–7.5 cm"时启用；按 15 个物体的尺寸，只有薯片符合，所以其他物体应该和 AO 一样。
+
+正式评估用的是标准摆放：物体在方块中心 ±1 cm 内，质量 ×0.8–1.2。专项里质量固定、方块在 ±5 cm 内移动。两者不完全一样，正好用来检查专项的结果能不能推广到标准摆放。
+
+#### 规则
+
+1. 先处理本机提交，再 `git pull`。严格按顺序执行，输出用 `tee` 写进 `outputs/risk_mvp/task_logs_grasp`。某一步失败时**不要修改代码**：记下来，继续其他步骤，最后照常上传。
+2. 力给足 k = 8，**不判压坏**（不加 `--damage`）。
+3. 第 0 步 `prepare.txt` 最后一行不是 `not usable: none` 时，停在这里上传。
+4. 跑完按 `AGENTS.md` 在 `tasks_5090/STATUS.md` 末尾追加一行，再上传。
+
+#### 步骤
+
+```bash
+cd ~/Documents/ChatGPT/Shiqi/tactile-genesis
+git fetch github main
+git log --oneline github/main..HEAD          # 应只有 80b8c2f（方块支撑）；有别的提交就停下问用户
+git reset --keep github/main                 # 80b8c2f 的改动已在 main 里；本机没提交的改动会保留，冲突时报错，报错就停下问用户
+git ls-files --error-unmatch configs/v1/objaverse_assets >/dev/null 2>&1 || [ -f configs/v1/objaverse_assets/bread_braid/textured.obj ] || { git checkout f3f3b696ed^ -- configs/v1/objaverse_assets && git reset -q -- configs/v1/objaverse_assets; }
+L=outputs/risk_mvp/task_logs_grasp; P=outputs/risk_mvp/frontend_AP
+mkdir -p $L && rm -f $L/* && rm -rf $P && mkdir -p $P
+export FRONTEND_HOLD_K=8; echo "FRONTEND_HOLD_K=$FRONTEND_HOLD_K" | tee $L/0_k.txt
+md5sum risk_mvp/frontend/policies/agent_AO.py risk_mvp/frontend/policies/agent_AO_crisp.py | tee $L/0_inputs.txt   # 5fc7c1fa... / 90688486...
+.venv/bin/python -m pytest -q risk_mvp/tests/test_frontend.py 2>&1 | tail -3 | tee $L/0_tests.log                    # 67 passed
+```
+
+#### 0. 按新摆法重新准备物体（约 5 分钟）
+
+```bash
+L=outputs/risk_mvp/task_logs_grasp; P=outputs/risk_mvp/frontend_AP
+.venv/bin/python risk_mvp/frontend/phone15.py prepare --out $P/prepare 2>&1 | tee $L/0a_prepare.log
+grep ph_crisps $P/prepare/prepare.txt | tee $L/0b_crisps.txt; tail -1 $P/prepare/prepare.txt    # 最后一行应为 not usable: none
+```
+
+#### 1. 评价（约 20 分钟）
+
+AO 和 AO + 薯片分支，在训练物体（种子 3000）和测试物体（种子 4000）上评价，每个物体 24 个摆放。四路并行：
+
+```bash
+L=outputs/risk_mvp/task_logs_grasp; P=outputs/risk_mvp/frontend_AP
+for pol in agent_AO agent_AO_crisp; do
+  F=risk_mvp/frontend/policies/$pol.py
+  .venv/bin/python risk_mvp/frontend/phone15.py eval -- run --policy $F --split phone_train --out $P/${pol}_train > $L/1_${pol}_train.log 2>&1 &
+  FRONTEND_HOLDOUT=1 .venv/bin/python risk_mvp/frontend/phone15.py eval -- run --policy $F --split phone_test --out $P/${pol}_test > $L/1_${pol}_test.log 2>&1 &
+done
+wait
+tail -3 $L/1_*.log
+.venv/bin/python risk_mvp/frontend/phone15.py table --runs AO_train=$P/agent_AO_train crisp_train=$P/agent_AO_crisp_train AO_test=$P/agent_AO_test crisp_test=$P/agent_AO_crisp_test --out $P/table 2>&1 | tee $L/1_table.log
+head -1 $P/agent_AO_crisp_train/summary.txt | tee $L/1_check.txt      # 应写着 hold force sufficient k=8，没有 damage judged
+```
+
+#### 上传
+
+```bash
+echo "$(date -u '+%F %H:%M') | 5090 | grasp-AP | 完成 | tmp-grasp-results/frontend_AP | <一句话>" >> tasks_5090/STATUS.md
+git add tasks_5090/STATUS.md
+P=outputs/risk_mvp
+DEST=tmp-grasp-results bash risk_mvp/share.sh $P/task_logs_grasp $P/frontend_AP
+```
+
+#### 我会看什么
+
+1. 新摆法下单片薯片：AO 和 AO + 薯片分支各拿住多少，失败的是哪一类。
+2. 其他 14 个物体两个程序是否一样（应当一样）；不一样就说明分支误触发了。
+3. 训练和测试的总拿住率。
 
 ---
 

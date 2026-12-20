@@ -17,10 +17,10 @@ Objects: the entries of dataset_release/51/manifest.json whose model is under ri
   friction  per layout 0.6-1.0 like every object. The manifest's reference_friction is a visual prior, not the XHand's
           friction (dataset_release/51/README.md), so it is not used.
   soft    the 10 deformable ones are rigid here; reported together with the rigid ones, marked (user's decision).
-  support as on the real robot (user, 2026-12-20): the crisp lies curved side down on a fixed 10 x 10 x 10 cm cube
-          (SUPPORTS; the object's 'stand' of objects.CATALOG, its post built as a box instead of a cylinder,
-          scene.py is not edited). Curved side down: of the two faces, the one with the rim above the middle
-          (z rising with the distance from the vertical axis) is put down (CURVED_DOWN); the resting-pose loop
+  support as on the real robot (user, 2026-12-20, the crisp study of task grasp-AO): the crisp lies crest up (the
+          convex side up, the rim down, like a dome) on a fixed 5 x 5 x 5 cm cube (SUPPORTS; the object's 'stand' of
+          objects.CATALOG, its post built as a box by scene.py). Crest up: of the two faces, the one with the rim below
+          the middle (z falling with the distance from the vertical axis) is put up (CREST_UP); the resting-pose loop
           keeps it (a 180 deg flip is not taken). The hand touching the cube is not counted as 'table'.
 Splits (docs/dataset_phone15_split.json, random 12 / 3, user's request): 'phone_train' (seed 3000) and 'phone_test'
 (seed 4000, scored only with FRONTEND_HOLDOUT=1, like the 48's holdout) in harness.SPLITS for this process only.
@@ -58,8 +58,8 @@ SIZE_TOL_MM, SIZE_TOL_REL = 3., .03
 SETTLE_STEPS = 100
 UNSTABLE_TILT_DEG, UNSTABLE_DRIFT_MM = 10., 10.
 REST_ROUNDS = 3
-SUPPORTS = {'ph_crisps': .10}       # cube edge (m): the object lies on it, centred
-CURVED_DOWN = ('ph_crisps',)
+SUPPORTS = {'ph_crisps': .05}       # cube edge (m): the object lies on it, centred
+CREST_UP = ('ph_crisps',)
 GROUP_CATEGORY = {'局部易损': 'soft_fruit', '薄壁与脆弱结构': 'paper_cup', '坚固物体': 'sturdy', '柔软可压缩': 'bread'}
 
 
@@ -114,7 +114,6 @@ def install(manifest: Path = MANIFEST) -> dict:
         if sid in SUPPORTS:
             a = SUPPORTS[sid]
             O.CATALOG[sid]['stand'] = dict(lift=a, posts=[(0., 0., a, a/2)], box=True)
-    _box_stands()
     sp = json.loads(SPLIT_FILE.read_text())
     for name, key in (('phone_train', 'train'), ('phone_test', 'test')):
         H.SPLITS[name] = tuple(e['id'] for e in sp[key])
@@ -124,30 +123,6 @@ def install(manifest: Path = MANIFEST) -> dict:
     H.SCORED_BY_TASK = tuple(dict.fromkeys((*H.SCORED_BY_TASK, 'phone_test')))
     slip_reflex.install()
     return objs
-
-
-def _box_stands():
-    """scene.GraspScene builds a stand's posts as cylinders; for an object whose stand has box=True they are built as
-    boxes of side 2 x radius (this process only, scene.py unchanged)."""
-    from risk_mvp import scene as SC, objects as O
-    if getattr(SC.GraspScene, '_phone_box', False):
-        return
-    orig = SC.GraspScene.__init__
-
-    def init(self, oid, *args, **kw):
-        st = (O.CATALOG.get(oid) or {}).get('stand') or {}
-        if not st.get('box'):
-            return orig(self, oid, *args, **kw)
-        import genesis as gs
-        cyl = gs.morphs.Cylinder
-        gs.morphs.Cylinder = lambda height, radius, fixed=True, pos=(0, 0, 0), **k: gs.morphs.Box(
-            size=(2*radius, 2*radius, height), pos=pos, fixed=fixed)
-        try:
-            return orig(self, oid, *args, **kw)
-        finally:
-            gs.morphs.Cylinder = cyl
-    SC.GraspScene.__init__ = init
-    SC.GraspScene._phone_box = True
 
 
 def rim_up(verts) -> float:
@@ -198,8 +173,8 @@ def convert(sid: str, glb: Path, bbox_mm, assets: Path = None, rest_R=None) -> d
     scale, name, S, err, ok = choose_frame(m, bbox_mm)
     m.apply_transform(S)
     flipped = False
-    if sid in CURVED_DOWN and rest_R is None and rim_up(m.vertices) < 0:
-        m.apply_transform(_rx(180))                    # curved side down (SUPPORTS)
+    if sid in CREST_UP and rest_R is None and rim_up(m.vertices) > 0:
+        m.apply_transform(_rx(180))                    # crest up, rim down (SUPPORTS)
         flipped = True
     if rest_R is not None:
         T = np.eye(4)
@@ -256,13 +231,13 @@ def cmd_prepare(a):
             if 'error' in r or not r['size_ok']:
                 continue
             r.update(settle(sid, a.backend))
-            if sid in CURVED_DOWN:     # a curved-down crisp may rock: usable while it stays on its support
+            if sid in CREST_UP:        # a crest-up crisp may rock: usable while it stays on its support
                 r['stable'] = bool(r['drift_mm'] <= UNSTABLE_DRIFT_MM and r['dz_mm'] > -20.)
             # resting pose (task grasp-AI, user's decision): an object that rolls or tips over on the table is turned to
             # the pose it settled in, and settled again, up to REST_ROUNDS times. Mass, size, damage range unchanged.
             rest_R, first = np.eye(3), dict(r)
             for k in range(REST_ROUNDS):
-                if r['stable'] or sid in CURVED_DOWN:      # curved side down stays (a rocking crisp is reported)
+                if r['stable'] or sid in CREST_UP:         # crest up stays (a rocking crisp is reported)
                     break
                 rest_R = np.asarray(r.pop('_R'), float)@rest_R
                 conv = convert(sid, resolve(objs[sid]['glb']), objs[sid]['bbox_mm'], rest_R=rest_R)

@@ -1513,8 +1513,8 @@ def test_phone15_convert_rest_pose(tmp_path):
     assert abs(m.bounds[0, 2]) < 1e-6
 
 
-def test_phone15_crisp_curved_side_down_on_a_cube(tmp_path):
-    """The crisp as on the real robot (user, 2026-12-20): curved side down, on a fixed 10 cm cube (a box stand)."""
+def test_phone15_crisp_crest_up_on_a_cube(tmp_path):
+    """The crisp as on the real robot (user, 2026-12-20): crest up (rim down), on a fixed 5 cm cube (a box stand)."""
     import trimesh
     from risk_mvp import objects as O
     from risk_mvp.frontend import phone15 as P
@@ -1529,12 +1529,12 @@ def test_phone15_crisp_curved_side_down_on_a_cube(tmp_path):
         trimesh.Scene(dome.copy().apply_transform(P._rx(deg))).export(glb)
         r = P.convert('ph_crisps', glb, list(ext), assets=tmp_path)
         m = trimesh.load(r['obj'], force='mesh')
-        assert r['size_ok'] and P.rim_up(m.vertices) > 0 and abs(m.bounds[0, 2]) < 1e-6
+        assert r['size_ok'] and P.rim_up(m.vertices) < 0 and abs(m.bounds[0, 2]) < 1e-6
         flips.append(r['rotation'].endswith('+flip'))
     assert sorted(flips) == [False, True]
     P.install()
     st = O.CATALOG['ph_crisps']['stand']
-    assert st['box'] and st['lift'] == pytest.approx(.1) and st['posts'] == [(0., 0., .1, .05)]
+    assert st['box'] and st['lift'] == pytest.approx(.05) and st['posts'] == [(0., 0., .05, .025)]
 
 
 def test_phone15_signals_pack(tmp_path):
