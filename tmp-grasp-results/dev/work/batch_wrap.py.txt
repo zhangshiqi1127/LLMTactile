@@ -1,0 +1,25 @@
+from pathlib import Path
+import subprocess,json,hashlib
+work=Path('outputs/risk_mvp/frontend/dev/work');base=(work/'run49_low_axis.py').read_text();policy=Path('risk_mvp/frontend/policy.py')
+variants=[(70,'wrap3',{'hand':'wrap'}),(71,'wrap2',{'hand':'wrap','two':True}),(72,'tripod_template',{'hand':'tripod'}),(73,'wrap_inward10',{'hand':'wrap','inward':.01})]
+for number,name,opts in variants:
+ if (work/'STOP_WRAP').exists():break
+ s=base.replace("'pinch', yaw, tilt, 'M'",f"('{opts['hand']}' if thin else 'pinch'), yaw, tilt, 'M'")
+ s=s.replace("h = hand_template('pinch')",f"h = hand_template('{opts['hand']}' if thin else 'pinch')")
+ for field in ['hand_open','hand_close']:
+  s=s.replace(f"h['{field}'][0] = opposition",f"h['{field}'][0] = h['{field}'][0] if thin else opposition")
+  s=s.replace(f"h['{field}'][6:] = 0.",f"h['{field}'][6:] = h['{field}'][6:] if thin else 0.")
+ if opts.get('two'):
+  s=s.replace('            p.update(h)',"            if thin:\n                h['press'] = ('thumb', 'index')\n            p.update(h)")
+  s=s.replace("            h['hand_open'] = np.array(p.get('hand_open', h['hand_open']), copy=True)","            h['press'] = p.get('press', h['press'])\n            h['hand_open'] = np.array(p.get('hand_open', h['hand_open']), copy=True)")
+ if 'inward' in opts:s=s.replace('inward = .025',f"inward = {opts['inward']} if thin else .025")
+ label=f'run{number:02d}_{name}';policy.write_text(s);(work/f'{label}.py').write_text(s)
+ out=Path('outputs/risk_mvp/frontend/dev')/label
+ print('START',label,opts,flush=True)
+ with (work/f'{label}.log').open('w') as log:
+  run=subprocess.run(['.venv/bin/python','risk_mvp/frontend/phone15.py','dev','--','run','--policy',str(policy),'--split','train','--objects','ph_crisps','ph_cookie','--layouts','12','--seed','0','--out',str(out)],stdout=log,stderr=subprocess.STDOUT)
+ if run.returncode: print('FAILED',label,run.returncode,flush=True);break
+ d=json.loads((out/'results.json').read_text());res=d['summary']['per_object'];brief={k:round(v['held']*100,2) for k,v in res.items()};print('DONE',label,brief,flush=True)
+ assert d['policy_md5']==hashlib.md5(s.encode()).hexdigest()
+ with Path('outputs/risk_mvp/frontend/agent_notes.md').open('a') as f:f.write(f'- 第{number}轮 {label}：共享薄片规则（高/窄宽<0.4，覆盖薯片与饼干），参数{opts}；seed0/12，拿住率{brief}，首次相同；探索，未完整确认。\n')
+print('BATCH_DONE',flush=True)

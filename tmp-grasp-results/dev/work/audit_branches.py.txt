@@ -1,0 +1,25 @@
+import ast, json, pickle, sys, time
+from pathlib import Path
+source=Path(sys.argv[2] if len(sys.argv)>2 else 'risk_mvp/frontend/policy.py').read_text();tree=ast.parse(source);conditions={};coverage={};current=['',0]
+class Audit(ast.NodeTransformer):
+ def wrap(self,t):
+  key=str(t.lineno)+':'+str(t.col_offset);conditions[key]=ast.get_source_segment(source,t);coverage.setdefault(key,{'true':{},'false':{}})
+  return ast.copy_location(ast.Call(func=ast.Name(id='_track',ctx=ast.Load()),args=[ast.Constant(key),t],keywords=[]),t)
+ def visit_If(self,n):
+  self.generic_visit(n);n.test=self.wrap(n.test);return n
+ def visit_IfExp(self,n):
+  self.generic_visit(n);n.test=self.wrap(n.test);return n
+ def visit_comprehension(self,n):
+  self.generic_visit(n);n.ifs=[self.wrap(t) for t in n.ifs];return n
+
+def track(k,v):
+ b=bool(v);coverage[k]['true' if b else 'false'].setdefault(current[0],set()).add(current[1]);return v
+ns={'_track':track,'__name__':'branch_audit'};exec(compile(ast.fix_missing_locations(Audit().visit(tree)),'audit_policy','exec'),ns)
+D=pickle.load(open('outputs/risk_mvp/frontend/obs_train_seed0.pkl','rb'))['obs'];times=[]
+for name,obses in D.items():
+ for i,o in enumerate(obses):
+  current[:]=[name,i];t=time.monotonic();ns['plan'](o);times.append(time.monotonic()-t)
+ print(name,'done',flush=True)
+out={k:{'condition':conditions[k],**{b:{n:len(v) for n,v in d.items()} for b,d in vv.items()}} for k,vv in coverage.items()}
+path=Path(sys.argv[1]);path.write_text(json.dumps({'branches':out,'seconds':times},indent=2))
+print('WROTE',path,flush=True)

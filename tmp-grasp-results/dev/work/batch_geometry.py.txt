@@ -1,0 +1,20 @@
+from pathlib import Path
+import subprocess,json,hashlib
+work=Path('outputs/risk_mvp/frontend/dev/work');base=(work/'best_confirmed.py').read_text();policy=Path('risk_mvp/frontend/policy.py')
+variants=[(75,'pca_axis',{'pca':True}),(76,'trim_axis95',{'trim':.05}),(77,'trim_axis98',{'trim':.02}),(78,'trim_center',{'center':True})]
+for number,name,opts in variants:
+ if (work/'STOP_GEOMETRY').exists():break
+ s=base
+ if opts.get('pca'):
+  s=s.replace('    yaw = float(np.argmin(widths)*2.)',"    _, vectors = np.linalg.eigh(np.cov(points[:, :2].T))\n    yaw = float(np.rad2deg(np.arctan2(vectors[1, 0], vectors[0, 0])))")
+ if 'trim' in opts:
+  q=opts['trim'];s=s.replace('    yaw = float(np.argmin(widths)*2.)',f"    angles = np.linspace(0., np.pi, 90, endpoint=False)\n    directions = np.stack([np.cos(angles), np.sin(angles)], axis=1)\n    projected = points[:, :2]@directions.T\n    robust_widths = np.quantile(projected, {1-q}, axis=0)-np.quantile(projected, {q}, axis=0)\n    yaw = float(np.argmin(robust_widths)*2.)")
+ if opts.get('center'):
+  s=s.replace(".5*((points@axis).min()+(points@axis).max())*axis[:2] + .5*((points@side).min()+(points@side).max())*side[:2]",".5*np.sum(np.quantile(points@axis, [.02, .98]))*axis[:2] + .5*np.sum(np.quantile(points@side, [.02, .98]))*side[:2]")
+ label=f'run{number}_{name}';policy.write_text(s);(work/f'{label}.py').write_text(s);out=Path('outputs/risk_mvp/frontend/dev')/label;print('START',label,opts,flush=True)
+ with (work/f'{label}.log').open('w') as log:
+  run=subprocess.run(['.venv/bin/python','risk_mvp/frontend/phone15.py','dev','--','run','--policy',str(policy),'--split','train','--objects','ph_crisps','ph_cookie','ph_banana','ph_pencil_case','ph_sponge','--layouts','12','--seed','0','--out',str(out)],stdout=log,stderr=subprocess.STDOUT)
+ if run.returncode:print('FAILED',label,run.returncode,flush=True);break
+ d=json.loads((out/'results.json').read_text());res=d['summary']['per_object'];brief={k:round(v['held']*100,2) for k,v in res.items()};print('DONE',label,brief,flush=True);assert d['policy_md5']==hashlib.md5(s.encode()).hexdigest()
+ with Path('outputs/risk_mvp/frontend/agent_notes.md').open('a') as f:f.write(f'- 第{number}轮 {label}：所有低矮物体共享几何估计，减少方向或边界噪声，参数{opts}；seed0/12，拿住率{brief}，首次相同；探索，未完整确认。\n')
+print('BATCH_DONE',flush=True)

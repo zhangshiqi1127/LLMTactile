@@ -1,0 +1,42 @@
+def patch_plan(obs):
+    points = np.asarray(obs['points'], float)
+    center = (points.min(0)+points.max(0))/2
+    xy = points[:, :2]-center[:2]
+    zz = points[:, 2]-points[:, 2].mean()
+    _, vectors = np.linalg.eigh((xy*zz[:, None]).T@xy)
+    edge_axis = np.r_[vectors[:, -1], 0.]
+    candidates = []
+    for sign in (-1., 1.):
+        axis = sign*edge_axis
+        projection = (points-center)@axis
+        patch = points[projection >= np.quantile(projection, .7)]
+        target = (patch.min(0)+patch.max(0))/2
+        yaw = np.rad2deg(np.arctan2(axis[1], axis[0]))
+        for tilt in (-45, -30, -15, 0):
+            p = library_pose(dict(obs, points=patch-target), 'pinch', yaw, tilt, 'M')
+            p['offset'] += target
+            h = hand_template('pinch')
+            h['hand_open'][0] = h['hand_close'][0] = 1.1
+            h['hand_open'][6:] = h['hand_close'][6:] = 0.
+            p.update(h)
+            r = kin.check(obs, p)
+            p['offset'][2] += max(0., .004-r['gap_table_m'])
+            r = kin.check(obs, p)
+            contacts = list(r['touch'].values())
+            locality = sum(((np.asarray(c['point'])-obs['center']-center)@axis) for c in contacts)
+            score = grasp_score(r)+100*locality
+            candidates.append((score, p))
+    return max(candidates, key=lambda c:c[0])[1]
+
+
+def plan(obs):
+    _, _, widths, _, _ = geometry(obs)
+    if obs['height']/widths.min() < .4:
+        return patch_plan(obs)
+    return base_plan(obs)
+
+
+def retry(obs, report):
+    if obs['attempt'] == 1:
+        return base_plan(obs)
+    return None

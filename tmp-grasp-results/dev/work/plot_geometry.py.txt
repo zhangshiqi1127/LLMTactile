@@ -1,0 +1,17 @@
+import pickle, importlib.util, numpy as np, matplotlib
+matplotlib.use('Agg')
+import matplotlib.pyplot as plt
+from risk_mvp.frontend import kin
+sp=importlib.util.spec_from_file_location('p','outputs/risk_mvp/frontend/dev/work/baseline.py');p=importlib.util.module_from_spec(sp);sp.loader.exec_module(p)
+D=pickle.load(open('outputs/risk_mvp/frontend/obs_train_seed0.pkl','rb'))['obs']
+fig,axs=plt.subplots(2,3,figsize=(15,10))
+for row,name in enumerate(['ph_banana','ph_crisps']):
+ o=D[name][0];plan=p.plan(o);R=kin.quat_mat(plan['quat']);off=plan['offset'];op,cl,pr=kin.hand_fields(plan)
+ for col,(a,b) in enumerate([(0,1),(0,2),(1,2)]):
+  ax=axs[row,col];pt=o['points'];ax.scatter(pt[:,a],pt[:,b],s=4,c='k')
+  for f,c in [('thumb','r'),('index','b')]:
+   for t in np.linspace(0,1,6):
+    q=op+t*(cl-op);v=kin.model().body_points(q)[kin.DISTAL[f]]@R.T+off
+    ax.scatter(v[::3,a],v[::3,b],s=1,c=c,alpha=.2+.6*t)
+  ax.set_aspect('equal');ax.set_title(f'{name} {a}{b}');ax.grid()
+fig.tight_layout();fig.savefig('outputs/risk_mvp/frontend/dev/work/geometry.png')

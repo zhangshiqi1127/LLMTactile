@@ -1,0 +1,5 @@
+import json,sys
+from pathlib import Path
+for path in sys.argv[1:]:
+ d=json.loads((Path(path)/'results.json').read_text()); s=d['summary']; print(Path(path).name,'seed',d['seed'],'layouts',d['layouts_per_object'],'ALL',round(s['all']['held']*100,2))
+ for o,r in s['per_object'].items(): print(o,round(r['held']*100,1),'first',round(r['first_held']*100,1),r['outcomes'])

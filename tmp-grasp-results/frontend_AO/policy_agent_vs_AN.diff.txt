@@ -1,0 +1,25 @@
+--- risk_mvp/frontend/policies/agent_AN.py	2026-12-20 15:49:21.717881058 +0800
++++ risk_mvp/frontend/policy.py	2026-12-20 18:08:17.968824308 +0800
+@@ -74,10 +74,21 @@
+ 
+ def low_plan(obs):
+     points, center, widths, yaw, _ = geometry(obs)
++    yaw = float(np.argmin(widths)*2.)
+     axis = np.array([np.cos(np.deg2rad(yaw)), np.sin(np.deg2rad(yaw)), 0.])
++    thin = obs['height']/widths.min() < .4
++    side = np.array([-axis[1], axis[0], 0.])
++    center[:2] = .5*((points@axis).min()+(points@axis).max())*axis[:2] + .5*((points@side).min()+(points@side).max())*side[:2]
++    distance = np.abs((points-center) @ side)
++    local = points[distance <= np.quantile(distance, .35)]
++    projection = (local-center) @ axis
++    bend = .5*(projection.min()+projection.max())
++    if bend < 0.:
++        yaw += 180.
++        axis = -axis
+     candidates = []
+     for tilt in (-45, -30, -15, 0):
+-        for opposition in (1.1, 1.5):
++        for opposition in (1.1,):
+             inward = .025
+             p = library_pose(dict(obs, points=points-center), 'pinch', yaw, tilt, 'M')
+             p['offset'] += center-inward*axis

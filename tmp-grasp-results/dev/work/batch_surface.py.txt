@@ -1,0 +1,12 @@
+from pathlib import Path
+import subprocess,json,hashlib
+work=Path('outputs/risk_mvp/frontend/dev/work');policy=Path('risk_mvp/frontend/policy.py')
+for number,name in [(89,'thumb_under'),(90,'palm_tangent')]:
+ if (work/'STOP_SURFACE').exists():break
+ s=(work/f'candidate{number}_{name}.py').read_text();label=f'run{number}_{name}';policy.write_text(s);(work/f'{label}.py').write_text(s);out=Path('outputs/risk_mvp/frontend/dev')/label;print('START',label,flush=True)
+ with (work/f'{label}.log').open('w') as log:
+  run=subprocess.run(['.venv/bin/python','risk_mvp/frontend/phone15.py','dev','--','run','--policy',str(policy),'--split','train','--objects','ph_crisps','ph_cookie','--layouts','12','--seed','0','--out',str(out)],stdout=log,stderr=subprocess.STDOUT)
+ if run.returncode:print('FAILED',label,run.returncode,flush=True);break
+ d=json.loads((out/'results.json').read_text());res=d['summary']['per_object'];brief={k:round(v['held']*100,2) for k,v in res.items()};first={k:round(v['first_held']*100,2) for k,v in res.items()};print('DONE',label,brief,'first',first,flush=True);assert d['policy_md5']==hashlib.md5(s.encode()).hexdigest()
+ with Path('outputs/risk_mvp/frontend/agent_notes.md').open('a') as f:f.write(f'- 第{number}轮 {label}：共享薄片指面夹边；机器人模型检查初始到张开、张开到名义接触各5个插值姿态，施力末节与非相邻手部碰撞体无>1mm相交；seed0/12，拿住率{brief}，首次{first}；有第49轮通用回退，探索未完整确认。\n')
+print('BATCH_DONE',flush=True)

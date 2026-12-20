@@ -1,0 +1,14 @@
+import itertools,json,numpy as np
+from risk_mvp.frontend import kin
+from risk_mvp.frontend.api import hand_template
+from scipy.spatial.transform import Rotation
+rows=[]
+for base,t1,t2,i1,i2 in itertools.product([.8,1.1,1.4],[-.2,.3,.8],[.3,.9,1.5],[.2,.8,1.4],[.2,.8,1.4]):
+ q=hand_template('pinch')['hand_open'].copy();q[[0,1,2,4,5]]=[base,t1,t2,i1,i2];q[6:]=1.9;B=kin.model().body_points(q);T=B[kin.DISTAL['thumb']].mean(0);I=B[kin.DISTAL['index']].mean(0);mid=(T+I)/2;z=(T-I)/np.linalg.norm(T-I);x=mid-z*(mid@z);x/=np.linalg.norm(x);local=np.column_stack([x,np.cross(z,x),z]);
+ for pitch in [-30,0,30,150,180,210]:
+  wz=np.array([np.sin(np.deg2rad(pitch)),0,np.cos(np.deg2rad(pitch))]);wx=np.array([-np.cos(np.deg2rad(pitch)),0,np.sin(np.deg2rad(pitch))]);R=np.column_stack([wx,np.cross(wz,wx),wz])@local.T;off=-R@mid;W={b:ps@R.T+off for b,ps in B.items()};low=min(ps[:,2].min() for ps in W.values());centergap=np.linalg.norm(T-I)
+  # Wrist above rim; palm and proximal links must stay outside the edge or above support.
+  intrusion=sum(np.sum((ps[:,0]<-.015)&(ps[:,2]<-.012)) for ps in W.values());tipgap=centergap-.020
+  score=low-abs(tipgap-.015)-.001*intrusion
+  rows.append(dict(score=score,q=q.tolist(),pitch=pitch,low=float(low),gap=float(centergap),wrist=off.tolist(),intrusion=int(intrusion),quat=Rotation.from_matrix(R).as_quat()[[3,0,1,2]].tolist()))
+rows.sort(key=lambda r:r['score'],reverse=True);json.dump(rows,open('outputs/risk_mvp/frontend/dev/work/hand_edge_design.json','w'));print(json.dumps(rows[:8],indent=2))

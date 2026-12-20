@@ -1,0 +1,60 @@
+def rim_plan(obs):
+    from scipy.spatial.transform import Rotation
+    points = np.asarray(obs['points'], float)
+    center = (points.min(0)+points.max(0))/2
+    xy = points[:, :2]-center[:2]
+    zz = points[:, 2]-points[:, 2].mean()
+    _, vectors = np.linalg.eigh((xy*zz[:, None]).T@xy)
+    axis = np.r_[vectors[:, -1], 0.]
+    candidates = []
+    for sign in (-1., 1.):
+        direction = sign*axis
+        extent = (points-center)@direction
+        edge = points[extent > np.quantile(extent, .85)].mean(0)
+        for closure in (.45, .5):
+            h = hand_template('pinch')
+            opened, closed = h['hand_open'].copy(), h['hand_close'].copy()
+            opened[0] = closed[0] = 1.3
+            opened[6:] = closed[6:] = 0.
+            contact_q = opened+closure*(closed-opened)
+            bodies = kin.model().body_points(contact_q)
+            thumb = bodies[kin.DISTAL['thumb']].mean(0)
+            index = bodies[kin.DISTAL['index']].mean(0)
+            midpoint = (thumb+index)/2
+            vertical = (thumb-index)/np.linalg.norm(thumb-index)
+            inward = midpoint-vertical*(midpoint@vertical)
+            inward /= np.linalg.norm(inward)
+            local = np.column_stack([inward, np.cross(vertical, inward), vertical])
+            z_axis = np.cos(np.pi/6)*np.array([0., 0., 1.])+np.sin(np.pi/6)*direction
+            x_axis = -direction+z_axis*(direction@z_axis)
+            x_axis /= np.linalg.norm(x_axis)
+            rotation = np.column_stack([x_axis, np.cross(z_axis, x_axis), z_axis])@local.T
+            quat = Rotation.from_matrix(rotation).as_quat()[[3, 0, 1, 2]]
+            for outward in (0., .01):
+                hand_open = opened+(closure-.15)*(closed-opened)
+                hand_open[6:] = closed[6:] = 1.9
+                target = edge+outward*direction
+                p = dict(finger_set='pinch', offset=target-rotation@midpoint,
+                         quat=quat, hand_open=hand_open, hand_close=closed.copy(),
+                         press=('thumb', 'index'), approach=.16*direction+np.array([0., 0., .02]))
+                r = kin.check(obs, p)
+                clear = not r['pre_touch_bodies'] and not r['descend_touch_bodies']
+                complete = len(r['touch']) == 2
+                score = 100*clear+50*complete+10*r.get('opposition', -1)-100*r.get('contact_offset_m', .1)
+                candidates.append((score, p))
+    return max(candidates, key=lambda x: x[0])[1]
+
+
+def plan(obs):
+    _, _, widths, _, _ = geometry(obs)
+    if obs['height']/widths.min() < .4:
+        return rim_plan(obs)
+    return base_plan(obs)
+
+
+def retry(obs, report):
+    # A side approach may encounter a support that is absent from the measured
+    # object points. Retry only when the harness reports an undisturbed object.
+    if report['attempt'] == 1:
+        return base_plan(obs)
+    return None

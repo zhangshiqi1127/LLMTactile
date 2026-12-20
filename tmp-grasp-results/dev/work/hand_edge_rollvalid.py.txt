@@ -1,0 +1,21 @@
+import itertools,json,numpy as np
+from scipy.spatial import ConvexHull,cKDTree
+from scipy.spatial.transform import Rotation
+from risk_mvp.frontend import kin
+from risk_mvp.frontend.api import hand_template,HAND_LOWER,HAND_UPPER
+rows=[];valid=0
+for base,t1,t2,i1,i2 in itertools.product([.8,1.1,1.4],[.2,.6,1.],[.4,.9,1.4],[.4,.9,1.4],[.4,.9,1.4]):
+ q=np.array([base,t1,t2,0,i1,i2,1.9,1.9,1.9,1.9,1.9,1.9]);op=q.copy();op[[1,2,4,5]]-=.25;op=np.clip(op,HAND_LOWER,HAND_UPPER);B=kin.model().body_points(q);BO=kin.model().body_points(op);T=B[kin.DISTAL['thumb']];I=B[kin.DISTAL['index']];dist,idx=cKDTree(I).query(T);j=np.argmin(dist);gap=dist[j]
+ if not .002<gap<.025:continue
+ safe=True
+ for bodies in [B,BO]:
+  TT=bodies[kin.DISTAL['thumb']];II=bodies[kin.DISTAL['index']];et=ConvexHull(TT).equations;ei=ConvexHull(II).equations
+  if np.max(TT@ei[:,:3].T+ei[:,3],axis=1).min()<-.0005 or np.max(II@et[:,:3].T+et[:,3],axis=1).min()<-.0005:safe=False
+ if not safe:continue
+ valid+=1;tp=T[j];ip=I[idx[j]];mid=(tp+ip)/2;z=(tp-ip)/gap;x=mid-z*(mid@z);x/=np.linalg.norm(x);local=np.column_stack([x,np.cross(z,x),z])
+ for pitch in [-45,-15,15,45,135,165,195,225]:
+  a=np.deg2rad(pitch);wz=np.array([np.sin(a),0,np.cos(a)]);wx=np.array([-np.cos(a),0,np.sin(a)])
+  for roll in [0,90,180,270]:
+   xx=kin.axis_angle(wz,np.deg2rad(roll))@wx;R=np.column_stack([xx,np.cross(wz,xx),wz])@local.T;off=-R@mid;low=min(np.min((ps@R.T+off)[:,2]) for bodies in [B,BO] for ps in bodies.values());wrist=off[2];score=low-abs(gap-.006)+.1*min(.1,wrist)-max(0.,.08-wrist)
+   rows.append(dict(score=score,q=q.tolist(),opened=op.tolist(),pitch=pitch,roll=roll,low=float(low),gap=float(gap),wrist=off.tolist(),quat=Rotation.from_matrix(R).as_quat()[[3,0,1,2]].tolist()))
+rows.sort(key=lambda r:r['score'],reverse=True);json.dump(rows,open('outputs/risk_mvp/frontend/dev/work/hand_edge_rollvalid.json','w'));print('VALID',valid,'top',json.dumps(rows[:4],indent=2),flush=True)
