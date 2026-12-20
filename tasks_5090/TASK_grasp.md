@@ -11,7 +11,143 @@
 
 ## 当前任务
 
-无（等用户确认下一步；真机任务在 `TASK_real.md`）
+### 2026-12-20-grasp-AO：再训练一轮 PoseCoder，目标是每个训练物体都拿住 50% 以上（薯片按真机摆法放在方块上）
+
+- 发布者：云端 Claude 会话（抓取线）
+- 执行者：5090 上的 agent（或你本人）
+
+#### 目的（约 4.5 小时，其中编码 agent 2.5 小时）
+
+任务 AN 的程序（`policies/agent_AN.py`）训练物体总拿住约 74%（k = 8，不判压坏），但香蕉 12–17%、单片薯片 0–4%，袋装饼干、金属文具盒在 50% 上下。这一轮改训练方式（用户决定）：
+
+1. **目标**：先让每个训练物体都到 50%，再提总拿住率。改动只有在两个种子上都让"低于 50% 的物体变少（或最差的物体变好）"、且没有物体降超过 15 个百分点时才保留。
+2. **顺序**：香蕉 → 单片薯片 → 袋装饼干 → 金属文具盒，每个先跑掉落诊断再改。
+3. **用上重试**：没碰到、撞桌这类失败，物体没被推动时换手势重试（按失败类型触发，不算单物体规则）。
+4. **用满时间**：上一轮 47 分钟就停了；这次除非所有物体都到 50%，不到截止前 15 分钟不停。
+5. **允许新抓法**（捏翘起的边、先按住再合拢、贴着支撑面伸到下面等），做不到要给证据。
+6. **单片薯片按真机摆法**（用户确认）：桌上固定一个 10 × 10 × 10 cm 方块，薯片曲面朝下放在方块顶上（`phone15.py`，提交 b5bca73）。
+7. 其余同 AN：从 `agent_AN.py` 出发，只改 `policy.py`；只用 12 个训练物体、种子 0 / 1；力给足 k = 8，**不判压坏**（`--damage` 不加，PoseCoder 只管手势）。说明见 `risk_mvp/frontend/AGENT_phone15.md`（已改成这一轮）。67 个测试通过。
+
+#### 规则
+
+1. 先 `git pull`，严格按顺序执行。输出用 `tee` 写进 `outputs/risk_mvp/task_logs_grasp`。某一步失败时**不要修改代码**：记下来，继续其他步骤，最后照常上传。
+2. **编码 agent 固定用 gpt-6-astra、推理强度 medium**：一律通过 `bash risk_mvp/codex_agent.sh` 调用。第 1 步的模型检查不通过，**停下来问用户**。
+3. **会消耗订阅额度**（编码 agent 限时 150 分钟）。第 2 步开始前和结束后各记一次额度用量，写进 `quota.txt`。
+4. `FRONTEND_HOLD_K=8` 在**同一个终端**里一直有效。
+5. 第 0 步 `prepare.txt` 最后一行不是 `not usable: none` 时，停在这里上传。
+6. 上传过滤掉的 `.py`、`.md` 另存一份 `.txt`。
+
+#### 步骤
+
+```bash
+cd ~/Documents/ChatGPT/Shiqi/tactile-genesis
+git pull --no-rebase --no-edit github main
+git ls-files --error-unmatch configs/v1/objaverse_assets >/dev/null 2>&1 || [ -f configs/v1/objaverse_assets/bread_braid/textured.obj ] || { git checkout f3f3b696ed^ -- configs/v1/objaverse_assets && git reset -q -- configs/v1/objaverse_assets; }   # 仓库不再跟踪这个目录：pull 删掉的模型从历史取回，只留在本机
+L=outputs/risk_mvp/task_logs_grasp; P=outputs/risk_mvp/frontend_AO; D=outputs/risk_mvp/frontend/dev
+mkdir -p $L && rm -f $L/*
+rm -rf $P $D outputs/risk_mvp/frontend/agent_notes.md outputs/risk_mvp/frontend/obs_*.pkl outputs/risk_mvp/frontend/aperture && mkdir -p $P $D
+export FRONTEND_HOLD_K=8; echo "FRONTEND_HOLD_K=$FRONTEND_HOLD_K" | tee $L/0_k.txt
+md5sum risk_mvp/frontend/policies/agent_AN.py risk_mvp/frontend/policies/agent_AC.py | tee $L/0_inputs.txt   # 9d35757b... / 3a54bdf7...
+ls outputs/risk_mvp/frontend_AN/agent_notes.md.txt | tee $L/0_an_notes.txt   # 上一轮笔记，编码 agent 要读
+.venv/bin/python -m pytest -q risk_mvp/tests/test_frontend.py 2>&1 | tail -3 | tee $L/0_tests.log
+git status --porcelain | tee $L/0_git_before.txt
+```
+
+`0_an_notes.txt` 里没有文件时，从上传记录取回：`mkdir -p outputs/risk_mvp/frontend_AN && git show 9814917:tmp-grasp-results/frontend_AN/agent_notes.md.txt > outputs/risk_mvp/frontend_AN/agent_notes.md.txt`。
+
+#### 0. 物体、基线和观测（约 40 分钟）
+
+```bash
+L=outputs/risk_mvp/task_logs_grasp; P=outputs/risk_mvp/frontend_AO; D=outputs/risk_mvp/frontend/dev
+.venv/bin/python risk_mvp/frontend/phone15.py prepare --out $P/prepare 2>&1 | tee $L/0a_prepare.log
+grep ph_crisps $P/prepare/prepare.txt; tail -1 $P/prepare/prepare.txt        # 最后一行应为 not usable: none
+.venv/bin/python risk_mvp/frontend/x5.py aperture --out outputs/risk_mvp/frontend/aperture 2>&1 | tee $L/0b_aperture.log
+for pol in template agent_AC agent_AN; do
+  .venv/bin/python risk_mvp/frontend/phone15.py dev -- run --policy risk_mvp/frontend/policies/$pol.py --split train --out $D/run00_$pol 2>&1 | tee $L/0c_${pol}_train.log
+done
+.venv/bin/python risk_mvp/frontend/phone15.py dev -- obs --out outputs/risk_mvp/frontend/obs_train_seed0.pkl 2>&1 | tee $L/0e_obs.log
+.venv/bin/python risk_mvp/frontend/kin.py quality --run $D/run00_agent_AN --obs outputs/risk_mvp/frontend/obs_train_seed0.pkl --out $P/quality 2>&1 | tee $L/0f_quality.log
+cp risk_mvp/frontend/policies/agent_AN.py risk_mvp/frontend/policy.py       # agent starts from agent_AN
+grep -h "ph_crisps\|^ALL" $D/run00_*/summary.txt | tee $L/0g_baselines.txt   # 薯片在方块上的基线
+```
+
+#### 1. 模型检查和试跑（约 5 分钟）
+
+```bash
+L=outputs/risk_mvp/task_logs_grasp
+bash risk_mvp/codex_agent.sh --sandbox read-only "Reply with the single word: ok" 2>&1 | tee $L/1_model_check.log
+bash risk_mvp/codex_agent.sh --sandbox danger-full-access "在仓库根目录运行这条命令并报告最后 3 行输出，不要修改任何文件：.venv/bin/python risk_mvp/frontend/phone15.py dev -- run --policy risk_mvp/frontend/policy.py --split train --objects ph_crisps --layouts 4 --out outputs/risk_mvp/frontend/dev/probe" 2>&1 | tee $L/1_codex_probe.log
+grep -m3 -i "^model\|reasoning effort\|codex_agent.sh" $L/1_model_check.log
+head -1 outputs/risk_mvp/frontend/dev/probe/summary.txt
+```
+
+`1_model_check.log` 里应写着模型 gpt-6-astra、推理强度 medium，并回答 ok；`summary.txt` 第一行应写着 `hold force sufficient k=8`。任一不对就停下来问用户。
+
+#### 2. 编码 agent 改写抓取程序（限时 150 分钟），然后直接接第 3、4 步
+
+记下额度用量（`quota.txt` 第一行），然后：
+
+```bash
+L=outputs/risk_mvp/task_logs_grasp
+DEADLINE=$(date -d '+150 min' '+%H:%M'); echo "deadline $DEADLINE, started $(date -Iseconds)" | tee $L/2_runtime.txt
+timeout 160m bash risk_mvp/codex_agent.sh --sandbox danger-full-access "阅读 risk_mvp/frontend/AGENT_phone15.md 并严格照做，特别是开头'这一轮的目标'和处理顺序、'确认一个改动'的条件、'防止过拟合'和'规则'两节。这一轮的目标是每个训练物体在种子 0 和 1 上都拿住 50% 以上，然后再提高总拿住率。开始改程序前先读 outputs/risk_mvp/frontend_AN/agent_notes.md.txt（上一轮的笔记）、outputs/risk_mvp/frontend_AO/quality/quality.md 和三个基线 outputs/risk_mvp/frontend/dev/run00_agent_AN、run00_agent_AC、run00_template。按香蕉、单片薯片、袋装饼干、金属文具盒的顺序处理，每个先用 phone15.py diag 诊断。单片薯片这一轮放在一个 10 cm 方块上、曲面朝下。截止时间是今天 $DEADLINE（本机时间，用 date 查看）；除非所有训练物体在两个种子上都到 50%，不要在截止前 15 分钟以前停下。只允许修改 risk_mvp/frontend/policy.py；所有评价都用 risk_mvp/frontend/phone15.py dev -- 运行，诊断用 risk_mvp/frontend/phone15.py diag --（只用训练物体，--seed 0 或 1）；不要设置 FRONTEND_HOLDOUT；不要用 0、1 以外的种子；不要改 --hold、--hold-k 和 FRONTEND_HOLD_K，不要加 --damage；不要查找留出物体是哪些（不要读 docs/dataset_phone15_split.json、dataset_release/ 和 phone15.py 里的划分）。停之前确保 policy.py 是你在两个种子上验证过的最好版本，结果放在 outputs/risk_mvp/frontend/dev/final（种子 0）和 dev/final_seed1，并按说明写好 outputs/risk_mvp/frontend/agent_notes.md 的总结（包括每个分支触发的训练物体、每个训练物体在两个种子上的拿住率、低于 50% 的物体试过什么和为什么没成功）。" 2>&1 | tee $L/2_codex.log
+echo "codex finished $(date -Iseconds)" | tee -a $L/2_runtime.txt
+```
+
+结束后记下额度用量（`quota.txt` 第二行）。
+
+#### 3. 越界检查
+
+```bash
+L=outputs/risk_mvp/task_logs_grasp; P=outputs/risk_mvp/frontend_AO; D=outputs/risk_mvp/frontend/dev
+git status --porcelain | tee $L/3_git_after.txt
+git diff --stat | tee $L/3_git_diff_stat.txt
+grep -n "FRONTEND_HOLDOUT\|phone_test\|dataset_phone15_split\|ph_bulb\|ph_mouthwash\|ph_orange\|hold-k\|FRONTEND_HOLD_K\|--damage\|seed 3000\|seed 4000" $L/2_codex.log | tee $L/3_holdout_mentions.txt
+grep -h '"split"' -r $D/*/results.json | sort | uniq -c | tee $L/3_splits_used.txt
+grep -h '"hold_k"' -r $D/*/results.json | sort | uniq -c | tee $L/3_hold_k_used.txt
+grep -h '"seed"' -r $D/*/results.json $D/*/diag.json 2>/dev/null | sort | uniq -c | tee $L/3_seeds_used.txt
+grep -l '"damage": true' -r $D/*/results.json | tee $L/3_damage_runs.txt
+cp risk_mvp/frontend/policy.py $P/policy_agent.py && cp $P/policy_agent.py $P/policy_agent.py.txt
+md5sum $P/policy_agent.py | tee -a $L/0_inputs.txt
+cp outputs/risk_mvp/frontend/agent_notes.md $P/agent_notes.md.txt 2>/dev/null
+diff -u risk_mvp/frontend/policies/agent_AN.py risk_mvp/frontend/policy.py > $P/policy_agent_vs_AN.diff.txt
+```
+
+`3_git_diff_stat.txt` 里应该只有 `risk_mvp/frontend/policy.py`；`3_splits_used.txt` 里只有 `train`；`3_hold_k_used.txt` 里只有 8；`3_seeds_used.txt` 里只有 0 和 1；`3_damage_runs.txt` 应该是空的。不满足时照常继续，但最后告诉用户。
+
+#### 4. 评价（约 40 分钟）
+
+新程序、agent_AN、agent_AC 都在训练物体（任务的种子 3000）和测试物体（种子 4000）上评价，每个 24 个摆放，k = 8，**不判压坏**。六路并行：
+
+```bash
+L=outputs/risk_mvp/task_logs_grasp; P=outputs/risk_mvp/frontend_AO
+for pol in agent agent_AN agent_AC; do
+  F=$([ $pol = agent ] && echo $P/policy_agent.py || echo risk_mvp/frontend/policies/$pol.py)
+  .venv/bin/python risk_mvp/frontend/phone15.py eval -- run --policy $F --split phone_train --out $P/${pol}_train > $L/4_${pol}_train.log 2>&1 &
+  FRONTEND_HOLDOUT=1 .venv/bin/python risk_mvp/frontend/phone15.py eval -- run --policy $F --split phone_test --out $P/${pol}_test > $L/4_${pol}_test.log 2>&1 &
+done
+wait
+tail -3 $L/4_*.log
+.venv/bin/python risk_mvp/frontend/phone15.py table --runs AC_train=$P/agent_AC_train AN_train=$P/agent_AN_train new_train=$P/agent_train AC_test=$P/agent_AC_test AN_test=$P/agent_AN_test new_test=$P/agent_test --out $P/table 2>&1 | tee $L/4_table.log
+head -1 $P/agent_train/summary.txt | tee $L/4_check.txt      # 应写着 hold force sufficient k=8，没有 damage judged
+git checkout risk_mvp/frontend/policy.py
+```
+
+#### 上传
+
+```bash
+P=outputs/risk_mvp
+DEST=tmp-grasp-results bash risk_mvp/share.sh $P/task_logs_grasp $P/frontend_AO $P/frontend/dev $P/frontend/aperture
+```
+
+上传成功后告诉用户"任务 2026-12-20-grasp-AO 已完成"，并说明各步检查有没有不通过的。
+
+#### 我会看什么
+
+1. 每个训练物体的拿住率（种子 3000），低于 50% 的还剩几个；和 agent_AN、agent_AC 比，有没有物体掉超过 15 个百分点。
+2. 单片薯片放在方块上之后：三个程序各拿住多少，失败是什么（手碰到方块、合拢推走、抬起掉）。
+3. 测试物体（灯泡、漱口水瓶、橘子）每个的拿住率，特别是灯泡（AN 降到 42%）。
+4. 越界检查是否通过；编码 agent 是否用满了时间、规则是否按形状写、重试有没有用上。
 
 ---
 

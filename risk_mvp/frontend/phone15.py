@@ -256,6 +256,8 @@ def cmd_prepare(a):
             if 'error' in r or not r['size_ok']:
                 continue
             r.update(settle(sid, a.backend))
+            if sid in CURVED_DOWN:     # a curved-down crisp may rock: usable while it stays on its support
+                r['stable'] = bool(r['drift_mm'] <= UNSTABLE_DRIFT_MM and r['dz_mm'] > -20.)
             # resting pose (task grasp-AI, user's decision): an object that rolls or tips over on the table is turned to
             # the pose it settled in, and settled again, up to REST_ROUNDS times. Mass, size, damage range unchanged.
             rest_R, first = np.eye(3), dict(r)
