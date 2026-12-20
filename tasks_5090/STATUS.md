@@ -34,3 +34,4 @@ git commit -m "status: grasp-AO 完成" && git pull --no-rebase --no-edit github
 时间(UTC) | 机器 | 任务号 | 状态 | 结果目录 | 一句话
 ```
 2026-12-20 11:31 | 5090 | grasp-AO | 完成 | tmp-grasp-results/frontend_AO | 训练集评估中断后重跑通过，已补齐正式结果与薯片专项记录
+2026-12-20 12:01 | 5090 | grasp-AP | 完成 | tmp-grasp-results/frontend_AP | 本地冲突按用户指示备份并同步，日志末行改用 tail -n 3 读取，准备和评估检查通过
