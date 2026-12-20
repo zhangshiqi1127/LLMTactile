@@ -16,7 +16,10 @@ Objects: the entries of dataset_release/51/manifest.json whose model is under ri
           'phone:<id>': each layout's hidden threshold is log-uniform in it (eval_stages --damage).
   friction  per layout 0.6-1.0 like every object. The manifest's reference_friction is a visual prior, not the XHand's
           friction (dataset_release/51/README.md), so it is not used.
-  soft    the 10 deformable ones are rigid here; reported together with the rigid ones, marked (user's decision).
+  soft    the soft objects are the kitchen sponge, the mini bread and the squeeze toy (SOFT_IDS, user, 2026-12-20; the
+          manifest marks 10 'deformable_candidate', the fruits and boxes among them, which are rigid here). They are
+          rigid when PoseCoder and the translator are trained; end-to-end tests are to simulate them soft (FEM).
+          Reported together with the rigid ones, marked.
   support as on the real robot (user, 2026-12-20, the crisp study of task grasp-AO): the crisp lies crest up (the
           convex side up, the rim down, like a dome) on a fixed 5 x 5 x 5 cm cube (SUPPORTS; the object's 'stand' of
           objects.CATALOG, its post built as a box by scene.py). Crest up: of the two faces, the one with the rim below
@@ -91,9 +94,13 @@ def phone_objects(manifest: Path = MANIFEST) -> dict:
     return out
 
 
+SOFT_IDS = ('ph_sponge', 'ph_mini_bread', 'ph_squeeze_toy')
+
+
 def deformable_ids(objs: dict = None) -> set:
+    """The soft objects (SOFT_IDS) among objs."""
     objs = objs or phone_objects()
-    return {s for s, e in objs.items() if e['deformable']}
+    return {s for s in objs if s in SOFT_IDS}
 
 
 def install(manifest: Path = MANIFEST) -> dict:

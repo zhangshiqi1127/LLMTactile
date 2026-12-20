@@ -1526,7 +1526,7 @@ def test_phone15_manifest_and_frame():
     import trimesh
     from risk_mvp.frontend import phone15 as P
     objs = P.phone_objects()
-    assert len(objs) == 15 and len(P.deformable_ids(objs)) == 10
+    assert len(objs) == 15 and P.deformable_ids(objs) == set(P.SOFT_IDS)
     assert all(e['damage_N'] and e['mass_g'] > 0 for e in objs.values())
     assert objs['ph_mouthwash']['mass_g'] == pytest.approx(272.75)
     P.install()

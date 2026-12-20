@@ -78,6 +78,8 @@ DEST=tmp-censor-results bash risk_mvp/share.sh outputs/risk_mvp/censor_D outputs
 2. 蛋糕纸托、薯片的压坏有没有降下来。
 3. 翻译器和 Astra ×4 在训练、测试物体上的差别。
 
+注意：软物体只有厨房海绵、小面包、软捏捏玩具 3 个（用户 2026-12-20，见 `AGENTS.md`）。这个任务是端到端测试，本该按 FEM 仿真它们，但 FEM 还没接上，这次仍按刚体跑，结果里单独标"按刚体仿真"。
+
 ---
 
 ---
