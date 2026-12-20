@@ -1,0 +1,10 @@
+from scene import *
+from adapt import thin_plan
+from pathlib import Path
+n=192
+b=Batch(n,'gpu')
+obs=b.layout(24861)
+b.r.sc.reset(center=b.r.centers,yaw=np.deg2rad([l['yaw_deg'] for l in b.r.lays]))
+print('verified',time.ctime())
+while not Path('opt.py').exists():time.sleep(.5)
+exec(Path('opt.py').read_text())

@@ -1,0 +1,8 @@
+set -e
+cd "$(dirname "$0")"
+root=${AO_ROOT:-/tmp/ao_mass_08_cpu}
+export PYTHONPATH="$root/Genesis:$root" PYTHONDONTWRITEBYTECODE=1 OMP_NUM_THREADS=4 OPENBLAS_NUM_THREADS=1 MKL_NUM_THREADS=1
+py="$root/.venv/bin/python"
+"$py" export.py
+"$py" -u scene.py policy
+"$py" -u report.py

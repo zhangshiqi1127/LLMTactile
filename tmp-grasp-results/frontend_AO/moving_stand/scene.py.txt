@@ -1,0 +1,67 @@
+import numpy as np,json,sys,time,collections
+from risk_mvp.frontend import phone15 as P,harness as H
+from risk_mvp.scene import GraspScene,cpu,quat_to_mat
+P.SUPPORTS['ph_crisps']=.05
+P.dev_view()
+oid='ph_crisps'
+class Batch:
+ def __init__(self,n,backend):
+  self.n=n
+  lays=[dict(l,shift_xy=np.zeros(2),mass_factor=1.) for seed in [0,1] for l in H.layouts(oid,24,seed)]
+  self.r=r=H.SimRunner(oid,(lays*((n+47)//48))[:n],backend=backend,hold='sufficient',hold_k=8,damage=False)
+  sc=r.sc
+  assert abs(sc.mass_kg-.00192)<1e-8
+  stand=sc.stand[0]
+  self.origin=cpu(stand.get_pos()).reshape(n,3).copy()
+  def reset(**kw):
+   GraspScene.reset(sc,**kw)
+   stand.set_pos(self.origin+self.shift,zero_velocity=True)
+   sc.obj.set_quat(self.q,zero_velocity=True)
+   sc.obj.set_pos(r.centers+self.R@sc.offset,zero_velocity=True)
+   self.verify()
+  sc.reset=reset
+ def verify(self):
+  sc=self.r.sc
+  block=cpu(sc.stand[0].get_pos()).reshape(self.n,3)
+  assert np.max(abs(block-self.origin-self.shift))<1e-6
+  assert np.max(abs(block[:,:2]-self.r.centers[:,:2]))<1e-6
+  assert np.max(abs(sc.object_pose()[0][:,:2]-block[:,:2]))<1e-6
+ def layout(self,seed,paired=False):
+  rng=np.random.default_rng(seed);n=self.n;r=self.r
+  self.shift=np.c_[rng.uniform(-.05,.05,(n,2)),np.zeros(n)]
+  yaw=rng.uniform(0,360,n);mu=rng.uniform(.6,1.,n)
+  if paired:
+   self.shift[:48]=0
+   yaw[48:]=yaw[:48];mu[48:]=mu[:48]
+  r.centers=r.sc.center0+self.shift
+  a=np.deg2rad(yaw/2)
+  self.q=np.stack([a*0,np.cos(a),np.sin(a),a*0],1)
+  self.R=quat_to_mat(self.q)
+  obs=[]
+  for i in range(n):
+   r.lays[i]=dict(r.lays[i],yaw_deg=float(yaw[i]),mu=float(mu[i]),shift_xy=self.shift[i,:2])
+   o=H.api.observe(r.centers[i],r.hull@self.R[i].T,np.random.default_rng([seed,i%48 if paired else i,42]),attempt=0)
+   obs.append(o)
+  return obs
+ def evaluate(self,obs,raw):
+  r=self.r;plans={}
+  for i,o in enumerate(obs):
+   p,err=H.api.validate(raw[i]);assert not err,err
+   p['center_meas']=o['center'];plans[i]=p
+  def phase(fs,e,k):
+   if k=='approach':
+    self.off=np.linalg.norm(r.sc.object_pose()[0][:,:2]-r.centers[:,:2],axis=1)*1000
+    assert np.allclose(cpu(r.sc.obj.get_mass()).reshape(-1),.00192,atol=1e-7)
+  rows=r.run(plans,on_phase_end=phase)
+  for i,b in rows.items():b.update(shift_mm=self.shift[i,:2]*1000,yaw=r.lays[i]['yaw_deg'],mu=r.lays[i]['mu'],offset_mm=self.off[i],result=H.outcome_of(b))
+  return [rows[i] for i in range(self.n)]
+def save(path,d):
+ json.dump(d,open(path,'w'),default=lambda a:np.asarray(a).tolist())
+if __name__=='__main__':
+ batch=Batch(96,'cpu')
+ obs=batch.layout(861177,True)
+ pol=H.load_policy(sys.argv[1]+'.py')
+ raw=[pol.plan(o) for o in obs]
+ rows=batch.evaluate(obs,raw)
+ save(sys.argv[1]+'.json',rows)
+ for b in [rows[:48],rows[48:]]:print(collections.Counter(v['result'] for v in b),max(v['offset_mm'] for v in b))

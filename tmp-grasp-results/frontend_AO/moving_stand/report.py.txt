@@ -1,0 +1,20 @@
+import json,csv,numpy as np,collections
+def load(s):return json.load(open(s+'.json'))
+train=set()
+for i in range(6):
+ for v in load('run'+str(i))[1]:train.add(tuple(np.round(v['shift_mm'],4)))
+test=load('policy')
+summary=[]
+for policy in ('original','policy'):
+ rows=load(policy)
+ assert len(rows)==96
+ for i,v in enumerate(rows):
+  assert v['yaw']==test[i]['yaw']==rows[i%48]['yaw']
+  assert v['mu']==test[i]['mu']==rows[i%48]['mu']
+  assert v['shift_mm']==test[i]['shift_mm']
+  assert tuple(np.round(v['shift_mm'],4)) not in train
+  summary.append(dict(policy=policy,setting='fixed' if i<48 else 'moving',trial=i%48,x_mm=v['shift_mm'][0],y_mm=v['shift_mm'][1],yaw=v['yaw'],mu=v['mu'],result=v['result'],strict=v['success'],lift_mm=v['lift_m']*1000,close_mm=v['close_shift_mm'],force=v['forces_used']['thumb'],center_error=v['offset_mm']))
+ for g in [rows[:48],rows[48:]]:
+  print(policy,collections.Counter(v['result'] for v in g), 'seed halves',[sum(v['result']=='held' for v in z) for z in [g[:24],g[24:]]], 'strict',sum(v['success'] for v in g),'lift',np.median([v['lift_m']*1000 for v in g]),'max offset',max(v['offset_mm'] for v in g))
+with open('comparison.csv','w') as f:
+ w=csv.DictWriter(f,fieldnames=list(summary[0]));w.writeheader();w.writerows(summary)
