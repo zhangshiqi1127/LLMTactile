@@ -249,12 +249,16 @@ def cmd_grasp(a):
 
 
 # ---------------------------------------------------------------- real capture -> plan
+def mask_directory(root):
+    return root/'depth_masks' if (root/'depth_masks').is_dir() else root/'sam'
+
+
 def read_capture(d: Path, vs: dict):
     from PIL import Image
     meta = json.loads((d/'capture.json').read_text())
     scale = float(meta['depth_scale'])
     out = {}
-    for c in CAMERAS:
+    for c in vs:
         raw = np.asarray(Image.open(d/f'{c}_depth.png'))
         if raw.dtype != np.uint16:
             raise SystemExit(f'{d}/{c}_depth.png is {raw.dtype}, not uint16')
@@ -301,15 +305,77 @@ def cmd_sim_capture(a):
     print('wrote', a.out, flush=True)
 
 
+def sam_clouds(capture, out, imgs, vs, checkpoint, boxes, table):
+    """Segment the same object in both aligned RGB-D views before planning."""
+    from PIL import Image
+    import torch
+    from scipy.ndimage import binary_dilation, binary_erosion
+    from segment_anything import SamPredictor, sam_model_registry
+
+    model = sam_model_registry['vit_b']()
+    model.load_state_dict(torch.load(checkpoint, map_location='cpu', weights_only=True))
+    predictor = SamPredictor(model.eval().to('cuda' if torch.cuda.is_available() else 'cpu'))
+    clouds, diagnostics = {}, {}
+    for c, box in zip(vs, np.asarray(boxes).reshape(len(vs), 4)):
+        d, K = imgs[c]
+        rgb = np.asarray(Image.open(capture/f'{c}_color.png').convert('RGB'))
+        x0, y0, x1, y1 = box
+        if rgb.shape[:2] != d.shape or not (0 <= x0 < x1 < d.shape[1] and 0 <= y0 < y1 < d.shape[0]):
+            raise ValueError(f'{c}: invalid RGB/depth dimensions or box {box}')
+        predictor.set_image(rgb)
+        masks, scores, _ = predictor.predict(box=box, multimask_output=False)
+        mask = masks[0]
+        Image.fromarray(mask).save(out/f'{c}_mask.png')
+        overlay = rgb.copy()
+        overlay[mask] = .55*rgb[mask]+.45*np.array([0, 220, 255])
+        Image.fromarray(overlay).save(out/f'{c}_overlay.png')
+        # Exclude depth discontinuities along the silhouette.
+        pts = backproject(d*binary_erosion(mask, iterations=2), K, *cam_pose(vs[c]))
+        if len(pts) < MIN_POINTS:
+            raise SystemExit(f'{c}: too few valid SAM depth points ({len(pts)})')
+        clouds[c] = pts
+        ring = binary_dilation(mask, iterations=25) & ~binary_dilation(mask, iterations=7)
+        local = backproject(d*ring, K, *cam_pose(vs[c]))
+        local = local[np.abs(local[:, 2]-table) < .1]
+        table_z = float(np.median(local[:, 2])) if len(local) >= MIN_POINTS else None
+        diagnostics[c] = dict(box=box.tolist(), score=float(scores[0]), pixels=int(mask.sum()),
+                              depth_points=len(pts), median_m=np.median(pts, axis=0).tolist(),
+                              surrounding_z_m=table_z)
+    xy = np.array([diagnostics[c]['median_m'][:2] for c in vs])
+    gap = float(np.linalg.norm(xy[:, None]-xy[None, :], axis=-1).max())
+    diagnostics['median_xy_gap_mm'] = gap*1000
+    (out/'sam.json').write_text(json.dumps(diagnostics, indent=2)+'\n')
+    issues = []
+    if gap > .020:
+        issues.append(f'XY median gap {gap*1000:.1f} mm')
+    for c in vs:
+        z = diagnostics[c]['surrounding_z_m']
+        if z is None or abs(z-table) > .010:
+            issues.append(f'{c} surrounding Z {z} m vs table {table} m')
+    return clouds, issues
+
+
 def cmd_real(a):
     from risk_mvp.frontend import api
     from risk_mvp.scene import OBJECT_XY, TABLE_TOP_Z
     vs = views()
     imgs, meta = read_capture(a.capture, vs)
-    clouds = {c: backproject(d, K, *cam_pose(vs[c]), pixel_centre=0.) for c, (d, K) in imgs.items()}
     xy = np.asarray(a.xy if a.xy else OBJECT_XY, float)
-    o, info = observe_depth(list(clouds.values()), float(TABLE_TOP_Z if a.table_z is None else a.table_z), xy)
     a.out.mkdir(parents=True, exist_ok=True)
+    table = float(TABLE_TOP_Z if a.table_z is None else a.table_z)
+    if a.sam_checkpoint or a.sam_boxes:
+        if not (a.sam_checkpoint and a.sam_boxes):
+            raise SystemExit('SAM requires --sam-checkpoint and --sam-boxes')
+        if any((a.out/name).exists() for name in ('plan.json', 'obs.npz')):
+            raise SystemExit('Use a fresh SAM output directory to avoid stale plans')
+        clouds, issues = sam_clouds(a.capture, a.out, imgs, vs, a.sam_checkpoint, a.sam_boxes, table)
+        # Visible surface medians are a coarse disagreement check, not a calibration.
+        if issues:
+            save_points_png(a.out/'points.png', clouds, None, xy, table)
+            raise SystemExit('Check registration before planning: ' + ', '.join(issues))
+    else:
+        clouds = {c: backproject(d, K, *cam_pose(vs[c]), pixel_centre=0.) for c, (d, K) in imgs.items()}
+    o, info = observe_depth(list(clouds.values()), table, xy)
     save_points_png(a.out/'points.png', clouds, o, xy, info['table_z_est'])
     res = dict(capture=str(a.capture), policy=str(a.policy), xy=xy.tolist(), info=info, frame='simulation world '
                '(robot base at z 0.2 m), the same as the camera poses of ur7e_xhand_sim/cameras.py')
@@ -347,6 +413,8 @@ def main(argv=None):
     r.add_argument('--capture', type=Path, required=True)
     r.add_argument('--out', type=Path, required=True)
     r.add_argument('--policy', type=Path, default=POLICY)
+    r.add_argument('--sam-checkpoint', type=Path, help='Optional SAM ViT-B checkpoint')
+    r.add_argument('--sam-boxes', type=int, nargs=8, help='Front then left RGB boxes, each x0 y0 x1 y1 in pixels')
     r.add_argument('--xy', type=float, nargs=2, default=None, help='nominal object place (default: scene.OBJECT_XY)')
     r.add_argument('--table-z', type=float, default=None, help='nominal table height (default: scene.TABLE_TOP_Z)')
     sc_ = sub.add_parser('sim-capture')

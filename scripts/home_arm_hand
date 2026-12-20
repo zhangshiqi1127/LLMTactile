@@ -1,0 +1,30 @@
+#!/home/amax/miniconda3/envs/lefranx/bin/python
+"""Return an empty UR7e + XHand to the deployed home poses in a clear workspace."""
+import argparse
+from pathlib import Path
+import sys
+
+sys.path.insert(0, str(Path(__file__).resolve().parents[1]))
+from risk_mvp.frontend import real_exec as R
+from risk_mvp.frontend.real_ac import Arm
+from risk_mvp.frontend.robot_home import return_home
+
+
+def main():
+    parser = argparse.ArgumentParser(description=__doc__)
+    parser.add_argument('--arm-ip', default='192.168.1.102')
+    parser.add_argument('--arm-only', action='store_true', help='Connect only to UR7e, leaving XHand untouched')
+    parser.set_defaults(hz=15, max_relative_target=.08, hand_protocol='EtherCAT',
+                        hand_serial_port='/dev/ttyUSB0', hand_ethercat_interface='')
+    args = parser.parse_args()
+    if not args.arm_only:
+        R.require_root(args)
+    with R.stop_keys() as poll, R.connected_robot(args, poll) as robot:
+        return_home(robot, poll, args.hz, Arm(), arm_only=args.arm_only)
+
+
+if __name__ == '__main__':
+    try:
+        main()
+    except KeyboardInterrupt:
+        raise SystemExit(130) from None

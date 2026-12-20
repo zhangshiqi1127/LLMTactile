@@ -85,7 +85,7 @@ def library_pose(obs: dict, finger_set: str, yaw: int = 0, tilt: int = 0, height
     return dict(finger_set=finger_set, offset=pose['offset'], quat=pose['quat'])
 
 
-def validate(plan) -> tuple[Optional[dict], Optional[str]]:
+def validate(plan, *, enforce_force_limits=True) -> tuple[Optional[dict], Optional[str]]:
     """(normalised plan, None) or (None, reason)."""
     if not isinstance(plan, dict):
         return None, f'plan is {type(plan).__name__}, not dict'
@@ -124,7 +124,9 @@ def validate(plan) -> tuple[Optional[dict], Optional[str]]:
     for f, v in dict(plan.get('forces') or {}).items():
         if f not in forces:
             return None, f'force for {f!r}, not a pressing finger ({list(press)})'
-        if not (FORCE_MIN_N <= float(v) <= FORCE_MAX_N):
+        if not np.isfinite(float(v)) or float(v) < 0:
+            return None, f'invalid normal force {f}={v}'
+        if enforce_force_limits and not (FORCE_MIN_N <= float(v) <= FORCE_MAX_N):
             return None, f'force {f}={v} outside [{FORCE_MIN_N}, {FORCE_MAX_N}] N'
         forces[f] = float(v)
     try:

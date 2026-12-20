@@ -87,3 +87,33 @@ If you use or reference our simulated tactile sensors in any way, please cite:
   url     = {https://arxiv.org/abs/2606.22332}
 }
 ```
+
+
+回到原位
+
+cd /home/amax/LLMTactile
+./scripts/home_arm_hand --arm-only
+
+
+真机部署
+sudo -E ./scripts/grasp_ac --auto-wrist --save-tactile
+sudo -E ./scripts/grasp_ac --auto-wrist --no-save-tactile
+
+sudo -E ./scripts/grasp_ac --auto-wrist \
+  --asset /home/amax/下载/asset_apple \
+  --no-save-tactile
+
+
+
+sudo -E ./scripts/grasp_ac \
+  --auto-wrist \
+  --asset /home/amax/下载/asset_apple \
+  --risk \
+  --mass-kg 0.206 \
+  --save-tactile
+
+  sudo -E ./scripts/grasp_ac \
+  --auto-wrist \
+  --asset /home/amax/下载/asset_apple \
+  --risk \
+  --save-tactile

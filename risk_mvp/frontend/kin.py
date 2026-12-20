@@ -231,7 +231,8 @@ def close_ticks(fs: str, hand_open) -> int:
     return CLOSE_TICKS+(int(np.ceil(deficit/CLOSE_SPEED_RAD_S*CONTROL_HZ-1e-9)) if deficit > 1e-9 else 0)
 
 
-def check(obs: dict, plan: dict, hand: Optional[HandModel] = None, table_z: Optional[float] = None) -> dict:
+def check(obs: dict, plan: dict, hand: Optional[HandModel] = None, table_z: Optional[float] = None,
+          *, return_contact_pose=False) -> dict:
     """What the plan would do, from the hand's geometry and the measured points alone (see the module docstring).
     plan: as a policy returns it (raw fields are fine: offset, quat, approach, finger_set, aperture, hand_open,
     hand_close, press)."""
@@ -301,6 +302,9 @@ def check(obs: dict, plan: dict, hand: Optional[HandModel] = None, table_z: Opti
                pre_touch_bodies=pre_touch, descend_touch_bodies=sorted(path_touch), gap_object_m=round(gap_obj, 4),
                gap_table_m=round(gap_tab, 4), touch=touch, never_touched=never,
                other_bodies_first={b: t for b, t in other_first.items()}, table_while_closing=table_close)
+    if return_contact_pose:
+        # Each pressing finger stopped at its first predicted distal contact.
+        res['contact_pose'] = q.copy() if not never else None
     if len(touch) >= 2 and 'thumb' in touch:
         nt = np.array(touch['thumb']['normal_in'])
         no = [np.array(touch[f]['normal_in']) for f in touch if f != 'thumb']
