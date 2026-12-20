@@ -36,3 +36,4 @@ git commit -m "status: grasp-AO 完成" && git pull --no-rebase --no-edit github
 2026-12-20 11:31 | 5090 | grasp-AO | 完成 | tmp-grasp-results/frontend_AO | 训练集评估中断后重跑通过，已补齐正式结果与薯片专项记录
 2026-12-20 12:01 | 5090 | grasp-AP | 完成 | tmp-grasp-results/frontend_AP | 本地冲突按用户指示备份并同步，日志末行改用 tail -n 3 读取，准备和评估检查通过
 2026-12-20 12:14 | 4060 | - | 改代码 | e2b4b3e | 按用户要求同步真机抓取流程，含 allocator.py 防滑裕量和 api.py 真机力校验选项，保留仿真默认设置，合并后 137 项测试通过
+2026-12-20 13:36 | 5090 | censor-C | 完成 | tmp-censor-results/censor_C | Astra 三个示例等级一致，astra_x4_train 读取 URDF 失败后原命令重试并重新汇总，测试集翻译器、Astra×4、等级表分别拿住 49、48、13/72，均无压坏
