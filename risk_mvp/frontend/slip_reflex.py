@@ -398,7 +398,8 @@ def install():
             com = np.asarray(info['mesh'].convex_hull.center_mass, float) if info and 'mesh' in info else None
 
             def wrapped(sc, spec, rel, quats, fingers=None, targets=None, on_tick=None, **kw):
-                loop = FBLoop(sc, fingers, targets, runner.astra['mass_kg'], object_hazard(runner.astra['safe_force_N']),
+                loop = FBLoop(sc, fingers, targets, runner.astra['mass_kg'],
+                              object_hazard(runner.astra['safe_force_N'], sigma=float(runner.astra.get('sigma_log', SIGMA))),
                               slip=runner.fb == 'moduleB_fb_slip', com_obj=com,
                               finger=runner.fb == 'moduleB_fb_finger')
 

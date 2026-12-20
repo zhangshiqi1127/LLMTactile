@@ -8,7 +8,116 @@
 
 ## 当前任务
 
-无（censor-B 已暂停，等抓取修好后再继续）
+### 2026-12-20-censor-C：训练翻译器（Astra 的整体易碎等级 → 压坏阈值），在抓取回合里和两种做法比较
+
+- 发布者：云端 Claude 会话（ForceBelief 线）
+- 执行者：5090 上的 agent（或你本人）
+
+#### 目的（约 1.5 小时，不用编码 agent；Astra 问 15 次）
+
+用户决定（2026-12-20）：Astra 只给**整体易碎等级**（易碎 / 普通 / 结实）和置信度，不给牛顿数；具体数值由翻译器（CensorBayes）给。说明见 `risk_mvp/frontend/censor_c.py` 开头。
+
+1. **问 Astra**：每个物体问一次，用任务 AI 拍好的照片。提示里给三个例子：单片薯片易碎、苹果普通、金属文具盒结实。
+2. **采数据**：AO 程序（`policies/agent_AO.py`）抓 12 个训练物体，种子 0，每个物体 24 个摆放，每个摆放有自己的隐藏阈值。每个摆放用 8 档拇指力（0.25–32 N）各抓一次，其他手指按手势的比例；判压坏。
+3. **训练翻译器**：输入等级、置信度、质量、尺寸，输出整个物体的阈值分布；5 个模型取平均。
+4. **比较三种做法**：都用 AO 程序，都判压坏，在测试物体（种子 4000）和训练物体（种子 3000）上各跑一次，每个物体 24 个摆放：
+   - `grade_table`：PoseCoder 直接抓，拇指力按 Astra 的等级查固定表（易碎 0.5 N、普通 2 N、结实 8 N）；
+   - `translator`：ForceBelief（分力器，压坏概率 ≤ 5%）用翻译器的信念；
+   - `astra_x4`：同一个 ForceBelief，用 Astra 在任务 AI 里直接给的牛顿数统一乘 4（固定值，不按物体学）。
+
+   分力器用的质量都用物体的真实质量（真机上会称重）。
+
+#### 规则
+
+1. 先 `git pull`，严格按顺序执行，输出用 `tee` 写进 `outputs/risk_mvp/task_logs_censor`。某一步失败时**不要修改代码**：记下来，继续其他步骤，最后照常上传。
+2. 不要设置 `FRONTEND_HOLD_K`。测试物体只在第 5 步用（`FRONTEND_HOLDOUT=1`）。
+3. 第 1 步 Astra 的回答解析失败时，停下来上传日志，问用户。
+4. 跑完按 `AGENTS.md` 在 `tasks_5090/STATUS.md` 末尾追加一行，再上传。
+
+#### 步骤
+
+```bash
+cd ~/Documents/ChatGPT/Shiqi/tactile-genesis
+git pull --no-rebase --no-edit github main
+git ls-files --error-unmatch configs/v1/objaverse_assets >/dev/null 2>&1 || [ -f configs/v1/objaverse_assets/bread_braid/textured.obj ] || { git checkout f3f3b696ed^ -- configs/v1/objaverse_assets && git reset -q -- configs/v1/objaverse_assets; }
+unset FRONTEND_HOLD_K
+L=outputs/risk_mvp/task_logs_censor; C=outputs/risk_mvp/censor_C; POL=risk_mvp/frontend/policies/agent_AO.py
+mkdir -p $L && rm -f $L/* && rm -rf $C && mkdir -p $C/photos $C/data $C/eval
+md5sum $POL | tee $L/0_inputs.txt                                                     # a976d4b7...
+.venv/bin/python -m pytest -q risk_mvp/tests/test_censor_c.py risk_mvp/tests/test_frontend.py 2>&1 | tail -n 3 | tee $L/0_tests.log   # 75 passed
+for o in ph_apple ph_banana ph_bulb ph_chip_tube ph_coffee_box ph_cookie ph_crisps ph_cupcake_box ph_kiwifruit ph_mini_bread ph_mouthwash ph_orange ph_pencil_case ph_sponge ph_squeeze_toy; do
+  git show 57203af:tmp-grasp-results/frontend_AI/astra/photos/$o.png > $C/photos/$o.png
+done
+git show 57203af:tmp-grasp-results/frontend_AI/astra_props.json > $C/astra_numbers.json   # Astra 在任务 AI 里给的牛顿数
+ls $C/photos | wc -l | tee $L/0_photos.txt                                             # 15
+.venv/bin/python risk_mvp/frontend/phone15.py prepare --out $C/prepare 2>&1 | tee $L/0_prepare.log
+tail -n 1 $C/prepare/prepare.txt                                                       # not usable: none
+```
+
+#### 1. 问 Astra 易碎等级（约 10 分钟）
+
+```bash
+L=outputs/risk_mvp/task_logs_censor; C=outputs/risk_mvp/censor_C
+.venv/bin/python risk_mvp/frontend/censor_c.py ask --photos $C/photos --out $C/astra 2>&1 | tee $L/1_ask.log
+```
+
+最后一行之前应写着 `anchors answered as given`（三个例子物体按给的等级回答）。不是的话照常继续，最后告诉用户。
+
+#### 2. 采数据（约 20 分钟）
+
+8 档拇指力，四路并行：
+
+```bash
+L=outputs/risk_mvp/task_logs_censor; C=outputs/risk_mvp/censor_C; POL=risk_mvp/frontend/policies/agent_AO.py
+run_level() { .venv/bin/python risk_mvp/frontend/censor_c.py run --level $1 -- run --policy $POL --split phone_train --seed 0 --damage --out $C/data/L$1 > $L/2_L$1.log 2>&1; }
+for x in 0.25 0.5 1 2; do run_level $x & done; wait
+for x in 4 8 16 32; do run_level $x & done; wait
+tail -n 2 $L/2_L*.log
+ls $C/data/*/results.json | wc -l | tee $L/2_runs.txt                                 # 8
+```
+
+#### 3. 训练翻译器（约 10 分钟）
+
+```bash
+L=outputs/risk_mvp/task_logs_censor; C=outputs/risk_mvp/censor_C
+.venv/bin/python risk_mvp/frontend/censor_c.py train --data $C/data --grades $C/astra/grades.json --out $C/translator 2>&1 | tee $L/3_train.log
+.venv/bin/python risk_mvp/frontend/censor_c.py props --grades $C/astra/grades.json --belief $C/translator/belief.json --astra-numbers $C/astra_numbers.json --out $C/props 2>&1 | tee $L/3_props.log
+```
+
+#### 4. 比较三种做法（约 30 分钟）
+
+```bash
+L=outputs/risk_mvp/task_logs_censor; C=outputs/risk_mvp/censor_C; POL=risk_mvp/frontend/policies/agent_AO.py
+CC="risk_mvp/frontend/censor_c.py run"
+for sp in train test; do
+  S=$([ $sp = test ] && echo phone_test || echo phone_train)
+  H=$([ $sp = test ] && echo 1 || echo 0)
+  FRONTEND_HOLDOUT=$H .venv/bin/python $CC --grades $C/astra/grades.json -- run --policy $POL --split $S --damage --out $C/eval/grade_table_$sp > $L/4_grade_table_$sp.log 2>&1 &
+  FRONTEND_HOLDOUT=$H .venv/bin/python $CC -- run --policy $POL --split $S --damage --hold moduleB_fb --astra $C/props/translator.json --out $C/eval/translator_$sp > $L/4_translator_$sp.log 2>&1 &
+  FRONTEND_HOLDOUT=$H .venv/bin/python $CC -- run --policy $POL --split $S --damage --hold moduleB_fb --astra $C/props/astra_x4.json --out $C/eval/astra_x4_$sp > $L/4_astra_x4_$sp.log 2>&1 &
+done
+wait
+tail -n 2 $L/4_*.log
+E=$C/eval
+.venv/bin/python risk_mvp/frontend/phone15.py table --runs grade_table_test=$E/grade_table_test translator_test=$E/translator_test astra_x4_test=$E/astra_x4_test grade_table_train=$E/grade_table_train translator_train=$E/translator_train astra_x4_train=$E/astra_x4_train --out $E/table 2>&1 | tee $L/4_table.log
+```
+
+#### 上传
+
+```bash
+echo "$(date -u '+%F %H:%M') | 5090 | censor-C | 完成 | tmp-censor-results/censor_C | <一句话>" >> tasks_5090/STATUS.md
+git add tasks_5090/STATUS.md
+DEST=tmp-censor-results bash risk_mvp/share.sh outputs/risk_mvp/censor_C outputs/risk_mvp/task_logs_censor
+```
+
+#### 我会看什么
+
+1. Astra 给每个物体的等级，三个例子物体是否按给的回答。
+2. 翻译器对每个物体给的中位数，和数据集范围比，特别是 3 个测试物体；以及测试物体的"熟悉度"（trust）。
+3. 三种做法在测试物体和训练物体上的拿住、压坏、掉落。
+4. 采数据时每档力的压坏和掉落比例，看数据够不够覆盖阈值。
+
+---
 
 ---
 
