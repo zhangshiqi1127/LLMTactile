@@ -1,0 +1,68 @@
+# AGENTS.md：所有机器上的 agent 共用的规则
+
+> 每台机器上的 agent 开工前先读这一页。规则只写在这里一处；`CLAUDE.md` 只是指向这里。
+> 改规则要用户同意；改完 push 到 main，其他机器 `git pull` 后就生效。
+
+## 项目
+
+LLMTactile（目标 ICML 2027）。在 Genesis 仿真里用 UR7e 机械臂加 XHand 抓物体，同时做真机实验。
+
+- **PoseCoder**：编码 agent 写出来、然后冻结的抓取程序，只管抓取手势到位。
+- **ForceBelief**：信念（CensorBayes / Astra）加分力器（`risk_mvp/allocator.py`），管每根手指用多大的力、会不会压坏。
+
+## 机器分工
+
+| 机器 | 做什么 | 读哪个任务文件 |
+|---|---|---|
+| 5090 | 仿真：抓取线（PoseCoder）、ForceBelief | `tasks_5090/TASK_grasp.md`、`tasks_5090/TASK_censor.md` |
+| 4090 | 待用户指定 | — |
+| 4060（接真机） | 真机实验 | `tasks_5090/TASK_real.md` |
+| 云端 Claude 会话 | 写任务、分析结果、改代码 | — |
+
+5090 上的路径：仓库 `~/Documents/ChatGPT/Shiqi/tactile-genesis`，remote 名 `github`，Python 用 `.venv/bin/python`，抓取线日志放 `outputs/risk_mvp/task_logs_grasp`。
+
+## 任务怎么交接
+
+1. 任务由用户或云端会话写进 `tasks_5090/TASK_*.md`。**只执行"当前任务"那一节。**"已完成任务"和"暂停的任务"只是记录，不要执行。
+2. 每个实验都要用户先同意。不自己加实验，也不加"保险起见"的实验。
+3. 某一步失败时不要改代码：记下来，继续其他步骤，最后照常上传。
+4. **跑完（成功、失败、中途停下都算）后，在 `tasks_5090/STATUS.md` 末尾追加一行**，再上传。格式和命令见那个文件。
+
+## 上传结果
+
+```bash
+DEST=tmp-grasp-results bash risk_mvp/share.sh <结果目录> [...]
+```
+
+- `DEST` 指定的目录每次会被整个替换。
+- 加 `NPZ=1` 会把 `*.npz` 也带上。
+- 只保留 json、jsonl、txt、csv、png 和 log 的最后 200 行。pkl 不会上传，`.py`、`.md` 要另存成 `.txt`。
+
+## 不能动的东西
+
+- 风险模型线的代码不要改：`collect.py`、`collect_data.py`、`multi_data.py`、`train_risk.py`、`censor_bayes.py`、`appearance.py`、`regions.py`、`objects.py`、`scene.py`、`soft_grasp.py`、`damage.py`、`eval_seq.py`、`episode.py`、`allocator.py`。需要改行为时，在自己的脚本里打补丁（monkeypatch）。
+- 前端锁定文件：`api.py`、`harness.py`、`eval_stages.py`、`grasp/episode.py`、`grasp/library.py`、`force_ctrl`。`soft_e2e.py` 也只打补丁，不改文件。
+- 不要修改 `tasks_5090/TASK_risk.md`。
+- **`configs/v1/objaverse_assets/` 不再上传 GitHub**：这个目录不被跟踪，也在 gitignore 里。`git pull` 之后用这一行把它取回本机：
+
+```bash
+git ls-files --error-unmatch configs/v1/objaverse_assets >/dev/null 2>&1 || [ -f configs/v1/objaverse_assets/bread_braid/textured.obj ] || { git checkout f3f3b696ed^ -- configs/v1/objaverse_assets && git reset -q -- configs/v1/objaverse_assets; }
+```
+
+## 实验约定
+
+- **PoseCoder 不管力气**（2026-12-20 起）：训练和评价一律用足够的力（`--hold sufficient`，k = 8），**不加 `--damage`**，只报拿住、掉落、没抓到。力的大小和压坏交给 ForceBelief。
+- 刚体和软体一起报，软体标"按刚体仿真"。
+- 手机重建的 15 个物体按 `docs/dataset_phone15_split.json` 划分：12 个训练，3 个测试。看测试物体要设 `FRONTEND_HOLDOUT=1`。
+- 编码 agent 一律通过 `bash risk_mvp/codex_agent.sh` 调用，模型和推理强度按任务里写的。
+
+## 写给人看的文字
+
+- 用中文，说人话。
+- 写"编码 agent"，不写具体产品名。结果页上不用"前端 / 后端"这种说法。
+- 不要把用户的邮箱或个人信息写进仓库，也不要发给外部服务。
+
+## Git
+
+- 直接在 main 上开发和 push：先 `git pull`（合并，不 rebase），再 push。
+- remote 会提示仓库已迁到新地址，push 照样成功，不用管。
