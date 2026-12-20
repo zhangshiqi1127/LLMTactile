@@ -11,78 +11,7 @@
 
 ## 当前任务
 
-### 2026-12-20-grasp-AP：AO 的最终程序按真机薯片摆法正式评估
-
-- 发布者：云端 Claude 会话（抓取线）
-- 执行者：5090 上的 agent（或你本人）
-
-#### 目的（约 20 分钟，不用编码 agent）
-
-AO 正式评估时，仿真里的薯片摆法设错了（10 cm 方块、边缘翘起），所以薯片是 0%。真机上是 **5 cm 方块，凸面朝上**（像小山，边缘朝下）。用户发现后，在新摆法上接着训练了 AO 的程序（结果在 `frontend_AO/moving_stand/`，48 / 48）。这次把它当作 **AO 的最终程序**，在正式设置下评估一次。
-
-1. **仿真摆法已改成真机的样子**：`phone15.py` 里方块改成 5 cm，薯片凸面朝上（`CREST_UP`）。5090 本机提交 80b8c2f 里的方块支撑修复（`scene.py` 直接造方块）已经原样合进 main。67 个测试通过。
-2. **`policies/agent_AO.py` 已换成最终程序**：就是接着训练后的 `policy.py`，只改了第一行说明（MD5 a976d4b7…）。接着训练前的版本在 `frontend_AO/moving_stand/original.py.txt`。
-
-正式评估用标准摆放：物体在方块中心 ±1 cm 内，质量 ×0.8–1.2。接着训练时质量是固定的，方块在 ±5 cm 内移动。
-
-#### 规则
-
-1. 先处理本机提交，再 `git pull`。严格按顺序执行，输出用 `tee` 写进 `outputs/risk_mvp/task_logs_grasp`。某一步失败时**不要修改代码**：记下来，继续其他步骤，最后照常上传。
-2. 力给足 k = 8，**不判压坏**（不加 `--damage`）。
-3. 第 0 步 `prepare.txt` 最后一行不是 `not usable: none` 时，停在这里上传。
-4. 跑完按 `AGENTS.md` 在 `tasks_5090/STATUS.md` 末尾追加一行，再上传。
-
-#### 步骤
-
-```bash
-cd ~/Documents/ChatGPT/Shiqi/tactile-genesis
-git fetch github main
-git log --oneline github/main..HEAD          # 应只有 80b8c2f（方块支撑）；有别的提交就停下问用户
-git reset --keep github/main                 # 80b8c2f 的改动已在 main 里；本机没提交的改动会保留，冲突时报错，报错就停下问用户
-git ls-files --error-unmatch configs/v1/objaverse_assets >/dev/null 2>&1 || [ -f configs/v1/objaverse_assets/bread_braid/textured.obj ] || { git checkout f3f3b696ed^ -- configs/v1/objaverse_assets && git reset -q -- configs/v1/objaverse_assets; }
-L=outputs/risk_mvp/task_logs_grasp; P=outputs/risk_mvp/frontend_AP
-mkdir -p $L && rm -f $L/* && rm -rf $P && mkdir -p $P
-export FRONTEND_HOLD_K=8; echo "FRONTEND_HOLD_K=$FRONTEND_HOLD_K" | tee $L/0_k.txt
-md5sum risk_mvp/frontend/policies/agent_AO.py | tee $L/0_inputs.txt                                       # a976d4b7...
-.venv/bin/python -m pytest -q risk_mvp/tests/test_frontend.py 2>&1 | tail -3 | tee $L/0_tests.log          # 67 passed
-```
-
-#### 0. 按新摆法重新准备物体（约 5 分钟）
-
-```bash
-L=outputs/risk_mvp/task_logs_grasp; P=outputs/risk_mvp/frontend_AP
-.venv/bin/python risk_mvp/frontend/phone15.py prepare --out $P/prepare 2>&1 | tee $L/0a_prepare.log
-grep ph_crisps $P/prepare/prepare.txt | tee $L/0b_crisps.txt; tail -1 $P/prepare/prepare.txt    # 最后一行应为 not usable: none
-```
-
-#### 1. 评价（约 15 分钟）
-
-训练物体（种子 3000）和测试物体（种子 4000），每个物体 24 个摆放，两路并行：
-
-```bash
-L=outputs/risk_mvp/task_logs_grasp; P=outputs/risk_mvp/frontend_AP; F=risk_mvp/frontend/policies/agent_AO.py
-.venv/bin/python risk_mvp/frontend/phone15.py eval -- run --policy $F --split phone_train --out $P/agent_train > $L/1_train.log 2>&1 &
-FRONTEND_HOLDOUT=1 .venv/bin/python risk_mvp/frontend/phone15.py eval -- run --policy $F --split phone_test --out $P/agent_test > $L/1_test.log 2>&1 &
-wait
-tail -3 $L/1_*.log
-.venv/bin/python risk_mvp/frontend/phone15.py table --runs AO_train=$P/agent_train AO_test=$P/agent_test --out $P/table 2>&1 | tee $L/1_table.log
-head -1 $P/agent_train/summary.txt | tee $L/1_check.txt      # 应写着 hold force sufficient k=8，没有 damage judged
-```
-
-#### 上传
-
-```bash
-echo "$(date -u '+%F %H:%M') | 5090 | grasp-AP | 完成 | tmp-grasp-results/frontend_AP | <一句话>" >> tasks_5090/STATUS.md
-git add tasks_5090/STATUS.md
-P=outputs/risk_mvp
-DEST=tmp-grasp-results bash risk_mvp/share.sh $P/task_logs_grasp $P/frontend_AP
-```
-
-#### 我会看什么
-
-1. 新摆法下单片薯片拿住多少，失败的是哪一类。
-2. 其他 14 个物体和 AO 正式评估比有没有变化（应当不变）。
-3. 训练和测试的总拿住率。
+无（等用户确认下一步；真机任务在 `TASK_real.md`）
 
 ---
 
@@ -248,6 +177,19 @@ DEST=tmp-grasp-results bash risk_mvp/share.sh $P/task_logs_grasp $P/frontend_AG
 ---
 
 ## 已完成任务（记录，不要再执行）
+
+### 2026-12-20-grasp-AP（已完成）
+
+结果在 `tmp-grasp-results/frontend_AP/`（提交 6664ea3）。AO 的最终程序（`policies/agent_AO.py`，MD5 a976d4b7…）在真机薯片摆法（5 cm 方块，凸面朝上）下正式评估，k = 8，不判压坏。检查全部通过（67 个测试，prepare 无不可用物体）。
+
+| 程序 | 训练 拿住 | 掉落 | 没抓到 | 测试 拿住 |
+|---|---|---|---|---|
+| AO（薯片摆法错的那次） | 81% | 17% | 2% | 85% |
+| **AO 最终程序（AP）** | **88%** | 12% | 0% | **78%** |
+
+- **单片薯片 0% → 67%**（16 / 24；6 次抬起时脱开，1 次合拢时脱开，1 次没碰到）。12 个训练物体全部到 50% 以上，最低是金属文具盒 62%。
+- 其他物体走的程序和 AO 完全一样，但成绩有上下浮动，这是评估本身的随机波动：灯泡 14 → 10 / 24，猕猴桃 17 → 20 / 24。所以 24 次里差 3–4 次（约 15 个百分点）以内，不能当作真的变好或变差。
+- 测试 85% → 78% 全部来自这种波动（灯泡 58% → 42%，漱口水瓶 96% → 92%）。
 
 ### 2026-12-20-grasp-AO（已完成）
 
