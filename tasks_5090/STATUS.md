@@ -39,3 +39,4 @@ git commit -m "status: grasp-AO 完成" && git pull --no-rebase --no-edit github
 2026-12-20 13:36 | 5090 | censor-C | 完成 | tmp-censor-results/censor_C | Astra 三个示例等级一致，astra_x4_train 读取 URDF 失败后原命令重试并重新汇总，测试集翻译器、Astra×4、等级表分别拿住 49、48、13/72，均无压坏
 2026-12-20 14:44 | 云端 | - | 改代码 | (本提交) | AGENTS.md 记下：3 个软物体在 FEM 端到端里按形变 τ 判定压坏
 2026-12-20 14:49 | 云端 | - | 改代码 | (本提交) | phone15 改压坏阈值：薯片 0.2–2 N，纸杯蛋糕托 0.5–2.5 N（用户定；manifest 不动）。censor-C 的数据和翻译器是旧阈值
+2026-12-20 14:50 | 云端 | censor-D | 改代码 | (本提交) | 改写 censor-D：新阈值下重采数据、重训翻译器、三种做法全部重比（约 70 分钟）

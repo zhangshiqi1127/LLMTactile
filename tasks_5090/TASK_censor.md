@@ -8,20 +8,22 @@
 
 ## 当前任务
 
-### 2026-12-20-censor-D：修好分力器的三个问题后，重跑 censor-C 的抓取比较
+### 2026-12-20-censor-D：修好分力器、改了薯片和蛋糕纸托的阈值后，重采数据、重训翻译器、重比三种做法
 
 - 发布者：云端 Claude 会话（ForceBelief 线）
 - 执行者：5090 上的 agent（或你本人）
 
-#### 目的（约 40 分钟，不用编码 agent，不问 Astra）
+#### 目的（约 70 分钟，不用编码 agent，不问 Astra）
 
-censor-C 里两种信念在抓取中分不出高下，原因是分力器自己的三个问题（用户决定先修）。`slip_reflex.py` 已改，对所有分力器模式生效，76 个测试通过：
+和 censor-C 相比改了两处，所以数据、翻译器、比较都要重来（Astra 的等级和数字不变，直接用 censor-C 本机的）：
 
-1. **两指捏**：两个点接触挡不住绕两指连线的力矩，所以每次两指捏都解不出来。现在两指时，把重力的作用点投影到两指连线上，绕连线的那部分力矩交给指腹的扭转摩擦。
-2. **合拢**：以前分力器接管之前，手指按程序默认力合拢，比如 2 N 压在 0.5 N 的纸托上。现在每根手指合拢时的力不超过信念给的"安全力"，也就是这根手指分到的那一份风险预算（5% 除以手指数）对应的力。
-3. **最低力**：从固定的 0.3 N 改成 min(0.3 N, 安全力)。
+1. **阈值**（用户定，提交 1145e78）：薯片 0.2–6 N → **0.2–2 N**，蛋糕纸托 0.5–5 N → **0.5–2.5 N**（`phone15.DAMAGE_OVERRIDE_N`）。
+2. **分力器三个问题**（`slip_reflex.py`，对所有分力器模式生效）：
+   - 两指捏：两个点接触挡不住绕两指连线的力矩，以前每次都解不出来。现在两指时，把重力作用点投影到两指连线上，绕连线的那部分力矩交给指腹的扭转摩擦。
+   - 合拢：以前分力器接管之前，手指按程序默认力合拢（比如 2 N 压在 0.5 N 的纸托上）。现在每根手指合拢时不超过信念给的"安全力"（这根手指分到的风险预算 5% ÷ 手指数 对应的力）。
+   - 最低力：从固定 0.3 N 改成 min(0.3 N, 安全力)。
 
-翻译器和 Astra ×4 的输入直接用 censor-C 本机的 `outputs/risk_mvp/censor_C/props/`，不重新训练。等级查表不受这次修改影响，不重跑。
+软物体（海绵、小面包、捏捏玩具）这次仍按刚体仿真，表里标"按刚体仿真"。
 
 #### 规则
 
@@ -29,7 +31,7 @@ censor-C 里两种信念在抓取中分不出高下，原因是分力器自己�
 2. 不要设置 `FRONTEND_HOLD_K`。
 3. 跑完按 `AGENTS.md` 在 `tasks_5090/STATUS.md` 末尾追加一行，再上传。
 
-#### 步骤
+#### 准备
 
 ```bash
 cd ~/Documents/ChatGPT/Shiqi/tactile-genesis
@@ -37,27 +39,53 @@ git pull --no-rebase --no-edit github main
 git ls-files --error-unmatch configs/v1/objaverse_assets >/dev/null 2>&1 || [ -f configs/v1/objaverse_assets/bread_braid/textured.obj ] || { git checkout f3f3b696ed^ -- configs/v1/objaverse_assets && git reset -q -- configs/v1/objaverse_assets; }
 unset FRONTEND_HOLD_K
 L=outputs/risk_mvp/task_logs_censor; C=outputs/risk_mvp/censor_C; D=outputs/risk_mvp/censor_D; POL=risk_mvp/frontend/policies/agent_AO.py
-mkdir -p $L && rm -f $L/* && rm -rf $D && mkdir -p $D
-ls $C/props/translator.json $C/props/astra_x4.json $C/eval/grade_table_test/results.json | tee $L/0_inputs.txt   # 三个都要在
+mkdir -p $L && rm -f $L/* && rm -rf $D && mkdir -p $D/astra
+cp $C/astra/grades.json $D/astra/grades.json && cp $C/astra_numbers.json $D/astra_numbers.json
+ls $D/astra/grades.json $D/astra_numbers.json | tee $L/0_inputs.txt                                   # 两个都要在
 md5sum $POL | tee -a $L/0_inputs.txt                                                                  # a976d4b7...
+.venv/bin/python -c "from risk_mvp.frontend import phone15 as P; o=P.phone_objects(); print({k: o[k]['damage_N'] for k in ('ph_crisps','ph_cupcake_box')})" | tee -a $L/0_inputs.txt   # [0.2, 2.0] 和 [0.5, 2.5]
 .venv/bin/python -m pytest -q risk_mvp/tests/test_censor_c.py risk_mvp/tests/test_frontend.py 2>&1 | tail -n 3 | tee $L/0_tests.log   # 76 passed
 ```
 
-#### 1. 重跑两种分力器做法（约 30 分钟）
+#### 1. 采数据（约 20 分钟）
+
+和 censor-C 一样，8 档拇指力，四路并行：
 
 ```bash
-L=outputs/risk_mvp/task_logs_censor; C=outputs/risk_mvp/censor_C; D=outputs/risk_mvp/censor_D; POL=risk_mvp/frontend/policies/agent_AO.py
+L=outputs/risk_mvp/task_logs_censor; D=outputs/risk_mvp/censor_D; POL=risk_mvp/frontend/policies/agent_AO.py
+run_level() { .venv/bin/python risk_mvp/frontend/censor_c.py run --level $1 -- run --policy $POL --split phone_train --seed 0 --damage --out $D/data/L$1 > $L/1_L$1.log 2>&1; }
+for x in 0.25 0.5 1 2; do run_level $x & done; wait
+for x in 4 8 16 32; do run_level $x & done; wait
+tail -n 2 $L/1_L*.log
+ls $D/data/*/results.json | wc -l | tee $L/1_runs.txt                                 # 8
+```
+
+#### 2. 训练翻译器（约 10 分钟）
+
+```bash
+L=outputs/risk_mvp/task_logs_censor; D=outputs/risk_mvp/censor_D
+.venv/bin/python risk_mvp/frontend/censor_c.py train --data $D/data --grades $D/astra/grades.json --out $D/translator 2>&1 | tee $L/2_train.log
+.venv/bin/python risk_mvp/frontend/censor_c.py props --grades $D/astra/grades.json --belief $D/translator/belief.json --astra-numbers $D/astra_numbers.json --out $D/props 2>&1 | tee $L/2_props.log
+```
+
+#### 3. 比较三种做法（约 30 分钟）
+
+等级查表也要重跑（薯片、纸托的阈值变了）：
+
+```bash
+L=outputs/risk_mvp/task_logs_censor; D=outputs/risk_mvp/censor_D; POL=risk_mvp/frontend/policies/agent_AO.py
 CC="risk_mvp/frontend/censor_c.py run"
 for sp in train test; do
   S=$([ $sp = test ] && echo phone_test || echo phone_train)
   H=$([ $sp = test ] && echo 1 || echo 0)
-  for m in translator astra_x4; do
-    FRONTEND_HOLDOUT=$H .venv/bin/python $CC -- run --policy $POL --split $S --damage --hold moduleB_fb --astra $C/props/$m.json --out $D/${m}_$sp > $L/1_${m}_$sp.log 2>&1 &
-  done
+  FRONTEND_HOLDOUT=$H .venv/bin/python $CC --grades $D/astra/grades.json -- run --policy $POL --split $S --damage --out $D/eval/grade_table_$sp > $L/3_grade_table_$sp.log 2>&1 &
+  FRONTEND_HOLDOUT=$H .venv/bin/python $CC -- run --policy $POL --split $S --damage --hold moduleB_fb --astra $D/props/translator.json --out $D/eval/translator_$sp > $L/3_translator_$sp.log 2>&1 &
+  FRONTEND_HOLDOUT=$H .venv/bin/python $CC -- run --policy $POL --split $S --damage --hold moduleB_fb --astra $D/props/astra_x4.json --out $D/eval/astra_x4_$sp > $L/3_astra_x4_$sp.log 2>&1 &
 done
 wait
-tail -n 2 $L/1_*.log
-.venv/bin/python risk_mvp/frontend/phone15.py table --runs grade_table_test=$C/eval/grade_table_test translator_test=$D/translator_test astra_x4_test=$D/astra_x4_test grade_table_train=$C/eval/grade_table_train translator_train=$D/translator_train astra_x4_train=$D/astra_x4_train --out $D/table 2>&1 | tee $L/1_table.log
+tail -n 2 $L/3_*.log
+E=$D/eval
+.venv/bin/python risk_mvp/frontend/phone15.py table --runs grade_table_test=$E/grade_table_test translator_test=$E/translator_test astra_x4_test=$E/astra_x4_test grade_table_train=$E/grade_table_train translator_train=$E/translator_train astra_x4_train=$E/astra_x4_train --out $E/table 2>&1 | tee $L/3_table.log
 ```
 
 某一路报错（比如读 URDF 失败）就用原命令重跑那一路，再重新生成表。
@@ -75,14 +103,8 @@ DEST=tmp-censor-results bash risk_mvp/share.sh outputs/risk_mvp/censor_D outputs
 #### 我会看什么
 
 1. 两指捏的物体（香蕉、饼干、薯片、文具盒、海绵）还会不会"解不出来"，拿住和压坏怎么变。
-2. 蛋糕纸托、薯片的压坏有没有降下来。
+2. 薯片、蛋糕纸托在新阈值下，三种做法各给多大的力，压坏有没有降下来。
 3. 翻译器和 Astra ×4 在训练、测试物体上的差别。
-
-注意：软物体只有厨房海绵、小面包、软捏捏玩具 3 个（用户 2026-12-20，见 `AGENTS.md`）。这个任务是端到端测试，本该按 FEM 仿真它们，但 FEM 还没接上，这次仍按刚体跑，结果里单独标"按刚体仿真"。
-
----
-
----
 
 ## 暂停的任务（不要执行）
 
