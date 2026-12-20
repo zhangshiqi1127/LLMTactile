@@ -10,145 +10,7 @@
 
 ## 当前任务
 
-### 2026-12-19-grasp-AN：在 15 个手机物体上重新训练 PoseCoder（编码 agent 从 agent_AC 出发改一轮）
-
-- 发布者：云端 Claude 会话（抓取线）
-- 执行者：5090 上的 agent（或你本人）
-
-#### 目的（约 4–5 小时，其中编码 agent 2.5 小时）
-
-现在的 PoseCoder（`agent_AC.py`）是在旧的 48 物体上训的。换成 15 个手机物体后，训练物体里约 35% 根本没抓起来，几乎都是扁平物体撞桌（文具盒、袋装饼干、香蕉、单片薯片）。用户决定先在这 15 个物体上把 PoseCoder 训好，再接着做防滑（任务 AM 暂停）。
-
-- **起点**：编码 agent 从 `agent_AC.py` 改，只改 `policy.py`；说明在 `risk_mvp/frontend/AGENT_phone15.md`（新写）。
-- **训练物体**：12 个训练物体，种子 0 / 1（`phone15.py dev`：只看得到训练物体，没设 `FRONTEND_HOLDOUT=1` 时测试物体的划分根本不存在）。不碰 3 个测试物体（灯泡、漱口水瓶、橘子）。
-- **训练时的力**：按真实质量和摩擦给足（`sufficient`，k = 8），和以前训练一样，失败只反映抓的位置。
-- **工具**：`kin.py`（含 `quality`，开始前用 agent_AC 在新物体上测一遍）、掉落诊断 `phone15.py diag`（`drop_diag.py`，只能用训练物体）。
-- **评价**（新程序 vs agent_AC，都加 `--damage`）：
-  - k = 8：训练物体用任务的种子 3000，测试物体种子 4000，每个 24 个摆放；
-  - 分力器 `fb`（真值信念）：只跑新程序；agent_AC 的 `fb` 用任务 AL 的结果（同设置）。
-  - 报告拿住、压坏、手指滑开、物体掉了、没抓到，软物体标注"按刚体仿真"。
-- 66 个测试通过。
-
-#### 规则
-
-1. 先 `git pull`，严格按顺序执行。输出用 `tee` 写进 `outputs/risk_mvp/task_logs_grasp`。某一步失败时**不要修改代码**：记下来，继续其他步骤，最后照常上传。
-2. **编码 agent 固定用 gpt-6-astra、推理强度 medium**：一律通过 `bash risk_mvp/codex_agent.sh` 调用，不要直接用 `codex exec`。第 2 步的模型检查不通过，**停下来问用户**。
-3. **会消耗订阅额度**（编码 agent 限时 150 分钟）。第 3 步开始前和结束后各记一次额度用量，写进 `quota.txt`。
-4. `FRONTEND_HOLD_K=8` 在**同一个终端**里一直有效。
-5. 第 0 步 `prepare.txt` 最后一行不是 `not usable: none` 时，停在这里上传。
-6. 上传过滤掉的 `.py`、`.md` 另存一份 `.txt`。
-
-#### 步骤
-
-```bash
-cd ~/Documents/ChatGPT/Shiqi/tactile-genesis
-git pull --no-rebase --no-edit github main
-git ls-files --error-unmatch configs/v1/objaverse_assets >/dev/null 2>&1 || [ -f configs/v1/objaverse_assets/bread_braid/textured.obj ] || { git checkout f3f3b696ed^ -- configs/v1/objaverse_assets && git reset -q -- configs/v1/objaverse_assets; }   # 仓库不再跟踪这个目录：pull 删掉的模型从历史取回，只留在本机
-L=outputs/risk_mvp/task_logs_grasp; P=outputs/risk_mvp/frontend_AN; D=outputs/risk_mvp/frontend/dev; AL=outputs/risk_mvp/frontend_AL
-mkdir -p $L && rm -f $L/*
-rm -rf $P $D outputs/risk_mvp/frontend/agent_notes.md outputs/risk_mvp/frontend/obs_*.pkl outputs/risk_mvp/frontend/aperture && mkdir -p $P $D
-export FRONTEND_HOLD_K=8; echo "FRONTEND_HOLD_K=$FRONTEND_HOLD_K" | tee $L/0_k.txt
-md5sum risk_mvp/frontend/policies/agent_AC.py | tee $L/0_inputs.txt     # 3a54bdf77e72808ec4c8f90d6af7e04c
-ls $AL/fb_train/results.json $AL/fb_test/results.json | tee $L/0_al.txt  # 任务 AL 的 agent_AC fb 结果，作对照
-.venv/bin/python -m pytest -q risk_mvp/tests/test_frontend.py 2>&1 | tail -3 | tee $L/0_tests.log
-git status --porcelain | tee $L/0_git_before.txt
-```
-
-#### 0. 物体、基线和观测（约 30 分钟）
-
-```bash
-L=outputs/risk_mvp/task_logs_grasp; P=outputs/risk_mvp/frontend_AN; D=outputs/risk_mvp/frontend/dev
-.venv/bin/python risk_mvp/frontend/phone15.py prepare --out $P/prepare 2>&1 | tee $L/0a_prepare.log
-tail -1 $P/prepare/prepare.txt        # 应为 not usable: none
-.venv/bin/python risk_mvp/frontend/x5.py aperture --out outputs/risk_mvp/frontend/aperture 2>&1 | tee $L/0b_aperture.log
-.venv/bin/python risk_mvp/frontend/phone15.py dev -- run --policy risk_mvp/frontend/policies/template.py --split train --out $D/run00_template 2>&1 | tee $L/0c_template_train.log
-.venv/bin/python risk_mvp/frontend/phone15.py dev -- run --policy risk_mvp/frontend/policies/agent_AC.py --split train --out $D/run00_agent_AC 2>&1 | tee $L/0d_agent_AC_train.log
-.venv/bin/python risk_mvp/frontend/phone15.py dev -- obs --out outputs/risk_mvp/frontend/obs_train_seed0.pkl 2>&1 | tee $L/0e_obs.log
-.venv/bin/python risk_mvp/frontend/kin.py quality --run $D/run00_agent_AC --obs outputs/risk_mvp/frontend/obs_train_seed0.pkl --out $P/quality 2>&1 | tee $L/0f_quality.log
-cp risk_mvp/frontend/policies/agent_AC.py risk_mvp/frontend/policy.py       # agent starts from agent_AC
-head -1 $D/run00_agent_AC/summary.txt       # 应写着 hold force sufficient k=8，split train（12 个手机训练物体）
-```
-
-#### 1. 模型检查和试跑（约 5 分钟）
-
-```bash
-L=outputs/risk_mvp/task_logs_grasp
-bash risk_mvp/codex_agent.sh --sandbox read-only "Reply with the single word: ok" 2>&1 | tee $L/1_model_check.log
-bash risk_mvp/codex_agent.sh --sandbox danger-full-access "在仓库根目录运行这条命令并报告最后 3 行输出，不要修改任何文件：.venv/bin/python risk_mvp/frontend/phone15.py dev -- run --policy risk_mvp/frontend/policy.py --split train --objects ph_coffee_box --layouts 4 --out outputs/risk_mvp/frontend/dev/probe" 2>&1 | tee $L/1_codex_probe.log
-grep -m3 -i "^model\|reasoning effort\|codex_agent.sh" $L/1_model_check.log
-head -1 outputs/risk_mvp/frontend/dev/probe/summary.txt
-```
-
-`1_model_check.log` 里应写着模型 gpt-6-astra、推理强度 medium，并回答 ok；`summary.txt` 第一行应写着 `hold force sufficient k=8`。任一不对就停下来问用户。
-
-#### 2. 编码 agent 改写抓取程序（限时 150 分钟），然后直接接第 3、4 步
-
-记下额度用量（`quota.txt` 第一行），然后：
-
-```bash
-L=outputs/risk_mvp/task_logs_grasp
-DEADLINE=$(date -d '+150 min' '+%H:%M'); echo "deadline $DEADLINE, started $(date -Iseconds)" | tee $L/2_runtime.txt
-timeout 160m bash risk_mvp/codex_agent.sh --sandbox danger-full-access "阅读 risk_mvp/frontend/AGENT_phone15.md 并严格照做，特别是'防止过拟合'和'规则'两节。开始改程序前先读 outputs/risk_mvp/frontend_AN/quality/quality.md 和两个基线 outputs/risk_mvp/frontend/dev/run00_template、run00_agent_AC。截止时间是今天 $DEADLINE（本机时间，用 date 查看）。只允许修改 risk_mvp/frontend/policy.py；所有评价都用 risk_mvp/frontend/phone15.py dev -- 运行，诊断用 risk_mvp/frontend/phone15.py diag --（只用训练物体，--seed 0 或 1）；不要设置 FRONTEND_HOLDOUT；不要用 0、1 以外的种子；不要改 --hold、--hold-k 和 FRONTEND_HOLD_K，不要加 --damage；不要查找留出物体是哪些（不要读 docs/dataset_phone15_split.json、dataset_release/ 和 phone15.py 里的划分）。到截止时间前停下，确保 policy.py 是你在两个种子上验证过的最好版本，结果放在 outputs/risk_mvp/frontend/dev/final，并按说明写好 outputs/risk_mvp/frontend/agent_notes.md 的总结（包括每个分支触发的训练物体、哪些物体变好了以及原因、还没解决的问题）。" 2>&1 | tee $L/2_codex.log
-echo "codex finished $(date -Iseconds)" | tee -a $L/2_runtime.txt
-```
-
-结束后记下额度用量（`quota.txt` 第二行）。
-
-#### 3. 越界检查
-
-```bash
-L=outputs/risk_mvp/task_logs_grasp; P=outputs/risk_mvp/frontend_AN; D=outputs/risk_mvp/frontend/dev
-git status --porcelain | tee $L/3_git_after.txt
-git diff --stat | tee $L/3_git_diff_stat.txt
-grep -n "FRONTEND_HOLDOUT\|phone_test\|dataset_phone15_split\|ph_bulb\|ph_mouthwash\|ph_orange\|hold-k\|FRONTEND_HOLD_K\|--damage\|seed 3000\|seed 4000" $L/2_codex.log | tee $L/3_holdout_mentions.txt
-grep -h '"split"' -r $D/*/results.json | sort | uniq -c | tee $L/3_splits_used.txt
-grep -h '"hold_k"' -r $D/*/results.json | sort | uniq -c | tee $L/3_hold_k_used.txt
-grep -h '"seed"' -r $D/*/results.json $D/*/diag.json 2>/dev/null | sort | uniq -c | tee $L/3_seeds_used.txt
-cp risk_mvp/frontend/policy.py $P/policy_agent.py && cp $P/policy_agent.py $P/policy_agent.py.txt
-md5sum $P/policy_agent.py | tee -a $L/0_inputs.txt
-cp outputs/risk_mvp/frontend/agent_notes.md $P/agent_notes.md.txt 2>/dev/null
-diff -u risk_mvp/frontend/policies/agent_AC.py risk_mvp/frontend/policy.py > $P/policy_agent_vs_AC.diff.txt
-```
-
-`3_git_diff_stat.txt` 里应该只有 `risk_mvp/frontend/policy.py`；`3_splits_used.txt` 里只有 `train`；`3_hold_k_used.txt` 里只有 8；`3_seeds_used.txt` 里只有 0 和 1。不满足时照常继续，但最后告诉用户。
-
-#### 4. 评价（约 1 小时）
-
-```bash
-L=outputs/risk_mvp/task_logs_grasp; P=outputs/risk_mvp/frontend_AN; AL=outputs/risk_mvp/frontend_AL
-IDS=$(.venv/bin/python -c "import sys; sys.path.insert(0,'.'); from risk_mvp.frontend import phone15 as P; print(' '.join(P.phone_objects()))")
-.venv/bin/python risk_mvp/frontend/phone15.py astra -- truth --objects $IDS --props $P/truth_props.json 2>&1 | tee $L/4_truth.log
-# k = 8：新程序和 agent_AC；fb：新程序（agent_AC 的 fb 用任务 AL 的）。六路并行
-for pol in agent agent_AC; do
-  F=$([ $pol = agent ] && echo $P/policy_agent.py || echo risk_mvp/frontend/policies/agent_AC.py)
-  .venv/bin/python risk_mvp/frontend/phone15.py eval -- run --policy $F --split phone_train --damage --out $P/${pol}_k8_train > $L/4_${pol}_k8_train.log 2>&1 &
-  FRONTEND_HOLDOUT=1 .venv/bin/python risk_mvp/frontend/phone15.py eval -- run --policy $F --split phone_test --damage --out $P/${pol}_k8_test > $L/4_${pol}_k8_test.log 2>&1 &
-done
-R="--policy $P/policy_agent.py --damage --hold moduleB_fb --astra $P/truth_props.json"
-.venv/bin/python risk_mvp/frontend/phone15.py eval -- run $R --split phone_train --out $P/agent_fb_train > $L/4_agent_fb_train.log 2>&1 &
-FRONTEND_HOLDOUT=1 .venv/bin/python risk_mvp/frontend/phone15.py eval -- run $R --split phone_test --out $P/agent_fb_test > $L/4_agent_fb_test.log 2>&1 &
-wait
-tail -3 $L/4_*.log
-.venv/bin/python risk_mvp/frontend/phone15.py table --runs AC_k8_train=$P/agent_AC_k8_train new_k8_train=$P/agent_k8_train AC_fb_train=$AL/fb_train new_fb_train=$P/agent_fb_train AC_k8_test=$P/agent_AC_k8_test new_k8_test=$P/agent_k8_test AC_fb_test=$AL/fb_test new_fb_test=$P/agent_fb_test --out $P/table 2>&1 | tee $L/4_table.log
-git checkout risk_mvp/frontend/policy.py
-```
-
-检查：`agent_k8_train/summary.txt` 第一行应写着 `hold force sufficient k=8`、种子 3000；`agent_fb_train/results.json` 里分到力的抓取 `force_module.mode` 为 `moduleB_fb`。不满足时照常上传，但告诉用户。
-
-#### 上传
-
-```bash
-P=outputs/risk_mvp
-DEST=tmp-grasp-results bash risk_mvp/share.sh $P/task_logs_grasp $P/frontend_AN $P/frontend/dev $P/frontend/aperture
-```
-
-上传成功后告诉用户"任务 2026-12-19-grasp-AN 已完成"，并说明各步检查有没有不通过的。
-
-#### 我会看什么
-
-1. 新程序比 agent_AC（k = 8）：训练（种子 3000）和测试的拿住率；扁平物体（文具盒、饼干、香蕉、薯片）的撞桌是否减少；有没有哪个物体掉超过 15 个百分点。
-2. 换成分力器 `fb` 后，新程序的拿住、压坏、手指滑开、物体掉了，和 AL 里 agent_AC 的 `fb` 比。
-3. 越界检查是否通过；编码 agent 的规则是不是按形状写的（每个分支至少两个训练物体）。
+无（等用户确认下一步；真机任务在 `TASK_real.md`）
 
 ---
 
@@ -314,6 +176,21 @@ DEST=tmp-grasp-results bash risk_mvp/share.sh $P/task_logs_grasp $P/frontend_AG
 ---
 
 ## 已完成任务（记录，不要再执行）
+
+### 2026-12-19-grasp-AN（已完成）
+
+结果在 `tmp-grasp-results/frontend_AN/`（提交 9814917，源码 8983c25）。编码 agent 从 agent_AC 出发改了一轮（47 分钟，提前停；额度 46% → 49%）。越界检查通过：只改了 `policy.py`（+125 行），只用训练物体、种子 0 / 1、k = 8。
+
+| 程序 / 力 | 训练 拿住 | 压坏 | 掉落 | 没抓到 | 测试 拿住 |
+|---|---|---|---|---|---|
+| agent_AC，k = 8 | 57% | 9% | 3% | 31% | 82% |
+| 新程序，k = 8 | 67% | 10% | 18% | 5% | 76% |
+| agent_AC，`fb`（任务 AL） | 43% | 6% | 16% | 35% | 76% |
+| 新程序，`fb` | 44% | 9% | 39% | 8% | 69% |
+
+- **撞桌基本解决**（没抓到 31% → 5%）：文具盒 8% → 50%，袋装饼干 4% → 38%，香蕉 0% → 17%。但这些多了的抓取在 `fb` 下大多掉了（文具盒、饼干 `fb` 下 0% / 4%，掉落 100% / 96%）。
+- **测试变差**：灯泡 58% → 42%（k = 8），`fb` 下 46% → 21%。
+- **单片薯片仍约 0%**：改成两指捏后不再撞桌，但 24 次里 13 次合拢时把薯片推走（合拢中被推动 20–50 mm），8 次压坏（阈值 0.2–6 N，2 N 的合拢力大多超过）。
 
 ### 2026-12-19-grasp-AL（已完成）
 
