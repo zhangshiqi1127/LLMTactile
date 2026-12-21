@@ -8,69 +8,7 @@
 
 ## 当前任务
 
-### 2026-12-21-censor-G：保留分力器，从"信念压坏概率 10%"的力起步，最多到 20%（不加防滑）
-
-- 发布者：云端 Claude 会话（ForceBelief 线）
-- 执行者：5090 上的 agent（或你本人）
-
-#### 目的（约 15 分钟，不用编码 agent，不问 Astra，不重训）
-
-censor-F 不用分力器、拇指力直接定在信念 10% 分位：9 个刚体训练拿住 70%、测试 81%（censor-D 47% / 68%）。用户决定**保留分力器**：分力器每根手指的力从同一个起点出发，在上限内补够平衡和摩擦，只跑一种（新模式在 `slip_reflex.py`，提交见 STATUS；censor-F 里"滑 2 mm 收紧"更差，用户决定这次不跑）：
-
-| 做法 | 力怎么定 |
-|---|---|
-| A `moduleB_fb_q` | 分力器（压坏当扣分、不设门槛，真机摩擦规则，每拍都解）。每根手指的**下限** = 翻译器信念的 10% 分位 × 抓法里这根手指的力占比；**上限** = 信念 20% 分位。分力器在这个范围里补够平衡和摩擦需要的力。 |
-
-翻译器用 censor-D 的 `props/translator.json`。3 个软物体不跑（FEM 另一条线）。训练 9 个刚体 + 测试 3 个。
-
-#### 规则
-
-1. 先 `git pull`，严格按顺序执行，输出用 `tee` 写进 `outputs/risk_mvp/task_logs_censor`。某一步失败时**不要修改代码**：记下来，继续其他步骤，最后照常上传。
-2. 不要设置 `FRONTEND_HOLD_K`。
-3. 跑完按 `AGENTS.md` 在 `tasks_5090/STATUS.md` 末尾追加一行，再上传。
-
-#### 步骤
-
-```bash
-cd ~/Documents/ChatGPT/Shiqi/tactile-genesis
-git pull --no-rebase --no-edit github main
-git ls-files --error-unmatch configs/v1/objaverse_assets >/dev/null 2>&1 || [ -f configs/v1/objaverse_assets/bread_braid/textured.obj ] || { git checkout f3f3b696ed^ -- configs/v1/objaverse_assets && git reset -q -- configs/v1/objaverse_assets; }
-unset FRONTEND_HOLD_K
-L=outputs/risk_mvp/task_logs_censor; D=outputs/risk_mvp/censor_D; X=outputs/risk_mvp/censor_E; F=outputs/risk_mvp/censor_F; G=outputs/risk_mvp/censor_G; POL=risk_mvp/frontend/policies/agent_AO.py
-mkdir -p $L && rm -f $L/* && rm -rf $G && mkdir -p $G
-ls $D/props/translator.json $D/eval/grade_table_train/results.json $X/tac_train/results.json $F/belief_train/results.json | tee $L/0_inputs.txt   # 四个都要在
-md5sum $POL | tee -a $L/0_inputs.txt                                                                  # a976d4b7...
-.venv/bin/python -m pytest -q risk_mvp/tests/test_frontend.py risk_mvp/tests/test_censor_c.py 2>&1 | tail -n 3 | tee $L/0_tests.log   # 79 passed
-
-RIGID="ph_apple ph_banana ph_chip_tube ph_coffee_box ph_cookie ph_crisps ph_cupcake_box ph_kiwifruit ph_pencil_case"
-CC="risk_mvp/frontend/censor_c.py run"
-A="--damage --astra $D/props/translator.json"
-FRONTEND_HOLDOUT=0 .venv/bin/python $CC -- run --policy $POL --split phone_train --objects $RIGID $A --hold moduleB_fb_q --out $G/q_train > $L/1_q_train.log 2>&1 &
-FRONTEND_HOLDOUT=1 .venv/bin/python $CC -- run --policy $POL --split phone_test $A --hold moduleB_fb_q --out $G/q_test > $L/1_q_test.log 2>&1 &
-wait
-tail -n 2 $L/1_*.log
-.venv/bin/python risk_mvp/frontend/phone15.py table --rigid-only --runs fb_test=$D/eval/translator_test belief_test=$F/belief_test slip_test=$F/slip_test q_test=$G/q_test fb_train=$D/eval/translator_train belief_train=$F/belief_train slip_train=$F/slip_train q_train=$G/q_train --out $G/table 2>&1 | tee $L/2_table.log
-```
-
-某一路报错（比如读 URDF 失败）就用原命令重跑那一路，再重新生成表。
-
-#### 上传
-
-censor-D、E、F 的结果一起传，`tmp-censor-results/` 会整个替换：
-
-```bash
-echo "$(date -u '+%F %H:%M') | 5090 | censor-G | 完成 | tmp-censor-results/censor_G | <一句话>" >> tasks_5090/STATUS.md
-git add tasks_5090/STATUS.md
-DEST=tmp-censor-results bash risk_mvp/share.sh outputs/risk_mvp/censor_G outputs/risk_mvp/censor_F outputs/risk_mvp/censor_E outputs/risk_mvp/censor_D outputs/risk_mvp/task_logs_censor
-```
-
-#### 我会看什么
-
-1. A 和 censor-F 的固定力（训练 70%、测试 81%）比，分力器是帮忙还是拖后腿；还有多少回合解不出来（`force_module.first_infeasible`）。
-2. 抓取中物体在手里滑了多远（`force_module.slip_max_mm`，只记录不收紧）。
-3. 文具盒（下限约 19 N，离线看 16 N 会被挤飞）和测试物体（灯泡、漱口水瓶、橘子）。
-
-### 2026-12-21-soft-B：FEM 抓取诊断——为什么 4 g 的海绵要 8 N 才拿得起来（**censor-G 跑完再跑**）
+### 2026-12-21-soft-B：FEM 抓取诊断——为什么 4 g 的海绵要 8 N 才拿得起来
 
 - 发布者：云端 Claude 会话（FEM 线）
 - 执行者：5090 上的 agent（或你本人）
@@ -92,9 +30,8 @@ FEM 线的第一步（用户 2026-12-21 同意开始）。soft-A 里海绵（4 g
 
 #### 规则
 
-1. censor-G 先跑完（两个都用 GPU）。
-2. 先 `git pull`，严格按顺序执行，输出用 `tee` 写进 `outputs/risk_mvp/task_logs_soft`。某一步失败时**不要修改代码**：记下来，继续其他步骤，最后照常上传。
-3. 跑完按 `AGENTS.md` 在 `tasks_5090/STATUS.md` 末尾追加一行，再上传。
+1. 先 `git pull`，严格按顺序执行，输出用 `tee` 写进 `outputs/risk_mvp/task_logs_soft`。某一步失败时**不要修改代码**：记下来，继续其他步骤，最后照常上传。
+2. 跑完按 `AGENTS.md` 在 `tasks_5090/STATUS.md` 末尾追加一行，再上传。
 
 #### 步骤
 
@@ -212,6 +149,11 @@ DEST=tmp-censor-results bash risk_mvp/share.sh outputs/risk_mvp/censor_B outputs
 ---
 
 ## 已完成任务（记录，不要再执行）
+
+### 2026-12-21-censor-G（已完成）：保留分力器，下限 = 信念 10% 分位 × 抓法比例，上限 = 20% 分位
+
+结果在 `tmp-censor-results/censor_G/`。训练拿住 64% / 压坏 7% / 掉落 28%（censor-F 固定力 70% / 5% / 24%），测试 82% / 0% / 18%（固定力 81% / 0% / 19%）。分力器几乎一直停在下限：三指抓取的力和固定力一样（苹果 9.77 / 4.88 / 4.88 N），两指抓取（香蕉、饼干、猕猴桃）解不平扭矩，只多加了 0.1–0.6 N。苹果力完全相同，拿住却从 92% 掉到 71%，差别多半来自这组用了分段抬升（固定力那组是一次抬起），不是分力器。文具盒仍 0/24。
+
 
 ### 2026-12-21-censor-F（已完成）：不用分力器，拇指力定在信念 10% 分位；另一组加"滑过 2 mm 就 ×1.1"
 
