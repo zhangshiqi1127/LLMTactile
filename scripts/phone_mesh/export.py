@@ -11,7 +11,7 @@ from scipy.spatial import ConvexHull
 from scipy.spatial.distance import pdist, squareform
 
 
-def geometry_check(m, allow_handles=False):
+def geometry_check(m, allow_handles=False, expected_handles=None):
     ms = pymeshlab.MeshSet()
     ms.add_mesh(
         pymeshlab.Mesh(
@@ -23,6 +23,10 @@ def geometry_check(m, allow_handles=False):
     topology_ok = m.euler_number == 2 or (
         allow_handles and m.euler_number <= 0 and m.euler_number % 2 == 0
     )
+    if expected_handles is not None:
+        if type(expected_handles) is not int or expected_handles < 0:
+            raise ValueError("通孔数应为非负整数")
+        topology_ok = m.euler_number == 2 - 2 * expected_handles
     if not m.is_volume or m.body_count != 1 or not topology_ok or hits:
         raise ValueError(
             f"几何校验失败，封闭体={m.is_volume}，连通块={m.body_count}，欧拉示性数={m.euler_number}，自交面={hits}"
@@ -118,10 +122,14 @@ def save_asset(folder, data, texture, config, axis="height", glb_only=False):
         "center_in_fit_coordinates": center.tolist(),
         "metres_per_fit_unit": factor,
         "texture_px": tex.size,
-        "geometry": geometry_check(m, config.get("geometry") == "hull"),
+        "geometry": geometry_check(
+            m, config.get("geometry") == "hull", config.get("expected_handles")
+        ),
         "representation": config.get("geometry", "radial"),
         "glb_round_trip": True,
     }
+    if "expected_handles" in config:
+        info["expected_handles"] = config["expected_handles"]
     if "measurements" in config:
         estimates = {k: v * factor * 1000 for k, v in dims.items()}
         info.update(

@@ -92,6 +92,10 @@ def vessel(size, spec, low=False):
 
 
 def build(size, spec, low=False):
+    if spec.get("family") == "profile":
+        from profile_solid import build_profile
+
+        return build_profile(spec)
     if (
         spec.get("family") == "sheet"
         and 0 < spec.get("thickness", 0) < 0.5

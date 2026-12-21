@@ -112,10 +112,21 @@ def compound(parts):
 
 
 def prior(guide, obj):
-    sizes = [
-        obj.get(x + "_mm") or guide.get("size_mm", {}).get(x)
-        for x in ["width", "depth", "height"]
-    ]
+    keys = ("width", "depth", "height")
+    sizes = [obj.get(x + "_mm") or guide.get("size_mm", {}).get(x) for x in keys]
+    if "aspect_xyz" in guide:
+        ratio = np.asarray(guide["aspect_xyz"], dtype=float)
+        if (
+            ratio.shape != (3,)
+            or not np.isfinite(ratio).all()
+            or min(ratio) <= 0
+            or "size_mm" in guide
+        ):
+            raise ValueError(
+                "aspect_xyz 需给出宽、深、高三个正比值，不与 size_mm 混用。"
+            )
+        scale = next((s / r for s, r in zip(sizes, ratio) if s), 1.0)
+        sizes = [s or r * scale for s, r in zip(sizes, ratio)]
     if not all(sizes) or min(sizes) <= 0:
         raise ValueError(
             "请补齐 object.json 的三轴尺寸，或在 reconstruction.json 里填 size_mm 作为估计。"
@@ -134,11 +145,11 @@ def prior(guide, obj):
         raise ValueError("形状先验未形成单一封闭体。")
     from export import geometry_check
 
-    geometry_check(body)
+    geometry_check(body, expected_handles=guide.get("expected_handles", 0))
     return body, size
 
 
-def segment(im, seed, band):
+def segment(im, seed, band, holes=()):
     # Loose contour strokes are *image annotations*, never predicted mesh masks.
     h, w = im.shape[:2]
     scale = 600 / max(h, w)
@@ -159,6 +170,11 @@ def segment(im, seed, band):
         )
     else:
         cv2.fillPoly(coarse, [np.rint(poly * 2).astype("int32")], 1)
+    for loop in holes:
+        inner = np.asarray(loop, float).reshape(-1, 2)
+        if len(inner) < 3:
+            raise ValueError("内轮廓至少需要三个点")
+        cv2.fillPoly(coarse, [np.rint(inner * 2).astype("int32")], 0)
     if band:
         dist = cv2.distanceTransform(coarse, cv2.DIST_L2, 5) - cv2.distanceTransform(
             1 - coarse, cv2.DIST_L2, 5
@@ -183,6 +199,24 @@ def segment(im, seed, band):
                     1,
                     -1,
                 )
+                if holes:
+                    # Keep only background components confirmed by the inner loops.
+                    _, labels = cv2.connectedComponents(1 - refined)
+                    for loop in holes:
+                        seed = np.zeros_like(fg)
+                        pts = np.rint(np.asarray(loop).reshape(-1, 2) * 2).astype(
+                            "int32"
+                        )
+                        cv2.fillPoly(seed, [pts], 1)
+                        ids = labels[seed > 0]
+                        if not ids.size:
+                            raise ValueError("内轮廓超出图像")
+                        label = np.bincount(ids).argmax()
+                        region = labels == label
+                        if label and 0.5 * seed.sum() < region.sum() < 1.5 * seed.sum():
+                            fg[region] = 0
+                        else:
+                            fg[seed > 0] = 0
                 if fg.sum() > 0.78 * coarse.sum():
                     coarse = fg
     return cv2.resize(coarse * 255, (w, h), interpolation=cv2.INTER_NEAREST)
@@ -347,7 +381,7 @@ def update_surface(body, size, train, masks, flex):
             rescale(body.vertices + delta * fraction, size), body.faces, process=False
         )
         try:
-            geometry_check(candidate)
+            geometry_check(candidate, expected_handles=1 - body.euler_number // 2)
         except ValueError:
             continue
         return candidate, float(np.mean(err)), fraction
@@ -373,7 +407,9 @@ def reconstruct_guided(inputs, work, cfg, guide):
             raise ValueError("无法解码标注帧 " + key)
         ratio = min(1.0, (1650 if key.startswith("p") else 960) / max(im.shape))
         im = cv2.resize(im, None, fx=ratio, fy=ratio, interpolation=cv2.INTER_AREA)
-        mask = segment(im, entry["outline"], entry.get("band", 5))
+        mask = segment(
+            im, entry["outline"], entry.get("band", 5), entry.get("holes", [])
+        )
         if not (0 < np.count_nonzero(mask) < mask.size):
             raise ValueError("没有有效的标注轮廓 " + key)
         for folder, img in (("rgb", im), ("masks", mask)):
@@ -436,6 +472,7 @@ def reconstruct_guided(inputs, work, cfg, guide):
     )
     cfg.update(
         camera_method=cfg["geometry"],
+        expected_handles=guide.get("expected_handles", 0),
         axis_dimensions=True,
         holdout=list(interpolation),
         texture_views=list(tex),

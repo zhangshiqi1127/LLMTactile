@@ -21,6 +21,68 @@ from sweep import initial, seed
 
 
 class Pipeline(unittest.TestCase):
+    def test_hollow_profile_and_handle(self):
+        from export import geometry_check
+        from guided import prior, segment
+
+        guide = {
+            "aspect_xyz": [3, 2, 3],
+            "expected_handles": 1,
+            "template": {
+                "family": "profile",
+                "profiles": [
+                    {"points": [[0, 0], [1, 0], [1, 3], [0.8, 3], [0.8, 0.2], [0, 0.2]]}
+                ],
+                "extrusions": [
+                    {
+                        "half_width": 0.18,
+                        "round": 0.055,
+                        "points": [
+                            [0.93, 0.5],
+                            [1.85, 0.5],
+                            [1.85, 2.55],
+                            [0.93, 2.55],
+                            [0.93, 2.3],
+                            [1.6, 2.3],
+                            [1.6, 0.75],
+                            [0.93, 0.75],
+                        ],
+                    }
+                ],
+            },
+        }
+        body, size = prior(guide, {"height_mm": 99, "width_mm": 105})
+        np.testing.assert_allclose(size, np.array([105, 70, 99]) / 52.5)
+        self.assertTrue(body.is_volume)
+        self.assertEqual(body.euler_number, 0)
+        with self.assertRaises(ValueError):
+            geometry_check(body)
+        with self.assertRaises(ValueError):
+            prior(dict(guide, aspect_xyz=[3, 0, 3]), {})
+        img = np.zeros((300, 300, 3), "uint8")
+        img[20:270, 20:270] = 230
+        img[90:210, 90:210] = 0
+        mask = segment(
+            img,
+            [20, 20, 270, 20, 270, 270, 20, 270],
+            4,
+            [[90, 90, 210, 90, 210, 210, 90, 210]],
+        )
+        self.assertEqual(mask[150, 150], 0)
+        self.assertEqual(mask[50, 50], 255)
+
+    def test_unprinted_inner_wall(self):
+        from surface_color import plain_lining
+
+        p = np.array(
+            [[0.8, 0, 0], [0.8, 0, 0.5], [0.8, 0, -0.5], [0.96, 0, 0], [0, 0, -1]]
+        )
+        n = np.array([[-1, 0, 0]] * 3 + [[1, 0, 0], [0, 0, -1]])
+        rgb = np.repeat(np.array([[170.0], [180.0], [45.0], [17.0], [21.0]]), 3, axis=1)
+        plain_lining(rgb, p, n, [2, 2, 2], [0, 0], np.ones(5))
+        self.assertGreater(rgb[2, 0], 150)
+        np.testing.assert_equal(rgb[3:, 0], [17, 21])
+
     def test_outline_surfaces(self):
         from guided import frame, prior
         from mesh import project_mesh

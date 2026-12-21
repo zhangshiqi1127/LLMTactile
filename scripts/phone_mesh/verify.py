@@ -29,7 +29,10 @@ def load(folder, name):
     check = trimesh.Trimesh(glb.vertices, glb.faces, process=False)
     check.merge_vertices(digits_vertex=6)
     assert (
-        geometry_check(check, info.get("representation") == "hull") == info["geometry"]
+        geometry_check(
+            check, info.get("representation") == "hull", info.get("expected_handles")
+        )
+        == info["geometry"]
     )
     return (glb, None, glb.faces, uv, None), tex
 

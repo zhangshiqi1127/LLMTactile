@@ -119,6 +119,39 @@ def sample_camera(
     return colors, wgt
 
 
+def plain_lining(rgb, p, n, extents, axis, weight):
+    """Suppress reflected prints on a uniformly glazed inner wall.
+
+    The axis is given relative to the bounding box half-widths. The colour
+    reference uses only directly observed inward-facing surface points.
+    """
+    center = np.asarray(axis, "f")
+    if center.shape != (2,) or not np.isfinite(center).all() or np.any(abs(center) > 1):
+        raise ValueError("内壁轴线应为归一化平面坐标")
+    delta = p[:, :2] - center * np.asarray(extents[:2], "f") / 2
+    radius = np.linalg.norm(delta, axis=1)
+    inward = -(n[:, :2] * delta).sum(1) / radius.clip(1e-6)
+    # Ignore the handle outside the cylindrical body and the lower end face.
+    side = radius < min(extents[:2]) * 0.5
+    observed = side & (inward > 0.8) & (weight > 0.015)
+    if not observed.any():
+        raise ValueError("内壁缺少直接观测，请补充杯口照片或去掉内壁提示")
+    # Keep the observed light falloff towards the floor of a deep vessel.
+    # Use a global fallback when few bands are directly visible.
+    ref = np.median(rgb[observed], axis=0)
+    z = p[:, 2] / extents[2]
+    bands = []
+    for level in np.linspace(-0.45, 0.45, 10):
+        samples = observed & (abs(z - level) < 0.09)
+        if samples.sum() >= 64:
+            bands.append([level, *np.median(rgb[samples], axis=0)])
+    if len(bands) > 1:
+        levels, *channels = np.array(bands).T
+        ref = np.stack([np.interp(z, levels, ch) for ch in channels], axis=1)
+    blend = ease((np.maximum(inward, n[:, 2]) - 0.05) / 0.65) * side
+    rgb += (ref - rgb) * (blend * 0.91)[:, None]
+
+
 def continuous(work, cams, cfg, data, width):
     from mesh import chart_grid
 
@@ -132,6 +165,13 @@ def continuous(work, cams, cfg, data, width):
     views = cfg["texture_views"]
     if set(views) & set(cfg["holdout"]):
         raise ValueError("留出帧不能用于贴图")
+    end_faces = settings.get("end_faces", {})
+    if (
+        not set(end_faces) <= set(views)
+        or set(end_faces.values()) - {-1, 1}
+        or (end_faces and cfg.get("mirror"))
+    ):
+        raise ValueError("端面照片需要指定训练视角和 ±1 方向，并关闭镜像")
     levels = []
     for k in views:
         if k.startswith("p"):
@@ -183,6 +223,13 @@ def continuous(work, cams, cfg, data, width):
         )
         if layered:
             condition(k, colors, s, parts, settings, centers, *extra)
+        if k in end_faces:
+            # Avoid projecting a bottom label onto the side or the handle.
+            sign = end_faces[k]
+            height_fraction = sign * p[:, 2] * (2 / data[0].extents[2])
+            s *= ease((sign * n[:, 2] - 0.45) / 0.38) * ease(
+                (height_fraction - 0.76) / 0.12
+            )
         if k in settings.get("min_chroma", {}):
             # Reject gray background reflections on explicitly single-colour materials.
             saturation = np.ptp(colors, axis=1) / colors.max(1).clip(1)
@@ -221,6 +268,8 @@ def continuous(work, cams, cfg, data, width):
         result = complete(p, total, detail, mass, parts, settings, centers)
     else:
         result = surface_mix(p, total, detail, mass, matte)
+    if "plain_inner_axis" in settings:
+        plain_lining(result, p, n, data[0].extents, settings["plain_inner_axis"], mass)
     atlas = np.zeros((*valid.shape, 3), "f")
     atlas[valid] = result
     if settings.get("bands") or settings.get("wrap"):
