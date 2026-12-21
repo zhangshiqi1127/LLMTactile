@@ -378,8 +378,11 @@ def cmd_table(a):
     runs = {}
     for spec in a.runs:
         label, d = spec.split('=', 1)
-        runs[label] = json.loads((Path(d)/'results.json').read_text())['records']
-    out = dict(groups={}, objects={})
+        runs[label] = [x for x in json.loads((Path(d)/'results.json').read_text())['records']
+                       if not (a.rigid_only and x['object'] in soft)]
+    if a.rigid_only:                       # the soft objects left out (user, 2026-12-21: until FEM is connected)
+        objs = {k: v for k, v in objs.items() if k not in soft}
+    out = dict(groups={}, objects={}, rigid_only=bool(a.rigid_only))
     lines = [f'{"run":14s} {"group":16s} {"n":>4s} {"held":>6s} {"broke":>6s} {"drop":>6s} {"f.off":>6s} {"fell":>6s} '
              f'{"abort":>6s} {"no grasp":>8s}']
     for label, recs in runs.items():
@@ -405,7 +408,9 @@ def cmd_table(a):
                          if r['n'] else '-')
         lines.append(f"{sid:22s} {e['name']:10s} {e['mass_g']:7.1f} " + ' '.join(f'{c:>26s}' for c in cells)
                      + ('  (soft, simulated rigid)' if sid in soft else ''))
-    lines.append('cells: held / broke / finger slid off (object still lifted) / object fell / abort; rigid and soft together, the soft objects simulated rigid (marked)')
+    lines.append('cells: held / broke / finger slid off (object still lifted) / object fell / abort; '
+                 + ('rigid objects only (the soft ones left out)' if a.rigid_only else
+                    'rigid and soft together, the soft objects simulated rigid (marked)'))
     a.out.mkdir(parents=True, exist_ok=True)
     (a.out/'table.json').write_text(json.dumps(out, indent=1, ensure_ascii=False)+'\n')
     (a.out/'table.txt').write_text('\n'.join(lines)+'\n')
@@ -469,6 +474,7 @@ def main(argv=None):
     t = sub.add_parser('table')
     t.add_argument('--runs', nargs='+', required=True, help='label=results_dir')
     t.add_argument('--out', type=Path, required=True)
+    t.add_argument('--rigid-only', action='store_true', help='leave the soft objects (SOFT_IDS) out of every run')
     a = ap.parse_args(argv)
     if getattr(a, 'rest', None) and a.rest[0] == '--':
         a.rest = a.rest[1:]

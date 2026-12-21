@@ -13,7 +13,7 @@
 - 发布者：云端 Claude 会话（ForceBelief 线）
 - 执行者：5090 上的 agent（或你本人）
 
-#### 目的（约 20 分钟，不用编码 agent，不问 Astra，不重训）
+#### 目的（约 15 分钟，不用编码 agent，不问 Astra，不重训）
 
 censor-D 用的 `moduleB_fb` 没开防滑，而且有 5% 硬门槛。新模式 `moduleB_fb_tac`（提交 9e30f47，用户同意）：
 
@@ -21,7 +21,7 @@ censor-D 用的 `moduleB_fb` 没开防滑，而且有 5% 硬门槛。新模式 `
 2. 不设 5% 硬门槛，压坏风险只当代价（同真机），压坏概率照样记录。
 3. 每一拍每根手指：法向力 ≥ 实测切向力 ÷ 0.4（最近 3 拍取最大），分力器按这个下限重分。
 
-**只跑我们的方法**（翻译器，直接用 censor-D 的 `props/translator.json`），训练和测试物体各一路。baseline 这次不跑。软物体按刚体仿真。
+**只跑我们的方法**（翻译器，直接用 censor-D 的 `props/translator.json`），训练和测试物体各一路。baseline 这次不跑。**3 个软物体（海绵、小面包、捏捏玩具）不跑**（用户 2026-12-21：FEM 另一条线接好后再测），训练物体只跑 9 个刚体；表里 censor-D 的结果也去掉这 3 个（`--rigid-only`），两边可比。每个物体的摆放只由种子和物体决定，去掉 3 个不影响其他物体。
 
 #### 规则
 
@@ -43,11 +43,11 @@ md5sum $POL | tee -a $L/0_inputs.txt                                            
 .venv/bin/python -m pytest -q risk_mvp/tests/test_frontend.py risk_mvp/tests/test_censor_c.py 2>&1 | tail -n 3 | tee $L/0_tests.log   # 77 passed
 
 CC="risk_mvp/frontend/censor_c.py run"
-FRONTEND_HOLDOUT=0 .venv/bin/python $CC -- run --policy $POL --split phone_train --damage --hold moduleB_fb_tac --astra $D/props/translator.json --out $X/tac_train > $L/1_tac_train.log 2>&1 &
+FRONTEND_HOLDOUT=0 .venv/bin/python $CC -- run --policy $POL --split phone_train --objects ph_apple ph_banana ph_chip_tube ph_coffee_box ph_cookie ph_crisps ph_cupcake_box ph_kiwifruit ph_pencil_case --damage --hold moduleB_fb_tac --astra $D/props/translator.json --out $X/tac_train > $L/1_tac_train.log 2>&1 &
 FRONTEND_HOLDOUT=1 .venv/bin/python $CC -- run --policy $POL --split phone_test --damage --hold moduleB_fb_tac --astra $D/props/translator.json --out $X/tac_test > $L/1_tac_test.log 2>&1 &
 wait
 tail -n 2 $L/1_*.log
-.venv/bin/python risk_mvp/frontend/phone15.py table --runs fb_test=$D/eval/translator_test tac_test=$X/tac_test fb_train=$D/eval/translator_train tac_train=$X/tac_train --out $X/table 2>&1 | tee $L/2_table.log
+.venv/bin/python risk_mvp/frontend/phone15.py table --runs fb_test=$D/eval/translator_test tac_test=$X/tac_test fb_train=$D/eval/translator_train tac_train=$X/tac_train --rigid-only --out $X/table 2>&1 | tee $L/2_table.log
 ```
 
 某一路报错（比如读 URDF 失败）就用原命令重跑那一路，再重新生成表。
@@ -64,7 +64,7 @@ DEST=tmp-censor-results bash risk_mvp/share.sh outputs/risk_mvp/censor_E outputs
 
 #### 我会看什么
 
-1. 拿住、压坏、掉落比 censor-D 的翻译器（`moduleB_fb`）怎么变，特别是两指捏的物体（文具盒、香蕉、饼干、薯片、海绵）和纸托、小面包。
+1. 拿住、压坏、掉落比 censor-D 的翻译器（`moduleB_fb`）怎么变，特别是两指捏的物体（文具盒、香蕉、饼干、薯片）和纸托。
 2. 每根手指下限被抬到多高（`tac_floor_max`），压坏概率（`damage_prob_bound`）。
 3. 还有没有解不出来，第一次解不出来缺的是力还是力矩（`first_infeasible`）。
 
