@@ -760,6 +760,22 @@ log median_r = μ_g + w_g · [touch(3维), log Astra_r]
    </ul>
   </details>
 
+  <div class="sub-h" style="margin-top:30px"><span class="tag lk">手机重建 15 物体（12 训练 + 3 测试）</span><h3>和 baseline 对比：TacDexGrasp（2026-12-21，任务 tdg-B）</h3></div>
+  <p>两种做法用<b>同一个 PoseCoder 抓取程序</b>把手送到位，只换“用多大力”这一步。TacDexGrasp 没有公开代码，按论文复现它的力控：提起和保持时以 30 Hz 从触觉估计摩擦系数和物体重量，再解 SOCP 给每根手指分力。成功 = 拿住且没压坏。软物体（厨房海绵、小面包、软捏捏玩具）按刚体仿真，按力阈值判压坏。</p>
+  <div style="margin:12px 0 16px;max-width:760px"><div class="tw"><table>
+    <thead><tr><th>做法</th><th class="n">训练：拿住 / 压坏 / 掉落</th><th class="n">测试：拿住 / 压坏 / 掉落</th></tr></thead>
+    <tbody>
+      <tr><td><b>我们的方法（PoseCoder + ForceBelief）</b></td><td class="n us">69% / 6% / 25%</td><td class="n us">82% / 0% / 18%</td></tr>
+      <tr><td>TacDexGrasp（PoseCoder 抓取 + 论文的力控）</td><td class="n">16% / 32% / 52%</td><td class="n">0% / 3% / 97%</td></tr>
+    </tbody>
+   </table></div></div>
+  <ul class="rules">
+   <li><b>重的物体会掉</b>：TacDexGrasp 刚开始提起时还没估出重量，用的是初始值（20 g），力降下来，物体在提起后约 10 帧就滑掉。</li>
+   <li><b>轻的物体会被压坏</b>：它把重量估得偏大（例如咖啡盒实际约 0.6 N，估成约 7 N），每根手指用到 16–23 N。</li>
+   <li><b>我们的方法事先知道多大力会坏</b>：ForceBelief 在施力前就给出力的上下限，测试物体没有压坏。</li>
+  </ul>
+  <p class="note">软物体为按刚体仿真的结果（FEM 摩擦太弱、判不了压坏，以后再修）。</p>
+
   <div class="grid-2" style="margin-top:28px">
    <div class="card">
     <h3>局限</h3>
