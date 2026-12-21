@@ -1720,3 +1720,42 @@ def test_slip_reflex_belief_quantile_modes():
         assert lp.q_hi == pytest.approx(10.) and lp.q_lo == pytest.approx(lo)
     finally:
         S.Q_CAP = old
+
+
+def test_tacdexgrasp_baseline():
+    """TacDexGrasp (arXiv 2603.07040) as the paper describes it: light touch in the close; in the transport, 30 Hz
+    estimates (mu: max window of mean |f_t| / f_n, eq. 6; G: mean window of the summed contact forces, eq. 7, both
+    starting at 0.4 / 20 g) and the SOCP of eqs. 1-5 (force balance, friction cones at mu, normal >= |f_t| / mu)."""
+    from risk_mvp.frontend import tacdexgrasp as T
+    from risk_mvp.grasp.episode import TOUCH_N
+
+    class Sc(_FakeScene):
+        def wrist_pose(self):
+            return np.zeros((self.E, 3)), np.tile([1., 0, 0, 0], (self.E, 1))
+    fingers = ('thumb', 'index', 'middle')
+    tg = {f: np.full(1, 2.) for f in fingers}
+    lp = T.TDGLoop(Sc(1), fingers, tg)
+    assert all(tg[f][0] == TOUCH_N for f in fingers)
+    c = _contacts(1, {f: 1. for f in fingers}, {f: .1 for f in fingers})
+    for _ in range(5):
+        lp.update(c, 'close', np.zeros(1, int))
+    assert lp.solves[0] == 0                                 # no SOCP before the transport
+    # a 0.3 kg object held by friction: each finger carries ~1 N upward (tangential), squeezing 2 N
+    m, n = .3, {'thumb': np.array([-1., 0, 0]), 'index': np.array([1., 0, 0]), 'middle': np.array([1., 0, 0])}
+    up = dict(thumb=m*T.G/2, index=m*T.G/4, middle=m*T.G/4)
+    sq = dict(thumb=2., index=1., middle=1.)
+    for f in fingers:
+        c[f]['fn'][:] = sq[f]
+        c[f]['tangential'][:] = up[f]
+        c[f]['force'] = (n[f]*sq[f]+np.array([0, 0, up[f]]))[None]
+    for _ in range(2*T.WINDOW+2):
+        lp.update(c, 'lift', np.zeros(1, int))
+    sm = lp.summary(0)
+    mu_obs = np.mean([up[f]/sq[f] for f in fingers])
+    assert sm['mu_tilde_final'] == pytest.approx(mu_obs, abs=1e-3)
+    assert sm['G_tilde_final_N'] == pytest.approx(m*T.G, rel=1e-3)
+    for f in fingers:                                        # eq. 5: normal >= measured tangential / mu
+        assert tg[f][0] >= up[f]/mu_obs-1e-3 and tg[f][0] <= T.GAMMA_UP
+    assert sm['eq_residual_max_N'] < .1 and sm['mode'] == 'tacdexgrasp' and sm['solves'] > 0
+    # 30 Hz: one solve every second 60 Hz tick
+    assert sm['solves'] == (2*T.WINDOW+2+1)//2

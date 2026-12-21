@@ -92,7 +92,7 @@ from typing import Optional
 import numpy as np
 
 FB_MODES = ('moduleB_fb', 'moduleB_fb_slip', 'moduleB_fb_finger', 'moduleB_fb_tac', 'tacdex', 'moduleB_fb_q',
-            'moduleB_fb_q_slip')
+            'moduleB_fb_q_slip', 'tacdexgrasp')          # tacdexgrasp: the baseline of tacdexgrasp.py (no Astra)
 TAC_MODES = ('moduleB_fb_tac', 'tacdex')
 Q_MODES = ('moduleB_fb_q', 'moduleB_fb_q_slip')
 MU_HAT, MIN_SAFETY, SAFETY = .5, 1.3, 2.          # eval_seq's defaults
@@ -570,7 +570,7 @@ def install():
         def __init__(self, oid, lays, backend='gpu', hold='sufficient', hold_k=H.HOLD_K, damage=False, astra=None,
                      trace=False):
             self.fb = hold if hold in FB_MODES else None
-            if self.fb and astra is None:
+            if self.fb and self.fb != 'tacdexgrasp' and astra is None:
                 raise ValueError(f'{hold} needs the Astra estimate (--astra)')
             super().__init__(oid, lays, backend=backend, hold='plan' if self.fb else hold, hold_k=hold_k,
                              damage=damage, astra=astra, trace=trace)
@@ -587,6 +587,8 @@ def install():
             com = np.asarray(info['mesh'].convex_hull.center_mass, float) if info and 'mesh' in info else None
 
             def wrapped(sc, spec, rel, quats, fingers=None, targets=None, on_tick=None, **kw):
+                if runner.fb == 'tacdexgrasp':
+                    return tdg_episode(orig, sc, spec, rel, quats, fingers, targets, on_tick, **kw)
                 loop = FBLoop(sc, fingers, targets, runner.astra['mass_kg'],
                               object_hazard(runner.astra['safe_force_N'], sigma=float(runner.astra.get('sigma_log', SIGMA))),
                               slip=runner.fb == 'moduleB_fb_slip', com_obj=com,
@@ -612,3 +614,24 @@ def install():
                 GE.run_grasp_episode = orig
 
     H.outcome_of, H.SimRunner = outcome_of, FBRunner
+
+
+def tdg_episode(orig, sc, spec, rel, quats, fingers, targets, on_tick, **kw):
+    """One episode with the TacDexGrasp baseline (tacdexgrasp.py): force-vector contacts, the staged lift."""
+    from risk_mvp.frontend import tacdexgrasp as TDG
+    loop = TDG.TDGLoop(sc, fingers, targets)
+
+    def tick(c, phase, att):
+        loop.update(c, phase, att)
+        if on_tick is not None:
+            on_tick(c, phase, att)
+    undo = TDG.patch_scene(sc)
+    try:
+        with staged_lift(sc, loop):
+            rows, extra = orig(sc, spec, rel, quats, fingers=fingers, targets=targets, on_tick=tick, **kw)
+    finally:
+        undo()
+    for e, row in enumerate(rows):
+        row['force_module'] = loop.summary(e)
+        row['fb_abort'] = False
+    return rows, extra

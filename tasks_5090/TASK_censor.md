@@ -8,6 +8,69 @@
 
 ## 当前任务
 
+### 2026-12-21-tdg-A：baseline TacDexGrasp（PoseCoder 的手型 + 照论文写的控力）
+
+- 发布者：云端 Claude 会话（baseline 线）
+- 执行者：5090 上的 agent（或你本人）
+
+#### 目的（约 15 分钟，不用编码 agent，不问 Astra，不重训）
+
+TacDexGrasp（arXiv 2603.07040）没有公开代码。用户决定：手型用我们的 PoseCoder，控力照论文实现（`risk_mvp/frontend/tacdexgrasp.py`，提交见 STATUS）：
+
+- 合拢：只合拢还没碰到物体的手指，碰到的手指只轻轻贴着；这时不估计、不解力。
+- 抬起和拿住时每秒 30 次：
+  - 估摩擦：各手指"侧向力 ÷ 压力"的平均，取最近几次里的最大值，初值 0.4；
+  - 估重量：各手指对物体的力加起来，再按手的加速度修正，取最近几次的平均，初值 20 g；
+  - 解力分配：只要求合力和重量平衡、每根手指在摩擦锥里，并且压力不小于"测到的侧向力 ÷ 估的摩擦"；
+  - 解出来的压力交给手指力控去跟踪。
+- 不知道物体易碎，也不问 Astra。压坏照常按每个物体的阈值判。
+- 论文没给的数值（两个权重、窗口长度）在代码里一次定好，所有物体共用。最大力用 XHand 的 25 N（论文的 2.5 N 是 Leap 手的上限）。
+
+和 censor-G（我们的方法）用同一个 PoseCoder、同样的 9 个刚体 + 3 个测试物体、同样的抬法。
+
+#### 规则
+
+1. 先 `git pull`，严格按顺序执行，输出用 `tee` 写进 `outputs/risk_mvp/task_logs_baseline`。某一步失败时**不要修改代码**：记下来，继续其他步骤，最后照常上传。
+2. 不要设置 `FRONTEND_HOLD_K`。
+3. 跑完按 `AGENTS.md` 在 `tasks_5090/STATUS.md` 末尾追加一行，再上传。
+
+#### 步骤
+
+```bash
+cd ~/Documents/ChatGPT/Shiqi/tactile-genesis
+git pull --no-rebase --no-edit github main
+git ls-files --error-unmatch configs/v1/objaverse_assets >/dev/null 2>&1 || [ -f configs/v1/objaverse_assets/bread_braid/textured.obj ] || { git checkout f3f3b696ed^ -- configs/v1/objaverse_assets && git reset -q -- configs/v1/objaverse_assets; }
+unset FRONTEND_HOLD_K
+L=outputs/risk_mvp/task_logs_baseline; G=outputs/risk_mvp/censor_G; T=outputs/risk_mvp/tdg_A; POL=risk_mvp/frontend/policies/agent_AO.py
+mkdir -p $L && rm -f $L/* && rm -rf $T && mkdir -p $T
+ls $G/q_train/results.json $G/q_test/results.json | tee $L/0_inputs.txt   # 两个都要在
+md5sum $POL | tee -a $L/0_inputs.txt                                       # a976d4b7...
+.venv/bin/python -m pytest -q risk_mvp/tests/test_frontend.py risk_mvp/tests/test_censor_c.py 2>&1 | tail -n 3 | tee $L/0_tests.log   # 80 passed
+
+RIGID="ph_apple ph_banana ph_chip_tube ph_coffee_box ph_cookie ph_crisps ph_cupcake_box ph_kiwifruit ph_pencil_case"
+CC="risk_mvp/frontend/censor_c.py run"
+FRONTEND_HOLDOUT=0 .venv/bin/python $CC -- run --policy $POL --split phone_train --objects $RIGID --damage --hold tacdexgrasp --out $T/tdg_train > $L/1_tdg_train.log 2>&1 &
+FRONTEND_HOLDOUT=1 .venv/bin/python $CC -- run --policy $POL --split phone_test --damage --hold tacdexgrasp --out $T/tdg_test > $L/1_tdg_test.log 2>&1 &
+wait
+tail -n 2 $L/1_*.log
+.venv/bin/python risk_mvp/frontend/phone15.py table --rigid-only --runs ours_test=$G/q_test tdg_test=$T/tdg_test ours_train=$G/q_train tdg_train=$T/tdg_train --out $T/table 2>&1 | tee $L/2_table.log
+```
+
+某一路报错（比如读 URDF 失败）就用原命令重跑那一路，再重新生成表。
+
+#### 上传
+
+```bash
+echo "$(date -u '+%F %H:%M') | 5090 | tdg-A | 完成 | tmp-baseline-results/tdg_A | <一句话>" >> tasks_5090/STATUS.md
+git add tasks_5090/STATUS.md
+DEST=tmp-baseline-results bash risk_mvp/share.sh outputs/risk_mvp/tdg_A outputs/risk_mvp/task_logs_baseline
+```
+
+#### 我会看什么
+
+1. 和我们的方法（censor-G）比：拿住、压坏、掉落，分物体。
+2. 它估的重量和摩擦准不准（`force_module.G_tilde_final_N`、`mu_tilde_final`），力用到多大（`max_forces`）。
+
 ### 2026-12-21-soft-B：FEM 抓取诊断——为什么 4 g 的海绵要 8 N 才拿得起来
 
 - 发布者：云端 Claude 会话（FEM 线）
