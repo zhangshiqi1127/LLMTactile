@@ -8,22 +8,20 @@
 
 ## 当前任务
 
-### 2026-12-20-censor-D：修好分力器、改了薯片和蛋糕纸托的阈值后，重采数据、重训翻译器、重比三种做法
+### 2026-12-21-censor-E：新分力模式（按真机规则 + 逐指比值防滑）只跑我们的方法，看比 censor-D 有没有提升
 
 - 发布者：云端 Claude 会话（ForceBelief 线）
 - 执行者：5090 上的 agent（或你本人）
 
-#### 目的（约 70 分钟，不用编码 agent，不问 Astra）
+#### 目的（约 20 分钟，不用编码 agent，不问 Astra，不重训）
 
-和 censor-C 相比改了两处，所以数据、翻译器、比较都要重来（Astra 的等级和数字不变，直接用 censor-C 本机的）：
+censor-D 用的 `moduleB_fb` 没开防滑，而且有 5% 硬门槛。新模式 `moduleB_fb_tac`（提交 9e30f47，用户同意）：
 
-1. **阈值**（用户定，提交 1145e78）：薯片 0.2–6 N → **0.2–2 N**，蛋糕纸托 0.5–5 N → **0.5–2.5 N**（`phone15.DAMAGE_OVERRIDE_N`）。
-2. **分力器三个问题**（`slip_reflex.py`，对所有分力器模式生效）：
-   - 两指捏：两个点接触挡不住绕两指连线的力矩，以前每次都解不出来。现在两指时，把重力作用点投影到两指连线上，绕连线的那部分力矩交给指腹的扭转摩擦。
-   - 合拢：以前分力器接管之前，手指按程序默认力合拢（比如 2 N 压在 0.5 N 的纸托上）。现在每根手指合拢时不超过信念给的"安全力"（这根手指分到的风险预算 5% ÷ 手指数 对应的力）。
-   - 最低力：从固定 0.3 N 改成 min(0.3 N, 安全力)。
+1. 摩擦按真机：μ 估 0.5，硬约束留 20% 余量（0.4），软约束 μ/2。
+2. 不设 5% 硬门槛，压坏风险只当代价（同真机），压坏概率照样记录。
+3. 每一拍每根手指：法向力 ≥ 实测切向力 ÷ 0.4（最近 3 拍取最大），分力器按这个下限重分。
 
-软物体（海绵、小面包、捏捏玩具）这次仍按刚体仿真，表里标"按刚体仿真"。
+**只跑我们的方法**（翻译器，直接用 censor-D 的 `props/translator.json`），训练和测试物体各一路。baseline 这次不跑。软物体按刚体仿真。
 
 #### 规则
 
@@ -31,144 +29,44 @@
 2. 不要设置 `FRONTEND_HOLD_K`。
 3. 跑完按 `AGENTS.md` 在 `tasks_5090/STATUS.md` 末尾追加一行，再上传。
 
-#### 准备
+#### 步骤
 
 ```bash
 cd ~/Documents/ChatGPT/Shiqi/tactile-genesis
 git pull --no-rebase --no-edit github main
 git ls-files --error-unmatch configs/v1/objaverse_assets >/dev/null 2>&1 || [ -f configs/v1/objaverse_assets/bread_braid/textured.obj ] || { git checkout f3f3b696ed^ -- configs/v1/objaverse_assets && git reset -q -- configs/v1/objaverse_assets; }
 unset FRONTEND_HOLD_K
-L=outputs/risk_mvp/task_logs_censor; C=outputs/risk_mvp/censor_C; D=outputs/risk_mvp/censor_D; POL=risk_mvp/frontend/policies/agent_AO.py
-mkdir -p $L && rm -f $L/* && rm -rf $D && mkdir -p $D/astra
-cp $C/astra/grades.json $D/astra/grades.json && cp $C/astra_numbers.json $D/astra_numbers.json
-ls $D/astra/grades.json $D/astra_numbers.json | tee $L/0_inputs.txt                                   # 两个都要在
+L=outputs/risk_mvp/task_logs_censor; D=outputs/risk_mvp/censor_D; X=outputs/risk_mvp/censor_E; POL=risk_mvp/frontend/policies/agent_AO.py
+mkdir -p $L && rm -f $L/* && rm -rf $X && mkdir -p $X
+ls $D/props/translator.json $D/eval/translator_train/results.json $D/eval/translator_test/results.json | tee $L/0_inputs.txt   # 三个都要在
 md5sum $POL | tee -a $L/0_inputs.txt                                                                  # a976d4b7...
-.venv/bin/python -c "from risk_mvp.frontend import phone15 as P; o=P.phone_objects(); print({k: o[k]['damage_N'] for k in ('ph_crisps','ph_cupcake_box')})" | tee -a $L/0_inputs.txt   # [0.2, 2.0] 和 [0.5, 2.5]
-.venv/bin/python -m pytest -q risk_mvp/tests/test_censor_c.py risk_mvp/tests/test_frontend.py 2>&1 | tail -n 3 | tee $L/0_tests.log   # 76 passed
-```
+.venv/bin/python -m pytest -q risk_mvp/tests/test_frontend.py risk_mvp/tests/test_censor_c.py 2>&1 | tail -n 3 | tee $L/0_tests.log   # 77 passed
 
-#### 1. 采数据（约 20 分钟）
-
-和 censor-C 一样，8 档拇指力，四路并行：
-
-```bash
-L=outputs/risk_mvp/task_logs_censor; D=outputs/risk_mvp/censor_D; POL=risk_mvp/frontend/policies/agent_AO.py
-run_level() { .venv/bin/python risk_mvp/frontend/censor_c.py run --level $1 -- run --policy $POL --split phone_train --seed 0 --damage --out $D/data/L$1 > $L/1_L$1.log 2>&1; }
-for x in 0.25 0.5 1 2; do run_level $x & done; wait
-for x in 4 8 16 32; do run_level $x & done; wait
-tail -n 2 $L/1_L*.log
-ls $D/data/*/results.json | wc -l | tee $L/1_runs.txt                                 # 8
-```
-
-#### 2. 训练翻译器（约 10 分钟）
-
-```bash
-L=outputs/risk_mvp/task_logs_censor; D=outputs/risk_mvp/censor_D
-.venv/bin/python risk_mvp/frontend/censor_c.py train --data $D/data --grades $D/astra/grades.json --out $D/translator 2>&1 | tee $L/2_train.log
-.venv/bin/python risk_mvp/frontend/censor_c.py props --grades $D/astra/grades.json --belief $D/translator/belief.json --astra-numbers $D/astra_numbers.json --out $D/props 2>&1 | tee $L/2_props.log
-```
-
-#### 3. 比较三种做法（约 30 分钟）
-
-等级查表也要重跑（薯片、纸托的阈值变了）：
-
-```bash
-L=outputs/risk_mvp/task_logs_censor; D=outputs/risk_mvp/censor_D; POL=risk_mvp/frontend/policies/agent_AO.py
 CC="risk_mvp/frontend/censor_c.py run"
-for sp in train test; do
-  S=$([ $sp = test ] && echo phone_test || echo phone_train)
-  H=$([ $sp = test ] && echo 1 || echo 0)
-  FRONTEND_HOLDOUT=$H .venv/bin/python $CC --grades $D/astra/grades.json -- run --policy $POL --split $S --damage --out $D/eval/grade_table_$sp > $L/3_grade_table_$sp.log 2>&1 &
-  FRONTEND_HOLDOUT=$H .venv/bin/python $CC -- run --policy $POL --split $S --damage --hold moduleB_fb --astra $D/props/translator.json --out $D/eval/translator_$sp > $L/3_translator_$sp.log 2>&1 &
-  FRONTEND_HOLDOUT=$H .venv/bin/python $CC -- run --policy $POL --split $S --damage --hold moduleB_fb --astra $D/props/astra_x4.json --out $D/eval/astra_x4_$sp > $L/3_astra_x4_$sp.log 2>&1 &
-done
+FRONTEND_HOLDOUT=0 .venv/bin/python $CC -- run --policy $POL --split phone_train --damage --hold moduleB_fb_tac --astra $D/props/translator.json --out $X/tac_train > $L/1_tac_train.log 2>&1 &
+FRONTEND_HOLDOUT=1 .venv/bin/python $CC -- run --policy $POL --split phone_test --damage --hold moduleB_fb_tac --astra $D/props/translator.json --out $X/tac_test > $L/1_tac_test.log 2>&1 &
 wait
-tail -n 2 $L/3_*.log
-E=$D/eval
-.venv/bin/python risk_mvp/frontend/phone15.py table --runs grade_table_test=$E/grade_table_test translator_test=$E/translator_test astra_x4_test=$E/astra_x4_test grade_table_train=$E/grade_table_train translator_train=$E/translator_train astra_x4_train=$E/astra_x4_train --out $E/table 2>&1 | tee $L/3_table.log
+tail -n 2 $L/1_*.log
+.venv/bin/python risk_mvp/frontend/phone15.py table --runs fb_test=$D/eval/translator_test tac_test=$X/tac_test fb_train=$D/eval/translator_train tac_train=$X/tac_train --out $X/table 2>&1 | tee $L/2_table.log
 ```
 
 某一路报错（比如读 URDF 失败）就用原命令重跑那一路，再重新生成表。
 
 #### 上传
 
-censor-C 的结果一起传，`tmp-censor-results/` 会整个替换：
+censor-D 的结果一起传，`tmp-censor-results/` 会整个替换：
 
 ```bash
-echo "$(date -u '+%F %H:%M') | 5090 | censor-D | 完成 | tmp-censor-results/censor_D | <一句话>" >> tasks_5090/STATUS.md
+echo "$(date -u '+%F %H:%M') | 5090 | censor-E | 完成 | tmp-censor-results/censor_E | <一句话>" >> tasks_5090/STATUS.md
 git add tasks_5090/STATUS.md
-DEST=tmp-censor-results bash risk_mvp/share.sh outputs/risk_mvp/censor_D outputs/risk_mvp/censor_C outputs/risk_mvp/task_logs_censor
+DEST=tmp-censor-results bash risk_mvp/share.sh outputs/risk_mvp/censor_E outputs/risk_mvp/censor_D outputs/risk_mvp/task_logs_censor
 ```
 
 #### 我会看什么
 
-1. 两指捏的物体（香蕉、饼干、薯片、文具盒、海绵）还会不会"解不出来"，拿住和压坏怎么变。
-2. 薯片、蛋糕纸托在新阈值下，三种做法各给多大的力，压坏有没有降下来。
-3. 翻译器和 Astra ×4 在训练、测试物体上的差别。
-
-### 2026-12-20-soft-A：3 个软物体在 FEM 里按形变判压坏（**censor-D 跑完再跑**）
-
-- 发布者：云端 Claude 会话（ForceBelief 线）
-- 执行者：5090 上的 agent（或你本人）
-
-#### 目的（约 1.5 小时，GPU，不用编码 agent，不问 Astra）
-
-按 `AGENTS.md`：端到端测试时海绵、小面包、捏捏玩具要按软物体（FEM）仿真，形变 d 超过 10% 算压坏（用户定）。这是第一次在 FEM 里测这 3 个，新脚本 `risk_mvp/frontend/soft_phone.py`（`soft_grasp.py`、`soft_e2e.py` 只打补丁，不改）：
-
-- **物体**：`phone15 prepare` 写的模型（放稳的姿态），E、ν、密度取资产清单（海绵 18 kPa，小面包 13 kPa，捏捏玩具 20 kPa）。
-- **抓取**：agent_AO 按物体表面点规划手势，流程同 W3（从 12 cm 上方下降，环指、小指在力手指碰到后再合）。两指捏（AO 捏海绵）也支持。
-- **力**：每个物体一批，每个 env 一个拇指力 T（三指时食指 = 中指 = T/2，两指时食指 = T）：
-  - 扫描 0.5 / 1 / 2 / 4 / 8 N：看形变多大力时过 10%，多大力能拿起来；
-  - 三种做法（等级查表、翻译器、Astra ×4）：各用它在 censor-D 刚体仿真里给这个物体的拇指力（中位数），各 3 次（手掌位置抖 ±3 mm）。
-  - 这是**回放**：分力器是在刚体仿真里算的力，FEM 里不再在线分力。表里照此标明。
-
-#### 规则
-
-1. **censor-D 先跑完**（要用 `outputs/risk_mvp/censor_D/eval/*_train/results.json`）。
-2. 先 `git pull`，严格按顺序执行，输出用 `tee` 写进 `outputs/risk_mvp/task_logs_soft`。某一步失败时**不要修改代码**：记下来，继续其他步骤，最后照常上传。
-3. 跑完按 `AGENTS.md` 在 `tasks_5090/STATUS.md` 末尾追加一行，再上传。
-
-#### 准备
-
-```bash
-cd ~/Documents/ChatGPT/Shiqi/tactile-genesis
-git pull --no-rebase --no-edit github main
-git ls-files --error-unmatch configs/v1/objaverse_assets >/dev/null 2>&1 || [ -f configs/v1/objaverse_assets/bread_braid/textured.obj ] || { git checkout f3f3b696ed^ -- configs/v1/objaverse_assets && git reset -q -- configs/v1/objaverse_assets; }
-L=outputs/risk_mvp/task_logs_soft; S=outputs/risk_mvp/soft_A; D=outputs/risk_mvp/censor_D
-mkdir -p $L && rm -f $L/* && rm -rf $S
-ls risk_mvp/assets/ycb/ph_{sponge,mini_bread,squeeze_toy}/google_16k/textured.obj $D/eval/{grade_table,translator,astra_x4}_train/results.json | tee $L/0_inputs.txt   # 6 个都要在
-.venv/bin/python -m pytest -q risk_mvp/tests/test_soft_phone.py 2>&1 | tail -n 2 | tee $L/0_tests.log   # 3 passed
-.venv/bin/python -c "
-from risk_mvp.frontend import phone15 as P, soft_phone as S
-P.install()
-for s in P.SOFT_IDS: print(s, S.material(s), S.plan_fingers(s), 'fingers', S.env_list('$D/eval', s))
-" 2>&1 | tee $L/0_plan.log
-```
-
-`0_plan.log` 每个物体一行：材料、AO 用几根力手指、14 个 env 的拇指力。
-
-#### 1. FEM 抓取（约 1.5 小时）
-
-```bash
-L=outputs/risk_mvp/task_logs_soft; S=outputs/risk_mvp/soft_A; D=outputs/risk_mvp/censor_D
-.venv/bin/python risk_mvp/frontend/soft_phone.py run --rigid $D/eval --out $S 2>&1 | tee $L/1_run.log
-```
-
-某个物体失败（看 `$S/<物体>.log` 最后几行）：记下来，其他物体照跑。只重跑失败的物体时加 `--objects ph_xxx`（已完成的会跳过），最后用 `soft_phone.py table --out $S` 重新出表。
-
-#### 上传
-
-```bash
-echo "$(date -u '+%F %H:%M') | 5090 | soft-A | 完成 | tmp-soft-results/soft_A | <一句话>" >> tasks_5090/STATUS.md
-git add tasks_5090/STATUS.md
-DEST=tmp-soft-results bash risk_mvp/share.sh outputs/risk_mvp/soft_A outputs/risk_mvp/task_logs_soft
-```
-
-#### 我会看什么
-
-1. 3 个物体各自的形变随力怎么涨，多大力过 10%，多大力能拿起来（扫描那 5 个）。
-2. 三种做法回放的力在 FEM 里是拿住、压坏还是掉落。
-3. FEM 里的质量和清单质量差多少（模型重新铺面后体积会变 ~10%）。
+1. 拿住、压坏、掉落比 censor-D 的翻译器（`moduleB_fb`）怎么变，特别是两指捏的物体（文具盒、香蕉、饼干、薯片、海绵）和纸托、小面包。
+2. 每根手指下限被抬到多高（`tac_floor_max`），压坏概率（`damage_prob_bound`）。
+3. 还有没有解不出来，第一次解不出来缺的是力还是力矩（`first_infeasible`）。
 
 ## 暂停的任务（不要执行）
 
@@ -257,6 +155,15 @@ DEST=tmp-censor-results bash risk_mvp/share.sh outputs/risk_mvp/censor_B outputs
 ---
 
 ## 已完成任务（记录，不要再执行）
+
+### 2026-12-20-soft-A（已完成）
+
+结果在 `tmp-soft-results/soft_A/`。42 次 FEM 抓取，形变都没过 10%（8 N 时最大 2.2%，手指下局部陷 6–12 mm，被整体平均冲淡）。拿起来要的力和重量无关（4 g 海绵 4 N 掉、8 N 才拿住），像是 FEM 接触的问题。三种做法回放：等级查表 6/9 拿住，翻译器、Astra ×4 0/9。这版 FEM 结果先不用。
+
+### 2026-12-20-censor-D（已完成）
+
+结果在 `tmp-censor-results/censor_D/`。新阈值下翻译器：薯片 0.58 N，纸托 1.03 N，灯泡仍低约 5 倍。测试拿住：等级查表 18%，翻译器 68%，Astra ×4 68%；训练 64% / 51% / 49%。问题在分力器：用的 `moduleB_fb` 没开防滑（检测到滑移 72%，收紧 0 次）；两指捏仍解不出来（文具盒 100%、香蕉 94%、饼干 77%）。
+
 
 ### 2026-12-20-censor-C（已完成）
 
