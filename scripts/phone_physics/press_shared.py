@@ -115,6 +115,7 @@ def identify(r, bank, hashes):
     from .press_fem import template
 
     ref = matched_controls(r, bank)
+    readings = []
     measures = {c["role"]: [] for c in r["cycles"]}
     for c in r["cycles"]:
         if "excluded" in c:
@@ -122,6 +123,17 @@ def identify(r, bank, hashes):
         d = travel(c)
         if d is not None:
             measures[c["role"]].append(d)
+            x, f = np.asarray(c["xy"]).T
+            readings.append(
+                {
+                    "episode": c.get("episode"),
+                    "dataset": c.get("dataset"),
+                    "cycle": c.get("cycle"),
+                    "role": c["role"],
+                    "at_1N_mm": float(crossing(f, x, LOADS[0])[0]),
+                    "span_mm": float(d[-1]),
+                }
+            )
     if not measures["fit"]:
         raise ValueError("缺少覆盖 1–3 N 的开发轮")
     train = np.array(measures["fit"])
@@ -142,12 +154,18 @@ def identify(r, bank, hashes):
             other = np.median([v for k, v in ref.items() if k != name], axis=0)
             leave[name] = solve(model, train, other)["E_candidate_Pa"]
     changes = []
+    failed_sensitivity = []
     _, m = geometry(r["name"])
     for nu in [max(0.01, model["nu"] - 0.08), min(0.46, model["nu"] + 0.08)]:
-        alt = template(
-            m, nu, model["radius_mm"], depths=np.asarray(model["curve"])[:, 0]
-        )
-        q = solve(alt, train, hand)
+        try:
+            alt = template(
+                m, nu, model["radius_mm"], depths=np.asarray(model["curve"])[:, 0]
+            )
+            q = solve(alt, train, hand)
+        except (ValueError, RuntimeError, np.linalg.LinAlgError) as err:
+            # A failed off-nominal branch does not invalidate the nominal fit.
+            failed_sensitivity.append({"nu": nu, "reason": str(err)})
+            continue
         changes.append(
             {
                 "nu": nu,
@@ -157,6 +175,9 @@ def identify(r, bank, hashes):
             }
         )
     flags = ["ν 沿用假设值", "球形压头、均质材料和压入位置均为近似"]
+    flags.extend(
+        f"ν={x['nu']:.2f} 敏感性检查失败，{x['reason']}" for x in failed_sensitivity
+    )
     if not use:
         flags.append("同条件刚体参考不足两个，采用刚性指尖近似")
     if fit["at_limit"]:
@@ -190,6 +211,17 @@ def identify(r, bank, hashes):
         ]:
             if stats[field] is not None and stats[field] <= stats["E_test_mae_mm"]:
                 flags.append("未优于" + reason)
+    # A review flag is evidence about specimen state, never an input to E fitting.
+    if r.get("permanent_set_suspected"):
+        flags.append("实物复核提示残余形变。重复轮仅供诊断，不能验证初始状态。")
+        stats["E_status"] = "history_dependent"
+        r["issues"].append(flags[-1])
+    for row, curve in zip(
+        (v for v in readings if v["role"] == "fit"), train, strict=True
+    ):
+        one = solve(model, curve[None], hand)
+        row["single_E_Pa"] = one["E_candidate_Pa"]
+        row["at_limit"] = one["at_limit"]
     r["summary"].update(stats)
     r["indentation"] = {
         **fit,
@@ -197,9 +229,11 @@ def identify(r, bank, hashes):
         "controls": list(ref) if use else [],
         "hand_mm": hand.tolist(),
         "train_mm": train.tolist(),
+        "cycle_travel": readings,
         "test_mm": None if test is None else test.tolist(),
         "uncorrected_mm": zero["predicted_mm"],
         "nu_sensitivity": changes,
+        "failed_nu_sensitivity": failed_sensitivity,
         "without_control_Pa": leave,
         "flags": flags,
     }

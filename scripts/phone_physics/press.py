@@ -168,7 +168,12 @@ def capture(root, config, row, info, size):
         raise ValueError("请检查 fingers")
     ids = [FINGERS.index(k) for k in fingers]
     t, ft, force, raw, reused, clip, meta = load(
-        root, info, number, size, config["camera"]
+        root,
+        info,
+        number,
+        size,
+        config["camera"],
+        object_press=config.get("mode") == "object_press",
     )
     stem = f"episode_{i:06d}"
     log = root / "tactile_hf" / (stem + ".moves.jsonl")
@@ -363,7 +368,7 @@ def new_config(ds, info, sizes, names=None, reference=False):
     def finger(k):
         if reference:
             return "index"
-        log = RECORD / "press" / ds / "tactile_hf" / f"episode_{k-1:06d}.moves.jsonl"
+        log = RECORD / "press" / ds / "tactile_hf" / f"episode_{k - 1:06d}.moves.jsonl"
         if log.is_file():
             with log.open() as stream:
                 first = next((json.loads(line) for line in stream if line.strip()), {})
@@ -562,7 +567,7 @@ def main(argv):
             clip, ft = tr.clip, tr.ft
             stats = result["summary"]
             print(
-                f"[{k}/{len(sizes)}] {result['name']}  条件 E {stats['E_candidate_Pa']/1000:.1f} kPa  留出轮误差 {stats['test_mae_N']:.3f} N  未写入资产"
+                f"[{k}/{len(sizes)}] {result['name']}  条件 E {stats['E_candidate_Pa'] / 1000:.1f} kPa  留出轮误差 {stats['test_mae_N']:.3f} N  未写入资产"
             )
             del tr
         elif reference:
@@ -577,7 +582,7 @@ def main(argv):
             result, clip, ft, values = episode(root, cfg, row, info, sizes[k])
             s = result["summary"]
             print(
-                f"[{k}/{len(sizes)}] {result['name']}  指腹刚度 {s['k_tip_N_mm']:.3f} N/mm  Hertz 代理 {s['E_proxy_Pa']/1000:.1f} kPa  {'、'.join(s['issues'])}"
+                f"[{k}/{len(sizes)}] {result['name']}  指腹刚度 {s['k_tip_N_mm']:.3f} N/mm  Hertz 代理 {s['E_proxy_Pa'] / 1000:.1f} kPa  {'、'.join(s['issues'])}"
             )
         report["results"].append(result)
         roi = {"press": {"finger_box": cfg["roi"], "object_box": cfg["roi"]}}

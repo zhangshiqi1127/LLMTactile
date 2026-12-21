@@ -1,0 +1,26 @@
+<!doctype html>
+<html lang="zh-CN"><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>19 件实物 · 物理参数复核</title>
+<style>
+*{box-sizing:border-box}body{background:#f5f6f2;color:#152e38;margin:0;font:15px/1.6 system-ui,sans-serif;font-variant-numeric:tabular-nums}
+main{max-width:1320px;margin:auto;padding:4vw 3vw}h1{font-size:clamp(27px,3vw,39px);margin:5px 0 12px;letter-spacing:-1px}h2{font-size:21px;margin:0}a,.yes,b,strong{color:#076d60}a{text-decoration-thickness:1px;text-underline-offset:4px}
+small{font-size:12px;color:#647886;font-weight:500}header,nav{display:flex;justify-content:space-between;align-items:center;gap:15px;flex-wrap:wrap}
+header a{border:1px solid #adc9c0;text-decoration:none;padding:.55em 1em;border-radius:8px}header a:first-child{background:#076d60;color:#fff}
+section{margin-top:25px;border:1px solid #d7e0df;background:white;border-radius:15px;padding:22px}p{color:#47606b;margin:9px 0}article{overflow-x:auto}table{border-collapse:collapse;width:100%;white-space:nowrap;font-size:14px;margin:12px 0}
+th,td{text-align:right;padding:11px 10px;border-bottom:1px solid #e6ebe8}th:first-child{text-align:left}
+thead{background:#f0f5f4;color:#495e66}tr[data-filter=repeat]{background:#f3fbf8}summary{cursor:pointer}summary small{display:block;padding-left:17px}
+details div{font-size:13px;white-space:normal;width:340px;font-weight:400;background:#f6f8f8;padding:0 12px 10px}select{font:inherit;padding:6px;color:inherit;background:white;border:1px solid #adc9c0;border-radius:7px}
+</style>
+<main><header><div><small>手机重建　 /　19 件实物　 /　16 件刚体 · 3 件软体</small>
+<h1>物理参数复核</h1></div><nav><a download href="phone19.zip">下载模型与配置</a><a href="parameters.csv">表格</a><a href="interaction_candidates.json">JSON</a></nav></header>
+<p>“选用”列对应本页下载包。原资产和训练设置保持不变。质量来自称重，密度用重建体积换算。数据仅支持条件估计。</p>
+<section><nav><h2>食指滑动摩擦</h2><select aria-label="按证据筛选" onchange="document.querySelectorAll('[data-filter]').forEach(r=>r.hidden=!!this.value&amp;&amp;r.dataset.filter!==this.value)"><option value="">全部物体</option><option value="repeat">局部多组</option><option value="limited">局部有限</option><option value="shifted">触点未匹配</option><option value="proxy">仅力比</option></select></nav>
+<p>{{episodes}} 条记录中，<strong>{{estimates}} 件</strong>获得往返角度候选，<strong>{{passed}} 件</strong>通过多组检查。展开物体名可查看每次记录和视频。</p>
+<article><table><thead><tr><th>物体 / 原记录</th><th>质量 g</th><th>传感器力比</th><th>滑动 μ 候选</th><th>局部组数</th><th>证据</th><th>原参考</th><th>选用 μ</th><th>来源</th></tr></thead><tbody>{{rows}}</tbody></table></article>
+<p>局部配对要求触点中心相距不超过 3 mm，合力之比不超过 1.5，剪切反向。局部多组要求至少 3 组，组间相对中位绝对偏差和逐组删除引起的最大变化都不超过 20%。有限表示组数不足或结果不稳定。</p>
+<p>触点未匹配时只列同组往返的角度估计。仅力比表示未确认往返剪切反向。两者均保留旧参考。原记录页的整趟力比与本页的局部配对口径不同。静摩擦和桌面摩擦均未标定。</p></section>
+<section><nav><h2>软体按压　<span style="font-weight:400">E / kPa</span></h2>{{press}}</nav>
+<p>在 1–3 N 内用前两轮拟合等效 E，第三轮筛选。对比同一载荷下相对 1 N 的指端行程，误差越小越好。ν 沿用假设值。</p>
+<article><table><thead><tr><th>物体</th><th>原 E</th><th>拟合 E</th><th>选用 E</th><th>ν</th><th>达到 1 N 时下移 mm</th><th>末轮误差 mm · 原 → 拟合</th><th>判定</th></tr></thead><tbody>{{soft}}</tbody></table></article>
+<p>小面包第二轮经视频复核，以腕力与关节行程确认按压。由于实物疑似发生残余形变，末轮只作诊断。指端下移量包含姿态和接触点变化。</p></section>
+</main></html>

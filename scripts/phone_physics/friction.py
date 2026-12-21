@@ -22,6 +22,7 @@ from .friction_fit import (
     series,
 )
 from .friction_video import motion, video
+from .friction_windows import estimate as window_estimate
 from .friction_zero import audit
 from .harness import reserve
 from .records import RECORD, ROOT, item_name, read, write
@@ -50,7 +51,32 @@ def indexed(root, mode="friction"):
     return info, sizes
 
 
-def load(root, info, number, size, camera):
+def read_audit(z, ts, *, object_press=False):
+    """A failed poll has no saved sample. Never synthesize force across gaps."""
+    failed = int(z["failed_reads"])
+    gap = float(np.max(np.diff(ts)) * 1e-6)
+    result = {"failed_reads": failed, "max_gap_ms": gap}
+    if not failed:
+        return result
+    # Only the slow press estimator works from synchronized (~15 Hz)
+    # wrist/pose samples. Every such frame must still match a good SDK read.
+    marks = z.get("failed_read_monotonic_ns")
+    if (
+        not object_press
+        or marks is None
+        or marks.shape != (failed,)
+        or not np.all(np.diff(marks) > 0)
+        or not (ts[0] < marks[0] <= marks[-1] < ts[-1])
+        or np.isin(marks, ts).any()
+        or failed / (len(ts) + failed) > 0.005
+        or gap > 25
+    ):
+        raise ValueError("高频触觉存在缺读，未通过完整性检查")
+    result["failed_read_s"] = ((marks - ts[0]) * 1e-9).tolist()
+    return result
+
+
+def load(root, info, number, size, camera, *, object_press=False):
     i = number - 1
     pattern = {
         "episode_index": i,
@@ -74,9 +100,9 @@ def load(root, info, number, size, camera):
             or raw.shape != (len(ts), 5, 120, 3)
             or np.any(np.diff(ts) <= 0)
             or np.any(z["sdk_status"] != 0)
-            or int(z["failed_reads"]) != 0
         ):
             raise ValueError(f"{stem} 高频触觉完整性检查失败")
+        audit_info = read_audit(z, ts, object_press=object_press)
     frames = np.load(link, allow_pickle=False)
     fields = read(root / "experiment.json")["frame_columns"]
     if frames.shape != (size, len(fields)):
@@ -116,6 +142,7 @@ def load(root, info, number, size, camera):
     ft = (stamps - ts[0]) * 1e-9
     force = decode_sdk_forces(calc, raw)["calc_force_sensor_N"]
     meta = {
+        **audit_info,
         "samples": len(t),
         "frames": size,
         "hz": float((len(t) - 1) / t[-1]),
@@ -202,6 +229,7 @@ def run_episode(root, config, row, info, size):
             else None
         )
         result["channels"][finger] = {
+            "window_fit": window_estimate(data, ft, flows[finger], args[-1]),
             "groups": groups,
             "matched": matched,
             "strict_matches": strict,

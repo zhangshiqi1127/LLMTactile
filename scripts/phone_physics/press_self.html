@@ -56,8 +56,9 @@ function fitted(){
  el('materialfit').hidden=!v;
  if(!v)return;
  const unit=x=>x==null?'—':fmt(x/1000,2)+' kPa';
- el('candidate').textContent='候选 E '+unit(s.E_candidate_Pa)+'　·　假设 ν '+fmt(s.nu_assumed);
+ el('candidate').textContent=(s.E_status==='history_dependent'?'疑似残余形变 · 仅诊断 E ':'候选 E ')+unit(s.E_candidate_Pa)+'　·　假设 ν '+fmt(s.nu_assumed);
  el('contact').textContent='用 '+s.E_fit_cycles+' 轮拟合，'+(v.controls.length?'共享参考来自 '+v.controls.join('、')+'。':'未使用共享参考。');
+ if(v.cycle_travel) el('contact').textContent+=' 各轮达到 1 N 时的指端下移量为 '+v.cycle_travel.map(c=>fmt(c.at_1N_mm,1)).join(' / ')+' mm。相对各条记录起点。';
  el('models').replaceChildren();
  for(let [a,b,d] of [['材料先验',s.E_prior_Pa,s.prior_test_mae_mm],['无校正拟合',s.E_no_correction_Pa,s.no_correction_test_mae_mm],['当前拟合',s.E_candidate_Pa,s.E_test_mae_mm],['重复轮均值',null,s.repeat_test_mae_mm]]){
    let row=el('models').insertRow();for(let t of [a,unit(b),d==null?'—':fmt(d,3)+' mm'])row.insertCell().textContent=t;

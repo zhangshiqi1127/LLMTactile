@@ -10,8 +10,10 @@ from .records import RECORD, scan
 
 def main():
     parser = argparse.ArgumentParser(prog="./identify_physics", description=__doc__)
-    if sys.argv[1:2] in (["friction"], ["press"]):
-        if sys.argv[1] == "press":
+    if sys.argv[1:2] in (["friction"], ["press"], ["phone19"]):
+        if sys.argv[1] == "phone19":
+            from .phone19 import main as dedicated
+        elif sys.argv[1] == "press":
             from .press import main as dedicated
         else:
             from .friction import main as dedicated
@@ -23,7 +25,7 @@ def main():
         return
     parser.add_argument(
         "name",
-        help="物体名，scan 扫描记录，batch 批量估计，contact 柔性指腹回放，joint 联合辨识，behavior 交互回放优化，calibrate 复核与受控标定，friction 专项摩擦分析，press 专项按压分析",
+        help="物体名，scan 扫描记录，batch 批量估计，contact 柔性指腹回放，joint 联合辨识，behavior 交互回放优化，calibrate 复核与受控标定，friction 专项摩擦分析，press 专项按压分析，phone19 汇总 19 件实物",
     )
     parser.add_argument("--mesh", type=Path, help="指定重建输出目录")
     parser.add_argument(

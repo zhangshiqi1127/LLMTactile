@@ -63,7 +63,7 @@ def target_contact(t, on, z, baseline):
     return sustained(t, active)
 
 
-def extract(tr, j, k, start):
+def extract(tr, j, k, start, *, visual_confirmation=False):
     zero, noise, free_start, source = tare(tr, start)
     window = tr.meta["loading_windows"][k - 1]
     steps = [s for s in tr.steps if s["cycle"] == k and s["phase"] == "load"]
@@ -84,13 +84,15 @@ def extract(tr, j, k, start):
         end = min(end, cut - 0.04)
     before = tr.t[hf] <= end
     contact = target_contact(tr.t[hf][before], on[before, j], z[before, j], baseline[j])
-    if contact is None:
+    if contact is None and not (visual_confirmation and cut is None):
         raise ValueError("未确认独立目标指接触")
     keep = (tr.wt >= start) & (tr.wt <= end)
     if keep.sum() < 6 or np.diff(tr.wt[keep]).max() > 0.18:
         raise ValueError("加载采样不足或有断档")
     dx = tr.tips[keep, 0]
     load = tr.w[keep, 2] - zero[2]
+    if contact is None and (noise > 0.25 or np.count_nonzero(load > 1.0) < 6):
+        raise ValueError("视频已复核，但腕力支持不足")
     x, f = lookup(dx, median_filter(load, size=3))
     if len(x) < 4 or f[-1] - f[0] < max(0.5, 6 * noise):
         raise ValueError("有效信号弱或位移不足")
@@ -108,9 +110,12 @@ def extract(tr, j, k, start):
         "continuous": window["continuous"],
         "other_contact_s": cut,
         "tactile_rise_s": contact,
-        "wrist_at_rise_N": float(
-            np.interp(contact, tr.wt[keep], median_filter(load, size=3))
-        ),
+        "contact_source": "tactile"
+        if contact is not None
+        else "reviewed_video_and_wrist",
+        "wrist_at_rise_N": None
+        if contact is None
+        else float(np.interp(contact, tr.wt[keep], median_filter(load, size=3))),
         "tactile_baseline_N": baseline.tolist(),
         "rotation": rot.tolist(),
         "xy": np.c_[x, f].tolist(),
@@ -358,7 +363,11 @@ def analyze(group, hashes):
     if any(c.get("other_contact_s") is not None for c in cycles):
         result["issues"].append("检测到其他指新增载荷，已截断")
     for c in cycles:
-        if c.get("wrist_at_rise_N", 0) > 1.0:
+        if c.get("contact_source") == "reviewed_video_and_wrist":
+            result["issues"].append(
+                f"记录 {c['episode']} 第 {c['cycle']} 轮触觉残留，单指接触由视频复核，仅按腕力与关节行程拟合"
+            )
+        elif c.get("wrist_at_rise_N", 0) > 1.0:
             result["issues"].append(
                 f"记录 {c['episode']} 第 {c['cycle']} 轮目标指确认新增触觉时腕力已达 "
                 f"{c['wrist_at_rise_N']:.2f} N，前段仅由腕力与关节行程支持"
@@ -406,10 +415,18 @@ def collect(root, info, sizes, cfg, report, episode, groups, media):
         if group["nu_assumed"] != row.get("nu_assumed", 0.4):
             raise ValueError("同物体同条件的 ν 假设不一致")
         report["inputs"].append({**tr.meta, "dataset": cfg["dataset"]})
+        if row.get("permanent_set_suspected"):
+            group["permanent_set_suspected"] = True
+        reviewed = row.get("reviewed_single_finger_cycles", [])
+        if any(
+            type(i) is not int or not 1 <= i <= len(tr.meta["cycle_starts_s"])
+            for i in reviewed
+        ):
+            raise ValueError("视频复核轮次超出范围")
         good = []
         for i, start in enumerate(tr.meta["cycle_starts_s"], 1):
             try:
-                c = extract(tr, j, i, start)
+                c = extract(tr, j, i, start, visual_confirmation=i in reviewed)
                 good.append(c)
             except ValueError as err:
                 c = {"episode": k, "cycle": i, "excluded": str(err)}
@@ -492,7 +509,7 @@ def run(root, info, sizes, cfg, report, episode, join=None, profile_path=None):
         if "indentation" in r:
             s = r["summary"]
             print(
-                f"{r['name']}  1–3 N 条件 E {s['E_candidate_Pa']/1000:.2f} kPa，假设 ν {s['nu_assumed']}"
+                f"{r['name']}  1–3 N 条件 E {s['E_candidate_Pa'] / 1000:.2f} kPa，假设 ν {s['nu_assumed']}"
             )
     out = reserve(("press_joint_" if join else "press_") + cfg["dataset"])
     write(out / "hand_profile.json", report["shared_reference"])
