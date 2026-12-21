@@ -5,7 +5,7 @@
 
 ## 项目
 
-LLMTactile（目标 ICML 2027）。在 Genesis 仿真里用 UR7e 机械臂加 XHand 抓物体，同时做真机实验。
+LLMTactile。在 Genesis 仿真里用 UR7e 机械臂加 XHand 抓物体，同时做真机实验。
 
 - **PoseCoder**：编码 agent 写出来、然后冻结的抓取程序，只管抓取手势到位。
 - **ForceBelief**：信念（CensorBayes / Astra）加分力器（`risk_mvp/allocator.py`），管每根手指用多大的力、会不会压坏。
