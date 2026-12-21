@@ -8,14 +8,14 @@
 
 ## 当前任务
 
-### 2026-12-21-censor-F：保留分力器，从"信念压坏概率 10%"的力起步，最多到 20%；另一组再加"滑过 2 mm 就收紧一点"
+### 2026-12-21-censor-G：保留分力器，从"信念压坏概率 10%"的力起步，最多到 20%；另一组再加"滑过 2 mm 就收紧一点"
 
 - 发布者：云端 Claude 会话（ForceBelief 线）
 - 执行者：5090 上的 agent（或你本人）
 
 #### 目的（约 20 分钟，不用编码 agent，不问 Astra，不重训）
 
-censor-D 的分力器有 5% 压坏门槛，经常解不出来（掉落 47%）。censor-E 的比值防滑把力越加越大（压坏 30%）。离线估算（`docs/offline/window_offline_2026-12-21/`）显示：力定在信念"压坏概率 10%"附近，9 个刚体能拿住约 61–71%（现在 44–47%）。用户决定**保留分力器**，按这个思路改，跑两种（新模式在 `slip_reflex.py`，提交见 STATUS）：
+censor-F 不用分力器、拇指力直接定在信念 10% 分位：9 个刚体训练拿住 70%、测试 81%（censor-D 47% / 68%）。用户决定**保留分力器**：分力器每根手指的力从同一个起点出发，在上限内补够平衡和摩擦，跑两种（新模式在 `slip_reflex.py`，提交见 STATUS）：
 
 | 做法 | 力怎么定 |
 |---|---|
@@ -37,43 +37,43 @@ cd ~/Documents/ChatGPT/Shiqi/tactile-genesis
 git pull --no-rebase --no-edit github main
 git ls-files --error-unmatch configs/v1/objaverse_assets >/dev/null 2>&1 || [ -f configs/v1/objaverse_assets/bread_braid/textured.obj ] || { git checkout f3f3b696ed^ -- configs/v1/objaverse_assets && git reset -q -- configs/v1/objaverse_assets; }
 unset FRONTEND_HOLD_K
-L=outputs/risk_mvp/task_logs_censor; D=outputs/risk_mvp/censor_D; X=outputs/risk_mvp/censor_E; F=outputs/risk_mvp/censor_F; POL=risk_mvp/frontend/policies/agent_AO.py
-mkdir -p $L && rm -f $L/* && rm -rf $F && mkdir -p $F
-ls $D/props/translator.json $D/eval/grade_table_train/results.json $X/tac_train/results.json | tee $L/0_inputs.txt   # 三个都要在
+L=outputs/risk_mvp/task_logs_censor; D=outputs/risk_mvp/censor_D; X=outputs/risk_mvp/censor_E; F=outputs/risk_mvp/censor_F; G=outputs/risk_mvp/censor_G; POL=risk_mvp/frontend/policies/agent_AO.py
+mkdir -p $L && rm -f $L/* && rm -rf $G && mkdir -p $G
+ls $D/props/translator.json $D/eval/grade_table_train/results.json $X/tac_train/results.json $F/belief_train/results.json | tee $L/0_inputs.txt   # 四个都要在
 md5sum $POL | tee -a $L/0_inputs.txt                                                                  # a976d4b7...
 .venv/bin/python -m pytest -q risk_mvp/tests/test_frontend.py risk_mvp/tests/test_censor_c.py 2>&1 | tail -n 3 | tee $L/0_tests.log   # 79 passed
 
 RIGID="ph_apple ph_banana ph_chip_tube ph_coffee_box ph_cookie ph_crisps ph_cupcake_box ph_kiwifruit ph_pencil_case"
 CC="risk_mvp/frontend/censor_c.py run"
 A="--damage --astra $D/props/translator.json"
-FRONTEND_HOLDOUT=0 .venv/bin/python $CC -- run --policy $POL --split phone_train --objects $RIGID $A --hold moduleB_fb_q --out $F/q_train > $L/1_q_train.log 2>&1 &
-FRONTEND_HOLDOUT=1 .venv/bin/python $CC -- run --policy $POL --split phone_test $A --hold moduleB_fb_q --out $F/q_test > $L/1_q_test.log 2>&1 &
-FRONTEND_HOLDOUT=0 .venv/bin/python $CC -- run --policy $POL --split phone_train --objects $RIGID $A --hold moduleB_fb_q_slip --out $F/qslip_train > $L/1_qslip_train.log 2>&1 &
-FRONTEND_HOLDOUT=1 .venv/bin/python $CC -- run --policy $POL --split phone_test $A --hold moduleB_fb_q_slip --out $F/qslip_test > $L/1_qslip_test.log 2>&1 &
+FRONTEND_HOLDOUT=0 .venv/bin/python $CC -- run --policy $POL --split phone_train --objects $RIGID $A --hold moduleB_fb_q --out $G/q_train > $L/1_q_train.log 2>&1 &
+FRONTEND_HOLDOUT=1 .venv/bin/python $CC -- run --policy $POL --split phone_test $A --hold moduleB_fb_q --out $G/q_test > $L/1_q_test.log 2>&1 &
+FRONTEND_HOLDOUT=0 .venv/bin/python $CC -- run --policy $POL --split phone_train --objects $RIGID $A --hold moduleB_fb_q_slip --out $G/qslip_train > $L/1_qslip_train.log 2>&1 &
+FRONTEND_HOLDOUT=1 .venv/bin/python $CC -- run --policy $POL --split phone_test $A --hold moduleB_fb_q_slip --out $G/qslip_test > $L/1_qslip_test.log 2>&1 &
 wait
 tail -n 2 $L/1_*.log
-.venv/bin/python risk_mvp/frontend/phone15.py table --rigid-only --runs grade_test=$D/eval/grade_table_test fb_test=$D/eval/translator_test tac_test=$X/tac_test q_test=$F/q_test qslip_test=$F/qslip_test grade_train=$D/eval/grade_table_train fb_train=$D/eval/translator_train tac_train=$X/tac_train q_train=$F/q_train qslip_train=$F/qslip_train --out $F/table 2>&1 | tee $L/2_table.log
+.venv/bin/python risk_mvp/frontend/phone15.py table --rigid-only --runs fb_test=$D/eval/translator_test belief_test=$F/belief_test slip_test=$F/slip_test q_test=$G/q_test qslip_test=$G/qslip_test fb_train=$D/eval/translator_train belief_train=$F/belief_train slip_train=$F/slip_train q_train=$G/q_train qslip_train=$G/qslip_train --out $G/table 2>&1 | tee $L/2_table.log
 ```
 
 某一路报错（比如读 URDF 失败）就用原命令重跑那一路，再重新生成表。
 
 #### 上传
 
-censor-D、censor-E 的结果一起传，`tmp-censor-results/` 会整个替换：
+censor-D、censor-F 的结果一起传，`tmp-censor-results/` 会整个替换：
 
 ```bash
-echo "$(date -u '+%F %H:%M') | 5090 | censor-F | 完成 | tmp-censor-results/censor_F | <一句话>" >> tasks_5090/STATUS.md
+echo "$(date -u '+%F %H:%M') | 5090 | censor-G | 完成 | tmp-censor-results/censor_G | <一句话>" >> tasks_5090/STATUS.md
 git add tasks_5090/STATUS.md
-DEST=tmp-censor-results bash risk_mvp/share.sh outputs/risk_mvp/censor_F outputs/risk_mvp/censor_E outputs/risk_mvp/censor_D outputs/risk_mvp/task_logs_censor
+DEST=tmp-censor-results bash risk_mvp/share.sh outputs/risk_mvp/censor_G outputs/risk_mvp/censor_F outputs/risk_mvp/censor_D outputs/risk_mvp/task_logs_censor
 ```
 
 #### 我会看什么
 
-1. A 是否接近离线估算（9 个刚体拿住 61–71%，压坏 3–9%），分力器还有多少回合解不出来（`force_module.first_infeasible`）。
+1. A 和 censor-F 的固定力（训练 70%、测试 81%）比，分力器是帮忙还是拖后腿；还有多少回合解不出来（`force_module.first_infeasible`）。
 2. B 比 A 多拿住多少、多压坏多少；收紧了几次（`slip_tightens`），滑了多远（`slip_max_mm`，A 也记）。
 3. 文具盒（下限约 19 N，离线看 16 N 会被挤飞）和测试物体（灯泡、漱口水瓶、橘子）。
 
-### 2026-12-21-soft-B：FEM 抓取诊断——为什么 4 g 的海绵要 8 N 才拿得起来（**censor-F 跑完再跑**）
+### 2026-12-21-soft-B：FEM 抓取诊断——为什么 4 g 的海绵要 8 N 才拿得起来（**censor-G 跑完再跑**）
 
 - 发布者：云端 Claude 会话（FEM 线）
 - 执行者：5090 上的 agent（或你本人）
@@ -95,7 +95,7 @@ FEM 线的第一步（用户 2026-12-21 同意开始）。soft-A 里海绵（4 g
 
 #### 规则
 
-1. censor-F 先跑完（两个都用 GPU）。
+1. censor-G 先跑完（两个都用 GPU）。
 2. 先 `git pull`，严格按顺序执行，输出用 `tee` 写进 `outputs/risk_mvp/task_logs_soft`。某一步失败时**不要修改代码**：记下来，继续其他步骤，最后照常上传。
 3. 跑完按 `AGENTS.md` 在 `tasks_5090/STATUS.md` 末尾追加一行，再上传。
 
@@ -215,6 +215,20 @@ DEST=tmp-censor-results bash risk_mvp/share.sh outputs/risk_mvp/censor_B outputs
 ---
 
 ## 已完成任务（记录，不要再执行）
+
+### 2026-12-21-censor-F（已完成）：不用分力器，拇指力定在信念 10% 分位；另一组加"滑过 2 mm 就 ×1.1"
+
+结果在 `tmp-censor-results/censor_F/`，9 个刚体 + 3 个测试物体：
+
+| 做法 | 训练 拿住 / 压坏 / 掉落 | 测试 拿住 / 压坏 / 掉落 |
+|---|---|---|
+| censor-D 分力器（5% 门槛） | 47% / 6% / 47% | 68% / 0% / 32% |
+| censor-E 比值防滑 | 44% / 30% / 25% | 60% / 6% / 35% |
+| **固定在 10% 分位** | **70% / 5% / 24%** | **81% / 0% / 19%** |
+| 固定 + 滑 2 mm 收紧 | 63% / 10% / 26% | 72% / 7% / 21% |
+
+固定力和离线估算（61–71%）对得上。收紧反而变差：苹果 92% → 62%（力大了被挤掉），橘子压坏 0 → 21%。文具盒两种都是 0%（两指扭矩问题没解决）。
+
 
 ### 2026-12-21-censor-E（已完成）
 

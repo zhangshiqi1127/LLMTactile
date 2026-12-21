@@ -1671,7 +1671,7 @@ def test_slip_reflex_tac_modes():
 
 
 def test_slip_reflex_belief_quantile_modes():
-    """moduleB_fb_q / _q_slip (task censor-F): the allocator ('risk_penalty', real robot's rules) with lower bounds at
+    """moduleB_fb_q / _q_slip (task censor-G): the allocator ('risk_penalty', real robot's rules) with lower bounds at
     the belief's 10 % quantile x the plan's ratio and a cap at its 20 % quantile; the slip mode raises the bounds
     x SLIP_STEP after SLIP_MM of slip of the touched points in the wrist frame, at most to the cap."""
     from risk_mvp.frontend import slip_reflex as S

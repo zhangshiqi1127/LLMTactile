@@ -27,8 +27,8 @@ threshold, on the 15 phone objects (user's decisions, 2026-12-20):
   python risk_mvp/frontend/censor_c.py train --data $C/data --grades $C/astra/grades.json --out $C/translator
   python risk_mvp/frontend/censor_c.py props --grades .. --astra-numbers <astra_props.json of grasp-AI> --out $C/props
 
---belief / --slip-mm (first draft of task censor-F, 2026-12-21; not run: the user kept the allocator, so censor-F
-runs slip_reflex moduleB_fb_q / moduleB_fb_q_slip instead): no allocator, no force-ratio slip reflex.
+Task censor-F (2026-12-21, run): --belief / --slip-mm, no allocator, no force-ratio slip reflex. Task censor-G keeps
+the allocator with the same belief quantiles: slip_reflex moduleB_fb_q / moduleB_fb_q_slip.
   belief     --belief <props.json> --belief-q Q: the thumb force fixed for the whole grasp at the belief's
              Q-quantile of the object's damage threshold, median x exp(sigma_log x z_Q) (the log-normal of props:
              translator median and sigma; P(break) = Q if the thumb, the largest finger force, judges it), <= FMAX_N;

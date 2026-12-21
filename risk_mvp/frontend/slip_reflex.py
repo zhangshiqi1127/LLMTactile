@@ -68,7 +68,7 @@ Every force comes from the allocator:
   limit      the new solution is taken only if the damage probability of its forces under the belief
              (1 - exp(-sum_j H(f_j + MARGIN_N)), per finger region) stays <= max(EPS, that of the current forces):
              else the bound is dropped, the env is 'at limit' (logged; no abort in this mode).
-Belief quantile in the allocator ('moduleB_fb_q', 'moduleB_fb_q_slip'; task censor-F, user 2026-12-21: keep the
+Belief quantile in the allocator ('moduleB_fb_q', 'moduleB_fb_q_slip'; task censor-G, user 2026-12-21: keep the
 allocator, no 5 % gate, no force-ratio reflex):
   belief     the log-normal of the Astra / translator props (median sqrt(lo x hi), sigma_log): Q_FLOOR-quantile
              q_lo and Q_CAP-quantile q_hi of the object's damage threshold (P(break) under the belief 10 % / 20 %).
@@ -248,7 +248,7 @@ class FBLoop:
         for i, f in enumerate(self.fingers):                 # the close: never above the belief's safe force
             if self.belief and not q:
                 targets[f][:] = np.minimum(np.asarray(targets[f], float), np.maximum(self.safe[i], FN_MIN))
-        if q:                                   # the belief's quantiles: lower bounds and cap (task censor-F)
+        if q:                                   # the belief's quantiles: lower bounds and cap (task censor-G)
             E, n = sc.E, len(self.fingers)
             sig = float(props.get('sigma_log', SIGMA))
             self.q_lo = min(FMAX_N, belief_quantile(props['safe_force_N'], sig, Q_FLOOR))
