@@ -11,7 +11,7 @@ import numpy as np
 
 ROOT=Path(__file__).resolve().parents[1]
 sys.path.insert(0, str(ROOT))
-from risk_mvp.frontend.phone15 import MANIFEST, SOFT_IDS, SPLIT_FILE, phone_objects
+from risk_mvp.frontend.phone15 import MANIFEST, PHONE19_SOFT_IDS, SPLIT_FILE, phone_objects
 
 SNAP=ROOT/'risk_mvp/assets/dataset_44_snapshot_v1'
 data=json.loads((ROOT/'docs/dataset_51_phone_reconstruction_v1.json').read_text())
@@ -33,14 +33,14 @@ assert set(phone_objects()) == labels.keys()
 assert set(phone_objects(include_unsplit=True)) == labels.keys() | added.keys()
 for manifest in (data,published):
     assert manifest['deformable_count']==sum(x['representation']=='deformable_candidate' for x in manifest['objects'])
-    assert manifest['phone_integration']['simulation_policy']['soft_ids']==sorted(SOFT_IDS)
+    assert manifest['phone_integration']['simulation_policy']['soft_ids']==sorted(PHONE19_SOFT_IDS)
     entries={'ph_'+Path(o['source_package']).name.lower():o for o in manifest['objects'] if o.get('source_package')}
     assert entries.keys()==labels.keys() | added.keys()
     assert set(manifest['phone_integration']['unsplit_ids'])==set(added.values())
     for sid,entry in entries.items():
-        soft=sid in SOFT_IDS
+        soft=sid in PHONE19_SOFT_IDS
         if sid in added:
-            assert not soft and added[sid]==entry['id']
+            assert soft == (sid == 'ph_tofu') and added[sid]==entry['id']
         else:
             assert labels[sid]['deformable'] is soft and labels[sid]['dataset_id']==entry['id'],sid
         assert entry['representation']==('deformable_candidate' if soft else 'rigid_candidate'),sid
@@ -83,6 +83,7 @@ for o in objs:
         assert phys['measured_mass_kg']==meta['mass_g']/1000==phys['genesis']['mass_kg']
         assert math.isclose(m.volume*phys['genesis']['rigid_material']['rho'],phys['measured_mass_kg'])
         row=dict(mass_g=meta['mass_g'],density_kg_m3=meta['mass_g']/1000/m.volume,
+                 E_Pa=phys['estimated'].get('E_Pa'),nu=phys['estimated'].get('nu'),
                  friction=oldmap[o['id']]['parameters']['reference_friction']['value'])
     else:
         row=rows[folder.name]
@@ -118,4 +119,4 @@ for f in data['phone_integration']['asset_files']:
 assert 'ext_006_dragonfruit' not in {o['id'] for o in objs}
 assert next(o for o in objs if o['id']=='new_03')['name']=='橘子'
 assert all(any(o['id']==name for o in objs) for name in ['bread_braid','bread_kaiser','bread_sesame_ring','bread_cinnamon_roll','phone_mini_bread'])
-print('PASS: 51 unique objects, 11 replacements and 8 additions, 3 phone FEM checks, unchanged 12/3 split, 4 unsplit meshes, phone asset hashes, 32 prior objects unchanged.')
+print('PASS: 51 unique objects, 11 replacements and 8 additions, 4 phone FEM checks, unchanged 12/3 split, 4 unsplit meshes, phone asset hashes, 32 prior objects unchanged.')

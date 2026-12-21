@@ -1,8 +1,8 @@
 # 51 件物体的模型与参数
 
-当前清单包含 **19 件手机重建实物，32 件保留原资产**。对原 43 件物体替换 11 件、新增 8 件，总数及旧物体 ID 保持不变。厨房海绵、小面包和软捏捏玩具按软体分类，其余 16 件手机实物按刚体分类。全表共 21 件可变形候选、30 件刚体候选。
+当前清单包含 **19 件手机重建实物，32 件保留原资产**。对原 43 件物体替换 11 件、新增 8 件，总数及旧物体 ID 保持不变。厨房海绵、小面包、软捏捏玩具和豆腐按软体分类，其余 15 件手机实物按刚体分类。全表共 22 件可变形候选、29 件刚体候选。
 
-[19 件实物交互参数](interaction_candidates.json) 和[复算说明](../../docs/phone19_parameters.md)单独提供。可选包采用三件食指滑动摩擦候选和两件软体按压拟合值，其余保留原值。下文的标准清单和训练配置不变。
+[19 件实物交互参数](interaction_candidates.json) 和[复算说明](../../docs/phone19_parameters.md)单独提供。19 件可选包采用 13 件食指摩擦候选（含豆腐两组试用）和 3 件软体按压拟合值。标准清单补入豆腐的等效 E、ν 假设和四面体，保留历史参考摩擦与原训练划分。
 
 ## 本次替换
 
@@ -24,14 +24,14 @@
 ```bash
 git lfs install
 git lfs pull --include='dataset_release/51/*.zip'
-python3 dataset_release/51/verify_package.py --export outputs/dataset_51_assets_parameters_phone19_v3.zip
-(cd outputs && sha256sum -c dataset_51_assets_parameters_phone19_v3.sha256)
+python3 dataset_release/51/verify_package.py --export outputs/dataset_51_assets_parameters_phone19_v4.zip
+(cd outputs && sha256sum -c dataset_51_assets_parameters_phone19_v4.sha256)
 ```
 
 完整包内的 `docs/dataset_51_confirmed_v1.json` 与 [当前清单](manifest.json) 一致。旧候选详情保留在 `replaced_baseline.previous_record`，历史源包内的 15 件列表仅供追溯。新 checkout 可在仓库根目录执行以下命令，已有文件不会被覆盖。
 
 ```bash
-unzip -n outputs/dataset_51_assets_parameters_phone19_v3.zip -d . -x README.md
+unzip -n outputs/dataset_51_assets_parameters_phone19_v4.zip -d . -x README.md
 python3 dataset_release/51/verify_package.py --extracted
 ```
 

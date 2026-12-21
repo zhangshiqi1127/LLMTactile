@@ -1,7 +1,7 @@
 {
-  "version": 1,
+  "version": 2,
   "calibrated": false,
-  "manifest_sha256": "e737f675d5d636f2cafe6cd58159f0a8ef181f4f602f1e7973b9eee46e4c7d63",
+  "manifest_sha256": "d9461fdace65310e84ae325ab6169d7c7518a7fe2a3d1995995b741e9fb9e26a",
   "friction_interface": "XHand index",
   "press_batches": [
     "1221_press_index",
@@ -13,7 +13,7 @@
   "press_episodes": 10,
   "notes": [
     "质量为称重值，密度由重建体积换算，损伤限值沿用项目设置。",
-    "非标定参数。食指滑动只在局部多组通过时替换参考值。未估计静摩擦和桌面摩擦。",
+    "非标定参数。食指滑动按局部多组或留组方向预测筛选。两组试用单独标注。未估计静摩擦和桌面摩擦。",
     "E 为条件等效值。ν 沿用假设。第三轮用于筛选，无独立外部验证。"
   ],
   "objects": {
@@ -84,7 +84,50 @@
             "local_pairs": 4,
             "same_group_pairs": 4
           }
-        ]
+        ],
+        "local_fit": {
+          "evidence": "repeat",
+          "mu_k_candidate": 0.5140234269040571,
+          "mu_static": null,
+          "mu_table": null,
+          "matched_blocks": 4,
+          "group_angles": 5,
+          "spread_mad": 0.05412281808904659,
+          "observed_range": [
+            0.4139279269660338,
+            1.0906548307836725
+          ],
+          "max_leave_one_out_change_fraction": 0.01585557352737371
+        },
+        "direction_checks": [
+          {
+            "dataset": "1221_friction_index",
+            "episode": 1,
+            "n": 8,
+            "total": 8,
+            "status": "repeat",
+            "mu": 0.461858185458737,
+            "relative_mad": 0.19007958897532096,
+            "median_prediction_error": 0.2426327286812801,
+            "max_drop_change": 0.04874289426670431,
+            "median_angle_deg": 10.54099636569645,
+            "reference_angle_deg": 11.163563259248967,
+            "no_shear_angle_deg": 26.762789086393163,
+            "values": [
+              0.30298622876193115,
+              0.5607194645859257,
+              0.4393458807587099,
+              0.3851398364721571,
+              0.6008473429690249,
+              0.7500481185396093,
+              0.4843704901587641,
+              0.3945615435024843
+            ]
+          }
+        ],
+        "groups_used": 4,
+        "method": "local",
+        "adopt": true
       },
       "press": null,
       "selected": {
@@ -187,7 +230,62 @@
             "local_pairs": 3,
             "same_group_pairs": 1
           }
-        ]
+        ],
+        "local_fit": {
+          "evidence": "repeat",
+          "mu_k_candidate": 0.446441498615302,
+          "mu_static": null,
+          "mu_table": null,
+          "matched_blocks": 3,
+          "group_angles": 1,
+          "spread_mad": 0.02328823181854983,
+          "observed_range": [
+            0.3788730848667023,
+            0.46972973043385186
+          ],
+          "max_leave_one_out_change_fraction": 0.07567443210159913
+        },
+        "direction_checks": [
+          {
+            "dataset": "1218_friction",
+            "episode": 4,
+            "n": 0,
+            "total": 1,
+            "status": "insufficient",
+            "mu": null
+          },
+          {
+            "dataset": "1221_friction",
+            "episode": 4,
+            "n": 1,
+            "total": 6,
+            "status": "insufficient",
+            "mu": 0.30805817596074025
+          },
+          {
+            "dataset": "1221_friction_index_1",
+            "episode": 4,
+            "n": 4,
+            "total": 5,
+            "status": "repeat",
+            "mu": 0.3617961987259902,
+            "relative_mad": 0.04586629393334969,
+            "median_prediction_error": 0.06509604830361532,
+            "max_drop_change": 0.01519382802065498,
+            "median_angle_deg": 5.258947187248946,
+            "reference_angle_deg": 5.000382295977824,
+            "no_shear_angle_deg": 20.64158002781743,
+            "values": [
+              0.49378491977273814,
+              0.3341047663584899,
+              0.36729326794795963,
+              0.3562991295040209
+            ]
+          }
+        ],
+        "groups_used": 3,
+        "method": "local",
+        "adopt": true
       },
       "press": null,
       "selected": {
@@ -222,19 +320,19 @@
       "reference_friction": 0.58,
       "friction_source": "reference",
       "sliding": {
-        "evidence": "shifted",
-        "mu_k_candidate": 0.8874283283555287,
+        "evidence": "limited",
+        "mu_k_candidate": 0.90919622668113,
         "sensor_ratio_proxy": 0.885619045127461,
         "mu_static": null,
         "mu_table": null,
         "matched_blocks": 1,
         "group_angles": 4,
-        "spread_mad": 0.2265438685786238,
+        "spread_mad": 0.21962003893297288,
         "observed_range": [
-          0.5522088780547122,
-          1.6077846617985196
+          0.6360932246877995,
+          1.3979320083842948
         ],
-        "max_leave_one_out_change_fraction": 0.13282006342399497,
+        "max_leave_one_out_change_fraction": 0.10602965341766639,
         "sources": [
           {
             "dataset": "1221_friction",
@@ -275,7 +373,57 @@
             "local_pairs": 1,
             "same_group_pairs": 1
           }
-        ]
+        ],
+        "local_fit": {
+          "evidence": "shifted",
+          "mu_k_candidate": 0.8874283283555287,
+          "mu_static": null,
+          "mu_table": null,
+          "matched_blocks": 1,
+          "group_angles": 4,
+          "spread_mad": 0.2265438685786238,
+          "observed_range": [
+            0.5522088780547122,
+            1.6077846617985196
+          ],
+          "max_leave_one_out_change_fraction": 0.13282006342399497
+        },
+        "direction_checks": [
+          {
+            "dataset": "1221_friction",
+            "episode": 3,
+            "n": 0,
+            "total": 4,
+            "status": "insufficient",
+            "mu": null
+          },
+          {
+            "dataset": "1221_friction_index_1",
+            "episode": 3,
+            "n": 6,
+            "total": 6,
+            "status": "limited",
+            "mu": 0.90919622668113,
+            "relative_mad": 0.2415540589457343,
+            "median_prediction_error": 0.3350830866982415,
+            "max_drop_change": 0.10602965341766639,
+            "median_angle_deg": 12.72642561953376,
+            "reference_angle_deg": 16.180147375617913,
+            "no_shear_angle_deg": 42.9297763198618,
+            "values": [
+              1.0055979874847802,
+              0.8127944658774798,
+              1.3979320083842948,
+              1.178838760069637,
+              0.7395986822036913,
+              0.6360932246877995
+            ]
+          }
+        ],
+        "groups_used": 6,
+        "method": "direction",
+        "adopt": false,
+        "best_dataset": "1221_friction_index_1"
       },
       "press": null,
       "selected": {
@@ -348,7 +496,45 @@
             "local_pairs": 5,
             "same_group_pairs": 1
           }
-        ]
+        ],
+        "local_fit": {
+          "evidence": "repeat",
+          "mu_k_candidate": 0.7557831366693976,
+          "mu_static": null,
+          "mu_table": null,
+          "matched_blocks": 4,
+          "group_angles": 2,
+          "spread_mad": 0.1346533357737238,
+          "observed_range": [
+            0.599444729288137,
+            0.981636203313139
+          ],
+          "max_leave_one_out_change_fraction": 0.14947179777524294
+        },
+        "direction_checks": [
+          {
+            "dataset": "1218_friction",
+            "episode": 1,
+            "n": 3,
+            "total": 3,
+            "status": "limited",
+            "mu": 0.5891472365065763,
+            "relative_mad": 0.26732060083803677,
+            "median_prediction_error": 0.3445443796236981,
+            "max_drop_change": 0.16932758936203696,
+            "median_angle_deg": 22.14626472966201,
+            "reference_angle_deg": 22.04674370520282,
+            "no_shear_angle_deg": 31.217595017095974,
+            "values": [
+              0.7466384297515832,
+              0.38962947383264745,
+              0.5891472365065763
+            ]
+          }
+        ],
+        "groups_used": 4,
+        "method": "local",
+        "adopt": true
       },
       "press": null,
       "selected": {
@@ -381,21 +567,21 @@
       ],
       "deformation_limit_pct": null,
       "reference_friction": 0.65,
-      "friction_source": "reference",
+      "friction_source": "paired_candidate",
       "sliding": {
-        "evidence": "limited",
-        "mu_k_candidate": 0.8669252027057224,
+        "evidence": "direction",
+        "mu_k_candidate": 0.8999395074697378,
         "sensor_ratio_proxy": 0.9345698478039307,
         "mu_static": null,
         "mu_table": null,
         "matched_blocks": 2,
         "group_angles": 2,
-        "spread_mad": 0.0488095480850535,
+        "spread_mad": 0.0010767503669044665,
         "observed_range": [
-          0.8181156546206688,
-          0.9157347507907758
+          0.8705661341564285,
+          0.9010162578366423
         ],
-        "max_leave_one_out_change_fraction": null,
+        "max_leave_one_out_change_fraction": 0.016319637636475797,
         "sources": [
           {
             "dataset": "1218_friction",
@@ -453,13 +639,78 @@
             "local_pairs": 1,
             "same_group_pairs": 1
           }
-        ]
+        ],
+        "local_fit": {
+          "evidence": "limited",
+          "mu_k_candidate": 0.8669252027057224,
+          "mu_static": null,
+          "mu_table": null,
+          "matched_blocks": 2,
+          "group_angles": 2,
+          "spread_mad": 0.0488095480850535,
+          "observed_range": [
+            0.8181156546206688,
+            0.9157347507907758
+          ],
+          "max_leave_one_out_change_fraction": null
+        },
+        "direction_checks": [
+          {
+            "dataset": "1218_friction",
+            "episode": 2,
+            "n": 0,
+            "total": 0,
+            "status": "insufficient",
+            "mu": null
+          },
+          {
+            "dataset": "1221_friction",
+            "episode": 1,
+            "n": 2,
+            "total": 5,
+            "status": "limited",
+            "mu": 0.24973662526347268,
+            "relative_mad": 0.06835189113946043,
+            "median_prediction_error": 0.13734545765056902,
+            "max_drop_change": 0.06835189113946048,
+            "median_angle_deg": 25.4162719249959,
+            "reference_angle_deg": 43.11070272158888,
+            "no_shear_angle_deg": 14.309774904827721,
+            "values": [
+              0.23266665463992756,
+              0.2668065958870178
+            ]
+          },
+          {
+            "dataset": "1221_friction_index_1",
+            "episode": 1,
+            "n": 3,
+            "total": 3,
+            "status": "repeat",
+            "mu": 0.8999395074697378,
+            "relative_mad": 0.0011964697159832982,
+            "median_prediction_error": 0.017495174905508823,
+            "max_drop_change": 0.016319637636475797,
+            "median_angle_deg": 2.4786619642126846,
+            "reference_angle_deg": 9.139766779703638,
+            "no_shear_angle_deg": 42.029122385152945,
+            "values": [
+              0.8705661341564285,
+              0.9010162578366423,
+              0.8999395074697378
+            ]
+          }
+        ],
+        "groups_used": 3,
+        "method": "direction",
+        "adopt": true,
+        "best_dataset": "1221_friction_index_1"
       },
       "press": null,
       "selected": {
         "model": "rigid",
         "mass_kg": 0.13485,
-        "friction": 0.65
+        "friction": 0.8999395074697378
       }
     },
     "ph_kiwifruit": {
@@ -488,17 +739,17 @@
       "reference_friction": 0.62,
       "friction_source": "reference",
       "sliding": {
-        "evidence": "shifted",
-        "mu_k_candidate": 0.7711381003190446,
+        "evidence": "conflict",
+        "mu_k_candidate": null,
         "sensor_ratio_proxy": 0.8561290855563131,
         "mu_static": null,
         "mu_table": null,
         "matched_blocks": 0,
         "group_angles": 2,
-        "spread_mad": 0.2773853816110833,
+        "spread_mad": null,
         "observed_range": [
-          0.4937527187079613,
-          1.048523481930128
+          0.3435959948688135,
+          1.007001389981718
         ],
         "max_leave_one_out_change_fraction": null,
         "sources": [
@@ -538,7 +789,63 @@
             "local_pairs": 0,
             "same_group_pairs": 0
           }
-        ]
+        ],
+        "local_fit": {
+          "evidence": "shifted",
+          "mu_k_candidate": 0.7711381003190446,
+          "mu_static": null,
+          "mu_table": null,
+          "matched_blocks": 0,
+          "group_angles": 2,
+          "spread_mad": 0.2773853816110833,
+          "observed_range": [
+            0.4937527187079613,
+            1.048523481930128
+          ],
+          "max_leave_one_out_change_fraction": null
+        },
+        "direction_checks": [
+          {
+            "dataset": "1221_friction",
+            "episode": 2,
+            "n": 3,
+            "total": 5,
+            "status": "repeat",
+            "mu": 0.3435959948688135,
+            "relative_mad": 0.05623494257799681,
+            "median_prediction_error": 0.2577541392182004,
+            "max_drop_change": 0.1870244074220271,
+            "median_angle_deg": 6.750169330036941,
+            "reference_angle_deg": 14.048053630399487,
+            "no_shear_angle_deg": 20.00816071539927,
+            "values": [
+              0.32427389382733607,
+              0.3435959948688135,
+              0.4721176695346569
+            ]
+          },
+          {
+            "dataset": "1221_friction_index_1",
+            "episode": 2,
+            "n": 2,
+            "total": 2,
+            "status": "limited",
+            "mu": 1.007001389981718,
+            "relative_mad": 0.05455112867062453,
+            "median_prediction_error": 0.10942789567885819,
+            "max_drop_change": 0.05455112867062458,
+            "median_angle_deg": 4.637480703290613,
+            "reference_angle_deg": 13.854076148709042,
+            "no_shear_angle_deg": 45.27372894791603,
+            "values": [
+              1.0619344523781085,
+              0.9520683275853276
+            ]
+          }
+        ],
+        "groups_used": 5,
+        "method": "conflict",
+        "adopt": false
       },
       "press": null,
       "selected": {
@@ -571,21 +878,21 @@
       ],
       "deformation_limit_pct": null,
       "reference_friction": 0.87,
-      "friction_source": "reference",
+      "friction_source": "paired_candidate",
       "sliding": {
-        "evidence": "shifted",
-        "mu_k_candidate": 0.8520787801640248,
+        "evidence": "direction",
+        "mu_k_candidate": 0.8695598570945016,
         "sensor_ratio_proxy": 0.9522188421534199,
         "mu_static": null,
         "mu_table": null,
         "matched_blocks": 1,
         "group_angles": 4,
-        "spread_mad": 0.11586791231299709,
+        "spread_mad": 0.16968051014446306,
         "observed_range": [
-          0.7123440609221845,
-          1.0393390765862949
+          0.5531209888449047,
+          1.0849632005516208
         ],
-        "max_leave_one_out_change_fraction": 0.10797253437815182,
+        "max_leave_one_out_change_fraction": 0.019401176544279586,
         "sources": [
           {
             "dataset": "1221_friction_index",
@@ -610,13 +917,59 @@
             "local_pairs": 1,
             "same_group_pairs": 1
           }
-        ]
+        ],
+        "local_fit": {
+          "evidence": "shifted",
+          "mu_k_candidate": 0.8520787801640248,
+          "mu_static": null,
+          "mu_table": null,
+          "matched_blocks": 1,
+          "group_angles": 4,
+          "spread_mad": 0.11586791231299709,
+          "observed_range": [
+            0.7123440609221845,
+            1.0393390765862949
+          ],
+          "max_leave_one_out_change_fraction": 0.10797253437815182
+        },
+        "direction_checks": [
+          {
+            "dataset": "1221_friction_index",
+            "episode": 2,
+            "n": 10,
+            "total": 10,
+            "status": "repeat",
+            "mu": 0.8695598570945016,
+            "relative_mad": 0.19513378953741492,
+            "median_prediction_error": 0.1779157765365028,
+            "max_drop_change": 0.019401176544279586,
+            "median_angle_deg": 10.459393190139359,
+            "reference_angle_deg": 10.49969411410779,
+            "no_shear_angle_deg": 41.10786910355008,
+            "values": [
+              0.5531209888449047,
+              0.5919106722697964,
+              0.8864303413978104,
+              0.9155998905723743,
+              0.8526893727911926,
+              0.5866269619339691,
+              0.913273604939077,
+              0.565239622530342,
+              1.0849632005516208,
+              0.9935175339263085
+            ]
+          }
+        ],
+        "groups_used": 10,
+        "method": "direction",
+        "adopt": true,
+        "best_dataset": "1221_friction_index"
       },
       "press": null,
       "selected": {
         "model": "rigid",
         "mass_kg": 0.006,
-        "friction": 0.87
+        "friction": 0.8695598570945016
       }
     },
     "ph_shampoo_bottle": {
@@ -643,21 +996,21 @@
       ],
       "deformation_limit_pct": null,
       "reference_friction": 0.28,
-      "friction_source": "reference",
+      "friction_source": "paired_candidate",
       "sliding": {
-        "evidence": "proxy",
-        "mu_k_candidate": null,
+        "evidence": "direction",
+        "mu_k_candidate": 0.3586901170487292,
         "sensor_ratio_proxy": 0.7040990425295017,
         "mu_static": null,
         "mu_table": null,
         "matched_blocks": 0,
         "group_angles": 0,
-        "spread_mad": 0.0,
+        "spread_mad": 0.004596714791420847,
         "observed_range": [
-          0.7040990425295017,
-          0.7040990425295017
+          0.3536675158250165,
+          0.39675951908594415
         ],
-        "max_leave_one_out_change_fraction": null,
+        "max_leave_one_out_change_fraction": 0.011627943344093708,
         "sources": [
           {
             "dataset": "1221_friction_index_1",
@@ -675,13 +1028,53 @@
             "local_pairs": 0,
             "same_group_pairs": 0
           }
-        ]
+        ],
+        "local_fit": {
+          "evidence": "proxy",
+          "mu_k_candidate": null,
+          "mu_static": null,
+          "mu_table": null,
+          "matched_blocks": 0,
+          "group_angles": 0,
+          "spread_mad": 0.0,
+          "observed_range": [
+            0.7040990425295017,
+            0.7040990425295017
+          ],
+          "max_leave_one_out_change_fraction": null
+        },
+        "direction_checks": [
+          {
+            "dataset": "1221_friction_index_1",
+            "episode": 9,
+            "n": 4,
+            "total": 5,
+            "status": "repeat",
+            "mu": 0.3586901170487292,
+            "relative_mad": 0.012815281416845863,
+            "median_prediction_error": 0.02476202045636129,
+            "max_drop_change": 0.011627943344093708,
+            "median_angle_deg": 5.439378872175698,
+            "reference_angle_deg": 6.842665847436906,
+            "no_shear_angle_deg": 20.43177446938494,
+            "values": [
+              0.3536675158250165,
+              0.35451928868960025,
+              0.39675951908594415,
+              0.3628609454078582
+            ]
+          }
+        ],
+        "groups_used": 4,
+        "method": "direction",
+        "adopt": true,
+        "best_dataset": "1221_friction_index_1"
       },
       "press": null,
       "selected": {
         "model": "rigid",
         "mass_kg": 0.0963,
-        "friction": 0.28
+        "friction": 0.3586901170487292
       }
     },
     "ph_pencil_case": {
@@ -710,19 +1103,19 @@
       "reference_friction": 0.4,
       "friction_source": "reference",
       "sliding": {
-        "evidence": "proxy",
-        "mu_k_candidate": null,
+        "evidence": "direction",
+        "mu_k_candidate": 0.42079786651042594,
         "sensor_ratio_proxy": 0.5831862071419298,
         "mu_static": null,
         "mu_table": null,
         "matched_blocks": 0,
         "group_angles": 0,
-        "spread_mad": 0.0,
+        "spread_mad": 0.04163746224754769,
         "observed_range": [
-          0.5831862071419298,
-          0.5831862071419298
+          0.37243710836506483,
+          0.4929677863871027
         ],
-        "max_leave_one_out_change_fraction": null,
+        "max_leave_one_out_change_fraction": 0.032654781545925715,
         "sources": [
           {
             "dataset": "1221_friction_index_1",
@@ -740,7 +1133,49 @@
             "local_pairs": 0,
             "same_group_pairs": 0
           }
-        ]
+        ],
+        "local_fit": {
+          "evidence": "proxy",
+          "mu_k_candidate": null,
+          "mu_static": null,
+          "mu_table": null,
+          "matched_blocks": 0,
+          "group_angles": 0,
+          "spread_mad": 0.0,
+          "observed_range": [
+            0.5831862071419298,
+            0.5831862071419298
+          ],
+          "max_leave_one_out_change_fraction": null
+        },
+        "direction_checks": [
+          {
+            "dataset": "1221_friction_index_1",
+            "episode": 10,
+            "n": 6,
+            "total": 6,
+            "status": "repeat",
+            "mu": 0.42079786651042594,
+            "relative_mad": 0.098948843521563,
+            "median_prediction_error": 0.1383154856578048,
+            "max_drop_change": 0.032654781545925715,
+            "median_angle_deg": 5.158563228120643,
+            "reference_angle_deg": 5.015331739569866,
+            "no_shear_angle_deg": 22.90950057171176,
+            "values": [
+              0.37243710836506483,
+              0.3858837001606917,
+              0.4929677863871027,
+              0.4070568041045364,
+              0.4791965735536836,
+              0.43453892891631546
+            ]
+          }
+        ],
+        "groups_used": 6,
+        "method": "direction",
+        "adopt": false,
+        "best_dataset": "1221_friction_index_1"
       },
       "press": null,
       "selected": {
@@ -767,24 +1202,27 @@
         69.99999999999999,
         30.0
       ],
-      "damage_force_N": null,
+      "damage_force_N": [
+        30.0,
+        90.0
+      ],
       "deformation_limit_pct": 10.0,
       "reference_friction": 0.75,
-      "friction_source": "reference",
+      "friction_source": "paired_candidate",
       "sliding": {
-        "evidence": "shifted",
-        "mu_k_candidate": 0.739022249104142,
+        "evidence": "direction",
+        "mu_k_candidate": 0.9556226377593804,
         "sensor_ratio_proxy": 0.7408247219676237,
         "mu_static": null,
         "mu_table": null,
         "matched_blocks": 0,
         "group_angles": 1,
-        "spread_mad": 0.0,
+        "spread_mad": 0.013072484469173029,
         "observed_range": [
-          0.739022249104142,
-          0.739022249104142
+          0.7734803051768442,
+          0.9713002558756855
         ],
-        "max_leave_one_out_change_fraction": null,
+        "max_leave_one_out_change_fraction": 0.010953435392220783,
         "sources": [
           {
             "dataset": "1218_friction",
@@ -820,7 +1258,55 @@
             "local_pairs": 0,
             "same_group_pairs": 0
           }
-        ]
+        ],
+        "local_fit": {
+          "evidence": "shifted",
+          "mu_k_candidate": 0.739022249104142,
+          "mu_static": null,
+          "mu_table": null,
+          "matched_blocks": 0,
+          "group_angles": 1,
+          "spread_mad": 0.0,
+          "observed_range": [
+            0.739022249104142,
+            0.739022249104142
+          ],
+          "max_leave_one_out_change_fraction": null
+        },
+        "direction_checks": [
+          {
+            "dataset": "1218_friction",
+            "episode": 3,
+            "n": 1,
+            "total": 2,
+            "status": "insufficient",
+            "mu": 0.16849512178381054
+          },
+          {
+            "dataset": "1221_friction_index_1",
+            "episode": 11,
+            "n": 4,
+            "total": 4,
+            "status": "repeat",
+            "mu": 0.9556226377593804,
+            "relative_mad": 0.013679546666897396,
+            "median_prediction_error": 0.024533488927895288,
+            "max_drop_change": 0.010953435392220783,
+            "median_angle_deg": 3.9589491731575603,
+            "reference_angle_deg": 7.844535960990268,
+            "no_shear_angle_deg": 43.73620223735807,
+            "values": [
+              0.7734803051768442,
+              0.9451552869373394,
+              0.9660899885814213,
+              0.9713002558756855
+            ]
+          }
+        ],
+        "groups_used": 4,
+        "method": "direction",
+        "adopt": true,
+        "best_dataset": "1221_friction_index_1"
       },
       "press": {
         "fitted_Pa": 13646.773882833395,
@@ -886,7 +1372,7 @@
       "selected": {
         "model": "fem",
         "mass_kg": 0.00437,
-        "friction": 0.75,
+        "friction": 0.9556226377593804,
         "E_Pa": 13646.773882833395,
         "nu": 0.22
       }
@@ -899,7 +1385,7 @@
       "package_paths": {
         "visual": "ph_tofu/tofu.glb",
         "surface": "ph_tofu/tofu_surface.ply",
-        "tetrahedra": null,
+        "tetrahedra": "ph_tofu/candidate_tets.npz",
         "genesis": "ph_tofu/genesis.json"
       },
       "mass_g": 66.0,
@@ -915,21 +1401,21 @@
       ],
       "deformation_limit_pct": null,
       "reference_friction": 0.5,
-      "friction_source": "reference",
+      "friction_source": "paired_candidate",
       "sliding": {
-        "evidence": "proxy",
-        "mu_k_candidate": null,
+        "evidence": "two",
+        "mu_k_candidate": 0.3162791947275622,
         "sensor_ratio_proxy": 0.5215589798998231,
         "mu_static": null,
         "mu_table": null,
         "matched_blocks": 0,
         "group_angles": 0,
-        "spread_mad": 0.0,
+        "spread_mad": 0.007040194053343719,
         "observed_range": [
-          0.5215589798998231,
-          0.5215589798998231
+          0.3092390006742185,
+          0.32331938878090594
         ],
-        "max_leave_one_out_change_fraction": null,
+        "max_leave_one_out_change_fraction": 0.022259428285847344,
         "sources": [
           {
             "dataset": "1221_friction_index",
@@ -947,13 +1433,115 @@
             "local_pairs": 0,
             "same_group_pairs": 0
           }
+        ],
+        "local_fit": {
+          "evidence": "proxy",
+          "mu_k_candidate": null,
+          "mu_static": null,
+          "mu_table": null,
+          "matched_blocks": 0,
+          "group_angles": 0,
+          "spread_mad": 0.0,
+          "observed_range": [
+            0.5215589798998231,
+            0.5215589798998231
+          ],
+          "max_leave_one_out_change_fraction": null
+        },
+        "direction_checks": [
+          {
+            "dataset": "1221_friction_index",
+            "episode": 3,
+            "n": 2,
+            "total": 3,
+            "status": "limited",
+            "mu": 0.3162791947275622,
+            "relative_mad": 0.022259428285847344,
+            "median_prediction_error": 0.04454092580526934,
+            "max_drop_change": 0.022259428285847344,
+            "median_angle_deg": 2.027941651419505,
+            "reference_angle_deg": 9.119521733724934,
+            "no_shear_angle_deg": 17.56738387571444,
+            "values": [
+              0.3092390006742185,
+              0.32331938878090594
+            ]
+          }
+        ],
+        "groups_used": 2,
+        "method": "direction",
+        "adopt": true,
+        "best_dataset": "1221_friction_index"
+      },
+      "press": {
+        "fitted_Pa": 29176.285205506967,
+        "previous_Pa": 10000,
+        "use_fit": true,
+        "nu_assumed": 0.4,
+        "fit_status": "conditional",
+        "load_N": [
+          1.0,
+          3.0
+        ],
+        "previous_mae_mm": 2.3929990476194134,
+        "fit_mae_mm": 0.6779367309683642,
+        "prior_Pa": 10000,
+        "prior_mae_mm": 2.3929990476194134,
+        "no_correction_mae_mm": 0.693726673941062,
+        "cycles": [
+          {
+            "episode": 2,
+            "dataset": "1221_press_index_4",
+            "cycle": 1,
+            "role": "fit",
+            "at_1N_mm": 45.63215111388037,
+            "span_mm": 4.397545256688758,
+            "single_E_Pa": 24718.948668890218,
+            "at_limit": false
+          },
+          {
+            "episode": 2,
+            "dataset": "1221_press_index_4",
+            "cycle": 2,
+            "role": "fit",
+            "at_1N_mm": 48.34190896513127,
+            "span_mm": 3.136464672058864,
+            "single_E_Pa": 79988.94995221953,
+            "at_limit": false
+          },
+          {
+            "episode": 2,
+            "dataset": "1221_press_index_4",
+            "cycle": 3,
+            "role": "test",
+            "at_1N_mm": 49.17212577444936,
+            "span_mm": 3.159401245412262
+          }
+        ],
+        "contacts": [
+          "tactile",
+          "tactile",
+          "tactile"
+        ],
+        "controls": [
+          "Coffee_Box",
+          "Cookie",
+          "banana",
+          "kiwifruit"
+        ],
+        "flags": [
+          "ν 沿用假设值",
+          "球形压头、均质材料和压入位置均为近似",
+          "未优于重复轮均值",
+          "逐轮拟合 E 相差超过两倍，不能视为实测常数"
         ]
       },
-      "press": null,
       "selected": {
-        "model": "rigid",
+        "model": "fem",
         "mass_kg": 0.066,
-        "friction": 0.5
+        "friction": 0.3162791947275622,
+        "E_Pa": 29176.285205506967,
+        "nu": 0.4
       }
     },
     "ph_chip_tube": {
@@ -980,21 +1568,21 @@
       ],
       "deformation_limit_pct": null,
       "reference_friction": 0.48,
-      "friction_source": "reference",
+      "friction_source": "paired_candidate",
       "sliding": {
-        "evidence": "shifted",
-        "mu_k_candidate": 0.4023054084888792,
+        "evidence": "direction",
+        "mu_k_candidate": 0.4523316153026558,
         "sensor_ratio_proxy": 0.563659069889182,
         "mu_static": null,
         "mu_table": null,
         "matched_blocks": 0,
         "group_angles": 1,
-        "spread_mad": 0.0,
+        "spread_mad": 0.05657319186518001,
         "observed_range": [
-          0.4023054084888792,
-          0.4023054084888792
+          0.3525849710527029,
+          0.6103127200659642
         ],
-        "max_leave_one_out_change_fraction": null,
+        "max_leave_one_out_change_fraction": 0.06253508482634676,
         "sources": [
           {
             "dataset": "1221_friction_index_1",
@@ -1014,13 +1602,54 @@
             "local_pairs": 0,
             "same_group_pairs": 0
           }
-        ]
+        ],
+        "local_fit": {
+          "evidence": "shifted",
+          "mu_k_candidate": 0.4023054084888792,
+          "mu_static": null,
+          "mu_table": null,
+          "matched_blocks": 0,
+          "group_angles": 1,
+          "spread_mad": 0.0,
+          "observed_range": [
+            0.4023054084888792,
+            0.4023054084888792
+          ],
+          "max_leave_one_out_change_fraction": null
+        },
+        "direction_checks": [
+          {
+            "dataset": "1221_friction_index_1",
+            "episode": 5,
+            "n": 5,
+            "total": 5,
+            "status": "repeat",
+            "mu": 0.4523316153026558,
+            "relative_mad": 0.1250701696526934,
+            "median_prediction_error": 0.15091102190466676,
+            "max_drop_change": 0.06253508482634676,
+            "median_angle_deg": 5.257550773550474,
+            "reference_angle_deg": 5.90756184029914,
+            "no_shear_angle_deg": 24.662925349201416,
+            "values": [
+              0.45863384778895433,
+              0.3525849710527029,
+              0.3957584234374758,
+              0.6103127200659642,
+              0.4523316153026558
+            ]
+          }
+        ],
+        "groups_used": 5,
+        "method": "direction",
+        "adopt": true,
+        "best_dataset": "1221_friction_index_1"
       },
       "press": null,
       "selected": {
         "model": "rigid",
         "mass_kg": 0.07685,
-        "friction": 0.48
+        "friction": 0.4523316153026558
       }
     },
     "ph_mouthwash": {
@@ -1047,21 +1676,21 @@
       ],
       "deformation_limit_pct": null,
       "reference_friction": 0.42,
-      "friction_source": "reference",
+      "friction_source": "paired_candidate",
       "sliding": {
-        "evidence": "proxy",
-        "mu_k_candidate": null,
+        "evidence": "direction",
+        "mu_k_candidate": 0.35757536670662643,
         "sensor_ratio_proxy": 0.8021299310136258,
         "mu_static": null,
         "mu_table": null,
         "matched_blocks": 0,
         "group_angles": 0,
-        "spread_mad": 0.0,
+        "spread_mad": 0.03111917450714952,
         "observed_range": [
-          0.8021299310136258,
-          0.8021299310136258
+          0.31920425360038623,
+          0.5416471705835665
         ],
-        "max_leave_one_out_change_fraction": null,
+        "max_leave_one_out_change_fraction": 0.010017978065056166,
         "sources": [
           {
             "dataset": "1221_friction_index_1",
@@ -1079,13 +1708,55 @@
             "local_pairs": 0,
             "same_group_pairs": 0
           }
-        ]
+        ],
+        "local_fit": {
+          "evidence": "proxy",
+          "mu_k_candidate": null,
+          "mu_static": null,
+          "mu_table": null,
+          "matched_blocks": 0,
+          "group_angles": 0,
+          "spread_mad": 0.0,
+          "observed_range": [
+            0.8021299310136258,
+            0.8021299310136258
+          ],
+          "max_leave_one_out_change_fraction": null
+        },
+        "direction_checks": [
+          {
+            "dataset": "1221_friction_index_1",
+            "episode": 8,
+            "n": 6,
+            "total": 7,
+            "status": "repeat",
+            "mu": 0.35757536670662643,
+            "relative_mad": 0.08702829502425238,
+            "median_prediction_error": 0.1068433222133367,
+            "max_drop_change": 0.010017978065056166,
+            "median_angle_deg": 4.187375793843837,
+            "reference_angle_deg": 5.134904967904786,
+            "no_shear_angle_deg": 19.68190508739389,
+            "values": [
+              0.5416471705835665,
+              0.36115754888689783,
+              0.31920425360038623,
+              0.3337081307985676,
+              0.35399318452635503,
+              0.5211625640204152
+            ]
+          }
+        ],
+        "groups_used": 6,
+        "method": "direction",
+        "adopt": true,
+        "best_dataset": "1221_friction_index_1"
       },
       "press": null,
       "selected": {
         "model": "rigid",
         "mass_kg": 0.27275,
-        "friction": 0.42
+        "friction": 0.35757536670662643
       }
     },
     "ph_cookie": {
@@ -1112,21 +1783,21 @@
       ],
       "deformation_limit_pct": null,
       "reference_friction": 0.45,
-      "friction_source": "reference",
+      "friction_source": "paired_candidate",
       "sliding": {
-        "evidence": "shifted",
-        "mu_k_candidate": 1.154642402543962,
+        "evidence": "direction",
+        "mu_k_candidate": 1.0455053362183442,
         "sensor_ratio_proxy": 1.1225871814788115,
         "mu_static": null,
         "mu_table": null,
         "matched_blocks": 0,
         "group_angles": 6,
-        "spread_mad": 0.07361716847012978,
+        "spread_mad": 0.08142641252035188,
         "observed_range": [
-          0.9137167894302971,
-          1.74870688531743
+          0.5015088714124122,
+          1.3216604124983318
         ],
-        "max_leave_one_out_change_fraction": 0.013616607998444908,
+        "max_leave_one_out_change_fraction": 0.034572416896735694,
         "sources": [
           {
             "dataset": "1221_friction_index_1",
@@ -1151,13 +1822,56 @@
             "local_pairs": 0,
             "same_group_pairs": 0
           }
-        ]
+        ],
+        "local_fit": {
+          "evidence": "shifted",
+          "mu_k_candidate": 1.154642402543962,
+          "mu_static": null,
+          "mu_table": null,
+          "matched_blocks": 0,
+          "group_angles": 6,
+          "spread_mad": 0.07361716847012978,
+          "observed_range": [
+            0.9137167894302971,
+            1.74870688531743
+          ],
+          "max_leave_one_out_change_fraction": 0.013616607998444908
+        },
+        "direction_checks": [
+          {
+            "dataset": "1221_friction_index_1",
+            "episode": 6,
+            "n": 7,
+            "total": 7,
+            "status": "repeat",
+            "mu": 1.0455053362183442,
+            "relative_mad": 0.07788234999820863,
+            "median_prediction_error": 0.09343503276544612,
+            "max_drop_change": 0.034572416896735694,
+            "median_angle_deg": 8.476662987512757,
+            "reference_angle_deg": 24.08511214535567,
+            "no_shear_angle_deg": 46.50989653090598,
+            "values": [
+              0.9168881028209409,
+              0.5015088714124122,
+              1.3216604124983318,
+              1.126931748738696,
+              1.0455053362183442,
+              1.1177966289213488,
+              0.9977683515234049
+            ]
+          }
+        ],
+        "groups_used": 7,
+        "method": "direction",
+        "adopt": true,
+        "best_dataset": "1221_friction_index_1"
       },
       "press": null,
       "selected": {
         "model": "rigid",
         "mass_kg": 0.03678,
-        "friction": 0.45
+        "friction": 1.0455053362183442
       }
     },
     "ph_coffee_box": {
@@ -1186,19 +1900,19 @@
       "reference_friction": 0.48,
       "friction_source": "reference",
       "sliding": {
-        "evidence": "limited",
-        "mu_k_candidate": 0.5326710876098748,
+        "evidence": "direction",
+        "mu_k_candidate": 0.500983422209343,
         "sensor_ratio_proxy": 0.6737661817059302,
         "mu_static": null,
         "mu_table": null,
         "matched_blocks": 3,
         "group_angles": 4,
-        "spread_mad": 0.02974176723517108,
+        "spread_mad": 0.031881162306907296,
         "observed_range": [
-          0.5029293203747037,
-          1.434617085459149
+          0.44811128603163003,
+          0.7171934856988111
         ],
-        "max_leave_one_out_change_fraction": 0.84662563712286,
+        "max_leave_one_out_change_fraction": 0.03181858011020702,
         "sources": [
           {
             "dataset": "1221_friction_index_1",
@@ -1225,7 +1939,48 @@
             "local_pairs": 4,
             "same_group_pairs": 4
           }
-        ]
+        ],
+        "local_fit": {
+          "evidence": "limited",
+          "mu_k_candidate": 0.5326710876098748,
+          "mu_static": null,
+          "mu_table": null,
+          "matched_blocks": 3,
+          "group_angles": 4,
+          "spread_mad": 0.02974176723517108,
+          "observed_range": [
+            0.5029293203747037,
+            1.434617085459149
+          ],
+          "max_leave_one_out_change_fraction": 0.84662563712286
+        },
+        "direction_checks": [
+          {
+            "dataset": "1221_friction_index_1",
+            "episode": 7,
+            "n": 5,
+            "total": 5,
+            "status": "repeat",
+            "mu": 0.500983422209343,
+            "relative_mad": 0.06363716022041405,
+            "median_prediction_error": 0.10107613347389957,
+            "max_drop_change": 0.03181858011020702,
+            "median_angle_deg": 8.255801057481792,
+            "reference_angle_deg": 8.238778824726973,
+            "no_shear_angle_deg": 28.119945699827692,
+            "values": [
+              0.7171934856988111,
+              0.5328645845162503,
+              0.500983422209343,
+              0.4694716265730866,
+              0.44811128603163003
+            ]
+          }
+        ],
+        "groups_used": 5,
+        "method": "direction",
+        "adopt": false,
+        "best_dataset": "1221_friction_index_1"
       },
       "press": null,
       "selected": {
@@ -1258,21 +2013,21 @@
       ],
       "deformation_limit_pct": null,
       "reference_friction": 0.46,
-      "friction_source": "reference",
+      "friction_source": "paired_candidate",
       "sliding": {
-        "evidence": "proxy",
-        "mu_k_candidate": null,
+        "evidence": "direction",
+        "mu_k_candidate": 0.1738699124537215,
         "sensor_ratio_proxy": 0.3223648359655656,
         "mu_static": null,
         "mu_table": null,
         "matched_blocks": 0,
         "group_angles": 0,
-        "spread_mad": 0.0,
+        "spread_mad": 0.01059790175520725,
         "observed_range": [
-          0.3223648359655656,
-          0.3223648359655656
+          0.1373470404456772,
+          0.22901706324734697
         ],
-        "max_leave_one_out_change_fraction": null,
+        "max_leave_one_out_change_fraction": 0.030476525827975175,
         "sources": [
           {
             "dataset": "1221_friction_index_1",
@@ -1290,13 +2045,54 @@
             "local_pairs": 0,
             "same_group_pairs": 0
           }
-        ]
+        ],
+        "local_fit": {
+          "evidence": "proxy",
+          "mu_k_candidate": null,
+          "mu_static": null,
+          "mu_table": null,
+          "matched_blocks": 0,
+          "group_angles": 0,
+          "spread_mad": 0.0,
+          "observed_range": [
+            0.3223648359655656,
+            0.3223648359655656
+          ],
+          "max_leave_one_out_change_fraction": null
+        },
+        "direction_checks": [
+          {
+            "dataset": "1221_friction_index_1",
+            "episode": 14,
+            "n": 5,
+            "total": 6,
+            "status": "repeat",
+            "mu": 0.1738699124537215,
+            "relative_mad": 0.06095305165595035,
+            "median_prediction_error": 0.06310765739336886,
+            "max_drop_change": 0.030476525827975175,
+            "median_angle_deg": 2.6918386479053065,
+            "reference_angle_deg": 14.917526960492268,
+            "no_shear_angle_deg": 9.869891698667018,
+            "values": [
+              0.22901706324734697,
+              0.1738699124537215,
+              0.1373470404456772,
+              0.17178305272573458,
+              0.18446781420892874
+            ]
+          }
+        ],
+        "groups_used": 5,
+        "method": "direction",
+        "adopt": true,
+        "best_dataset": "1221_friction_index_1"
       },
       "press": null,
       "selected": {
         "model": "rigid",
         "mass_kg": 0.00195,
-        "friction": 0.46
+        "friction": 0.1738699124537215
       }
     },
     "ph_squeeze_toy": {
@@ -1317,24 +2113,27 @@
         57.0,
         65.0
       ],
-      "damage_force_N": null,
+      "damage_force_N": [
+        30.0,
+        90.0
+      ],
       "deformation_limit_pct": 10.0,
       "reference_friction": 0.7,
-      "friction_source": "reference",
+      "friction_source": "paired_candidate",
       "sliding": {
-        "evidence": "shifted",
-        "mu_k_candidate": 0.9536324693424127,
+        "evidence": "direction",
+        "mu_k_candidate": 0.9502416852329124,
         "sensor_ratio_proxy": 1.0076930584206447,
         "mu_static": null,
         "mu_table": null,
         "matched_blocks": 0,
         "group_angles": 3,
-        "spread_mad": 0.039919372271544074,
+        "spread_mad": 0.042299408106760916,
         "observed_range": [
-          0.8467308199661872,
-          0.9935518416139568
+          0.9079422771261515,
+          1.0008341299091854
         ],
-        "max_leave_one_out_change_fraction": 0.05604971139979155,
+        "max_leave_one_out_change_fraction": 0.026620829975414224,
         "sources": [
           {
             "dataset": "1221_friction_index_1",
@@ -1356,7 +2155,46 @@
             "local_pairs": 0,
             "same_group_pairs": 0
           }
-        ]
+        ],
+        "local_fit": {
+          "evidence": "shifted",
+          "mu_k_candidate": 0.9536324693424127,
+          "mu_static": null,
+          "mu_table": null,
+          "matched_blocks": 0,
+          "group_angles": 3,
+          "spread_mad": 0.039919372271544074,
+          "observed_range": [
+            0.8467308199661872,
+            0.9935518416139568
+          ],
+          "max_leave_one_out_change_fraction": 0.05604971139979155
+        },
+        "direction_checks": [
+          {
+            "dataset": "1221_friction_index_1",
+            "episode": 13,
+            "n": 3,
+            "total": 3,
+            "status": "repeat",
+            "mu": 0.9502416852329124,
+            "relative_mad": 0.044514368043528804,
+            "median_prediction_error": 0.07168235633227582,
+            "max_drop_change": 0.026620829975414224,
+            "median_angle_deg": 4.925379364812755,
+            "reference_angle_deg": 10.663186960057,
+            "no_shear_angle_deg": 43.70303885728623,
+            "values": [
+              0.9502416852329124,
+              1.0008341299091854,
+              0.9079422771261515
+            ]
+          }
+        ],
+        "groups_used": 3,
+        "method": "direction",
+        "adopt": true,
+        "best_dataset": "1221_friction_index_1"
       },
       "press": {
         "fitted_Pa": 11403.285445614953,
@@ -1423,7 +2261,7 @@
       "selected": {
         "model": "fem",
         "mass_kg": 0.02603,
-        "friction": 0.7,
+        "friction": 0.9502416852329124,
         "E_Pa": 11403.285445614953,
         "nu": 0.3
       }
@@ -1488,7 +2326,34 @@
             "local_pairs": 2,
             "same_group_pairs": 0
           }
-        ]
+        ],
+        "local_fit": {
+          "evidence": "limited",
+          "mu_k_candidate": 0.9444622233166168,
+          "mu_static": null,
+          "mu_table": null,
+          "matched_blocks": 1,
+          "group_angles": 1,
+          "spread_mad": 0.0,
+          "observed_range": [
+            0.9444622233166168,
+            0.9444622233166168
+          ],
+          "max_leave_one_out_change_fraction": null
+        },
+        "direction_checks": [
+          {
+            "dataset": "1221_friction_index_1",
+            "episode": 12,
+            "n": 1,
+            "total": 2,
+            "status": "insufficient",
+            "mu": 0.25084048490312133
+          }
+        ],
+        "groups_used": 1,
+        "method": "local",
+        "adopt": false
       },
       "press": null,
       "selected": {
@@ -1515,7 +2380,10 @@
         50.0,
         35.0
       ],
-      "damage_force_N": null,
+      "damage_force_N": [
+        3.0,
+        12.0
+      ],
       "deformation_limit_pct": 10.0,
       "reference_friction": 0.65,
       "friction_source": "reference",
@@ -1550,7 +2418,34 @@
             "local_pairs": 0,
             "same_group_pairs": 0
           }
-        ]
+        ],
+        "local_fit": {
+          "evidence": "proxy",
+          "mu_k_candidate": null,
+          "mu_static": null,
+          "mu_table": null,
+          "matched_blocks": 0,
+          "group_angles": 0,
+          "spread_mad": 0.0,
+          "observed_range": [
+            0.4769805742572101,
+            0.4769805742572101
+          ],
+          "max_leave_one_out_change_fraction": null
+        },
+        "direction_checks": [
+          {
+            "dataset": "1221_friction_index",
+            "episode": 4,
+            "n": 0,
+            "total": 2,
+            "status": "insufficient",
+            "mu": null
+          }
+        ],
+        "groups_used": 0,
+        "method": "local",
+        "adopt": false
       },
       "press": {
         "fitted_Pa": 9661.176040795457,

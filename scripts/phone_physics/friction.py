@@ -21,6 +21,7 @@ from .friction_fit import (
     paired_check,
     series,
 )
+from .friction_reciprocal import observe
 from .friction_video import motion, video
 from .friction_windows import estimate as window_estimate
 from .friction_zero import audit
@@ -229,6 +230,7 @@ def run_episode(root, config, row, info, size):
             else None
         )
         result["channels"][finger] = {
+            "reciprocal": observe(data, ft, flows[finger]),
             "window_fit": window_estimate(data, ft, flows[finger], args[-1]),
             "groups": groups,
             "matched": matched,

@@ -27,7 +27,7 @@ CONFIG = ROOT / "configs/phone_physics/press"
 
 
 def policy(name):
-    from risk_mvp.frontend.phone15 import SOFT_IDS, SPLIT_FILE
+    from risk_mvp.frontend.phone15 import PHONE19_SOFT_IDS, SPLIT_FILE
 
     sid = "ph_" + resolve(name).lower()
     split = read(SPLIT_FILE)
@@ -36,7 +36,7 @@ def policy(name):
     )
     if stage == "test" and os.getenv("FRONTEND_HOLDOUT") != "1":
         raise ValueError("测试物体需显式设置 FRONTEND_HOLDOUT=1")
-    return {"split": stage, "body": "soft" if sid in SOFT_IDS else "rigid"}
+    return {"split": stage, "body": "soft" if sid in PHONE19_SOFT_IDS else "rigid"}
 
 
 def loading_windows(moves, start_ns, end_s):

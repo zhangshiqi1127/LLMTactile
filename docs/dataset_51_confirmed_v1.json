@@ -5,7 +5,7 @@
   "root_path": "risk_mvp/assets/dataset_44_snapshot_v1",
   "parameters_source": "docs/dataset_44_candidates_confirmed_v1.json",
   "object_count": 51,
-  "deformable_count": 21,
+  "deformable_count": 22,
   "issues": [
     {
       "object": "new_09",
@@ -4662,7 +4662,7 @@
       "id": "new_31",
       "name": "豆腐块",
       "group": "柔软可压缩",
-      "representation": "rigid_candidate",
+      "representation": "deformable_candidate",
       "geometry_source": "dataset_release/51/phone_mesh/tofu/object.json",
       "geometry_source_record": {
         "path": "dataset_release/51/phone_mesh/tofu/tofu.glb",
@@ -4684,7 +4684,9 @@
         "euler": 2,
         "self_intersecting_faces": 0,
         "vertices": 2554,
-        "triangles": 5104
+        "triangles": 5104,
+        "tetrahedra_npz": "dataset_release/51/phone_mesh/tofu/candidate_tets.npz",
+        "tetrahedra_sha256": "152a0ebdc6ffd41d5ac527b4e701927ef4d14781b896b937fb6b2a615651f2e1"
       },
       "asset_paths": {
         "path": "dataset_release/51/phone_mesh/tofu/tofu.glb",
@@ -4696,10 +4698,12 @@
         "physics": "dataset_release/51/phone_mesh/tofu/physics.json",
         "genesis": "dataset_release/51/phone_mesh/tofu/genesis.json",
         "object": "dataset_release/51/phone_mesh/tofu/object.json",
-        "info": "dataset_release/51/phone_mesh/tofu/info.json"
+        "info": "dataset_release/51/phone_mesh/tofu/info.json",
+        "tetrahedra_npz": "dataset_release/51/phone_mesh/tofu/candidate_tets.npz",
+        "tetrahedra_audit": "dataset_release/51/phone_mesh/tofu/candidate_tets_audit.json"
       },
       "visual_preview_path": "dataset_release/51/phone_mesh/tofu/tofu.glb",
-      "tetrahedral_candidate_path": null,
+      "tetrahedral_candidate_path": "dataset_release/51/phone_mesh/tofu/candidate_tets.npz",
       "parameters": {
         "bbox_mm": {
           "value": [
@@ -4724,11 +4728,23 @@
           "kind": "measured_mass_over_reconstructed_volume",
           "source": "dataset_release/51/phone_mesh/tofu/physics.json",
           "unit": "kg/m3",
-          "note": "称重质量除以封闭网格体积，供刚体仿真使用。"
+          "note": "称重质量除以封闭网格体积，供软体仿真使用。"
         },
         "xhand_contact_friction": null,
-        "young_modulus_kPa": null,
-        "poisson_ratio": null,
+        "young_modulus_kPa": {
+          "value": 29.176285205506968,
+          "kind": "low_load_press",
+          "source": "dataset_release/51/phone_mesh/tofu/physics.json",
+          "unit": "kPa",
+          "note": "低载按压的等效值，包含接触模型与控制误差。"
+        },
+        "poisson_ratio": {
+          "value": 0.4,
+          "kind": "assumed",
+          "source": "dataset_release/51/phone_mesh/tofu/physics.json",
+          "unit": "1",
+          "note": "沿用原仿真假设。"
+        },
         "reference_friction": {
           "value": 0.5,
           "kind": "borrowed_gel_simulation_preset",
@@ -4751,7 +4767,7 @@
       },
       "source_package": "dataset_release/51/phone_mesh/tofu",
       "genesis_source_settings": {
-        "model": "rigid",
+        "model": "fem",
         "mass_kg": 0.066,
         "density_kg_m3": 1475.3792407336512,
         "environment_kwargs": {
@@ -4763,7 +4779,20 @@
           "rho": 1475.3792407336512,
           "friction": 0.5
         },
-        "rigid_hand_friction": 0.5
+        "rigid_hand_friction": 0.5,
+        "fem_material": {
+          "E": 29176.285205506967,
+          "nu": 0.4,
+          "rho": 1475.3792407336512,
+          "model": "linear_corotated",
+          "friction_mu": 0.3125
+        },
+        "hand_coup_friction": 0.8,
+        "fem_options": {
+          "use_implicit_solver": true,
+          "damping_alpha": 0.0,
+          "damping_beta": 0.01
+        }
       },
       "integration_status": "unsplit_static_mesh_checks_only",
       "selection_status": "手机重建实物，替换同一 ID 的历史资产",
@@ -4771,6 +4800,7 @@
         "尺寸为尺量约值。顶面布纹、切面孔隙来自实拍，底面和边缘起伏为近似。",
         "参考摩擦沿用旧对象的候选值，未做新实物与指腹的配对标定。",
         "称重与近似尺寸推算的等效密度偏高，需复核尺寸及封闭体积。",
+        "E 为 1–3 N 条件拟合，逐轮结果差异较大。泊松比沿用假设。",
         "仅完成静态网格校验，未验证接触与损伤。"
       ],
       "replaced_baseline": {
@@ -11642,9 +11672,19 @@
         "sha256": "2ebf588ab2f2096fe2072a109e8313c6e0a1822e439fa62aaf631502c99f75e2"
       },
       {
+        "path": "dataset_release/51/phone_mesh/tofu/candidate_tets.npz",
+        "size_bytes": 31868,
+        "sha256": "152a0ebdc6ffd41d5ac527b4e701927ef4d14781b896b937fb6b2a615651f2e1"
+      },
+      {
+        "path": "dataset_release/51/phone_mesh/tofu/candidate_tets_audit.json",
+        "size_bytes": 623,
+        "sha256": "1da285f40839862de69ea01c19511c55c80942ae3cf7bf8f63c50d5efc2b3e50"
+      },
+      {
         "path": "dataset_release/51/phone_mesh/tofu/genesis.json",
-        "size_bytes": 300,
-        "sha256": "388146450a8ee2554d431a036e50d7765a421bd836118eec561b12928e2e2154"
+        "size_bytes": 594,
+        "sha256": "d1bf24e39a763a2a5acda62af39258f62dc2c402ce86e5a093135be557d2801e"
       },
       {
         "path": "dataset_release/51/phone_mesh/tofu/info.json",
@@ -11653,13 +11693,13 @@
       },
       {
         "path": "dataset_release/51/phone_mesh/tofu/object.json",
-        "size_bytes": 161,
-        "sha256": "89e3eb64d701ac1a9fe8842e65dc79f92d2ca7e0ed60a74648aa307e73e325a3"
+        "size_bytes": 160,
+        "sha256": "e2ee11b8acab6feb5e763f847b3530e19c3057bcdf2f380110487f56a949e7a1"
       },
       {
         "path": "dataset_release/51/phone_mesh/tofu/physics.json",
-        "size_bytes": 1749,
-        "sha256": "c3e16925b341e03a3b9d6c32cf6de1bbe85920194f593ffe107e51d299cc4e04"
+        "size_bytes": 3449,
+        "sha256": "83195074355118ca815e7c80d416fa060fdabd0af1ddf63b4de06c3969550daa"
       },
       {
         "path": "dataset_release/51/phone_mesh/tofu/skin.png",
@@ -11693,13 +11733,14 @@
       }
     ],
     "simulation_policy": {
-      "source": "risk_mvp/frontend/phone15.py#SOFT_IDS",
+      "source": "risk_mvp/frontend/phone15.py#PHONE19_SOFT_IDS",
       "soft_ids": [
         "ph_mini_bread",
         "ph_sponge",
-        "ph_squeeze_toy"
+        "ph_squeeze_toy",
+        "ph_tofu"
       ],
-      "note": "手机资产仅这三件按软体分类，其余按刚体。源文件、原始四面体检查和旧版本记录保留。"
+      "note": "手机资产仅列表中的物体按软体分类，其余按刚体。源文件、原始四面体检查和旧版本记录保留。"
     },
     "phone_count": 19,
     "unsplit_ids": [

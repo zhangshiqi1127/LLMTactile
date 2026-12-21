@@ -11,9 +11,15 @@ from pathlib import Path
 
 import numpy as np
 
-from risk_mvp.frontend.phone15 import MANIFEST, SOFT_IDS, SOFT_TAU_PCT, phone_objects
+from risk_mvp.frontend.phone15 import (
+    MANIFEST,
+    PHONE19_SOFT_IDS,
+    SOFT_TAU_PCT,
+    phone_objects,
+)
 
 from .assets import digest, simulator
+from .friction_reciprocal import reconcile
 from .harness import reserve
 from .press_shared import solve, test_mae
 from .records import ROOT, read, write
@@ -32,7 +38,10 @@ PRESS = (
 )
 LABELS = {
     "repeat": "局部多组",
-    "limited": "局部有限",
+    "limited": "波动或组数不足",
+    "two": "两组试用",
+    "conflict": "批次冲突",
+    "direction": "方向多组",
     "shifted": "触点未匹配",
     "proxy": "仅力比",
     "none": "缺数据",
@@ -145,6 +154,10 @@ def elastic_fit(row, active):
         and prev_error is not None
         and s["E_test_mae_mm"] < prev_error
     )
+    single = [t["single_E_Pa"] for t in v["cycle_travel"] if t["role"] == "fit"]
+    flags = v["flags"].copy()
+    if max(single) > 2 * min(single):
+        flags.append("逐轮拟合 E 相差超过两倍，不能视为实测常数")
     return {
         "fitted_Pa": s["E_candidate_Pa"],
         "previous_Pa": active["E_Pa"],
@@ -160,7 +173,7 @@ def elastic_fit(row, active):
         "cycles": v["cycle_travel"],
         "contacts": [c.get("contact_source") for c in row["cycles"]],
         "controls": v["controls"],
-        "flags": v["flags"],
+        "flags": flags,
     }
 
 
@@ -182,7 +195,9 @@ def combine(slides, presses):
         by_name
     ):
         raise ValueError("记录和 19 件实物不一致")
-    if set(SOFT_IDS) != {"ph_" + n.lower() for n in soft} or len(soft) != 3:
+    if set(PHONE19_SOFT_IDS) != {"ph_" + n.lower() for n in soft} or len(soft) != len(
+        PHONE19_SOFT_IDS
+    ):
         raise ValueError("软体与项目规则不一致")
     result = {}
     for sid, o in objects.items():
@@ -191,29 +206,30 @@ def combine(slides, presses):
         if (
             not path.is_file()
             or path.stat().st_size < 1024
-            or o["deformable"] != (sid in SOFT_IDS)
+            or o["deformable"] != (sid in PHONE19_SOFT_IDS)
         ):
             raise ValueError(f"{name} 资产或分类错误")
         orig = catalog[o["dataset_id"]]["parameters"]
         mass = round(o["mass_g"] * 0.001, 9)
         rho = orig["density_kg_m3"]["value"]
         ref = orig["reference_friction"]["value"]
-        f = friction_fit(by_name[name])
-        use = f["evidence"] == "repeat"
+        f = reconcile(friction_fit(by_name[name]), by_name[name], ref)
+        use = f["adopt"]
         param = {
             "model": "rigid",
             "mass_kg": mass,
             "friction": f["mu_k_candidate"] if use else ref,
         }
         e = None
-        if sid in SOFT_IDS:
+        if sid in PHONE19_SOFT_IDS:
             s = soft[name]
             if not (
                 np.isclose(s["summary"]["mass_g"], o["mass_g"])
                 and np.isclose(s["summary"]["density_kg_m3"], rho)
             ):
                 raise ValueError(f"{name} 按压资产与清单不符")
-            e = elastic_fit(s, read(path.parent / "physics.json")["estimated"])
+            physics = read(path.parent / "physics.json")
+            e = elastic_fit(s, physics.get("press_baseline", physics["estimated"]))
             param.update(
                 model="fem",
                 E_Pa=e["fitted_Pa"] if e["use_fit"] else e["previous_Pa"],
@@ -235,7 +251,7 @@ def combine(slides, presses):
             "mass_g": round(o["mass_g"], 5),
             "density_kg_m3": rho,
             "bbox_mm": o["bbox_mm"],
-            "damage_force_N": None if e else o["damage_N"],
+            "damage_force_N": o["damage_N"],
             "deformation_limit_pct": SOFT_TAU_PCT.get(sid),
             "reference_friction": ref,
             "friction_source": "paired_candidate" if use else "reference",
@@ -244,7 +260,7 @@ def combine(slides, presses):
             "selected": param,
         }
     return {
-        "version": 1,
+        "version": 2,
         "calibrated": False,
         "manifest_sha256": digest(MANIFEST),
         "friction_interface": "XHand index",
@@ -253,7 +269,7 @@ def combine(slides, presses):
         "press_episodes": len(presses["inputs"]),
         "notes": [
             "质量为称重值，密度由重建体积换算，损伤限值沿用项目设置。",
-            "非标定参数。食指滑动只在局部多组通过时替换参考值。未估计静摩擦和桌面摩擦。",
+            "非标定参数。食指滑动按局部多组或留组方向预测筛选。两组试用单独标注。未估计静摩擦和桌面摩擦。",
             "E 为条件等效值。ν 沿用假设。第三轮用于筛选，无独立外部验证。",
         ],
         "objects": result,
@@ -277,7 +293,9 @@ def export(out, report):
                 "friction_evidence",
                 "mu_k_candidate",
                 "ratio_proxy",
-                "blocks",
+                "local_blocks",
+                "groups_used",
+                "method",
                 "E_used_Pa",
                 "E_fit_Pa",
                 "nu_assumed",
@@ -301,6 +319,8 @@ def export(out, report):
                     f["mu_k_candidate"],
                     f["sensor_ratio_proxy"],
                     f["matched_blocks"],
+                    f["groups_used"],
+                    f["method"],
                     p.get("E_Pa"),
                     e.get("fitted_Pa"),
                     p.get("nu"),
@@ -350,8 +370,8 @@ def render(out, report, paths):
         return "—" if v is None else f"{v:.3f}"
 
     objects = report["objects"]
-    estimates = sum(
-        o["sliding"]["mu_k_candidate"] is not None for o in objects.values()
+    repeated = sum(
+        o["sliding"]["evidence"] in ("repeat", "direction") for o in objects.values()
     )
     passed = sum(o["friction_source"] == "paired_candidate" for o in objects.values())
     body = []
@@ -364,6 +384,8 @@ def render(out, report, paths):
             note = "采用拟合" if e["use_fit"] else "保留原值"
             if e["fit_status"] == "history_dependent":
                 note += " · 疑似残余形变"
+            if any("相差超过两倍" in warning for warning in e["flags"]):
+                note += " · 单轮差异大"
             soft.append(f"""<tr><th>{name}</th><td>{e["previous_Pa"] / 1000:.2f}</td>
               <td>{e["fitted_Pa"] / 1000:.2f}</td><td><b>{p["E_Pa"] / 1000:.2f}</b></td>
               <td>{p["nu"]:.2f}</td><td>{readings}</td>
@@ -371,24 +393,32 @@ def render(out, report, paths):
         used = o["friction_source"] == "paired_candidate"
         status = "采用候选" if used else "保留参考"
         logs = []
-        for item in f["sources"]:
+        if f["evidence"] == "two" and used:
+            status = "试用候选"
+        elif f["evidence"] == "direction" and not used:
+            status = "参考误差更小"
+        for item, check in zip(f["sources"], f["direction_checks"], strict=True):
             ds = item["dataset"]
             pair = " / ".join(fmt(v) for v in item["direction_ratios"])
+            validation = ""
+            if check["n"] >= 2:
+                validation = f"留组力方向误差　参考 {check['reference_angle_deg']:.2f}° → 拟合 {check['median_angle_deg']:.2f}°"
             logs.append(f"""<p>{link(paths[ds], ds)} 第 {item["episode"]} 条　正反向 {item["strokes"][0]} / {item["strokes"][1]} 趟　力比 {pair}　
-            局部配对 {item["local_pairs"]} 对，其中同组 {item["same_group_pairs"]} 对。通过时间检查并合组后 {[round(v, 3) for v in item["matched_blocks"]]} </p>""")
+            局部配对 {item["local_pairs"]} 对，其中同组 {item["same_group_pairs"]} 对。局部组值 {[round(v, 3) for v in item["matched_blocks"]]}<br>
+            整组方向通过 {check["n"]}/{check["total"]} 组，μ {fmt(check["mu"])}。{validation}</p>""")
         drift = f["max_leave_one_out_change_fraction"]
         spread = "—" if drift is None else f"{100 * drift:.1f}%"
         body.append(f"""<tr data-filter="{f["evidence"]}"><th><details><summary>{name} <small>{escape(o["name"])}</small></summary>
           <div>{"".join(logs)}去掉一组后，估计中位数最大变化 {spread}。<br>密度 {o["density_kg_m3"]:.1f} kg/m³</div></details></th>
           <td>{o["mass_g"]:.2f}</td><td>{fmt(f["sensor_ratio_proxy"])}</td><td>{fmt(f["mu_k_candidate"])}</td>
-          <td>{f["matched_blocks"]}</td><td>{LABELS[f["evidence"]]}</td><td>{fmt(o["reference_friction"])}</td>
+          <td>{f["groups_used"]}</td><td>{LABELS[f["evidence"]]}</td><td>{fmt(o["reference_friction"])}</td>
           <td><b>{p["friction"]:.3f}</b></td><td class="{"yes" if used else ""}">{status}</td></tr>""")
     template = Path(__file__).with_name("phone19.html").read_text()
     for k, v in {
         "soft": "".join(soft),
         "rows": "".join(body),
         "press": link(paths["press"], "查看按压记录及力曲线 ↗"),
-        "estimates": estimates,
+        "repeated": repeated,
         "passed": passed,
         "episodes": report["slide_episodes"],
     }.items():

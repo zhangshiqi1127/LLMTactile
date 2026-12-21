@@ -41,9 +41,11 @@ def files(name):
     }
 
 
-def publish(batch):
+def publish(batch, press=None):
     """Build the four tracked bundles from verified local outputs, without recording raw captures."""
     sys.path.insert(0, str(ROOT))
+    from risk_mvp.frontend.phone15 import PHONE19_SOFT_IDS
+    from scripts.integrate_phone_assets_dataset_v1 import tet_worker
     from scripts.phone_physics.assets import geometry, positive, simulator
 
     baseline = {o["id"]: o for o in read(ROOT / BASE)["objects"]}
@@ -61,8 +63,9 @@ def publish(batch):
         dest = ROOT / ASSETS / name
         obj = read(ROOT / "phone_captures" / name / "object.json")
         mass = positive(obj["mass_g"], "mass_g")
-        if obj["body_type"] != "rigid" or obj["name"] != name:
-            raise ValueError(f"{name} 需要已标注的刚体数据")
+        soft = "ph_" + name.lower() in PHONE19_SOFT_IDS
+        if obj["body_type"] != ("soft" if soft else "rigid") or obj["name"] != name:
+            raise ValueError(f"{name} 物体类型与项目规则不符")
         info = read(src / "asset/info.json")
         geom, mesh = geometry(name, src)
         if (
@@ -76,6 +79,38 @@ def publish(batch):
         geom["file"] = files(name)["closed_surface_ply"]
         mu = baseline[ident]["parameters"]["reference_friction"]["value"]
         params = {"model": "rigid", "mass_kg": mass / 1000, "friction": mu}
+        if soft:
+            if press is not None:
+                rows = [
+                    r
+                    for r in read(press / "estimates.json")["results"]
+                    if r["name"] == name
+                ]
+                (r,) = rows
+                s = r["summary"]
+                if (
+                    s.get("E_status") != "conditional"
+                    or s["E_fit_cycles"] != 2
+                    or s["E_test_mae_mm"] is None
+                ):
+                    raise ValueError("按压辨识未通过")
+                fit = {
+                    "mesh_sha256": r["mesh"]["sha256"],
+                    "mass_g": s["mass_g"],
+                    "E_Pa": s["E_candidate_Pa"],
+                    "nu": s["nu_assumed"],
+                    "E_prior_Pa": s["E_prior_Pa"],
+                    "load_N": s["E_load_range_N"],
+                    "prior_mae_mm": s["prior_test_mae_mm"],
+                    "fit_mae_mm": s["E_test_mae_mm"],
+                    "no_correction_E_Pa": s["E_no_correction_Pa"],
+                    "cycles": r["indentation"]["cycle_travel"],
+                }
+            else:
+                fit = read(dest / "physics.json")["press_fit"]
+            if fit["mesh_sha256"] != geom["sha256"] or fit["mass_g"] != mass:
+                raise ValueError(f"{name} 的按压辨识与当前几何或质量不匹配")
+            params.update(model="fem", E_Pa=fit["E_Pa"], nu=fit["nu"])
         genesis = simulator(params, geom["volume_m3"])
         params["density_kg_m3"] = genesis["density_kg_m3"]
         warnings = ["参考摩擦沿用旧对象的候选值，未做新实物与指腹的配对标定。"]
@@ -89,7 +124,7 @@ def publish(batch):
             "name": name,
             "estimated": params,
             "measured_mass_kg": params["mass_kg"],
-            "body_type": "rigid",
+            "body_type": obj["body_type"],
             "geometry": geom,
             "genesis": genesis,
             "warnings": warnings,
@@ -100,6 +135,11 @@ def publish(batch):
                 "density_kg_m3": "mass_over_closed_mesh_volume",
             },
         }
+        if soft:
+            physics["press_fit"] = fit
+            physics["press_baseline"] = {"E_Pa": fit["E_prior_Pa"], "nu": fit["nu"]}
+            physics["sources"].update(E_Pa="low_load_press", nu="legacy_assumption")
+            warnings.append("E 为 1–3 N 条件拟合，逐轮结果差异较大。泊松比沿用假设。")
         dest.mkdir(parents=True, exist_ok=True)
         for key in (
             "path",
@@ -122,15 +162,19 @@ def publish(batch):
             ("genesis", genesis),
         ):
             write(dest / files(name)[key], record)
+        if soft:
+            tet_worker(name, folder=dest, surface=geom["file"])
 
 
 def updated_record(previous, name):
     folder = ASSETS / name
     paths = {k: (folder / v).as_posix() for k, v in files(name).items()}
     obj, info, p = [read(ROOT / paths[k]) for k in ("object", "info", "physics")]
+    soft = obj["body_type"] == "soft"
     if (
         obj["name"] != name
-        or obj["body_type"] != "rigid"
+        or obj["body_type"] != p["body_type"]
+        or p["estimated"]["model"] != ("fem" if soft else "rigid")
         or p["measured_mass_kg"] != obj["mass_g"] / 1000
     ):
         raise ValueError(f"{name} 质量或类型与配置不一致")
@@ -177,12 +221,36 @@ def updated_record(previous, name):
             "measured_mass_over_reconstructed_volume",
             "physics",
             "kg/m3",
-            "称重质量除以封闭网格体积，供刚体仿真使用。",
+            "称重质量除以封闭网格体积，供软体仿真使用。"
+            if soft
+            else "称重质量除以封闭网格体积，供刚体仿真使用。",
         ),
         "xhand_contact_friction": None,
         "young_modulus_kPa": None,
         "poisson_ratio": None,
     }
+    if soft:
+        paths["tetrahedra_npz"] = (folder / "candidate_tets.npz").as_posix()
+        paths["tetrahedra_audit"] = (folder / "candidate_tets_audit.json").as_posix()
+        audit = read(ROOT / paths["tetrahedra_audit"])
+        if (
+            hashlib.sha256((ROOT / paths["tetrahedra_npz"]).read_bytes()).hexdigest()
+            != audit["sha256"]
+        ):
+            raise ValueError("四面体校验和不匹配")
+        geom.update(
+            tetrahedra_npz=paths["tetrahedra_npz"], tetrahedra_sha256=audit["sha256"]
+        )
+        par["young_modulus_kPa"] = field(
+            p["estimated"]["E_Pa"] / 1000,
+            "low_load_press",
+            "physics",
+            "kPa",
+            "低载按压的等效值，包含接触模型与控制误差。",
+        )
+        par["poisson_ratio"] = field(
+            p["estimated"]["nu"], "assumed", "physics", "1", "沿用原仿真假设。"
+        )
     for key in ("reference_friction", "damage_force_N"):
         par[key] = copy.deepcopy(previous["parameters"][key])
         par[key]["transfer_status"] = (
@@ -193,12 +261,12 @@ def updated_record(previous, name):
         "id": previous["id"],
         "name": previous["name"],
         "group": previous["group"],
-        "representation": "rigid_candidate",
+        "representation": "deformable_candidate" if soft else "rigid_candidate",
         "geometry_source": paths["object"],
         "geometry_source_record": geom,
         "asset_paths": paths,
         "visual_preview_path": paths["path"],
-        "tetrahedral_candidate_path": None,
+        "tetrahedral_candidate_path": paths.get("tetrahedra_npz"),
         "parameters": par,
         "source_package": folder.as_posix(),
         "genesis_source_settings": p["genesis"],
@@ -270,11 +338,20 @@ if __name__ == "__main__":
 
     parser = argparse.ArgumentParser()
     parser.add_argument("batch", type=Path)
-    publish(parser.parse_args().batch)
+    parser.add_argument(
+        "--press", type=Path, help="联合按压目录。省略则沿用已核对的拟合记录。"
+    )
+    args = parser.parse_args()
+    publish(args.batch, args.press)
+    from phone_policy import apply_phone_policy
+
+    from risk_mvp.frontend.phone15 import PHONE19_SOFT_IDS
+
     for kind in ("phone_reconstruction", "confirmed"):
         path = ROOT / f"docs/dataset_51_{kind}_v1.json"
         data = read(path)
         apply_updates(data)
+        apply_phone_policy(data, PHONE19_SOFT_IDS)
         write(path, data)
         if kind == "confirmed":
             write(ROOT / "dataset_release/51/manifest.json", data)

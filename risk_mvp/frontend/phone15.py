@@ -109,13 +109,15 @@ def phone_objects(manifest: Path = MANIFEST, *, include_unsplit=False) -> dict:
 
 
 SOFT_IDS = ('ph_sponge', 'ph_mini_bread', 'ph_squeeze_toy')
+# The original split and soft benchmark still cover only the original 15.
+PHONE19_SOFT_IDS = (*SOFT_IDS, 'ph_tofu')
 SOFT_TAU_PCT = {s: 10. for s in SOFT_IDS}   # FEM damage: max deformation d > 10 % (user, 2026-12-20)
 
 
 def deformable_ids(objs: dict = None) -> set:
-    """The soft objects (SOFT_IDS) among objs."""
+    """Include tofu only when the four unassigned objects are requested."""
     objs = objs or phone_objects()
-    return {s for s in objs if s in SOFT_IDS}
+    return {s for s in objs if s in PHONE19_SOFT_IDS}
 
 
 def install(manifest: Path = MANIFEST, *, include_unsplit=False) -> dict:

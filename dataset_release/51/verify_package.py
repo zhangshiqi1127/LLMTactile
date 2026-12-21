@@ -38,8 +38,8 @@ with zipfile.ZipFile(archive) as z:
     replacements = {}
     for key in ('docs/dataset_51_confirmed_v1.json', 'docs/dataset_51_phone_reconstruction_v1.json'):
         packed = json.loads(z.read(key))
-        apply_phone_policy(packed, manifest['phone_integration']['simulation_policy']['soft_ids'])
         apply_updates(packed)
+        apply_phone_policy(packed, manifest['phone_integration']['simulation_policy']['soft_ids'])
         current = manifest if 'confirmed' in key else json.loads((root/key).read_text())
         assert packed == current, f'unexpected difference in {key}'
         replacements[key] = json.dumps(current, ensure_ascii=False, indent=2).encode() + b'\n'
@@ -92,11 +92,13 @@ with zipfile.ZipFile(archive) as z:
             raise SystemExit('Choose an unused .zip path and checksum name')
         report = 'docs/dataset_51_phone_reconstruction_v1.md'
         replacements[report] = (root/report).read_bytes()
-        for filename in ('manifest.json', 'damage-ranking.json', 'damage-ranking.md', 'README.md'):
+        for filename in ('manifest.json', 'damage-ranking.json', 'damage-ranking.md', 'README.md', 'interaction_candidates.json'):
             path = release / filename
             name = path.relative_to(root).as_posix()
             assert name not in names
             additions[name] = path.read_bytes()
+        assert json.loads((release / 'interaction_candidates.json').read_text())['manifest_sha256'] == hashlib.sha256((release / 'manifest.json').read_bytes()).hexdigest()
+        additions['docs/phone19_parameters.md'] = (root/'docs/phone19_parameters.md').read_bytes()
         target.parent.mkdir(parents=True, exist_ok=True)
         with zipfile.ZipFile(target, 'x') as out:
             for entry in z.infolist():

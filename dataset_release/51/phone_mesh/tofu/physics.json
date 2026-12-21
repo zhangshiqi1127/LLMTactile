@@ -1,13 +1,15 @@
 {
   "name": "tofu",
   "estimated": {
-    "model": "rigid",
+    "model": "fem",
     "mass_kg": 0.066,
     "friction": 0.5,
+    "E_Pa": 29176.285205506967,
+    "nu": 0.4,
     "density_kg_m3": 1475.3792407336512
   },
   "measured_mass_kg": 0.066,
-  "body_type": "rigid",
+  "body_type": "soft",
   "geometry": {
     "file": "tofu_surface.ply",
     "sha256": "6fe9f3cfdee1f35abd6ccc7d22fc6bf442f6c91b5c1965701123479222536e3d",
@@ -44,7 +46,7 @@
     ]
   },
   "genesis": {
-    "model": "rigid",
+    "model": "fem",
     "mass_kg": 0.066,
     "density_kg_m3": 1475.3792407336512,
     "environment_kwargs": {
@@ -56,16 +58,80 @@
       "rho": 1475.3792407336512,
       "friction": 0.5
     },
-    "rigid_hand_friction": 0.5
+    "rigid_hand_friction": 0.5,
+    "fem_material": {
+      "E": 29176.285205506967,
+      "nu": 0.4,
+      "rho": 1475.3792407336512,
+      "model": "linear_corotated",
+      "friction_mu": 0.3125
+    },
+    "hand_coup_friction": 0.8,
+    "fem_options": {
+      "use_implicit_solver": true,
+      "damping_alpha": 0.0,
+      "damping_beta": 0.01
+    }
   },
   "warnings": [
     "参考摩擦沿用旧对象的候选值，未做新实物与指腹的配对标定。",
-    "称重与近似尺寸推算的等效密度偏高，需复核尺寸及封闭体积。"
+    "称重与近似尺寸推算的等效密度偏高，需复核尺寸及封闭体积。",
+    "E 为 1–3 N 条件拟合，逐轮结果差异较大。泊松比沿用假设。"
   ],
   "sources": {
     "model": "project_phone_policy",
     "mass_kg": "object.json",
     "friction": "legacy_reference_unvalidated",
-    "density_kg_m3": "mass_over_closed_mesh_volume"
+    "density_kg_m3": "mass_over_closed_mesh_volume",
+    "E_Pa": "low_load_press",
+    "nu": "legacy_assumption"
+  },
+  "press_fit": {
+    "mesh_sha256": "6fe9f3cfdee1f35abd6ccc7d22fc6bf442f6c91b5c1965701123479222536e3d",
+    "mass_g": 66.0,
+    "E_Pa": 29176.285205506967,
+    "nu": 0.4,
+    "E_prior_Pa": 10000,
+    "load_N": [
+      1.0,
+      3.0
+    ],
+    "prior_mae_mm": 2.3929990476194134,
+    "fit_mae_mm": 0.6779367309683642,
+    "no_correction_E_Pa": 13836.619418378727,
+    "cycles": [
+      {
+        "episode": 2,
+        "dataset": "1221_press_index_4",
+        "cycle": 1,
+        "role": "fit",
+        "at_1N_mm": 45.63215111388037,
+        "span_mm": 4.397545256688758,
+        "single_E_Pa": 24718.948668890218,
+        "at_limit": false
+      },
+      {
+        "episode": 2,
+        "dataset": "1221_press_index_4",
+        "cycle": 2,
+        "role": "fit",
+        "at_1N_mm": 48.34190896513127,
+        "span_mm": 3.136464672058864,
+        "single_E_Pa": 79988.94995221953,
+        "at_limit": false
+      },
+      {
+        "episode": 2,
+        "dataset": "1221_press_index_4",
+        "cycle": 3,
+        "role": "test",
+        "at_1N_mm": 49.17212577444936,
+        "span_mm": 3.159401245412262
+      }
+    ]
+  },
+  "press_baseline": {
+    "E_Pa": 10000,
+    "nu": 0.4
   }
 }

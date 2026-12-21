@@ -37,7 +37,7 @@ def apply_phone_policy(data, soft_ids):
         o["representation"] == "deformable_candidate" for o in data["objects"]
     )
     data["phone_integration"]["simulation_policy"] = {
-        "source": "risk_mvp/frontend/phone15.py#SOFT_IDS",
+        "source": "risk_mvp/frontend/phone15.py#PHONE19_SOFT_IDS",
         "soft_ids": sorted(soft_ids),
-        "note": "手机资产仅这三件按软体分类，其余按刚体。源文件、原始四面体检查和旧版本记录保留。",
+        "note": "手机资产仅列表中的物体按软体分类，其余按刚体。源文件、原始四面体检查和旧版本记录保留。",
     }

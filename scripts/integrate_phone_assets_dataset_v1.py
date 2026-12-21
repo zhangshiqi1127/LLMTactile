@@ -55,20 +55,24 @@ def checksum(path):
     return h.hexdigest()
 
 
-def tet_worker(name):
+def tet_worker(name, *, folder=None, surface="smoke.obj"):
     import numpy as np
     import tetgen
     import trimesh
     from scipy.spatial import cKDTree
 
-    folder=DEST/name
+    folder=folder or DEST/name
     p=read(folder/'physics.json')
-    mesh=trimesh.load(folder/'smoke.obj',force='mesh',process=False)
+    mesh=trimesh.load(folder/surface,force='mesh',process=False)
     if not mesh.is_watertight or not mesh.is_winding_consistent or mesh.volume <= 0:
-        raise ValueError('smoke OBJ is not a positive-volume closed surface')
+        raise ValueError('expected a positive-volume closed surface')
     shell=p['geometry']['thin_shell']
     # Same TetGen options as the package's native.py smoke path. Q only quiets output.
     switches='pQ' if shell else 'pq1.3/7a'+format(mesh.volume/500,'.16f')+'YQ'
+    if surface != 'smoke.obj':
+        from scripts.phone_physics.elastic import proxy
+        mesh,_=proxy(mesh)
+        switches='pq1.3/7YQa'+format(mesh.volume/500,'.14f')
     vertices,tets,*_=tetgen.TetGen(np.asarray(mesh.vertices,dtype=np.float64),
         np.asarray(mesh.faces,dtype=np.int32)).tetrahedralize(switches=switches)
     vertices=np.asarray(vertices,dtype=np.float64);tets=np.asarray(tets,dtype=np.int32)
@@ -89,7 +93,7 @@ def tet_worker(name):
         'implied_mass_g':float(vol.sum()*p['estimated']['density_kg_m3']*1000),
         'surface_mapping_max_error_m':float(distances.max()),'min_tet_volume_m3':float(vol.min()),
         'path':rel(candidate),'sha256':checksum(candidate),
-        'note':'按原始 smoke 网格及同等 TetGen 选项新生成的候选；仅几何检查，非原 native_check 的体网格回放，也不代表抓取动态验证。'}
+        'note':f'以 {surface} 的等体积按压代理生成，完成静态几何检查。' if surface!='smoke.obj' else '按原始 smoke 网格及同等 TetGen 选项新生成的候选；仅几何检查，非原 native_check 的体网格回放，也不代表抓取动态验证。'}
     (folder/'candidate_tets_audit.json').write_text(json.dumps(result,ensure_ascii=False,indent=2)+'\n')
     print(json.dumps(result,ensure_ascii=False),flush=True)
 
@@ -200,7 +204,7 @@ def main():
     # Keep the source mesh audit separate from the subset selected for simulation.
     sys.path.insert(0, str(ROOT))
     sys.path.insert(0, str(ROOT/'dataset_release/51'))
-    from risk_mvp.frontend.phone15 import SOFT_IDS
+    from risk_mvp.frontend.phone15 import PHONE19_SOFT_IDS
     from phone_policy import apply_phone_policy
     from phone_updates import apply_updates
     source_fem=[r['name'] for r in rows if r['model']=='fem']
@@ -227,12 +231,12 @@ def main():
     for path in sorted(p for p in DEST.rglob('*') if p.is_file()):
         new_files.append({'path':rel(path),'size_bytes':path.stat().st_size,'sha256':checksum(path)})
     data['phone_integration']['asset_files']=new_files
-    apply_phone_policy(data, SOFT_IDS)
     apply_updates(data)
+    apply_phone_policy(data, PHONE19_SOFT_IDS)
     file=ROOT/'docs/dataset_51_phone_reconstruction_v1.json'
     file.write_text(json.dumps(data,ensure_ascii=False,indent=2)+'\n')
     (DEST/'dataset_manifest.json').write_text(json.dumps(data,ensure_ascii=False,indent=2)+'\n')
-    print('DONE',len(data['objects']),'objects,',data['phone_integration']['replacement_count'],'replaced,',len(ADD),'added, phone FEM',len(SOFT_IDS),'source tet pass',sum(x['status']=='pass_static_mesh_checks' for x in tet_results.values()),flush=True)
+    print('DONE',len(data['objects']),'objects,',data['phone_integration']['replacement_count'],'replaced,',len(ADD),'added, phone FEM',len(PHONE19_SOFT_IDS),'source tet pass',sum(x['status']=='pass_static_mesh_checks' for x in tet_results.values()),flush=True)
 
 
 if __name__=='__main__':main()
