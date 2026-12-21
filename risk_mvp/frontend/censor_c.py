@@ -26,6 +26,18 @@ threshold, on the 15 phone objects (user's decisions, 2026-12-20):
   python risk_mvp/frontend/censor_c.py run --grades $C/astra/grades.json -- run ... (method grade_table)
   python risk_mvp/frontend/censor_c.py train --data $C/data --grades $C/astra/grades.json --out $C/translator
   python risk_mvp/frontend/censor_c.py props --grades .. --astra-numbers <astra_props.json of grasp-AI> --out $C/props
+
+Task censor-F (user, 2026-12-21; offline estimate docs/offline/window_offline_2026-12-21): no allocator, no
+force-ratio slip reflex.
+  belief     --belief <props.json> --belief-q Q: the thumb force fixed for the whole grasp at the belief's
+             Q-quantile of the object's damage threshold, median x exp(sigma_log x z_Q) (the log-normal of props:
+             translator median and sigma; P(break) = Q if the thumb, the largest finger force, judges it), <= FMAX_N;
+             the other pressing fingers at the finger set's ratio (as --level / --grades).
+  slip       --slip-mm X (with --belief): during the lift and the hold, the slip of the object in the hand = the
+             largest displacement, in the wrist frame, of the points of the object where the fingers touched at
+             the start of the lift (object frame, so it includes rotation). Above X mm: every pressing finger x
+             SLIP_STEP, at most to the belief's SLIP_CAP_Q quantile (thumb), then the reference is taken again (the
+             next tighten needs another X mm) after SLIP_COOLDOWN ticks.
 """
 from __future__ import annotations
 
@@ -48,6 +60,7 @@ ASTRA_SCALE = 4.     # one fixed factor for all objects: about the geometric mea
                      # dataset range's geometric mean over Astra's (3.9; grasp-AI answers); not fitted per object
 SIGMA_REGION = .05   # one region: the region offset is ~0
 TOUCH_MIN_N = .05
+BELIEF_Q, SLIP_STEP, SLIP_CAP_Q, SLIP_COOLDOWN, FMAX_N = .1, 1.1, .2, 5, 25.
 
 PROMPT = """You are helping a robot hand pick up an object without crushing, denting, bruising or cracking it.
 
@@ -164,13 +177,114 @@ def install_fixed(thumb_N):
     H.SimRunner = Runner
 
 
+def belief_force(props: dict, q: float) -> dict:
+    """{object: the q-quantile (N) of its log-normal damage threshold}, <= FMAX_N."""
+    from scipy.stats import norm
+    z = float(norm.ppf(q))
+    return {o: round(min(FMAX_N, float(np.sqrt(v['safe_force_N'][0]*v['safe_force_N'][1]))
+                         * float(np.exp(float(v.get('sigma_log', .5))*z))), 4) for o, v in props.items()}
+
+
+class SlipTighten:
+    """on_tick part: tighten every pressing finger when the object has slipped more than mm in the hand."""
+
+    def __init__(self, sc, fingers, targets: dict, cap_thumb: float, mm: float, step: float = SLIP_STEP,
+                 cooldown: int = SLIP_COOLDOWN):
+        self.sc, self.fingers, self.targets = sc, tuple(fingers), targets
+        E = self.E = sc.E
+        self.base = {f: np.asarray(targets[f], float).copy() for f in self.fingers}
+        thumb = self.base.get('thumb', next(iter(self.base.values())))
+        self.max_scale = np.maximum(1., cap_thumb/np.maximum(thumb, 1e-6))
+        self.mm, self.step, self.cooldown = float(mm), float(step), int(cooldown)
+        self.scale = np.ones(E)
+        self.anchor = [None]*E            # (n, 3) object-frame points
+        self.ref = [None]*E               # (n, 3) their wrist-frame positions at the reference
+        self.first_ref = [None]*E
+        self.last = np.full(E, -10**6)
+        self.tick = 0
+        self.slip_max_mm = np.zeros(E)
+        self.events = [[] for _ in range(E)]
+
+    def _hand(self, pts_obj, center, R, wp, Rw):
+        world = pts_obj@R.T+center
+        return (world-wp)@Rw
+
+    def update(self, c, phase):
+        from risk_mvp.scene import quat_to_mat
+        self.tick += 1
+        if phase not in ('lift', 'hold'):
+            return
+        center, R = self.sc.object_pose()
+        wp, wq = self.sc.wrist_pose()
+        Rw = quat_to_mat(wq)
+        for e in range(self.E):
+            if self.anchor[e] is None:
+                pts = [np.asarray(c[f]['point'][e], float) for f in self.fingers if bool(np.asarray(c[f]['has'])[e])]
+                pts = np.array(pts) if pts else center[e][None]
+                self.anchor[e] = (pts-center[e])@R[e]
+                self.ref[e] = self._hand(self.anchor[e], center[e], R[e], wp[e], Rw[e])
+                self.first_ref[e] = self.ref[e].copy()
+                continue
+            now = self._hand(self.anchor[e], center[e], R[e], wp[e], Rw[e])
+            total = 1000*float(np.linalg.norm(now-self.first_ref[e], axis=1).max())
+            self.slip_max_mm[e] = max(self.slip_max_mm[e], total)
+            d = 1000*float(np.linalg.norm(now-self.ref[e], axis=1).max())
+            if d > self.mm and self.tick-self.last[e] >= self.cooldown and self.scale[e] < self.max_scale[e]-1e-9:
+                self.scale[e] = min(self.scale[e]*self.step, self.max_scale[e])
+                for f in self.fingers:
+                    self.targets[f][e] = self.base[f][e]*self.scale[e]
+                self.last[e] = self.tick
+                self.ref[e] = now
+                self.events[e].append((self.tick, round(d, 2), round(float(self.scale[e]), 3)))
+
+    def summary(self, e) -> dict:
+        return dict(mode='belief_slip', slip_mm=self.mm, slip_max_mm=round(float(self.slip_max_mm[e]), 2),
+                    tightens=len(self.events[e]), scale=round(float(self.scale[e]), 3),
+                    max_scale=round(float(self.max_scale[e]), 3),
+                    final_forces={f: round(float(self.targets[f][e]), 3) for f in self.fingers},
+                    events=self.events[e][:20])
+
+
+def install_slip(caps: dict, mm: float):
+    """Wrap grasp/episode.run_grasp_episode (this process): SlipTighten in the on_tick, its summary in each row's
+    force_module."""
+    from risk_mvp.grasp import episode as GE
+    if getattr(GE, '_censor_slip', False):
+        return
+    orig = GE.run_grasp_episode
+
+    def wrapped(sc, spec, rel, quats, fingers=None, targets=None, on_tick=None, **kw):
+        targets = {f: np.array(np.broadcast_to(np.asarray(v, float), (sc.E,))) for f, v in (targets or {}).items()}
+        st = SlipTighten(sc, fingers or tuple(targets), targets, caps[CURRENT['oid']], mm)
+
+        def tick(c, phase, att):
+            st.update(c, phase)
+            if on_tick is not None:
+                on_tick(c, phase, att)
+        rows, extra = orig(sc, spec, rel, quats, fingers=fingers, targets=targets, on_tick=tick, **kw)
+        for e, row in enumerate(rows):
+            row['force_module'] = st.summary(e)
+        return rows, extra
+    GE.run_grasp_episode = wrapped
+    GE._censor_slip = True
+
+
 def cmd_run(a):
     from risk_mvp.frontend import phone15, eval_stages
     phone15.install()
     install_sustained()
-    if a.level is not None and a.grades is not None:
-        sys.exit('--level or --grades, not both')
-    if a.level is not None:
+    if sum(x is not None for x in (a.level, a.grades, a.belief)) > 1:
+        sys.exit('one of --level, --grades, --belief')
+    if a.slip_mm is not None and a.belief is None:
+        sys.exit('--slip-mm needs --belief')
+    forces = None
+    if a.belief is not None:
+        props = json.loads(a.belief.read_text())
+        forces = belief_force(props, a.belief_q)
+        install_fixed(forces)
+        if a.slip_mm is not None:
+            install_slip(belief_force(props, SLIP_CAP_Q), a.slip_mm)
+    elif a.level is not None:
         install_fixed(float(a.level))
     elif a.grades is not None:
         g = json.loads(a.grades.read_text())
@@ -180,7 +294,9 @@ def cmd_run(a):
     eval_stages.main()
     if '--out' in rest:
         out = Path(rest[rest.index('--out')+1])
-        (out/'level.json').write_text(json.dumps(dict(level=a.level, grades=str(a.grades) if a.grades else None))+'\n')
+        (out/'level.json').write_text(json.dumps(dict(level=a.level, grades=str(a.grades) if a.grades else None,
+                                                      belief=str(a.belief) if a.belief else None, belief_q=a.belief_q,
+                                                      slip_mm=a.slip_mm, thumb_N=forces))+'\n')
 
 
 # ---------------------------------------------------------------- data -> CensorBayes samples
@@ -335,6 +451,9 @@ def main(argv=None):
     r = sub.add_parser('run', help='eval_stages.py with fixed thumb force (--level / --grades); rest after --')
     r.add_argument('--level', type=float, default=None)
     r.add_argument('--grades', type=Path, default=None)
+    r.add_argument('--belief', type=Path, default=None, help='props.json: thumb fixed at the belief quantile')
+    r.add_argument('--belief-q', type=float, default=BELIEF_Q)
+    r.add_argument('--slip-mm', type=float, default=None, help='with --belief: tighten after this slip (mm)')
     r.add_argument('rest', nargs=argparse.REMAINDER)
     t = sub.add_parser('train')
     t.add_argument('--data', type=Path, required=True)

@@ -70,3 +70,50 @@ def test_translator_learns_the_grade(tmp_path):
     b = C.belief(ens, grades, info)
     assert b['ph_a']['median_N'] < b['ph_b']['median_N']
     assert all(np.isfinite(v['sigma_log']) and v['sigma_log'] > 0 for v in b.values())
+
+
+def test_belief_force_and_slip_tighten():
+    """censor-F: thumb fixed at the belief's 10 % quantile; slip > X mm of the touched points in the wrist frame
+    tightens every pressing finger x SLIP_STEP, at most to the cap, once per X mm, after the cooldown."""
+    import numpy as np
+    from risk_mvp.frontend import censor_c as C
+    f = C.belief_force({'a': dict(safe_force_N=[10., 10.], sigma_log=.5), 'b': dict(safe_force_N=[100., 100.])}, .1)
+    assert abs(f['a']-10*np.exp(.5*-1.2816)) < 1e-3 and f['b'] == C.FMAX_N
+
+    class Sc:
+        E = 1
+
+        def __init__(self):
+            self.obj = np.zeros(3)
+
+        def object_pose(self):
+            return self.obj[None].copy(), np.eye(3)[None]
+
+        def wrist_pose(self):
+            return np.zeros((1, 3)), np.array([[1., 0, 0, 0]])
+    sc = Sc()
+    tg = dict(thumb=np.array([2.]), index=np.array([1.]))
+    st = C.SlipTighten(sc, ('thumb', 'index'), tg, cap_thumb=2.5, mm=2., cooldown=1)
+    c = {g: dict(point=np.array([[.01, 0, 0]]), has=np.array([True])) for g in ('thumb', 'index')}
+    st.update(c, 'close')
+    assert st.anchor[0] is None
+    st.update(c, 'lift')                                  # reference
+    sc.obj = np.array([0, 0, -.0015])                     # 1.5 mm: nothing
+    st.update(c, 'lift')
+    assert tg['thumb'][0] == 2.
+    sc.obj = np.array([0, 0, -.0025])                     # 2.5 mm: tighten x 1.1, both fingers
+    st.update(c, 'hold')
+    assert abs(tg['thumb'][0]-2.2) < 1e-9 and abs(tg['index'][0]-1.1) < 1e-9
+    sc.obj = np.array([0, 0, -.004])                      # 1.5 mm more since the new reference: nothing
+    st.update(c, 'hold')
+    assert abs(tg['thumb'][0]-2.2) < 1e-9
+    sc.obj = np.array([0, 0, -.007])                      # 3 mm more: tighten again, 2.42 N
+    st.update(c, 'hold')
+    assert abs(tg['thumb'][0]-2.42) < 1e-9
+    sc.obj = np.array([0, 0, -.010])                      # again: capped at 2.5 N
+    st.update(c, 'hold')
+    assert abs(tg['thumb'][0]-2.5) < 1e-9
+    sc.obj = np.array([0, 0, -.013])                      # at the cap: no more
+    st.update(c, 'hold')
+    s = st.summary(0)
+    assert s['tightens'] == 3 and abs(s['slip_max_mm']-13.) < 1e-6 and s['mode'] == 'belief_slip'
