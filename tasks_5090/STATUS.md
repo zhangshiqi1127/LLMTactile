@@ -50,3 +50,4 @@ git commit -m "status: grasp-AO 完成" && git pull --no-rebase --no-edit github
 2026-12-21 06:11 | 云端 | censor-E | 改代码 | (本提交) | censor-E 不跑 3 个软物体（用户定，FEM 另开一条线）；phone15 table 加 --rigid-only
 2026-12-21 06:13 | 云端 | soft-B | 改代码 | (本提交) | FEM 线第一步：soft_phone.py 加 diag，写任务 soft-B 诊断低力拿不起来（摩擦、步长、力读数），并记录局部压缩应变
 2026-12-21 06:20 | 5090 | censor-E | 完成 | tmp-censor-results/censor_E | 仅刚体，旧分力到逐指防滑训练拿住 101→96/216、压坏 13→65，测试拿住 49→43/72、压坏 0→4，纸托压坏 19/24
+2026-12-21 07:12 | 云端 | - | 改代码 | (本提交) | 离线估算 window_offline.py（censor-D 8 档数据）：学'最少要多大力'不准；'在信念允许下尽量用力'（压坏概率 10%）9 个刚体拿住 71%/压坏 3%（未见过物体的估计 61%/9%），上限 78%，现有 44–47%。结果 docs/offline/
