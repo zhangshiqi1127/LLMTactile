@@ -174,3 +174,102 @@ def test_reciprocal_detects_direction_change_without_same_patch():
     assert observe(data, ft, flow)[0]["reject"]
     data["saturated"][:] = True
     assert not observe(data, ft, flow)
+
+
+def test_reference_advantage_can_be_unstable_to_deleting_a_group():
+    from .friction_reciprocal import reconcile
+
+    def check(mus, ref):
+        r = [reciprocal_pair(v, k, 0.10) for k, v in enumerate(mus)]
+        return reconcile(
+            estimate([]),
+            [("case", {"episode": 1, "channels": {"index": {"reciprocal": r}}})],
+            ref,
+        )
+
+    result = check([0.38, 0.39, 0.42, 0.43, 0.44], 0.40)
+    q = result["direction_checks"][0]
+    assert q["median_angle_deg"] > q["reference_angle_deg"]
+    assert min(q["delete_one_gap_deg"]) < 0 < max(q["delete_one_gap_deg"])
+    assert result["near_tie"] and result["adopt"]
+    assert not check([0.38, 0.39, 0.42, 0.43, 0.44], 0.75)["near_tie"]
+    wrong = [reciprocal_pair(0.60, k, 0.10) for k in range(5)]
+    for r in wrong:
+        r["mu"] = 0.8
+    result = reconcile(
+        estimate([]),
+        [("case", {"episode": 1, "channels": {"index": {"reciprocal": wrong}}})],
+        0.6,
+    )
+    assert not result["near_tie"] and not result["adopt"]
+
+
+def test_travel_must_beat_both_on_same_target_and_cannot_promote_gaps():
+    from .friction_reciprocal import reconcile
+
+    # Change only the training ratios. Standard observations are the target.
+    original = [reciprocal_pair(0.70, k, 0) for k in range(5)]
+    weighted = [dict(r, min_support=0.91, cop_gap_mm=2.0) for r in original]
+    for r, mu in zip(original, [0.40, 0.45, 0.60, 0.86, 0.90], strict=True):
+        r["mu"] = mu
+
+    def run():
+        channel = {
+            "reciprocal": original,
+            "window_fit": {"travel": {"pairs": weighted}},
+        }
+        return reconcile(
+            estimate([]),
+            [("case", {"episode": 1, "channels": {"index": channel}})],
+            0.35,
+        )
+
+    q = run()
+    assert q["evidence"] == "weighted" and q["adopt"]
+    test = q["direction_checks"][0]["travel"]["same_target"]
+    assert test["weighted_deg"] < 0.001 < test["standard_deg"] < test["reference_deg"]
+    weighted[0]["min_support"] = 0.55
+    assert run()["evidence"] == "exploratory" and not run()["adopt"]
+    weighted[0]["min_support"] = 0.85
+    weighted[0]["group"] = 11
+    assert not run()["adopt"]
+    weighted[0]["group"] = 0
+    for r in weighted:
+        r["mu"] = 1.0
+    assert not run()["adopt"]
+
+
+def test_travel_weights_contact_grouping_and_single_direction_limit():
+    from .friction_fit import series
+    from .friction_reciprocal import travel_check, travel_observations
+
+    t = np.arange(0, 15, 0.005)
+    ft = t[::10]
+    force = np.zeros((len(t), 3))
+    raw = np.zeros((len(t), 120, 3))
+    xyz = np.zeros((120, 3))
+    xyz[80:84, 0] = 8.5
+    flow = np.zeros(len(ft))
+    for start in (1, 5, 9):
+        for sign, offset, cell in ((1, 0, 4), (-1, 1.4, 80)):
+            a = start + offset
+            ix = (t >= a) & (t < a + 1.4)
+            raw[ix, cell : cell + 4, 2] = 2
+            force[ix, 2] = np.linspace(2, 3, ix.sum())
+            force[ix, 0] = sign * force[ix, 2] * np.where(t[ix] < a + 0.7, 0.3, 0.7)
+            move = (ft >= a + 0.2) & (ft < a + 1.2)
+            flow[move] = sign * np.where(ft[move] < a + 0.7, 0.4, 2)
+    axes = np.tile([0.0, 0.0, 1.0], (len(t), 1))
+    d = series(t, force, raw, axes, [0.0, 15.0])
+    w = travel_observations(d, ft, flow, xyz)
+    assert len(w["pairs"]) == 3
+    assert all(
+        0.60 < r["mu"] < 0.70 and r["cop_gap_mm"] == pytest.approx(8.5)
+        for r in w["pairs"]
+    )
+    d["f"][:, 0] = np.abs(d["f"][:, 0])
+    w = travel_observations(d, ft, flow, xyz)
+    q = travel_check({"reciprocal": [], "window_fit": {"travel": w}}, 0.4)
+    assert q["n"] == 0 and q["mu"] is None and len(q["one_way"]) == 2
+    d["saturated"][:] = True
+    assert not travel_observations(d, ft, flow, xyz)["strokes"]

@@ -4,15 +4,7 @@ import numpy as np
 from scipy.optimize import linear_sum_assignment
 
 from .friction_fit import MIN_DURATION, MIN_TRAVEL, motion_groups
-
-
-def unit(v):
-    return v / max(float(np.linalg.norm(v)), 1e-9)
-
-
-def half_angle(a, b):
-    # If F± = N± (n ± mu t), normalizing removes unequal loads.
-    return float(np.linalg.norm(a - b) / np.linalg.norm(a + b))
+from .friction_reciprocal import half_angle, travel_observations, unit
 
 
 def segment(data, frames, a, b, xyz):
@@ -146,7 +138,12 @@ def estimate(data, frames, flow, xyz):
     f, r = [strokes(data, frames, flow, xyz, s) for s in (1, -1)]
     pairs = match(f, r)
     records = [[stroke_record(stroke) for stroke in side] for side in (f, r)]
-    return {"pairs": pairs, "strokes": records, "groups": group_reversals(records)}
+    return {
+        "pairs": pairs,
+        "strokes": records,
+        "groups": group_reversals(records),
+        "travel": travel_observations(data, frames, flow, xyz),
+    }
 
 
 def stroke_record(stroke):

@@ -42,6 +42,8 @@ LABELS = {
     "two": "两组试用",
     "conflict": "批次冲突",
     "direction": "方向多组",
+    "weighted": "位移加权",
+    "exploratory": "加权诊断",
     "shifted": "触点未匹配",
     "proxy": "仅力比",
     "none": "缺数据",
@@ -260,7 +262,7 @@ def combine(slides, presses):
             "selected": param,
         }
     return {
-        "version": 2,
+        "version": 3,
         "calibrated": False,
         "manifest_sha256": digest(MANIFEST),
         "friction_interface": "XHand index",
@@ -269,7 +271,7 @@ def combine(slides, presses):
         "press_episodes": len(presses["inputs"]),
         "notes": [
             "质量为称重值，密度由重建体积换算，损伤限值沿用项目设置。",
-            "非标定参数。食指滑动按局部多组或留组方向预测筛选。两组试用单独标注。未估计静摩擦和桌面摩擦。",
+            "食指滑动按局部多组或逐组留出筛选。近似持平时优先采用多组估计，位移加权须通过同一目标对照。两组试用单列。未标定静摩擦和桌面摩擦。",
             "E 为条件等效值。ν 沿用假设。第三轮用于筛选，无独立外部验证。",
         ],
         "objects": result,
@@ -296,6 +298,7 @@ def export(out, report):
                 "local_blocks",
                 "groups_used",
                 "method",
+                "near_tie",
                 "E_used_Pa",
                 "E_fit_Pa",
                 "nu_assumed",
@@ -321,6 +324,7 @@ def export(out, report):
                     f["matched_blocks"],
                     f["groups_used"],
                     f["method"],
+                    f.get("near_tie", False),
                     p.get("E_Pa"),
                     e.get("fitted_Pa"),
                     p.get("nu"),
@@ -371,7 +375,8 @@ def render(out, report, paths):
 
     objects = report["objects"]
     repeated = sum(
-        o["sliding"]["evidence"] in ("repeat", "direction") for o in objects.values()
+        o["sliding"]["evidence"] in ("repeat", "direction", "weighted")
+        for o in objects.values()
     )
     passed = sum(o["friction_source"] == "paired_candidate" for o in objects.values())
     body = []
@@ -395,6 +400,8 @@ def render(out, report, paths):
         logs = []
         if f["evidence"] == "two" and used:
             status = "试用候选"
+        elif f.get("near_tie") and used:
+            status = "近似持平 · 用估计"
         elif f["evidence"] == "direction" and not used:
             status = "参考误差更小"
         for item, check in zip(f["sources"], f["direction_checks"], strict=True):
@@ -403,9 +410,25 @@ def render(out, report, paths):
             validation = ""
             if check["n"] >= 2:
                 validation = f"留组力方向误差　参考 {check['reference_angle_deg']:.2f}° → 拟合 {check['median_angle_deg']:.2f}°"
+                if check["ranking_sensitive"]:
+                    validation += "。删去不同组重算后，优劣会互换"
+            travel = check["travel"]
+            extra = ""
+            if travel["total"]:
+                extra = f"<br>位移加权 {travel['n']}/{travel['total']} 组，μ {fmt(travel['mu'])}。往返压心距离（含排除组）{[round(g, 1) for g in travel['cop_gaps_mm']]} mm。"
+                if travel["n"] >= 2:
+                    extra += f"加权方向的留组误差　参考 {travel['reference_angle_deg']:.2f}° → 加权 {travel['median_angle_deg']:.2f}°。"
+                if travel["min_support"] is not None and travel["min_support"] < 0.65:
+                    extra += f"最低覆盖 {travel['min_support'] * 100:.1f}%，只作诊断。"
+            same = travel["same_target"]
+            if same:
+                extra += f"<br>共同 {len(same['groups'])} 组，预测原方向　参考 {same['reference_deg']:.2f}° / 原算法 {same['standard_deg']:.2f}° / 加权 {same['weighted_deg']:.2f}°。"
+            for probe in travel["one_way"]:
+                direct = "正向" if probe["sign"] == 1 else "反向"
+                extra += f"<br>{direct}近中央 {len(probe['groups'])} 趟，按传感器轴 / 指腹曲面法向计算的力比 {probe['axis_ratio']:.3f} / {probe['surface_ratio']:.3f}。仅作诊断。"
             logs.append(f"""<p>{link(paths[ds], ds)} 第 {item["episode"]} 条　正反向 {item["strokes"][0]} / {item["strokes"][1]} 趟　力比 {pair}　
             局部配对 {item["local_pairs"]} 对，其中同组 {item["same_group_pairs"]} 对。局部组值 {[round(v, 3) for v in item["matched_blocks"]]}<br>
-            整组方向通过 {check["n"]}/{check["total"]} 组，μ {fmt(check["mu"])}。{validation}</p>""")
+            整组方向通过 {check["n"]}/{check["total"]} 组，μ {fmt(check["mu"])}。{validation}{extra}</p>""")
         drift = f["max_leave_one_out_change_fraction"]
         spread = "—" if drift is None else f"{100 * drift:.1f}%"
         body.append(f"""<tr data-filter="{f["evidence"]}"><th><details><summary>{name} <small>{escape(o["name"])}</small></summary>
