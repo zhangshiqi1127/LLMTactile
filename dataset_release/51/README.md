@@ -1,16 +1,23 @@
 # 51 物体资产与参数：离线候选版本
 
-本目录提供 51 物体清单、损伤力排序和 Git LFS 资产压缩包：包含 15 个手机重建物体（7 个替换、8 个新增）。旧训练配置没有改变。
+本目录提供 51 物体清单、损伤力排序和 Git LFS 资产压缩包。15 件手机重建物体中，厨房海绵、小面包和软捏捏玩具按软体分类，另外 12 件按刚体分类。其余 36 件物体沿用原分类。完整清单共 22 件可变形候选和 29 件刚体候选。
+
+Git LFS 中的 v1 压缩包保留原始采集配置和旧清单。当前分类见 [manifest.json](manifest.json) 和 [手机物体划分](../../docs/dataset_phone15_split.json)。校验程序对 v1 内嵌清单应用同一分类规则，再逐字段比对。需要单独分发新版时，在仓库根目录运行以下命令，输出到未使用的文件名。导出会更新两份清单和说明，并生成 SHA-256 文件。
+
+```bash
+python3 dataset_release/51/verify_package.py --export outputs/dataset_51_assets_parameters_phone15_v2.zip
+```
 
 ## 下载和验证
 
-安装 Git LFS，然后在仓库根目录执行：
+先安装 Git LFS，在仓库根目录执行以下命令。解压时跳过包内的历史清单和说明。
 
 ```bash
 git lfs install
 git lfs pull --include='dataset_release/51/*.zip'
 python3 dataset_release/51/verify_package.py
-unzip -n dataset_release/51/dataset_51_assets_parameters_v1.zip -d .
+unzip -n dataset_release/51/dataset_51_assets_parameters_v1.zip -d . -x 'docs/dataset_51_*' 'risk_mvp/assets/phone_capture_dataset_v1/dataset_manifest.json'
+cp -n docs/dataset_51_phone_reconstruction_v1.json risk_mvp/assets/phone_capture_dataset_v1/dataset_manifest.json
 python3 dataset_release/51/verify_package.py --extracted
 ```
 

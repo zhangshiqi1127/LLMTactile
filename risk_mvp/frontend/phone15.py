@@ -14,12 +14,11 @@ Objects: the entries of dataset_release/51/manifest.json whose model is under ri
   mass    parameters.mass_g (weighed); per layout x0.8-1.2 like every object (harness.layouts).
   damage  parameters.damage_force_N (the user-reviewed ranges, dataset_release/51/damage-ranking.md), a category
           'phone:<id>': each layout's hidden threshold is log-uniform in it (eval_stages --damage). DAMAGE_OVERRIDE_N
-          replaces the manifest's range (user, 2026-12-20: crisps 0.2-2 N, cupcake liner 0.5-2.5 N; the manifest,
-          under a checksum, is left as it is).
+          replaces the manifest's range (user, 2026-12-20: crisps 0.2-2 N, cupcake liner 0.5-2.5 N).
   friction  per layout 0.6-1.0 like every object. The manifest's reference_friction is a visual prior, not the XHand's
           friction (dataset_release/51/README.md), so it is not used.
-  soft    the soft objects are the kitchen sponge, the mini bread and the squeeze toy (SOFT_IDS, user, 2026-12-20; the
-          manifest marks 10 'deformable_candidate', the fruits and boxes among them, which are rigid here). They are
+  soft    the soft objects are the kitchen sponge, the mini bread and the squeeze toy (SOFT_IDS, user, 2026-12-20).
+          The current manifest and split use the same three labels. These objects are
           rigid when PoseCoder and the translator are trained; end-to-end tests are to simulate them soft (FEM), broken
           when the deformation d (as soft_grasp / SoftVTBench) exceeds SOFT_TAU_PCT, 10 % for all three (user).
           Reported together with the rigid ones, marked.

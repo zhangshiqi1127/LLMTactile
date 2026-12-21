@@ -4,11 +4,15 @@ import csv
 import hashlib
 import json
 import math
+import sys
 from pathlib import Path
 
 import numpy as np
 
 ROOT=Path(__file__).resolve().parents[1]
+sys.path.insert(0, str(ROOT))
+from risk_mvp.frontend.phone15 import MANIFEST, SOFT_IDS, SPLIT_FILE
+
 SNAP=ROOT/'risk_mvp/assets/dataset_44_snapshot_v1'
 data=json.loads((ROOT/'docs/dataset_51_phone_reconstruction_v1.json').read_text())
 old=json.loads((ROOT/'docs/dataset_43_genesis_repaired_v1.json').read_text())
@@ -19,7 +23,25 @@ objs=data['objects'];phone=[x for x in objs if x.get('source_package')]
 assert len(objs)==51 and len({x['id'] for x in objs})==51 and len(phone)==15
 assert len([x for x in phone if 'replaced_baseline' in x])==7
 assert len([x for x in phone if 'replaced_baseline' not in x])==8
-assert len([x for x in phone if x['representation']=='deformable_candidate'])==10
+published=json.loads(MANIFEST.read_text())
+assert published == json.loads((ROOT/'docs/dataset_51_confirmed_v1.json').read_text())
+split=json.loads(SPLIT_FILE.read_text())
+labels={x['id']:x for k in ('train','test') for x in split[k]}
+assert (len(split['train']),len(split['test']),len(labels))==(12,3,15)
+for manifest in (data,published):
+    assert manifest['deformable_count']==sum(x['representation']=='deformable_candidate' for x in manifest['objects'])
+    assert manifest['phone_integration']['simulation_policy']['soft_ids']==sorted(SOFT_IDS)
+    entries={'ph_'+Path(o['source_package']).name.lower():o for o in manifest['objects'] if o.get('source_package')}
+    assert entries.keys()==labels.keys()
+    for sid,entry in entries.items():
+        soft=sid in SOFT_IDS
+        assert labels[sid]['deformable'] is soft and labels[sid]['dataset_id']==entry['id'],sid
+        assert entry['representation']==('deformable_candidate' if soft else 'rigid_candidate'),sid
+        for key in ('young_modulus_kPa','poisson_ratio'):
+            assert (entry['parameters'][key] is not None)==soft,sid
+        for src,key in ((entry,'tetrahedral_candidate_path'),(entry['asset_paths'],'tetrahedra_npz'),
+                        (entry['geometry_source_record'],'tetrahedra_npz'),(entry['geometry_source_record'],'tetrahedra_sha256')):
+            assert bool(src.get(key))==soft,sid
 
 def resolve(value):
     p=Path(value)
@@ -65,4 +87,4 @@ for f in data['phone_integration']['asset_files']:
 assert 'ext_006_dragonfruit' not in {o['id'] for o in objs}
 assert next(o for o in objs if o['id']=='new_03')['name']=='橘子'
 assert all(any(o['id']==name for o in objs) for name in ['bread_braid','bread_kaiser','bread_sesame_ring','bread_cinnamon_roll','phone_mini_bread'])
-print('PASS: 51 unique objects; 7 replacements and 8 additions; source values and 10 FEM mass/tetra checks; all phone asset hashes; 36 prior objects unchanged.')
+print('PASS: 51 unique objects, 7 replacements and 8 additions, 3 phone FEM checks, split and release labels, all phone asset hashes, 36 prior objects unchanged.')

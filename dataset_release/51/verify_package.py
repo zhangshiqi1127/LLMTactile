@@ -1,16 +1,21 @@
 #!/usr/bin/env python3
 """Check LFS archive integrity, manifest coverage, and optional extracted paths."""
 import argparse
+import copy
 import hashlib
 import json
 from pathlib import Path
+import shutil
 import zipfile
+
+from phone_policy import apply_phone_policy
 
 root = Path(__file__).resolve().parents[2]
 release = root / 'dataset_release' / '51'
 archive = release / 'dataset_51_assets_parameters_v1.zip'
 parser = argparse.ArgumentParser()
 parser.add_argument('--extracted', action='store_true', help='also check extracted asset paths exist')
+parser.add_argument('--export', type=Path, help='write a new ZIP with the current manifests, leaving the source archive intact')
 args = parser.parse_args()
 expected = (release / 'dataset_51_assets_parameters_v1.sha256').read_text().split()[0]
 with archive.open('rb') as stream:
@@ -26,8 +31,19 @@ with zipfile.ZipFile(archive) as z:
     bad = z.testzip()
     if bad:
         raise SystemExit(f'corrupt ZIP member: {bad}')
-    packed = json.loads(z.read('docs/dataset_51_confirmed_v1.json'))
-    assert packed == manifest, 'release and archive manifests differ'
+    # The SHA-pinned source ZIP predates the phone15 decision. Allow only that
+    # deterministic reclassification and compare the entire resulting manifest.
+    replacements = {}
+    for key in ('docs/dataset_51_confirmed_v1.json', 'docs/dataset_51_phone_reconstruction_v1.json'):
+        packed = json.loads(z.read(key))
+        apply_phone_policy(packed, manifest['phone_integration']['simulation_policy']['soft_ids'])
+        current = manifest if 'confirmed' in key else json.loads((root/key).read_text())
+        assert packed == current, f'non-policy difference in {key}'
+        replacements[key] = json.dumps(current, ensure_ascii=False, indent=2).encode() + b'\n'
+    snapshot_manifest = 'risk_mvp/assets/phone_capture_dataset_v1/dataset_manifest.json'
+    reconstruction = 'docs/dataset_51_phone_reconstruction_v1.json'
+    assert z.read(snapshot_manifest) == z.read(reconstruction), 'source archive has inconsistent copies'
+    replacements[snapshot_manifest] = replacements[reconstruction]
     names = set(z.namelist())
     missing = []
     for obj in objects:
@@ -43,6 +59,33 @@ with zipfile.ZipFile(archive) as z:
                 missing.append((obj['id'], key, value, 'extracted'))
     if missing:
         raise SystemExit(f'missing asset paths: {missing}')
+    if args.export:
+        target = args.export
+        checksum = target.with_suffix('.sha256')
+        if target.suffix != '.zip' or target.exists() or checksum.exists():
+            raise SystemExit('Choose an unused .zip path and checksum name')
+        report = 'docs/dataset_51_phone_reconstruction_v1.md'
+        replacements[report] = (root/report).read_bytes()
+        target.parent.mkdir(parents=True, exist_ok=True)
+        with zipfile.ZipFile(target, 'x') as out:
+            for entry in z.infolist():
+                name = entry.filename
+                if name in replacements:
+                    out.writestr(copy.copy(entry), replacements[name])
+                else:
+                    with z.open(entry) as src, out.open(copy.copy(entry), 'w') as dst:
+                        shutil.copyfileobj(src, dst, 1024*1024)
+        with zipfile.ZipFile(target) as out:
+            assert out.testzip() is None and out.namelist() == z.namelist()
+            for name, content in replacements.items():
+                assert out.read(name) == content, name
+            for entry in z.infolist():
+                if entry.filename not in replacements:
+                    assert out.getinfo(entry.filename).CRC == entry.CRC, entry.filename
+        with target.open('rb') as f:
+            sha = hashlib.file_digest(f, 'sha256').hexdigest()
+        checksum.write_text(f'{sha}  {target.name}\n')
+        print('Exported and verified', target)
 print('PASS: SHA-256, ZIP CRC, 51 unique objects, damage candidates and referenced asset paths')
 if args.extracted:
     print('Extracted paths exist; their bytes have not been compared against the archive.')

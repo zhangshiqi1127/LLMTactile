@@ -5,7 +5,7 @@
   "root_path": "risk_mvp/assets/dataset_44_snapshot_v1",
   "parameters_source": "docs/dataset_44_candidates_confirmed_v1.json",
   "object_count": 51,
-  "deformable_count": 29,
+  "deformable_count": 22,
   "issues": [
     {
       "object": "new_09",
@@ -1362,7 +1362,7 @@
       "id": "new_01",
       "name": "香蕉",
       "group": "局部易损",
-      "representation": "deformable_candidate",
+      "representation": "rigid_candidate",
       "geometry_source": "risk_mvp/assets/phone_capture_dataset_v1/banana/object.json",
       "geometry_source_record": {
         "path": "risk_mvp/assets/phone_capture_dataset_v1/banana/banana.glb",
@@ -1381,9 +1381,7 @@
         "frame_warning": "GLB 与 OBJ/PLY 的上方向不同；加载时必须按各格式的坐标约定对齐，不能无变换叠加。",
         "native_check": "risk_mvp/assets/phone_capture_dataset_v1/banana/native_check.json",
         "native_check_scope": "3 个重力步，无地面、手指和抓取；不是接触动力学验收。",
-        "proxy_note": "smoke.obj 为来源包既有仿真代理，不是原始完整视觉网格。",
-        "tetrahedra_npz": "risk_mvp/assets/phone_capture_dataset_v1/banana/candidate_tets.npz",
-        "tetrahedra_sha256": "2a8c9d2f6a797122f55b75bd9ccc24bcb4ec5f2fce9414bb75cde38ddcc39f7c"
+        "proxy_note": "smoke.obj 为来源包既有仿真代理，不是原始完整视觉网格。"
       },
       "asset_paths": {
         "path": "risk_mvp/assets/phone_capture_dataset_v1/banana/banana.glb",
@@ -1392,11 +1390,10 @@
         "physics": "risk_mvp/assets/phone_capture_dataset_v1/banana/physics.json",
         "genesis": "risk_mvp/assets/phone_capture_dataset_v1/banana/genesis.json",
         "object": "risk_mvp/assets/phone_capture_dataset_v1/banana/object.json",
-        "native_check": "risk_mvp/assets/phone_capture_dataset_v1/banana/native_check.json",
-        "tetrahedra_npz": "risk_mvp/assets/phone_capture_dataset_v1/banana/candidate_tets.npz"
+        "native_check": "risk_mvp/assets/phone_capture_dataset_v1/banana/native_check.json"
       },
       "visual_preview_path": "risk_mvp/assets/phone_capture_dataset_v1/banana/banana.glb",
-      "tetrahedral_candidate_path": "risk_mvp/assets/phone_capture_dataset_v1/banana/candidate_tets.npz",
+      "tetrahedral_candidate_path": null,
       "parameters": {
         "bbox_mm": {
           "value": [
@@ -1424,22 +1421,8 @@
           "original_source": "astra_visual"
         },
         "xhand_contact_friction": null,
-        "young_modulus_kPa": {
-          "value": 400.0,
-          "kind": "visual_prior_estimate",
-          "source": "risk_mvp/assets/phone_capture_dataset_v1/banana/physics.json",
-          "note": "astra_visual 先验估计；不是物体材料实测。",
-          "unit": "kPa",
-          "original_source": "astra_visual",
-          "original_value_Pa": 400000.0
-        },
-        "poisson_ratio": {
-          "value": 0.4,
-          "kind": "visual_prior_estimate",
-          "source": "risk_mvp/assets/phone_capture_dataset_v1/banana/physics.json",
-          "note": "未标定横向应变；泊松比沿用先验。",
-          "original_source": "astra_visual"
-        },
+        "young_modulus_kPa": null,
+        "poisson_ratio": null,
         "density_kg_m3": {
           "value": 1021.3273086501343,
           "kind": "measured_mass_over_reconstructed_volume",
@@ -1491,6 +1474,7 @@
       },
       "integration_status": "offline_selected_not_integrated_or_grasp_validated",
       "notes": [
+        "项目按刚体仿真。原始配置和采集备注中的弹性参数与四面体仅供追溯。",
         "临界滑移标定不足，接触摩擦沿用先验。单指横移和疑似滑移需要复核。",
         "未标定横向应变，泊松比沿用先验。",
         "网格静力夹压使用最接近指距的轴向与 7 mm 载荷尺度，未测实际接触方向。",
@@ -1623,7 +1607,7 @@
       "id": "new_02",
       "name": "苹果",
       "group": "局部易损",
-      "representation": "deformable_candidate",
+      "representation": "rigid_candidate",
       "geometry_source": "risk_mvp/assets/phone_capture_dataset_v1/apple/object.json",
       "geometry_source_record": {
         "path": "risk_mvp/assets/phone_capture_dataset_v1/apple/apple.glb",
@@ -1642,9 +1626,7 @@
         "frame_warning": "GLB 与 OBJ/PLY 的上方向不同；加载时必须按各格式的坐标约定对齐，不能无变换叠加。",
         "native_check": "risk_mvp/assets/phone_capture_dataset_v1/apple/native_check.json",
         "native_check_scope": "3 个重力步，无地面、手指和抓取；不是接触动力学验收。",
-        "proxy_note": "smoke.obj 为来源包既有仿真代理，不是原始完整视觉网格。",
-        "tetrahedra_npz": "risk_mvp/assets/phone_capture_dataset_v1/apple/candidate_tets.npz",
-        "tetrahedra_sha256": "fcf0ce983d9bc2d3f6fdc27c612684e6067e7d61edf60fc8baaf535698b04563"
+        "proxy_note": "smoke.obj 为来源包既有仿真代理，不是原始完整视觉网格。"
       },
       "asset_paths": {
         "path": "risk_mvp/assets/phone_capture_dataset_v1/apple/apple.glb",
@@ -1653,11 +1635,10 @@
         "physics": "risk_mvp/assets/phone_capture_dataset_v1/apple/physics.json",
         "genesis": "risk_mvp/assets/phone_capture_dataset_v1/apple/genesis.json",
         "object": "risk_mvp/assets/phone_capture_dataset_v1/apple/object.json",
-        "native_check": "risk_mvp/assets/phone_capture_dataset_v1/apple/native_check.json",
-        "tetrahedra_npz": "risk_mvp/assets/phone_capture_dataset_v1/apple/candidate_tets.npz"
+        "native_check": "risk_mvp/assets/phone_capture_dataset_v1/apple/native_check.json"
       },
       "visual_preview_path": "risk_mvp/assets/phone_capture_dataset_v1/apple/apple.glb",
-      "tetrahedral_candidate_path": "risk_mvp/assets/phone_capture_dataset_v1/apple/candidate_tets.npz",
+      "tetrahedral_candidate_path": null,
       "parameters": {
         "bbox_mm": {
           "value": [
@@ -1685,22 +1666,8 @@
           "original_source": "astra_visual"
         },
         "xhand_contact_friction": null,
-        "young_modulus_kPa": {
-          "value": 446.98115843733024,
-          "kind": "interaction_estimate_includes_finger_compliance",
-          "source": "risk_mvp/assets/phone_capture_dataset_v1/apple/physics.json",
-          "note": "双指与物体的等效响应估计，包含指垫柔顺性及接触假设；不是单独测得的材料真值。",
-          "unit": "kPa",
-          "original_source": "two_contact_proxy",
-          "original_value_Pa": 446981.1584373302
-        },
-        "poisson_ratio": {
-          "value": 0.4,
-          "kind": "visual_prior_estimate",
-          "source": "risk_mvp/assets/phone_capture_dataset_v1/apple/physics.json",
-          "note": "未标定横向应变；泊松比沿用先验。",
-          "original_source": "astra_visual"
-        },
+        "young_modulus_kPa": null,
+        "poisson_ratio": null,
         "density_kg_m3": {
           "value": 879.918124215569,
           "kind": "measured_mass_over_reconstructed_volume",
@@ -1752,6 +1719,7 @@
       },
       "integration_status": "offline_selected_not_integrated_or_grasp_validated",
       "notes": [
+        "项目按刚体仿真。原始配置和采集备注中的弹性参数与四面体仅供追溯。",
         "临界滑移标定不足，接触摩擦沿用先验。单指横移和疑似滑移需要复核。",
         "未标定横向应变，泊松比沿用先验。",
         "E 为双指与物体的等效响应，含指垫柔顺性。",
@@ -1883,7 +1851,7 @@
       "id": "new_03",
       "name": "橘子",
       "group": "局部易损",
-      "representation": "deformable_candidate",
+      "representation": "rigid_candidate",
       "geometry_source": "risk_mvp/assets/phone_capture_dataset_v1/orange/object.json",
       "geometry_source_record": {
         "path": "risk_mvp/assets/phone_capture_dataset_v1/orange/orange.glb",
@@ -1902,9 +1870,7 @@
         "frame_warning": "GLB 与 OBJ/PLY 的上方向不同；加载时必须按各格式的坐标约定对齐，不能无变换叠加。",
         "native_check": "risk_mvp/assets/phone_capture_dataset_v1/orange/native_check.json",
         "native_check_scope": "3 个重力步，无地面、手指和抓取；不是接触动力学验收。",
-        "proxy_note": "smoke.obj 为来源包既有仿真代理，不是原始完整视觉网格。",
-        "tetrahedra_npz": "risk_mvp/assets/phone_capture_dataset_v1/orange/candidate_tets.npz",
-        "tetrahedra_sha256": "f14591985530b948c674b951c8cf23c618fed38a1bcf28f5e9249d5053461494"
+        "proxy_note": "smoke.obj 为来源包既有仿真代理，不是原始完整视觉网格。"
       },
       "asset_paths": {
         "path": "risk_mvp/assets/phone_capture_dataset_v1/orange/orange.glb",
@@ -1913,11 +1879,10 @@
         "physics": "risk_mvp/assets/phone_capture_dataset_v1/orange/physics.json",
         "genesis": "risk_mvp/assets/phone_capture_dataset_v1/orange/genesis.json",
         "object": "risk_mvp/assets/phone_capture_dataset_v1/orange/object.json",
-        "native_check": "risk_mvp/assets/phone_capture_dataset_v1/orange/native_check.json",
-        "tetrahedra_npz": "risk_mvp/assets/phone_capture_dataset_v1/orange/candidate_tets.npz"
+        "native_check": "risk_mvp/assets/phone_capture_dataset_v1/orange/native_check.json"
       },
       "visual_preview_path": "risk_mvp/assets/phone_capture_dataset_v1/orange/orange.glb",
-      "tetrahedral_candidate_path": "risk_mvp/assets/phone_capture_dataset_v1/orange/candidate_tets.npz",
+      "tetrahedral_candidate_path": null,
       "parameters": {
         "bbox_mm": {
           "value": [
@@ -1945,22 +1910,8 @@
           "original_source": "astra_visual"
         },
         "xhand_contact_friction": null,
-        "young_modulus_kPa": {
-          "value": 48.47773093970209,
-          "kind": "interaction_estimate_includes_finger_compliance",
-          "source": "risk_mvp/assets/phone_capture_dataset_v1/orange/physics.json",
-          "note": "双指与物体的等效响应估计，包含指垫柔顺性及接触假设；不是单独测得的材料真值。",
-          "unit": "kPa",
-          "original_source": "two_contact_proxy",
-          "original_value_Pa": 48477.730939702094
-        },
-        "poisson_ratio": {
-          "value": 0.4,
-          "kind": "visual_prior_estimate",
-          "source": "risk_mvp/assets/phone_capture_dataset_v1/orange/physics.json",
-          "note": "未标定横向应变；泊松比沿用先验。",
-          "original_source": "astra_visual"
-        },
+        "young_modulus_kPa": null,
+        "poisson_ratio": null,
         "density_kg_m3": {
           "value": 1421.6338959014397,
           "kind": "measured_mass_over_reconstructed_volume",
@@ -2012,6 +1963,7 @@
       },
       "integration_status": "offline_selected_not_integrated_or_grasp_validated",
       "notes": [
+        "项目按刚体仿真。原始配置和采集备注中的弹性参数与四面体仅供追溯。",
         "等效密度超过 1300 kg/m³，请复核称重与网格定标。",
         "临界滑移标定不足，接触摩擦沿用先验。单指横移和疑似滑移需要复核。",
         "未标定横向应变，泊松比沿用先验。",
@@ -2144,7 +2096,7 @@
       "id": "new_04",
       "name": "猕猴桃",
       "group": "局部易损",
-      "representation": "deformable_candidate",
+      "representation": "rigid_candidate",
       "geometry_source": "risk_mvp/assets/phone_capture_dataset_v1/kiwifruit/object.json",
       "geometry_source_record": {
         "path": "risk_mvp/assets/phone_capture_dataset_v1/kiwifruit/kiwifruit.glb",
@@ -2163,9 +2115,7 @@
         "frame_warning": "GLB 与 OBJ/PLY 的上方向不同；加载时必须按各格式的坐标约定对齐，不能无变换叠加。",
         "native_check": "risk_mvp/assets/phone_capture_dataset_v1/kiwifruit/native_check.json",
         "native_check_scope": "3 个重力步，无地面、手指和抓取；不是接触动力学验收。",
-        "proxy_note": "smoke.obj 为来源包既有仿真代理，不是原始完整视觉网格。",
-        "tetrahedra_npz": "risk_mvp/assets/phone_capture_dataset_v1/kiwifruit/candidate_tets.npz",
-        "tetrahedra_sha256": "5bac5caae5091b22562daaff4656c93a017cf6de8a196d3091dbde3a8b3e05a3"
+        "proxy_note": "smoke.obj 为来源包既有仿真代理，不是原始完整视觉网格。"
       },
       "asset_paths": {
         "path": "risk_mvp/assets/phone_capture_dataset_v1/kiwifruit/kiwifruit.glb",
@@ -2174,11 +2124,10 @@
         "physics": "risk_mvp/assets/phone_capture_dataset_v1/kiwifruit/physics.json",
         "genesis": "risk_mvp/assets/phone_capture_dataset_v1/kiwifruit/genesis.json",
         "object": "risk_mvp/assets/phone_capture_dataset_v1/kiwifruit/object.json",
-        "native_check": "risk_mvp/assets/phone_capture_dataset_v1/kiwifruit/native_check.json",
-        "tetrahedra_npz": "risk_mvp/assets/phone_capture_dataset_v1/kiwifruit/candidate_tets.npz"
+        "native_check": "risk_mvp/assets/phone_capture_dataset_v1/kiwifruit/native_check.json"
       },
       "visual_preview_path": "risk_mvp/assets/phone_capture_dataset_v1/kiwifruit/kiwifruit.glb",
-      "tetrahedral_candidate_path": "risk_mvp/assets/phone_capture_dataset_v1/kiwifruit/candidate_tets.npz",
+      "tetrahedral_candidate_path": null,
       "parameters": {
         "bbox_mm": {
           "value": [
@@ -2206,22 +2155,8 @@
           "original_source": "astra_visual"
         },
         "xhand_contact_friction": null,
-        "young_modulus_kPa": {
-          "value": 200.0,
-          "kind": "visual_prior_estimate",
-          "source": "risk_mvp/assets/phone_capture_dataset_v1/kiwifruit/physics.json",
-          "note": "astra_visual 先验估计；不是物体材料实测。",
-          "unit": "kPa",
-          "original_source": "astra_visual",
-          "original_value_Pa": 200000.0
-        },
-        "poisson_ratio": {
-          "value": 0.4,
-          "kind": "visual_prior_estimate",
-          "source": "risk_mvp/assets/phone_capture_dataset_v1/kiwifruit/physics.json",
-          "note": "未标定横向应变；泊松比沿用先验。",
-          "original_source": "astra_visual"
-        },
+        "young_modulus_kPa": null,
+        "poisson_ratio": null,
         "density_kg_m3": {
           "value": 1631.3521765463615,
           "kind": "measured_mass_over_reconstructed_volume",
@@ -2273,6 +2208,7 @@
       },
       "integration_status": "offline_selected_not_integrated_or_grasp_validated",
       "notes": [
+        "项目按刚体仿真。原始配置和采集备注中的弹性参数与四面体仅供追溯。",
         "等效密度超过 1300 kg/m³，请复核称重与网格定标。",
         "临界滑移标定不足，接触摩擦沿用先验。单指横移和疑似滑移需要复核。",
         "未标定横向应变，泊松比沿用先验。",
@@ -5111,7 +5047,7 @@
       "id": "phone_cookie_pack",
       "name": "袋装饼干",
       "group": "薄壁与脆弱结构",
-      "representation": "deformable_candidate",
+      "representation": "rigid_candidate",
       "geometry_source": "risk_mvp/assets/phone_capture_dataset_v1/Cookie/object.json",
       "geometry_source_record": {
         "path": "risk_mvp/assets/phone_capture_dataset_v1/Cookie/Cookie.glb",
@@ -5130,9 +5066,7 @@
         "frame_warning": "GLB 与 OBJ/PLY 的上方向不同；加载时必须按各格式的坐标约定对齐，不能无变换叠加。",
         "native_check": "risk_mvp/assets/phone_capture_dataset_v1/Cookie/native_check.json",
         "native_check_scope": "3 个重力步，无地面、手指和抓取；不是接触动力学验收。",
-        "proxy_note": "smoke.obj 为来源包既有仿真代理，不是原始完整视觉网格。",
-        "tetrahedra_npz": "risk_mvp/assets/phone_capture_dataset_v1/Cookie/candidate_tets.npz",
-        "tetrahedra_sha256": "5d748513c901b2ac2b3c2a99dc53af067ce0d4eecb90dbf07f1b26e962185001"
+        "proxy_note": "smoke.obj 为来源包既有仿真代理，不是原始完整视觉网格。"
       },
       "asset_paths": {
         "path": "risk_mvp/assets/phone_capture_dataset_v1/Cookie/Cookie.glb",
@@ -5141,11 +5075,10 @@
         "physics": "risk_mvp/assets/phone_capture_dataset_v1/Cookie/physics.json",
         "genesis": "risk_mvp/assets/phone_capture_dataset_v1/Cookie/genesis.json",
         "object": "risk_mvp/assets/phone_capture_dataset_v1/Cookie/object.json",
-        "native_check": "risk_mvp/assets/phone_capture_dataset_v1/Cookie/native_check.json",
-        "tetrahedra_npz": "risk_mvp/assets/phone_capture_dataset_v1/Cookie/candidate_tets.npz"
+        "native_check": "risk_mvp/assets/phone_capture_dataset_v1/Cookie/native_check.json"
       },
       "visual_preview_path": "risk_mvp/assets/phone_capture_dataset_v1/Cookie/Cookie.glb",
-      "tetrahedral_candidate_path": "risk_mvp/assets/phone_capture_dataset_v1/Cookie/candidate_tets.npz",
+      "tetrahedral_candidate_path": null,
       "parameters": {
         "bbox_mm": {
           "value": [
@@ -5173,22 +5106,8 @@
           "original_source": "astra_visual"
         },
         "xhand_contact_friction": null,
-        "young_modulus_kPa": {
-          "value": 50.0,
-          "kind": "visual_prior_estimate",
-          "source": "risk_mvp/assets/phone_capture_dataset_v1/Cookie/physics.json",
-          "note": "astra_visual 先验估计；不是物体材料实测。",
-          "unit": "kPa",
-          "original_source": "astra_visual",
-          "original_value_Pa": 50000
-        },
-        "poisson_ratio": {
-          "value": 0.3,
-          "kind": "visual_prior_estimate",
-          "source": "risk_mvp/assets/phone_capture_dataset_v1/Cookie/physics.json",
-          "note": "未标定横向应变；泊松比沿用先验。",
-          "original_source": "astra_visual"
-        },
+        "young_modulus_kPa": null,
+        "poisson_ratio": null,
         "density_kg_m3": {
           "value": 237.2135474515997,
           "kind": "measured_mass_over_reconstructed_volume",
@@ -5229,6 +5148,7 @@
       },
       "integration_status": "offline_selected_not_integrated_or_grasp_validated",
       "notes": [
+        "项目按刚体仿真。原始配置和采集备注中的弹性参数与四面体仅供追溯。",
         "临界滑移标定不足，接触摩擦沿用先验。单指横移和疑似滑移需要复核。",
         "未标定横向应变，泊松比沿用先验。",
         "网格静力夹压使用最接近指距的轴向与 7 mm 载荷尺度，未测实际接触方向。",
@@ -5244,7 +5164,7 @@
       "id": "phone_coffee_box",
       "name": "咖啡纸盒",
       "group": "薄壁与脆弱结构",
-      "representation": "deformable_candidate",
+      "representation": "rigid_candidate",
       "geometry_source": "risk_mvp/assets/phone_capture_dataset_v1/Coffee_Box/object.json",
       "geometry_source_record": {
         "path": "risk_mvp/assets/phone_capture_dataset_v1/Coffee_Box/Coffee_Box.glb",
@@ -5263,9 +5183,7 @@
         "frame_warning": "GLB 与 OBJ/PLY 的上方向不同；加载时必须按各格式的坐标约定对齐，不能无变换叠加。",
         "native_check": "risk_mvp/assets/phone_capture_dataset_v1/Coffee_Box/native_check.json",
         "native_check_scope": "3 个重力步，无地面、手指和抓取；不是接触动力学验收。",
-        "proxy_note": "smoke.obj 为来源包既有仿真代理，不是原始完整视觉网格。",
-        "tetrahedra_npz": "risk_mvp/assets/phone_capture_dataset_v1/Coffee_Box/candidate_tets.npz",
-        "tetrahedra_sha256": "5cf7e16734884dfd9d369996eb7323928ceb31f92a9f531aaf89afe70cc03ac6"
+        "proxy_note": "smoke.obj 为来源包既有仿真代理，不是原始完整视觉网格。"
       },
       "asset_paths": {
         "path": "risk_mvp/assets/phone_capture_dataset_v1/Coffee_Box/Coffee_Box.glb",
@@ -5274,11 +5192,10 @@
         "physics": "risk_mvp/assets/phone_capture_dataset_v1/Coffee_Box/physics.json",
         "genesis": "risk_mvp/assets/phone_capture_dataset_v1/Coffee_Box/genesis.json",
         "object": "risk_mvp/assets/phone_capture_dataset_v1/Coffee_Box/object.json",
-        "native_check": "risk_mvp/assets/phone_capture_dataset_v1/Coffee_Box/native_check.json",
-        "tetrahedra_npz": "risk_mvp/assets/phone_capture_dataset_v1/Coffee_Box/candidate_tets.npz"
+        "native_check": "risk_mvp/assets/phone_capture_dataset_v1/Coffee_Box/native_check.json"
       },
       "visual_preview_path": "risk_mvp/assets/phone_capture_dataset_v1/Coffee_Box/Coffee_Box.glb",
-      "tetrahedral_candidate_path": "risk_mvp/assets/phone_capture_dataset_v1/Coffee_Box/candidate_tets.npz",
+      "tetrahedral_candidate_path": null,
       "parameters": {
         "bbox_mm": {
           "value": [
@@ -5306,22 +5223,8 @@
           "original_source": "astra_visual"
         },
         "xhand_contact_friction": null,
-        "young_modulus_kPa": {
-          "value": 36.678576653263924,
-          "kind": "interaction_estimate_includes_finger_compliance",
-          "source": "risk_mvp/assets/phone_capture_dataset_v1/Coffee_Box/physics.json",
-          "note": "双指与物体的等效响应估计，包含指垫柔顺性及接触假设；不是单独测得的材料真值。",
-          "unit": "kPa",
-          "original_source": "mesh_compression",
-          "original_value_Pa": 36678.576653263925
-        },
-        "poisson_ratio": {
-          "value": 0.3,
-          "kind": "visual_prior_estimate",
-          "source": "risk_mvp/assets/phone_capture_dataset_v1/Coffee_Box/physics.json",
-          "note": "未标定横向应变；泊松比沿用先验。",
-          "original_source": "astra_visual"
-        },
+        "young_modulus_kPa": null,
+        "poisson_ratio": null,
         "density_kg_m3": {
           "value": 90.84874182554042,
           "kind": "measured_mass_over_reconstructed_volume",
@@ -5362,6 +5265,7 @@
       },
       "integration_status": "offline_selected_not_integrated_or_grasp_validated",
       "notes": [
+        "项目按刚体仿真。原始配置和采集备注中的弹性参数与四面体仅供追溯。",
         "临界滑移标定不足，接触摩擦沿用先验。单指横移和疑似滑移需要复核。",
         "未标定横向应变，泊松比沿用先验。",
         "网格静力夹压使用最接近指距的轴向与 7 mm 载荷尺度，未测实际接触方向。",
@@ -5376,7 +5280,7 @@
       "id": "phone_cupcake_liner",
       "name": "空蛋糕纸托",
       "group": "薄壁与脆弱结构",
-      "representation": "deformable_candidate",
+      "representation": "rigid_candidate",
       "geometry_source": "risk_mvp/assets/phone_capture_dataset_v1/Cupcake_Box/object.json",
       "geometry_source_record": {
         "path": "risk_mvp/assets/phone_capture_dataset_v1/Cupcake_Box/Cupcake_Box.glb",
@@ -5395,9 +5299,7 @@
         "frame_warning": "GLB 与 OBJ/PLY 的上方向不同；加载时必须按各格式的坐标约定对齐，不能无变换叠加。",
         "native_check": "risk_mvp/assets/phone_capture_dataset_v1/Cupcake_Box/native_check.json",
         "native_check_scope": "3 个重力步，无地面、手指和抓取；不是接触动力学验收。",
-        "proxy_note": "smoke.obj 为来源包既有仿真代理，不是原始完整视觉网格。",
-        "tetrahedra_npz": "risk_mvp/assets/phone_capture_dataset_v1/Cupcake_Box/candidate_tets.npz",
-        "tetrahedra_sha256": "797cd2f2e1716b9cf05278e3bd7e0196ff49b2a46b183a5b91966a9cce549f0d"
+        "proxy_note": "smoke.obj 为来源包既有仿真代理，不是原始完整视觉网格。"
       },
       "asset_paths": {
         "path": "risk_mvp/assets/phone_capture_dataset_v1/Cupcake_Box/Cupcake_Box.glb",
@@ -5406,11 +5308,10 @@
         "physics": "risk_mvp/assets/phone_capture_dataset_v1/Cupcake_Box/physics.json",
         "genesis": "risk_mvp/assets/phone_capture_dataset_v1/Cupcake_Box/genesis.json",
         "object": "risk_mvp/assets/phone_capture_dataset_v1/Cupcake_Box/object.json",
-        "native_check": "risk_mvp/assets/phone_capture_dataset_v1/Cupcake_Box/native_check.json",
-        "tetrahedra_npz": "risk_mvp/assets/phone_capture_dataset_v1/Cupcake_Box/candidate_tets.npz"
+        "native_check": "risk_mvp/assets/phone_capture_dataset_v1/Cupcake_Box/native_check.json"
       },
       "visual_preview_path": "risk_mvp/assets/phone_capture_dataset_v1/Cupcake_Box/Cupcake_Box.glb",
-      "tetrahedral_candidate_path": "risk_mvp/assets/phone_capture_dataset_v1/Cupcake_Box/candidate_tets.npz",
+      "tetrahedral_candidate_path": null,
       "parameters": {
         "bbox_mm": {
           "value": [
@@ -5438,22 +5339,8 @@
           "original_source": "astra_visual"
         },
         "xhand_contact_friction": null,
-        "young_modulus_kPa": {
-          "value": 20000.0,
-          "kind": "visual_prior_estimate",
-          "source": "risk_mvp/assets/phone_capture_dataset_v1/Cupcake_Box/physics.json",
-          "note": "astra_visual 先验估计；不是物体材料实测。",
-          "unit": "kPa",
-          "original_source": "astra_visual",
-          "original_value_Pa": 20000000.0
-        },
-        "poisson_ratio": {
-          "value": 0.3,
-          "kind": "visual_prior_estimate",
-          "source": "risk_mvp/assets/phone_capture_dataset_v1/Cupcake_Box/physics.json",
-          "note": "未标定横向应变；泊松比沿用先验。",
-          "original_source": "astra_visual"
-        },
+        "young_modulus_kPa": null,
+        "poisson_ratio": null,
         "density_kg_m3": {
           "value": 359.1952529379368,
           "kind": "measured_mass_over_reconstructed_volume",
@@ -5503,6 +5390,7 @@
       },
       "integration_status": "offline_selected_not_integrated_or_grasp_validated",
       "notes": [
+        "项目按刚体仿真。原始配置和采集备注中的弹性参数与四面体仅供追溯。",
         "物体自重不足 0.1 N，腕力难以分辨。",
         "临界滑移标定不足，接触摩擦沿用先验。单指横移和疑似滑移需要复核。",
         "未标定横向应变，泊松比沿用先验。",
@@ -11011,6 +10899,15 @@
         "size_bytes": 46671,
         "sha256": "eca4cb8f12f249f1abc11ac21181ae1020f6f7d0a8aedc1ed12c93b9de546e13"
       }
-    ]
+    ],
+    "simulation_policy": {
+      "source": "risk_mvp/frontend/phone15.py#SOFT_IDS",
+      "soft_ids": [
+        "ph_mini_bread",
+        "ph_sponge",
+        "ph_squeeze_toy"
+      ],
+      "note": "手机资产仅这三件按软体分类，其余按刚体。源文件、原始四面体检查和旧版本记录保留。"
+    }
   }
 }

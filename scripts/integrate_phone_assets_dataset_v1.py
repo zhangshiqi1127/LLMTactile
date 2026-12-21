@@ -197,9 +197,13 @@ def main():
     with (SRC/'parameters.csv').open(encoding='utf-8-sig',newline='') as f:rows=list(csv.DictReader(f))
     by_name={r['name']:r for r in rows}
     assert set(by_name)==set(REPLACE)|set(ADD) and len(rows)==15
-    soft=[r['name'] for r in rows if r['model']=='fem']
-    assert len(soft)==10
-    tet_results=build_tets(soft)
+    # Keep the source mesh audit separate from the subset selected for simulation.
+    sys.path.insert(0, str(ROOT))
+    sys.path.insert(0, str(ROOT/'dataset_release/51'))
+    from risk_mvp.frontend.phone15 import SOFT_IDS
+    from phone_policy import apply_phone_policy
+    source_fem=[r['name'] for r in rows if r['model']=='fem']
+    tet_results=build_tets(source_fem)
     baseline=read(BASE);data=copy.deepcopy(baseline)
     assert len(data['objects'])==43
     old_by_id={x['id']:x for x in baseline['objects']}
@@ -212,7 +216,6 @@ def main():
     data['baseline_manifest']=rel(BASE)
     data['status']='51 个离线候选：7 个由用户确认的替换，8 个新增；未接入旧训练；真实模型的接触和损伤仍待验证。'
     data['object_count']=len(data['objects'])
-    data['deformable_count']=sum(o['representation']=='deformable_candidate' for o in data['objects'])
     data['historical_adaptation_ids']=data.get('selected_adaptation_ids',[])
     data['selected_adaptation_ids']=[i for i in data['historical_adaptation_ids'] if i not in replacement_records]
     data['phone_integration']={'source_package':rel(SRC),'asset_copy':rel(DEST),'source_zip':rel(ROOT/'outputs/phone_assets_v1.zip'),
@@ -223,10 +226,11 @@ def main():
     for path in sorted(p for p in DEST.rglob('*') if p.is_file()):
         new_files.append({'path':rel(path),'size_bytes':path.stat().st_size,'sha256':checksum(path)})
     data['phone_integration']['asset_files']=new_files
+    apply_phone_policy(data, SOFT_IDS)
     file=ROOT/'docs/dataset_51_phone_reconstruction_v1.json'
     file.write_text(json.dumps(data,ensure_ascii=False,indent=2)+'\n')
     (DEST/'dataset_manifest.json').write_text(json.dumps(data,ensure_ascii=False,indent=2)+'\n')
-    print('DONE',len(data['objects']),'objects,',len(REPLACE),'replaced,',len(ADD),'added, FEM',len(soft),'tet pass',sum(x['status']=='pass_static_mesh_checks' for x in tet_results.values()),flush=True)
+    print('DONE',len(data['objects']),'objects,',len(REPLACE),'replaced,',len(ADD),'added, phone FEM',len(SOFT_IDS),'source tet pass',sum(x['status']=='pass_static_mesh_checks' for x in tet_results.values()),flush=True)
 
 
 if __name__=='__main__':main()
