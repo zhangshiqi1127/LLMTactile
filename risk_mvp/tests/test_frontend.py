@@ -1668,3 +1668,46 @@ def test_slip_reflex_tac_modes():
     assert start_o['thumb'] < 2. and start_t['thumb'] == 2. and tac.alloc[0].mode == 'tactile'
     assert tac.summary(0)['damage_prob_bound'] is not None
     assert all(tg_o[f][0] <= tg_t[f][0]+1e-6 for f in fingers)
+
+
+def test_slip_reflex_belief_quantile_modes():
+    """moduleB_fb_q / _q_slip (task censor-F): the allocator ('risk_penalty', real robot's rules) with lower bounds at
+    the belief's 10 % quantile x the plan's ratio and a cap at its 20 % quantile; the slip mode raises the bounds
+    x SLIP_STEP after SLIP_MM of slip of the touched points in the wrist frame, at most to the cap."""
+    from risk_mvp.frontend import slip_reflex as S
+    from risk_mvp.grasp.episode import RAMP_TICKS
+
+    class Sc(_FakeScene):
+        dx = 0.
+
+        def object_pose(self):
+            c = np.zeros((self.E, 3))
+            c[:, 2] = self.dx                       # the object moves down relative to the wrist
+            return c, np.tile(np.eye(3), (self.E, 1, 1))
+
+        def wrist_pose(self):
+            return np.zeros((self.E, 3)), np.tile([1., 0, 0, 0], (self.E, 1))
+    fingers = ('thumb', 'index', 'middle')
+    props = dict(safe_force_N=[10., 10.], sigma_log=.5, mass_kg=.2)
+    lo, hi = S.belief_quantile([10, 10], .5, .1), S.belief_quantile([10, 10], .5, .2)
+    assert lo == pytest.approx(10*np.exp(-.5*1.28155), rel=1e-4) and hi > lo
+    out = {}
+    for mode in S.Q_MODES:
+        sc = Sc(1)
+        tg = {f: np.full(1, 2. if f == 'thumb' else 1.) for f in fingers}
+        lp = S.FBLoop(sc, fingers, tg, .2, S.object_hazard(props['safe_force_N'], sigma=.5), slip=False, q=mode,
+                      props=props)
+        assert tg['thumb'][0] == pytest.approx(lo) and tg['index'][0] == pytest.approx(lo/2)   # the close
+        quiet = _contacts(1, {f: 2. for f in fingers}, {f: .1 for f in fingers})
+        for _ in range(RAMP_TICKS+S.PRELOAD_TICKS+5):
+            lp.update(quiet, 'close', np.zeros(1, int))
+        assert lp.alloc[0].mode == 'risk_penalty'
+        assert lo-1e-3 <= tg['thumb'][0] <= hi+1e-3 and tg['index'][0] >= lo/2-1e-3
+        lp.update(quiet, 'lift', np.zeros(1, int))                    # the reference
+        sc.dx = -.003
+        lp.update(quiet, 'lift', np.zeros(1, int))                    # 3 mm of slip
+        out[mode] = lp.summary(0)
+    q, qs = out['moduleB_fb_q'], out['moduleB_fb_q_slip']
+    assert q['mode'] == 'moduleB_fb_q' and q['slip_tightens'] == 0 and q['slip_max_mm'] == pytest.approx(3., abs=1e-3) and q['q_hi_N'] == pytest.approx(hi, abs=1e-3)
+    assert qs['slip_tightens'] == 1 and qs['slip_scale'] == pytest.approx(S.SLIP_STEP)
+    assert qs['slip_max_mm'] == pytest.approx(3., abs=1e-3)

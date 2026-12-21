@@ -8,19 +8,19 @@
 
 ## 当前任务
 
-### 2026-12-21-censor-F：按信念定力（不加防滑）和"滑移超过 2 mm 就轻轻收紧"两种做法
+### 2026-12-21-censor-F：保留分力器，从"信念压坏概率 10%"的力起步，最多到 20%；另一组再加"滑过 2 mm 就收紧一点"
 
 - 发布者：云端 Claude 会话（ForceBelief 线）
 - 执行者：5090 上的 agent（或你本人）
 
 #### 目的（约 20 分钟，不用编码 agent，不问 Astra，不重训）
 
-censor-E 的比值防滑把力越加越大，压坏 30%。离线估算（`docs/offline/window_offline_2026-12-21/`）显示：不要分力器、不要防滑，抓之前就把力定在"信念说压坏概率 10%"的地方，9 个刚体能拿住约 61–71%（现在 44–47%）。用户决定跑两种（提交见 STATUS）：
+censor-D 的分力器有 5% 压坏门槛，经常解不出来（掉落 47%）。censor-E 的比值防滑把力越加越大（压坏 30%）。离线估算（`docs/offline/window_offline_2026-12-21/`）显示：力定在信念"压坏概率 10%"附近，9 个刚体能拿住约 61–71%（现在 44–47%）。用户决定**保留分力器**，按这个思路改，跑两种（新模式在 `slip_reflex.py`，提交见 STATUS）：
 
 | 做法 | 力怎么定 |
 |---|---|
-| A `belief` | 拇指力 = 翻译器信念的 10% 分位（压坏概率 10%），整个抓取不变；其他手指按抓法比例 |
-| B `belief_slip` | A，再加：抬起和拿住时，手指接触点在手腕坐标里移动超过 2 mm，所有手指 ×1.1；每再滑 2 mm 再加一次，最多加到信念 20% 分位 |
+| A `moduleB_fb_q` | 分力器（压坏当扣分、不设门槛，真机摩擦规则，每拍都解）。每根手指的**下限** = 翻译器信念的 10% 分位 × 抓法里这根手指的力占比；**上限** = 信念 20% 分位。分力器在这个范围里补够平衡和摩擦需要的力。 |
+| B `moduleB_fb_q_slip` | A，再加：抬起和拿住时，手指接触点在手腕坐标里滑过 2 mm，所有下限 ×1.1，分力器马上重解；每再滑 2 mm 再加一次，不超过上限。 |
 
 翻译器用 censor-D 的 `props/translator.json`。3 个软物体不跑（FEM 另一条线）。训练 9 个刚体 + 测试 3 个。
 
@@ -41,18 +41,18 @@ L=outputs/risk_mvp/task_logs_censor; D=outputs/risk_mvp/censor_D; X=outputs/risk
 mkdir -p $L && rm -f $L/* && rm -rf $F && mkdir -p $F
 ls $D/props/translator.json $D/eval/grade_table_train/results.json $X/tac_train/results.json | tee $L/0_inputs.txt   # 三个都要在
 md5sum $POL | tee -a $L/0_inputs.txt                                                                  # a976d4b7...
-.venv/bin/python -m pytest -q risk_mvp/tests/test_frontend.py risk_mvp/tests/test_censor_c.py 2>&1 | tail -n 3 | tee $L/0_tests.log   # 78 passed
+.venv/bin/python -m pytest -q risk_mvp/tests/test_frontend.py risk_mvp/tests/test_censor_c.py 2>&1 | tail -n 3 | tee $L/0_tests.log   # 79 passed
 
 RIGID="ph_apple ph_banana ph_chip_tube ph_coffee_box ph_cookie ph_crisps ph_cupcake_box ph_kiwifruit ph_pencil_case"
-CC="risk_mvp/frontend/censor_c.py run --belief $D/props/translator.json"
-FRONTEND_HOLDOUT=0 .venv/bin/python $CC -- run --policy $POL --split phone_train --objects $RIGID --damage --out $F/belief_train > $L/1_belief_train.log 2>&1 &
-FRONTEND_HOLDOUT=1 .venv/bin/python $CC -- run --policy $POL --split phone_test --damage --out $F/belief_test > $L/1_belief_test.log 2>&1 &
-FRONTEND_HOLDOUT=0 .venv/bin/python $CC --slip-mm 2 -- run --policy $POL --split phone_train --objects $RIGID --damage --out $F/slip_train > $L/1_slip_train.log 2>&1 &
-FRONTEND_HOLDOUT=1 .venv/bin/python $CC --slip-mm 2 -- run --policy $POL --split phone_test --damage --out $F/slip_test > $L/1_slip_test.log 2>&1 &
+CC="risk_mvp/frontend/censor_c.py run"
+A="--damage --astra $D/props/translator.json"
+FRONTEND_HOLDOUT=0 .venv/bin/python $CC -- run --policy $POL --split phone_train --objects $RIGID $A --hold moduleB_fb_q --out $F/q_train > $L/1_q_train.log 2>&1 &
+FRONTEND_HOLDOUT=1 .venv/bin/python $CC -- run --policy $POL --split phone_test $A --hold moduleB_fb_q --out $F/q_test > $L/1_q_test.log 2>&1 &
+FRONTEND_HOLDOUT=0 .venv/bin/python $CC -- run --policy $POL --split phone_train --objects $RIGID $A --hold moduleB_fb_q_slip --out $F/qslip_train > $L/1_qslip_train.log 2>&1 &
+FRONTEND_HOLDOUT=1 .venv/bin/python $CC -- run --policy $POL --split phone_test $A --hold moduleB_fb_q_slip --out $F/qslip_test > $L/1_qslip_test.log 2>&1 &
 wait
 tail -n 2 $L/1_*.log
-cat $F/belief_train/level.json | tee $L/1_thumb_N.txt                                     # 每个物体定的拇指力
-.venv/bin/python risk_mvp/frontend/phone15.py table --rigid-only --runs grade_test=$D/eval/grade_table_test fb_test=$D/eval/translator_test tac_test=$X/tac_test belief_test=$F/belief_test slip_test=$F/slip_test grade_train=$D/eval/grade_table_train fb_train=$D/eval/translator_train tac_train=$X/tac_train belief_train=$F/belief_train slip_train=$F/slip_train --out $F/table 2>&1 | tee $L/2_table.log
+.venv/bin/python risk_mvp/frontend/phone15.py table --rigid-only --runs grade_test=$D/eval/grade_table_test fb_test=$D/eval/translator_test tac_test=$X/tac_test q_test=$F/q_test qslip_test=$F/qslip_test grade_train=$D/eval/grade_table_train fb_train=$D/eval/translator_train tac_train=$X/tac_train q_train=$F/q_train qslip_train=$F/qslip_train --out $F/table 2>&1 | tee $L/2_table.log
 ```
 
 某一路报错（比如读 URDF 失败）就用原命令重跑那一路，再重新生成表。
@@ -69,9 +69,9 @@ DEST=tmp-censor-results bash risk_mvp/share.sh outputs/risk_mvp/censor_F outputs
 
 #### 我会看什么
 
-1. A 是否接近离线估算（9 个刚体拿住 61–71%，压坏 3–9%）。
-2. B 比 A 多拿住多少、多压坏多少；收紧了几次（`force_module.tightens`），滑了多远（`slip_max_mm`）。
-3. 文具盒（定到约 19 N，离线看 16 N 会被挤飞）和测试物体（灯泡、漱口水瓶、橘子）。
+1. A 是否接近离线估算（9 个刚体拿住 61–71%，压坏 3–9%），分力器还有多少回合解不出来（`force_module.first_infeasible`）。
+2. B 比 A 多拿住多少、多压坏多少；收紧了几次（`slip_tightens`），滑了多远（`slip_max_mm`，A 也记）。
+3. 文具盒（下限约 19 N，离线看 16 N 会被挤飞）和测试物体（灯泡、漱口水瓶、橘子）。
 
 ### 2026-12-21-soft-B：FEM 抓取诊断——为什么 4 g 的海绵要 8 N 才拿得起来（**censor-F 跑完再跑**）
 
