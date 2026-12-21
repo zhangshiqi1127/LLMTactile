@@ -8,19 +8,18 @@
 
 ## 当前任务
 
-### 2026-12-21-censor-G：保留分力器，从"信念压坏概率 10%"的力起步，最多到 20%；另一组再加"滑过 2 mm 就收紧一点"
+### 2026-12-21-censor-G：保留分力器，从"信念压坏概率 10%"的力起步，最多到 20%（不加防滑）
 
 - 发布者：云端 Claude 会话（ForceBelief 线）
 - 执行者：5090 上的 agent（或你本人）
 
-#### 目的（约 20 分钟，不用编码 agent，不问 Astra，不重训）
+#### 目的（约 15 分钟，不用编码 agent，不问 Astra，不重训）
 
-censor-F 不用分力器、拇指力直接定在信念 10% 分位：9 个刚体训练拿住 70%、测试 81%（censor-D 47% / 68%）。用户决定**保留分力器**：分力器每根手指的力从同一个起点出发，在上限内补够平衡和摩擦，跑两种（新模式在 `slip_reflex.py`，提交见 STATUS）：
+censor-F 不用分力器、拇指力直接定在信念 10% 分位：9 个刚体训练拿住 70%、测试 81%（censor-D 47% / 68%）。用户决定**保留分力器**：分力器每根手指的力从同一个起点出发，在上限内补够平衡和摩擦，只跑一种（新模式在 `slip_reflex.py`，提交见 STATUS；censor-F 里"滑 2 mm 收紧"更差，用户决定这次不跑）：
 
 | 做法 | 力怎么定 |
 |---|---|
 | A `moduleB_fb_q` | 分力器（压坏当扣分、不设门槛，真机摩擦规则，每拍都解）。每根手指的**下限** = 翻译器信念的 10% 分位 × 抓法里这根手指的力占比；**上限** = 信念 20% 分位。分力器在这个范围里补够平衡和摩擦需要的力。 |
-| B `moduleB_fb_q_slip` | A，再加：抬起和拿住时，手指接触点在手腕坐标里滑过 2 mm，所有下限 ×1.1，分力器马上重解；每再滑 2 mm 再加一次，不超过上限。 |
 
 翻译器用 censor-D 的 `props/translator.json`。3 个软物体不跑（FEM 另一条线）。训练 9 个刚体 + 测试 3 个。
 
@@ -48,29 +47,27 @@ CC="risk_mvp/frontend/censor_c.py run"
 A="--damage --astra $D/props/translator.json"
 FRONTEND_HOLDOUT=0 .venv/bin/python $CC -- run --policy $POL --split phone_train --objects $RIGID $A --hold moduleB_fb_q --out $G/q_train > $L/1_q_train.log 2>&1 &
 FRONTEND_HOLDOUT=1 .venv/bin/python $CC -- run --policy $POL --split phone_test $A --hold moduleB_fb_q --out $G/q_test > $L/1_q_test.log 2>&1 &
-FRONTEND_HOLDOUT=0 .venv/bin/python $CC -- run --policy $POL --split phone_train --objects $RIGID $A --hold moduleB_fb_q_slip --out $G/qslip_train > $L/1_qslip_train.log 2>&1 &
-FRONTEND_HOLDOUT=1 .venv/bin/python $CC -- run --policy $POL --split phone_test $A --hold moduleB_fb_q_slip --out $G/qslip_test > $L/1_qslip_test.log 2>&1 &
 wait
 tail -n 2 $L/1_*.log
-.venv/bin/python risk_mvp/frontend/phone15.py table --rigid-only --runs fb_test=$D/eval/translator_test belief_test=$F/belief_test slip_test=$F/slip_test q_test=$G/q_test qslip_test=$G/qslip_test fb_train=$D/eval/translator_train belief_train=$F/belief_train slip_train=$F/slip_train q_train=$G/q_train qslip_train=$G/qslip_train --out $G/table 2>&1 | tee $L/2_table.log
+.venv/bin/python risk_mvp/frontend/phone15.py table --rigid-only --runs fb_test=$D/eval/translator_test belief_test=$F/belief_test slip_test=$F/slip_test q_test=$G/q_test fb_train=$D/eval/translator_train belief_train=$F/belief_train slip_train=$F/slip_train q_train=$G/q_train --out $G/table 2>&1 | tee $L/2_table.log
 ```
 
 某一路报错（比如读 URDF 失败）就用原命令重跑那一路，再重新生成表。
 
 #### 上传
 
-censor-D、censor-F 的结果一起传，`tmp-censor-results/` 会整个替换：
+censor-D、E、F 的结果一起传，`tmp-censor-results/` 会整个替换：
 
 ```bash
 echo "$(date -u '+%F %H:%M') | 5090 | censor-G | 完成 | tmp-censor-results/censor_G | <一句话>" >> tasks_5090/STATUS.md
 git add tasks_5090/STATUS.md
-DEST=tmp-censor-results bash risk_mvp/share.sh outputs/risk_mvp/censor_G outputs/risk_mvp/censor_F outputs/risk_mvp/censor_D outputs/risk_mvp/task_logs_censor
+DEST=tmp-censor-results bash risk_mvp/share.sh outputs/risk_mvp/censor_G outputs/risk_mvp/censor_F outputs/risk_mvp/censor_E outputs/risk_mvp/censor_D outputs/risk_mvp/task_logs_censor
 ```
 
 #### 我会看什么
 
 1. A 和 censor-F 的固定力（训练 70%、测试 81%）比，分力器是帮忙还是拖后腿；还有多少回合解不出来（`force_module.first_infeasible`）。
-2. B 比 A 多拿住多少、多压坏多少；收紧了几次（`slip_tightens`），滑了多远（`slip_max_mm`，A 也记）。
+2. 抓取中物体在手里滑了多远（`force_module.slip_max_mm`，只记录不收紧）。
 3. 文具盒（下限约 19 N，离线看 16 N 会被挤飞）和测试物体（灯泡、漱口水瓶、橘子）。
 
 ### 2026-12-21-soft-B：FEM 抓取诊断——为什么 4 g 的海绵要 8 N 才拿得起来（**censor-G 跑完再跑**）
