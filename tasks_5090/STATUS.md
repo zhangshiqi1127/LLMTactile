@@ -65,3 +65,4 @@ git commit -m "status: grasp-AO 完成" && git pull --no-rebase --no-edit github
 2026-12-21 12:41 | 5090 | soft-B | 完成 | tmp-soft-results/soft_B | 48 次 FEM 抓取，三个物体均在摩擦 2 时以 2、4 N 拿住，电机力矩反馈仅 4 N 拿住，基线与步长减半全掉，整体形变最大 1.76%
 2026-12-21 13:30 | 云端 | tdg-A | 改代码 | (本提交) | 新增 baseline TacDexGrasp（tacdexgrasp.py，--hold tacdexgrasp）：PoseCoder 手型 + 照论文式 1–7 和算法 1 写的控力；写任务 tdg-A
 2026-12-21 14:00 | 云端 | soft-B | 记录 | (本提交) | 记录 soft-B：FEM 里摩擦 0.8 时 4 N 也全掉，摩擦 2 才在 2 N 拿住；d 最大 1.8%，局部应变 0.5 N 就饱和，不能判压坏
+2026-12-21 14:20 | 云端 | tdg-A | 改代码 | (本提交) | 用户决定软物体先按刚体仿真（AGENTS.md 加一句）；tdg-A 改成 12 个训练物体全跑，并补跑我们的方法在 3 个软物体上；phone15 table 同一标签可合并多个结果目录

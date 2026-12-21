@@ -13,7 +13,7 @@
 - 发布者：云端 Claude 会话（baseline 线）
 - 执行者：5090 上的 agent（或你本人）
 
-#### 目的（约 15 分钟，不用编码 agent，不问 Astra，不重训）
+#### 目的（约 20 分钟，不用编码 agent，不问 Astra，不重训）
 
 TacDexGrasp（arXiv 2603.07040）没有公开代码。用户决定：手型用我们的 PoseCoder，控力照论文实现（`risk_mvp/frontend/tacdexgrasp.py`，提交见 STATUS）：
 
@@ -26,7 +26,7 @@ TacDexGrasp（arXiv 2603.07040）没有公开代码。用户决定：手型用�
 - 不知道物体易碎，也不问 Astra。压坏照常按每个物体的阈值判。
 - 论文没给的数值（两个权重、窗口长度）在代码里一次定好，所有物体共用。最大力用 XHand 的 25 N（论文的 2.5 N 是 Leap 手的上限）。
 
-和 censor-G（我们的方法）用同一个 PoseCoder、同样的 9 个刚体 + 3 个测试物体、同样的抬法。
+和 censor-G（我们的方法）用同一个 PoseCoder、同样的抬法。**软物体按刚体仿真**（用户 2026-12-21：soft-B 显示这版 FEM 摩擦太弱、判不了压坏），所以这次 12 个训练物体全跑（海绵、小面包、捏捏玩具在表里标"simulated rigid"），测试 3 个。censor-G 没跑这 3 个软物体，这里补跑我们的方法在这 3 个上（`ours_soft`），表里和 censor-G 合在一起。
 
 #### 规则
 
@@ -43,17 +43,18 @@ git ls-files --error-unmatch configs/v1/objaverse_assets >/dev/null 2>&1 || [ -f
 unset FRONTEND_HOLD_K
 L=outputs/risk_mvp/task_logs_baseline; G=outputs/risk_mvp/censor_G; T=outputs/risk_mvp/tdg_A; POL=risk_mvp/frontend/policies/agent_AO.py
 mkdir -p $L && rm -f $L/* && rm -rf $T && mkdir -p $T
-ls $G/q_train/results.json $G/q_test/results.json | tee $L/0_inputs.txt   # 两个都要在
+ls $G/q_train/results.json $G/q_test/results.json outputs/risk_mvp/censor_D/props/translator.json | tee $L/0_inputs.txt   # 三个都要在
 md5sum $POL | tee -a $L/0_inputs.txt                                       # a976d4b7...
 .venv/bin/python -m pytest -q risk_mvp/tests/test_frontend.py risk_mvp/tests/test_censor_c.py 2>&1 | tail -n 3 | tee $L/0_tests.log   # 80 passed
 
-RIGID="ph_apple ph_banana ph_chip_tube ph_coffee_box ph_cookie ph_crisps ph_cupcake_box ph_kiwifruit ph_pencil_case"
+SOFT="ph_sponge ph_mini_bread ph_squeeze_toy"
 CC="risk_mvp/frontend/censor_c.py run"
-FRONTEND_HOLDOUT=0 .venv/bin/python $CC -- run --policy $POL --split phone_train --objects $RIGID --damage --hold tacdexgrasp --out $T/tdg_train > $L/1_tdg_train.log 2>&1 &
+FRONTEND_HOLDOUT=0 .venv/bin/python $CC -- run --policy $POL --split phone_train --damage --hold tacdexgrasp --out $T/tdg_train > $L/1_tdg_train.log 2>&1 &
+FRONTEND_HOLDOUT=0 .venv/bin/python $CC -- run --policy $POL --split phone_train --objects $SOFT --damage --hold moduleB_fb_q --astra outputs/risk_mvp/censor_D/props/translator.json --out $T/ours_soft > $L/1_ours_soft.log 2>&1 &
 FRONTEND_HOLDOUT=1 .venv/bin/python $CC -- run --policy $POL --split phone_test --damage --hold tacdexgrasp --out $T/tdg_test > $L/1_tdg_test.log 2>&1 &
 wait
 tail -n 2 $L/1_*.log
-.venv/bin/python risk_mvp/frontend/phone15.py table --rigid-only --runs ours_test=$G/q_test tdg_test=$T/tdg_test ours_train=$G/q_train tdg_train=$T/tdg_train --out $T/table 2>&1 | tee $L/2_table.log
+.venv/bin/python risk_mvp/frontend/phone15.py table --runs ours_test=$G/q_test tdg_test=$T/tdg_test ours_train=$G/q_train ours_train=$T/ours_soft tdg_train=$T/tdg_train --out $T/table 2>&1 | tee $L/2_table.log
 ```
 
 某一路报错（比如读 URDF 失败）就用原命令重跑那一路，再重新生成表。
@@ -68,7 +69,7 @@ DEST=tmp-baseline-results bash risk_mvp/share.sh outputs/risk_mvp/tdg_A outputs/
 
 #### 我会看什么
 
-1. 和我们的方法（censor-G）比：拿住、压坏、掉落，分物体。
+1. 和我们的方法（censor-G + 这次补的 3 个软物体）比：拿住、压坏、掉落，分物体。
 2. 它估的重量和摩擦准不准（`force_module.G_tilde_final_N`、`mu_tilde_final`），力用到多大（`max_forces`）。
 
 ## 暂停的任务（不要执行）

@@ -68,6 +68,7 @@ git ls-files --error-unmatch configs/v1/objaverse_assets >/dev/null 2>&1 || [ -f
   - 端到端测试（PoseCoder + ForceBelief 一起评估）时，这 3 个要按软物体（FEM）仿真；还没接上 FEM 的结果，要在表里标"按刚体仿真"。
     - FEM 里这 3 个按形变判定压坏（同 SoftVTBench：d = 100·RMS(对齐后节点位移)/包围盒对角线，全程最大 d > τ 算压坏），不用力阈值。τ 三个都用 10%（用户 2026-12-20 定，`phone15.SOFT_TAU_PCT`）。其他物体（包括薯片、纸托）只按力阈值判。
   - 刚体和软体一起报，软体在表里标出来。
+  - 现在这版 FEM 摩擦太弱、判不了压坏（soft-B，2026-12-21），用户决定软物体**先按刚体仿真**，按力阈值判压坏，表里标"按刚体仿真"。FEM 以后再修。
 - 手机重建的 15 个物体按 `docs/dataset_phone15_split.json` 划分：12 个训练，3 个测试。看测试物体要设 `FRONTEND_HOLDOUT=1`。
 - 编码 agent 一律通过 `bash risk_mvp/codex_agent.sh` 调用，模型和推理强度按任务里写的。
 

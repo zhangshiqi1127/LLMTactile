@@ -377,8 +377,9 @@ def cmd_table(a):
     runs = {}
     for spec in a.runs:
         label, d = spec.split('=', 1)
-        runs[label] = [x for x in json.loads((Path(d)/'results.json').read_text())['records']
-                       if not (a.rigid_only and x['object'] in soft)]
+        runs.setdefault(label, []).extend(      # a label given twice: the runs' records together (other objects)
+            x for x in json.loads((Path(d)/'results.json').read_text())['records']
+            if not (a.rigid_only and x['object'] in soft))
     if a.rigid_only:                       # the soft objects left out (user, 2026-12-21: until FEM is connected)
         objs = {k: v for k, v in objs.items() if k not in soft}
     out = dict(groups={}, objects={}, rigid_only=bool(a.rigid_only))
@@ -471,7 +472,7 @@ def main(argv=None):
     g = sub.add_parser('signals', help='pack --trace output with outcomes into <run>/signals.npz')
     g.add_argument('--run', required=True)
     t = sub.add_parser('table')
-    t.add_argument('--runs', nargs='+', required=True, help='label=results_dir')
+    t.add_argument('--runs', nargs='+', required=True, help='label=results_dir (a label twice: merged)')
     t.add_argument('--out', type=Path, required=True)
     t.add_argument('--rigid-only', action='store_true', help='leave the soft objects (SOFT_IDS) out of every run')
     a = ap.parse_args(argv)
