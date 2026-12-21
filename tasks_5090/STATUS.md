@@ -46,3 +46,4 @@ git commit -m "status: grasp-AO 完成" && git pull --no-rebase --no-edit github
 2026-12-20 15:50 | 5090 | soft-A | 完成 | tmp-soft-results/soft_A | FEM 回放等级表、翻译器、Astra×4 分别拿住 6、0、0/9，含扫描共 42 次均未超 10% 形变，海绵、小面包、捏捏玩具扫描首次拿住为 8、4、8 N
 2026-12-21 06:00 | 云端 | - | 改代码 | (本提交) | slip_reflex 新增 moduleB_fb_tac（我们）和 tacdex（TacDexGrasp 式基线）：摩擦按真机（μ 0.5，留 20%），风险只当代价不设 5% 门槛，每拍按实测切向力/0.4 给每指下限；旧模式不变
 2026-12-21 06:03 | 云端 | censor-E | 改代码 | (本提交) | 写任务 censor-E：只跑我们的方法（翻译器 + moduleB_fb_tac），和 censor-D 比；记 censor-D、soft-A 结果
+2026-12-21 06:06 | 5090 | - | 改代码 | ce932f5 | 更新按压分轮和触觉残留处理，支持跨物体参考与软体留出验证，摘要在 tmp-press-results/press_1221。
