@@ -202,6 +202,7 @@ def main():
     sys.path.insert(0, str(ROOT/'dataset_release/51'))
     from risk_mvp.frontend.phone15 import SOFT_IDS
     from phone_policy import apply_phone_policy
+    from phone_updates import apply_updates
     source_fem=[r['name'] for r in rows if r['model']=='fem']
     tet_results=build_tets(source_fem)
     baseline=read(BASE);data=copy.deepcopy(baseline)
@@ -227,10 +228,11 @@ def main():
         new_files.append({'path':rel(path),'size_bytes':path.stat().st_size,'sha256':checksum(path)})
     data['phone_integration']['asset_files']=new_files
     apply_phone_policy(data, SOFT_IDS)
+    apply_updates(data)
     file=ROOT/'docs/dataset_51_phone_reconstruction_v1.json'
     file.write_text(json.dumps(data,ensure_ascii=False,indent=2)+'\n')
     (DEST/'dataset_manifest.json').write_text(json.dumps(data,ensure_ascii=False,indent=2)+'\n')
-    print('DONE',len(data['objects']),'objects,',len(REPLACE),'replaced,',len(ADD),'added, phone FEM',len(SOFT_IDS),'source tet pass',sum(x['status']=='pass_static_mesh_checks' for x in tet_results.values()),flush=True)
+    print('DONE',len(data['objects']),'objects,',data['phone_integration']['replacement_count'],'replaced,',len(ADD),'added, phone FEM',len(SOFT_IDS),'source tet pass',sum(x['status']=='pass_static_mesh_checks' for x in tet_results.values()),flush=True)
 
 
 if __name__=='__main__':main()

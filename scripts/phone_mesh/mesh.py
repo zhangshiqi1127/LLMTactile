@@ -86,8 +86,8 @@ def mesh(param, tip, w=224, h=144, stem=True):
 
 
 @njit(cache=True)
-def raster(projected, faces, uv_tri, uv, height, width, with_uv):
-    """Perspective-correct interpolation. Pixel center at (x+.5, y+.5)."""
+def raster(projected, faces, uv_tri, uv, height, width, with_uv, orthographic=False):
+    """Pixel center at (x+.5, y+.5). Interpolate with the camera's projection."""
     depth = np.full((height, width), 1e5, np.float32)
     uvmap = np.zeros((height, width, 2), np.float32)
     for i in range(len(faces)):
@@ -110,14 +110,20 @@ def raster(projected, faces, uv_tri, uv, height, width, with_uv):
                 g = (dy * ux - dx * uy) / det
                 if f < -1e-7 or g < -1e-7 or f + g > 1.0000001:
                     continue
-                wa, wb, wc = (1 - f - g) / d, f / bd, g / cd
-                z = 1 / (wa + wb + wc)
+                if orthographic:
+                    wa, wb, wc = 1 - f - g, f, g
+                    z = wa * d + wb * bd + wc * cd
+                    factor = 1.0
+                else:
+                    wa, wb, wc = (1 - f - g) / d, f / bd, g / cd
+                    z = 1 / (wa + wb + wc)
+                    factor = z
                 if z >= depth[j, k]:
                     continue
                 depth[j, k] = z
                 if with_uv:
                     for l in range(2):
-                        uvmap[j, k, l] = z * (
+                        uvmap[j, k, l] = factor * (
                             wa * uv[uv_tri[i, 0], l]
                             + wb * uv[uv_tri[i, 1], l]
                             + wc * uv[uv_tri[i, 2], l]

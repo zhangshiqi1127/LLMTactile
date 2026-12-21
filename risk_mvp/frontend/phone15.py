@@ -31,6 +31,7 @@ Splits (docs/dataset_phone15_split.json, random 12 / 3, user's request): 'phone_
 (seed 4000, scored only with FRONTEND_HOLDOUT=1, like the 48's holdout) in harness.SPLITS for this process only.
 
   python risk_mvp/frontend/phone15.py prepare --out $P/prepare                 # convert + size / settle check
+  python risk_mvp/frontend/phone15.py prepare --unsplit-only --no-settle --out $P/unsplit  # new assets, no split change
   python risk_mvp/frontend/phone15.py astra -- render --objects ... --out $P/astra   (astra_props.py, the 15 installed)
   python risk_mvp/frontend/phone15.py eval -- run --policy $POL --split phone_train --hold ... --damage --out $P/<run>
   python risk_mvp/frontend/phone15.py table --runs own=$P/own k8=$P/k8 fb=$P/fb fb_slip=$P/fb_slip --out $P/table
@@ -79,17 +80,27 @@ def resolve(rel: str) -> Path:
     return snap if snap.exists() else ROOT/p
 
 
-def phone_objects(manifest: Path = MANIFEST) -> dict:
-    """{sim id: entry} of the 15 phone objects; entry = dict(dataset_id, name, group, deformable, glb, mass_g, bbox_mm,
+def phone_objects(manifest: Path = MANIFEST, *, include_unsplit=False) -> dict:
+    """The fixed phone15 benchmark by default. Optionally include the new, unassigned phone meshes.
+    {sim id: entry}, entry = dict(dataset_id, name, group, deformable, glb, mass_g, bbox_mm,
     damage_N)."""
     out = {}
-    for o in json.loads(Path(manifest).read_text())['objects']:
+    data = json.loads(Path(manifest).read_text())
+    unsplit = set(data.get('phone_integration', {}).get('unsplit_ids', ()))
+    for o in data['objects']:
         path = (o.get('asset_paths') or {}).get('path') or ''
-        if f'/{PHONE_DIR}/' not in path:
+        if o['id'] in unsplit:
+            if not include_unsplit:
+                continue
+            if not path or Path(path).parent.as_posix() != o.get('source_package'):
+                raise ValueError(f"Invalid unsplit phone asset: {o['id']}")
+        elif f'/{PHONE_DIR}/' not in path:
             continue
         p = o['parameters']
         dmg = (p.get('damage_force_N') or {}).get('value')
         sid = 'ph_'+Path(path).parent.name.lower()
+        if sid in out:
+            raise ValueError(f'Duplicate phone asset: {sid}')
         out[sid] = dict(dataset_id=o['id'], name=o['name'], group=o['group'],
                         deformable=o['representation'] == 'deformable_candidate', glb=path,
                         mass_g=float(p['mass_g']['value']), bbox_mm=[float(x) for x in p['bbox_mm']['value']],
@@ -107,13 +118,13 @@ def deformable_ids(objs: dict = None) -> set:
     return {s for s in objs if s in SOFT_IDS}
 
 
-def install(manifest: Path = MANIFEST) -> dict:
+def install(manifest: Path = MANIFEST, *, include_unsplit=False) -> dict:
     """objects.CATALOG entries, damage categories and split 'phone' (this process only), and the slip-reflex hold
     modes. Raises if an object has no damage range."""
     from risk_mvp import objects as O
     from risk_mvp.frontend import harness as H, slip_reflex
     import risk_mvp.grasp  # noqa: F401
-    objs = phone_objects(manifest)
+    objs = phone_objects(manifest, include_unsplit=include_unsplit)
     missing = [s for s, e in objs.items() if not e['damage_N']]
     if missing:
         raise SystemExit(f'no damage_force_N in the manifest for {missing}')
@@ -129,7 +140,8 @@ def install(manifest: Path = MANIFEST) -> dict:
     for name, key in (('phone_train', 'train'), ('phone_test', 'test')):
         H.SPLITS[name] = tuple(e['id'] for e in sp[key])
         H.SPLIT_SEED[name] = SPLIT_SEEDS[name]
-    if sorted(H.SPLITS['phone_train']+H.SPLITS['phone_test']) != sorted(objs):
+    benchmark = phone_objects(manifest) if include_unsplit else objs
+    if sorted(H.SPLITS['phone_train']+H.SPLITS['phone_test']) != sorted(benchmark):
         raise SystemExit(f'{SPLIT_FILE} does not split the 15 phone objects')
     H.SCORED_BY_TASK = tuple(dict.fromkeys((*H.SCORED_BY_TASK, 'phone_test')))
     slip_reflex.install()
@@ -227,7 +239,12 @@ def settle(sid: str, backend: str = 'gpu') -> dict:
 
 def cmd_prepare(a):
     from risk_mvp import objects as O
-    objs = install(a.manifest)
+    objs = install(a.manifest, include_unsplit=a.unsplit_only)
+    if a.unsplit_only:
+        benchmark = phone_objects(a.manifest)
+        objs = {s: e for s, e in objs.items() if s not in benchmark}
+        if not objs:
+            raise SystemExit('No unsplit phone assets')
     a.out.mkdir(parents=True, exist_ok=True)
     rows = {}
     for sid, e in objs.items():
@@ -466,6 +483,7 @@ def main(argv=None):
     p.add_argument('--out', type=Path, required=True)
     p.add_argument('--backend', default='gpu')
     p.add_argument('--no-settle', action='store_true')
+    p.add_argument('--unsplit-only', action='store_true', help='prepare only phone meshes outside phone15')
     for name in ('eval', 'astra', 'dev', 'diag'):
         s = sub.add_parser(name)
         s.add_argument('rest', nargs=argparse.REMAINDER)

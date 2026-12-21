@@ -9,6 +9,7 @@ import shutil
 import zipfile
 
 from phone_policy import apply_phone_policy
+from phone_updates import ASSETS, apply_updates
 
 root = Path(__file__).resolve().parents[2]
 release = root / 'dataset_release' / '51'
@@ -23,6 +24,7 @@ with archive.open('rb') as stream:
 if digest != expected:
     raise SystemExit('SHA-256 mismatch (if this is a Git LFS pointer, run git lfs pull)')
 manifest = json.loads((release / 'manifest.json').read_text())
+assert manifest == json.loads((root/'docs/dataset_51_confirmed_v1.json').read_text())
 objects = manifest['objects']
 assert len(objects) == len({o['id'] for o in objects}) == 51
 assert all(o['parameters'].get('damage_force_N') for o in objects)
@@ -31,20 +33,44 @@ with zipfile.ZipFile(archive) as z:
     bad = z.testzip()
     if bad:
         raise SystemExit(f'corrupt ZIP member: {bad}')
-    # The SHA-pinned source ZIP predates the phone15 decision. Allow only that
-    # deterministic reclassification and compare the entire resulting manifest.
+    # The SHA-pinned archive is immutable. Reconstruct the current release from
+    # its two original manifests and the tracked replacement assets.
     replacements = {}
     for key in ('docs/dataset_51_confirmed_v1.json', 'docs/dataset_51_phone_reconstruction_v1.json'):
         packed = json.loads(z.read(key))
         apply_phone_policy(packed, manifest['phone_integration']['simulation_policy']['soft_ids'])
+        apply_updates(packed)
         current = manifest if 'confirmed' in key else json.loads((root/key).read_text())
-        assert packed == current, f'non-policy difference in {key}'
+        assert packed == current, f'unexpected difference in {key}'
         replacements[key] = json.dumps(current, ensure_ascii=False, indent=2).encode() + b'\n'
     snapshot_manifest = 'risk_mvp/assets/phone_capture_dataset_v1/dataset_manifest.json'
     reconstruction = 'docs/dataset_51_phone_reconstruction_v1.json'
     assert z.read(snapshot_manifest) == z.read(reconstruction), 'source archive has inconsistent copies'
     replacements[snapshot_manifest] = replacements[reconstruction]
-    names = set(z.namelist())
+    ranking = json.loads(z.read('docs/dataset_51_damage_confirmed_v1.json'))
+    active = {o['id']:o for o in objects}
+    for row in ranking['objects']:
+        if row['id'] in manifest['phone_integration']['unsplit_ids']:
+            damage = active[row['id']]['parameters']['damage_force_N']
+            assert damage['value'] == row['damage_force_N']['value']
+            row['damage_force_N'] = damage
+    assert ranking == json.loads((release/'damage-ranking.json').read_text())
+    rankfile = 'docs/dataset_51_damage_confirmed_v1.json'
+    replacements[rankfile] = (root/rankfile).read_bytes()
+    assert ranking == json.loads(replacements[rankfile])
+    additions = {}
+    for item in manifest['phone_integration']['asset_files']:
+        name = item['path']
+        if Path(name).is_relative_to(ASSETS):
+            assert name not in z.namelist() and name not in additions
+            additions[name] = (root/name).read_bytes()
+            content = additions[name]
+        else:
+            content = z.read(name)
+        assert hashlib.sha256(content).hexdigest() == item['sha256'], name
+        if args.extracted:
+            assert (root/name).read_bytes() == content, f'stale phone asset: {name}'
+    names = set(z.namelist()) | set(additions)
     missing = []
     for obj in objects:
         paths = list(obj.get('asset_paths', {}).items()) + [
@@ -66,6 +92,11 @@ with zipfile.ZipFile(archive) as z:
             raise SystemExit('Choose an unused .zip path and checksum name')
         report = 'docs/dataset_51_phone_reconstruction_v1.md'
         replacements[report] = (root/report).read_bytes()
+        for filename in ('manifest.json', 'damage-ranking.json', 'damage-ranking.md', 'README.md'):
+            path = release / filename
+            name = path.relative_to(root).as_posix()
+            assert name not in names
+            additions[name] = path.read_bytes()
         target.parent.mkdir(parents=True, exist_ok=True)
         with zipfile.ZipFile(target, 'x') as out:
             for entry in z.infolist():
@@ -75,9 +106,11 @@ with zipfile.ZipFile(archive) as z:
                 else:
                     with z.open(entry) as src, out.open(copy.copy(entry), 'w') as dst:
                         shutil.copyfileobj(src, dst, 1024*1024)
+            for name, content in additions.items():
+                out.writestr(name, content, compress_type=zipfile.ZIP_DEFLATED)
         with zipfile.ZipFile(target) as out:
-            assert out.testzip() is None and out.namelist() == z.namelist()
-            for name, content in replacements.items():
+            assert out.testzip() is None and out.namelist() == z.namelist() + list(additions)
+            for name, content in (replacements | additions).items():
                 assert out.read(name) == content, name
             for entry in z.infolist():
                 if entry.filename not in replacements:
@@ -86,6 +119,6 @@ with zipfile.ZipFile(archive) as z:
             sha = hashlib.file_digest(f, 'sha256').hexdigest()
         checksum.write_text(f'{sha}  {target.name}\n')
         print('Exported and verified', target)
-print('PASS: SHA-256, ZIP CRC, 51 unique objects, damage candidates and referenced asset paths')
+print('PASS: base ZIP + tracked replacements, SHA-256, ZIP CRC, 51 unique objects, damage candidates and asset paths')
 if args.extracted:
-    print('Extracted paths exist; their bytes have not been compared against the archive.')
+    print('Extracted asset paths exist. All 19 phone bundles checked byte-for-byte.')

@@ -1521,7 +1521,7 @@ def test_slip_reflex_lift_profile_and_abort_outcome():
 
 
 def test_phone15_manifest_and_frame():
-    """phone15 (task grasp-AI): the 15 phone objects of the 51-object manifest, 10 deformable, each with a damage range;
+    """phone15 (task grasp-AI): the 15 assigned phone objects of the 51-object manifest, each with a damage range;
     the GLB frame is chosen by the manifest's bbox (y up and millimetres are recognised)."""
     import trimesh
     from risk_mvp.frontend import phone15 as P
@@ -1536,6 +1536,21 @@ def test_phone15_manifest_and_frame():
     assert ok and scale == .001 and name in ('rx+90', 'rx-90') and err < 1e-6
     scale, name, S, err, ok = P.choose_frame(trimesh.creation.box(extents=(.04, .058, .125)), [58., 40., 125.])
     assert ok and scale == 1. and name == 'identity'
+
+
+def test_phone_replacements_outside_existing_split():
+    from risk_mvp.frontend import phone15 as P
+    expected = {'ph_mug': ('teacup', 367.6), 'ph_shampoo_bottle': ('new_21', 96.3),
+                'ph_icecream_cone': ('new_15', 6.), 'ph_tofu': ('new_31', 66.)}
+    objs = P.install(include_unsplit=True)
+    assigned = set(H.SPLITS['phone_train'] + H.SPLITS['phone_test'])
+    assert assigned == set(P.phone_objects())
+    assert len(assigned) == 15 and set(objs) - assigned == set(expected)
+    for sid, (dataset_id, mass) in expected.items():
+        e = objs[sid]
+        assert e['dataset_id'] == dataset_id and not e['deformable']
+        assert e['mass_g'] == pytest.approx(mass)
+        assert P.resolve(e['glb']).read_bytes()[:4] == b'glTF'
 
 
 def test_phone15_convert_rest_pose(tmp_path):
