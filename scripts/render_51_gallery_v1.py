@@ -15,6 +15,25 @@ sys.path.insert(0,str(ROOT))
 import scripts.render_43_equal_scale_v1 as old
 from scripts import render_48_equal_scale as base
 
+def textured_card(path, rot):
+ """Keep lettering on long triangles by sampling UVs per pixel at 4x resolution."""
+ import trimesh
+ sys.path.insert(0,str(ROOT/'scripts/phone_mesh'))
+ from mesh import raster, sample_tex
+ sys.path.pop(0)
+ mesh=trimesh.load(path,force='mesh',process=False)
+ xyz=(mesh.vertices-mesh.bounds.mean(axis=0))@rot.T
+ xy=xyz@np.stack([base.RIGHT,-base.UP],axis=1)*base.PXM
+ xy-=np.floor(xy.min(axis=0))-3
+ w,h=np.ceil(xy.max(axis=0)).astype(int)+4
+ q=np.column_stack([xy*4,1-xyz@base.DEPTH])
+ uv=np.asarray(mesh.visual.uv).copy()
+ uv[:,1]=1-uv[:,1]
+ depth,coords=raster(q,mesh.faces,mesh.faces,uv,h*4,w*4,True,True)
+ rgb=sample_tex(np.asarray(mesh.visual.material.baseColorTexture.convert('RGB')),coords)
+ rgba=np.dstack([rgb,(depth<1e5).astype('uint8')*255])
+ return Image.fromarray(rgba).resize((w,h),Image.Resampling.LANCZOS)
+
 DATA=json.loads((ROOT/'docs/dataset_51_confirmed_v1.json').read_text())['objects']
 PAST=json.loads((ROOT/'docs_figs/dataset_43_equal_scale_v1/manifest.json').read_text())
 OUTPUT=ROOT/'docs_progress/img/dataset_51'
@@ -46,8 +65,13 @@ for obj in DATA:
   assert np.max(np.abs(np.sort(actual)-np.sort(bbox)))<1.5,(id,actual,bbox)
   center=bounds.mean(axis=0);ex=bounds[1]-bounds[0]
   theta=math.atan2(base.RIGHT[1],base.RIGHT[0])-(0 if ex[0]>=ex[1] else math.pi/2)
-  rot=Rotation.from_euler('z',theta).as_matrix();parts=[((v-center)@rot.T,f,c) for v,f,c in parts]
-  picture=base.render(parts);image=Image.new('RGB',(old.W-8,289),'#f4f7f8')
+  if id=='new_21':theta+=math.radians(32)  # show pump spout
+  rot=Rotation.from_euler('z',theta).as_matrix()
+  if obj['asset_paths'].get('textured_obj') and obj.get('source_package'):
+   picture=textured_card(path,rot@axis)
+  else:
+   picture=base.render([((v-center)@rot.T,f,c) for v,f,c in parts])
+  image=Image.new('RGB',(old.W-8,289),'#f4f7f8')
   ground=286;hx=148-hand.width//2;ox=466-picture.width//2
   if hx<0 or ox<310 or ox+picture.width>image.width or picture.height>ground:raise ValueError((id,picture.size,hx,ox))
   image.paste(hand,(hx,ground-hand.height),hand);image.paste(picture,(ox,ground-picture.height),picture)

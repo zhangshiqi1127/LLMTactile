@@ -1,11 +1,11 @@
 {
   "version": "dataset_51_phone_reconstruction_v1",
   "created_local_date": "2026-12-17",
-  "status": "51 个离线候选：7 个由用户确认的替换，8 个新增；未接入旧训练；真实模型的接触和损伤仍待验证。",
+  "status": "51 个离线候选，11 个替换、8 个新增。原 15 件手机实物划分保持不变，另 4 件未分组。接触和损伤待验证。",
   "root_path": "risk_mvp/assets/dataset_44_snapshot_v1",
   "parameters_source": "docs/dataset_44_candidates_confirmed_v1.json",
   "object_count": 51,
-  "deformable_count": 22,
+  "deformable_count": 21,
   "issues": [
     {
       "object": "new_09",
@@ -643,54 +643,81 @@
       "name": "陶瓷马克杯（替代陶瓷茶杯）",
       "group": "薄壁与脆弱结构",
       "representation": "rigid_candidate",
-      "geometry_source": "https://huggingface.co/datasets/projectsim/simready-assets/tree/eb84f166d4946dd875f78736f56cffb7770138f1/mug",
+      "geometry_source": "dataset_release/51/phone_mesh/Mug/object.json",
       "geometry_source_record": {
-        "path": "risk_mvp/assets/expansion_48/projectsim_reconstruction_v2/mug/simready_usd/mug.usd",
+        "path": "dataset_release/51/phone_mesh/Mug/Mug.glb",
+        "surface_obj": "dataset_release/51/phone_mesh/Mug/surface.obj",
+        "closed_surface_ply": "dataset_release/51/phone_mesh/Mug/Mug_surface.ply",
         "bbox_mm": [
-          124.301,
-          88.0,
-          111.0
+          125.0,
+          77.0,
+          110.0
         ],
-        "format": "USD",
-        "source": "https://huggingface.co/datasets/projectsim/simready-assets/tree/eb84f166d4946dd875f78736f56cffb7770138f1/mug",
-        "status": "source_usd_opened_genesis_dynamics_unvalidated"
+        "source": "dataset_release/51/phone_mesh/Mug/object.json",
+        "status": "phone_reconstruction_static_checks_only",
+        "visual_frame": "GLB +Y up",
+        "physics_frame": "OBJ/PLY +Z up",
+        "unit": "m",
+        "volume_cm3": 79.50927596342814,
+        "watertight": true,
+        "winding_consistent": true,
+        "euler": 0,
+        "self_intersecting_faces": 0,
+        "vertices": 19000,
+        "triangles": 38000
       },
       "asset_paths": {
-        "path": "risk_mvp/assets/expansion_48/projectsim_reconstruction_v2/mug/simready_usd/mug.usd"
+        "path": "dataset_release/51/phone_mesh/Mug/Mug.glb",
+        "surface_obj": "dataset_release/51/phone_mesh/Mug/surface.obj",
+        "closed_surface_ply": "dataset_release/51/phone_mesh/Mug/Mug_surface.ply",
+        "textured_obj": "dataset_release/51/phone_mesh/Mug/Mug.obj",
+        "material": "dataset_release/51/phone_mesh/Mug/Mug.mtl",
+        "texture": "dataset_release/51/phone_mesh/Mug/skin.png",
+        "physics": "dataset_release/51/phone_mesh/Mug/physics.json",
+        "genesis": "dataset_release/51/phone_mesh/Mug/genesis.json",
+        "object": "dataset_release/51/phone_mesh/Mug/object.json",
+        "info": "dataset_release/51/phone_mesh/Mug/info.json"
       },
-      "visual_preview_path": null,
+      "visual_preview_path": "dataset_release/51/phone_mesh/Mug/Mug.glb",
       "tetrahedral_candidate_path": null,
       "parameters": {
         "bbox_mm": {
           "value": [
-            124.301,
-            88.0,
-            111.0
+            125.0,
+            77.0,
+            110.0
           ],
-          "kind": "selected_geometry_bbox",
-          "source": "https://huggingface.co/datasets/projectsim/simready-assets/tree/eb84f166d4946dd875f78736f56cffb7770138f1/mug"
+          "kind": "reconstructed_bbox_from_partly_estimated_annotation",
+          "source": "dataset_release/51/phone_mesh/Mug/info.json",
+          "unit": "mm",
+          "note": "尺量宽度含把，杯身直径约 77 mm。杯壁、杯底凹槽和把手截面参考实拍估算，保留杯口和杯把通孔。无图案内壁使用实拍分层中位色抑制倒影。"
         },
         "mass_g": {
-          "value": 330.6,
-          "kind": "source_simulation_estimate",
-          "source": "https://huggingface.co/datasets/projectsim/simready-assets/tree/eb84f166d4946dd875f78736f56cffb7770138f1/mug",
-          "note": "源质量是材料密度计算或 VLM 分件估计；非实测。",
-          "mass_sources": {
-            "mug": "ceramic density 2400 kg/m^3 x 0.00014 m^3"
-          }
+          "value": 367.6,
+          "kind": "real_measured_mass",
+          "source": "dataset_release/51/phone_mesh/Mug/object.json",
+          "unit": "g",
+          "note": "用户提供的本件实物称重。"
         },
-        "reference_friction": {
-          "value": 0.35,
-          "kind": "source_material_table_pair",
-          "source": "https://huggingface.co/datasets/projectsim/simready-assets/tree/eb84f166d4946dd875f78736f56cffb7770138f1/mug",
-          "note": "源材料表对干燥钢的摩擦，不是 XHand 物理测量。",
-          "static": 0.45,
-          "contact_surface": "pair_value_on_steel_dry"
+        "density_kg_m3": {
+          "value": 4623.359923049544,
+          "kind": "measured_mass_over_reconstructed_volume",
+          "source": "dataset_release/51/phone_mesh/Mug/physics.json",
+          "unit": "kg/m3",
+          "note": "称重质量除以封闭网格体积，供刚体仿真使用。"
         },
         "xhand_contact_friction": null,
         "young_modulus_kPa": null,
         "poisson_ratio": null,
-        "density_kg_m3": null,
+        "reference_friction": {
+          "value": 0.35,
+          "kind": "source_material_table_pair",
+          "source": "https://huggingface.co/datasets/projectsim/simready-assets/tree/eb84f166d4946dd875f78736f56cffb7770138f1/mug",
+          "note": "源材料表对干燥钢的摩擦，不是 XHand 物理测量。 新实物沿用该候选值，尚未针对本件实物验证。",
+          "static": 0.45,
+          "contact_surface": "pair_value_on_steel_dry",
+          "transfer_status": "legacy_range_transferred_unvalidated_for_new_instance"
+        },
         "damage_force_N": {
           "value": [
             40,
@@ -698,15 +725,111 @@
           ],
           "kind": "legacy_scenario_candidate",
           "source": "docs/dataset_48_nominal_parameter_review_v9.json",
-          "note": "按用户要求沿用旧版单接触区域经验范围；不是对应实物实测，几何改变后需要复核。",
+          "note": "按用户要求沿用旧版单接触区域经验范围；不是对应实物实测，几何改变后需要复核。 新实物沿用该候选值，尚未针对本件实物验证。",
           "criterion": "杯壁开裂或明显缺口",
-          "enabled": false
+          "enabled": false,
+          "transfer_status": "legacy_range_transferred_unvalidated_for_new_instance"
         }
       },
+      "source_package": "dataset_release/51/phone_mesh/Mug",
+      "genesis_source_settings": {
+        "model": "rigid",
+        "mass_kg": 0.36760000000000004,
+        "density_kg_m3": 4623.359923049544,
+        "environment_kwargs": {
+          "cube_mass_kg": 0.36760000000000004,
+          "cube_friction": 0.35,
+          "robot_friction": 0.35
+        },
+        "rigid_material": {
+          "rho": 4623.359923049544,
+          "friction": 0.35
+        },
+        "rigid_hand_friction": 0.35
+      },
+      "integration_status": "unsplit_static_mesh_checks_only",
+      "selection_status": "手机重建实物，替换同一 ID 的历史资产",
       "notes": [
-        "除用户要求沿用的损伤力候选外，未列入此版本的旧参数不自动沿用。"
+        "尺量宽度含把，杯身直径约 77 mm。杯壁、杯底凹槽和把手截面参考实拍估算，保留杯口和杯把通孔。无图案内壁使用实拍分层中位色抑制倒影。",
+        "参考摩擦沿用旧对象的候选值，未做新实物与指腹的配对标定。",
+        "杯壁和底厚为几何估计。等效密度对厚度敏感，不能用作陶瓷材料密度。",
+        "仅完成静态网格校验，未验证接触与损伤。"
       ],
-      "selection_status": "已纳入当前离线清单"
+      "replaced_baseline": {
+        "id": "teacup",
+        "name": "陶瓷马克杯（替代陶瓷茶杯）",
+        "baseline_manifest": "docs/dataset_43_genesis_repaired_v1.json",
+        "previous_record": {
+          "id": "teacup",
+          "name": "陶瓷马克杯（替代陶瓷茶杯）",
+          "group": "薄壁与脆弱结构",
+          "representation": "rigid_candidate",
+          "geometry_source": "https://huggingface.co/datasets/projectsim/simready-assets/tree/eb84f166d4946dd875f78736f56cffb7770138f1/mug",
+          "geometry_source_record": {
+            "path": "risk_mvp/assets/expansion_48/projectsim_reconstruction_v2/mug/simready_usd/mug.usd",
+            "bbox_mm": [
+              124.301,
+              88.0,
+              111.0
+            ],
+            "format": "USD",
+            "source": "https://huggingface.co/datasets/projectsim/simready-assets/tree/eb84f166d4946dd875f78736f56cffb7770138f1/mug",
+            "status": "source_usd_opened_genesis_dynamics_unvalidated"
+          },
+          "asset_paths": {
+            "path": "risk_mvp/assets/expansion_48/projectsim_reconstruction_v2/mug/simready_usd/mug.usd"
+          },
+          "visual_preview_path": null,
+          "tetrahedral_candidate_path": null,
+          "parameters": {
+            "bbox_mm": {
+              "value": [
+                124.301,
+                88.0,
+                111.0
+              ],
+              "kind": "selected_geometry_bbox",
+              "source": "https://huggingface.co/datasets/projectsim/simready-assets/tree/eb84f166d4946dd875f78736f56cffb7770138f1/mug"
+            },
+            "mass_g": {
+              "value": 330.6,
+              "kind": "source_simulation_estimate",
+              "source": "https://huggingface.co/datasets/projectsim/simready-assets/tree/eb84f166d4946dd875f78736f56cffb7770138f1/mug",
+              "note": "源质量是材料密度计算或 VLM 分件估计；非实测。",
+              "mass_sources": {
+                "mug": "ceramic density 2400 kg/m^3 x 0.00014 m^3"
+              }
+            },
+            "reference_friction": {
+              "value": 0.35,
+              "kind": "source_material_table_pair",
+              "source": "https://huggingface.co/datasets/projectsim/simready-assets/tree/eb84f166d4946dd875f78736f56cffb7770138f1/mug",
+              "note": "源材料表对干燥钢的摩擦，不是 XHand 物理测量。",
+              "static": 0.45,
+              "contact_surface": "pair_value_on_steel_dry"
+            },
+            "xhand_contact_friction": null,
+            "young_modulus_kPa": null,
+            "poisson_ratio": null,
+            "density_kg_m3": null,
+            "damage_force_N": {
+              "value": [
+                40,
+                120
+              ],
+              "kind": "legacy_scenario_candidate",
+              "source": "docs/dataset_48_nominal_parameter_review_v9.json",
+              "note": "按用户要求沿用旧版单接触区域经验范围；不是对应实物实测，几何改变后需要复核。",
+              "criterion": "杯壁开裂或明显缺口",
+              "enabled": false
+            }
+          },
+          "notes": [
+            "除用户要求沿用的损伤力候选外，未列入此版本的旧参数不自动沿用。"
+          ],
+          "selection_status": "已纳入当前离线清单"
+        }
+      }
     },
     {
       "id": "lightbulb",
@@ -3175,42 +3298,77 @@
       "name": "空冰淇淋脆筒",
       "group": "薄壁与脆弱结构",
       "representation": "rigid_candidate",
-      "geometry_source": "Objaverse CC BY",
+      "geometry_source": "dataset_release/51/phone_mesh/icecream_cone/object.json",
       "geometry_source_record": {
-        "path": "risk_mvp/assets/expansion_48/preflight_v1/meshes/new_15/nonconvex_surface_candidate.obj",
+        "path": "dataset_release/51/phone_mesh/icecream_cone/icecream_cone.glb",
+        "surface_obj": "dataset_release/51/phone_mesh/icecream_cone/surface.obj",
+        "closed_surface_ply": "dataset_release/51/phone_mesh/icecream_cone/icecream_cone_surface.ply",
         "bbox_mm": [
-          62.97,
-          62.97,
-          100.0
+          59.0,
+          59.00000000000001,
+          75.00000000000001
         ],
-        "status": "legacy_geometry_unvalidated"
+        "source": "dataset_release/51/phone_mesh/icecream_cone/object.json",
+        "status": "phone_reconstruction_static_checks_only",
+        "visual_frame": "GLB +Y up",
+        "physics_frame": "OBJ/PLY +Z up",
+        "unit": "m",
+        "volume_cm3": 29.97572109269358,
+        "watertight": true,
+        "winding_consistent": true,
+        "euler": 2,
+        "self_intersecting_faces": 0,
+        "vertices": 19002,
+        "triangles": 38000
       },
       "asset_paths": {
-        "path": "risk_mvp/assets/expansion_48/preflight_v1/meshes/new_15/nonconvex_surface_candidate.obj"
+        "path": "dataset_release/51/phone_mesh/icecream_cone/icecream_cone.glb",
+        "surface_obj": "dataset_release/51/phone_mesh/icecream_cone/surface.obj",
+        "closed_surface_ply": "dataset_release/51/phone_mesh/icecream_cone/icecream_cone_surface.ply",
+        "textured_obj": "dataset_release/51/phone_mesh/icecream_cone/icecream_cone.obj",
+        "material": "dataset_release/51/phone_mesh/icecream_cone/icecream_cone.mtl",
+        "texture": "dataset_release/51/phone_mesh/icecream_cone/skin.png",
+        "physics": "dataset_release/51/phone_mesh/icecream_cone/physics.json",
+        "genesis": "dataset_release/51/phone_mesh/icecream_cone/genesis.json",
+        "object": "dataset_release/51/phone_mesh/icecream_cone/object.json",
+        "info": "dataset_release/51/phone_mesh/icecream_cone/info.json"
       },
-      "visual_preview_path": "risk_mvp/assets/expansion_48/visual_v1/15/visual.glb",
+      "visual_preview_path": "dataset_release/51/phone_mesh/icecream_cone/icecream_cone.glb",
       "tetrahedral_candidate_path": null,
       "parameters": {
         "bbox_mm": {
           "value": [
-            62.97,
-            62.97,
-            100.0
+            59.0,
+            59.00000000000001,
+            75.00000000000001
           ],
-          "kind": "selected_geometry_bbox",
-          "source": "Objaverse CC BY"
+          "kind": "reconstructed_bbox_from_partly_estimated_annotation",
+          "source": "dataset_release/51/phone_mesh/icecream_cone/info.json",
+          "unit": "mm",
+          "note": "以杯口直径和高度定标。双层口沿、六根连接筋和内腔按实拍估算。菱格、字样以贴图表达，局部缺口未逐一建模。"
         },
         "mass_g": {
-          "value": 11.812,
-          "kind": "other_product_net_weight_divided_by_count",
-          "source": "https://stopandshop.com/groceries/product/joy-sugar-ice-cream-cones-12-ct-5-oz-box/178606",
-          "note": "Joy 12 支净重 5 oz，平均每支约 11.81 g；另一品牌糖筒，配方与尺寸可能不同，非该实例实测。"
+          "value": 6,
+          "kind": "real_measured_mass",
+          "source": "dataset_release/51/phone_mesh/icecream_cone/object.json",
+          "unit": "g",
+          "note": "用户提供的本件实物称重。"
         },
+        "density_kg_m3": {
+          "value": 200.1619904804381,
+          "kind": "measured_mass_over_reconstructed_volume",
+          "source": "dataset_release/51/phone_mesh/icecream_cone/physics.json",
+          "unit": "kg/m3",
+          "note": "称重质量除以封闭网格体积，供刚体仿真使用。"
+        },
+        "xhand_contact_friction": null,
+        "young_modulus_kPa": null,
+        "poisson_ratio": null,
         "reference_friction": {
           "value": 0.87,
           "kind": "user_reviewed_experience_estimate",
           "source": "docs/dataset_48_nominal_parameter_review_v9.json",
-          "note": "沿用用户此前认可的粗糙烘焙外表经验候选；不代表实测或 XHand 配对。参考烘焙食品相似表面，其他研究场景面包假定 0.6，SoftVTBench 点心 PhysX 动摩擦 1.5。不同物体、接触对和引擎不可拼成精确区间；0.87 为经验候选。",
+          "note": "沿用用户此前认可的粗糙烘焙外表经验候选；不代表实测或 XHand 配对。参考烘焙食品相似表面，其他研究场景面包假定 0.6，SoftVTBench 点心 PhysX 动摩擦 1.5。不同物体、接触对和引擎不可拼成精确区间；0.87 为经验候选。 新实物沿用该候选值，尚未针对本件实物验证。",
           "contact_surface": "干燥烘焙威化表面 × 近似指腹，未经实测",
           "related_evidence": [
             {
@@ -3225,12 +3383,9 @@
               "source": "https://github.com/TuojingAI/SoftVTBench/blob/main/tools/bake_eval_asset_materials.py",
               "note": "PhysX 仿真材料参数；材质、接触对和引擎不同。"
             }
-          ]
+          ],
+          "transfer_status": "legacy_range_transferred_unvalidated_for_new_instance"
         },
-        "xhand_contact_friction": null,
-        "young_modulus_kPa": null,
-        "poisson_ratio": null,
-        "density_kg_m3": null,
         "damage_force_N": {
           "value": [
             0.5,
@@ -3238,15 +3393,118 @@
           ],
           "kind": "legacy_scenario_candidate",
           "source": "docs/dataset_48_nominal_parameter_review_v9.json",
-          "note": "按用户要求沿用旧版单接触区域经验范围；不是对应实物实测，几何改变后需要复核。",
+          "note": "按用户要求沿用旧版单接触区域经验范围；不是对应实物实测，几何改变后需要复核。 新实物沿用该候选值，尚未针对本件实物验证。",
           "criterion": "脆筒首次开裂",
-          "enabled": false
+          "enabled": false,
+          "transfer_status": "legacy_range_transferred_unvalidated_for_new_instance"
         }
       },
+      "source_package": "dataset_release/51/phone_mesh/icecream_cone",
+      "genesis_source_settings": {
+        "model": "rigid",
+        "mass_kg": 0.006,
+        "density_kg_m3": 200.1619904804381,
+        "environment_kwargs": {
+          "cube_mass_kg": 0.006,
+          "cube_friction": 0.87,
+          "robot_friction": 0.87
+        },
+        "rigid_material": {
+          "rho": 200.1619904804381,
+          "friction": 0.87
+        },
+        "rigid_hand_friction": 0.87
+      },
+      "integration_status": "unsplit_static_mesh_checks_only",
+      "selection_status": "手机重建实物，替换同一 ID 的历史资产",
       "notes": [
-        "除用户要求沿用的损伤力候选外，未列入此版本的旧参数不自动沿用。"
+        "以杯口直径和高度定标。双层口沿、六根连接筋和内腔按实拍估算。菱格、字样以贴图表达，局部缺口未逐一建模。",
+        "参考摩擦沿用旧对象的候选值，未做新实物与指腹的配对标定。",
+        "仅完成静态网格校验，未验证接触与损伤。"
       ],
-      "selection_status": "已纳入当前离线清单"
+      "replaced_baseline": {
+        "id": "new_15",
+        "name": "空冰淇淋脆筒",
+        "baseline_manifest": "docs/dataset_43_genesis_repaired_v1.json",
+        "previous_record": {
+          "id": "new_15",
+          "name": "空冰淇淋脆筒",
+          "group": "薄壁与脆弱结构",
+          "representation": "rigid_candidate",
+          "geometry_source": "Objaverse CC BY",
+          "geometry_source_record": {
+            "path": "risk_mvp/assets/expansion_48/preflight_v1/meshes/new_15/nonconvex_surface_candidate.obj",
+            "bbox_mm": [
+              62.97,
+              62.97,
+              100.0
+            ],
+            "status": "legacy_geometry_unvalidated"
+          },
+          "asset_paths": {
+            "path": "risk_mvp/assets/expansion_48/preflight_v1/meshes/new_15/nonconvex_surface_candidate.obj"
+          },
+          "visual_preview_path": "risk_mvp/assets/expansion_48/visual_v1/15/visual.glb",
+          "tetrahedral_candidate_path": null,
+          "parameters": {
+            "bbox_mm": {
+              "value": [
+                62.97,
+                62.97,
+                100.0
+              ],
+              "kind": "selected_geometry_bbox",
+              "source": "Objaverse CC BY"
+            },
+            "mass_g": {
+              "value": 11.812,
+              "kind": "other_product_net_weight_divided_by_count",
+              "source": "https://stopandshop.com/groceries/product/joy-sugar-ice-cream-cones-12-ct-5-oz-box/178606",
+              "note": "Joy 12 支净重 5 oz，平均每支约 11.81 g；另一品牌糖筒，配方与尺寸可能不同，非该实例实测。"
+            },
+            "reference_friction": {
+              "value": 0.87,
+              "kind": "user_reviewed_experience_estimate",
+              "source": "docs/dataset_48_nominal_parameter_review_v9.json",
+              "note": "沿用用户此前认可的粗糙烘焙外表经验候选；不代表实测或 XHand 配对。参考烘焙食品相似表面，其他研究场景面包假定 0.6，SoftVTBench 点心 PhysX 动摩擦 1.5。不同物体、接触对和引擎不可拼成精确区间；0.87 为经验候选。",
+              "contact_surface": "干燥烘焙威化表面 × 近似指腹，未经实测",
+              "related_evidence": [
+                {
+                  "name": "烘焙食品应用案例",
+                  "value": 0.6,
+                  "source": "https://laccei.org/LACCEI2022-BocaRaton/full_papers/FP700.pdf",
+                  "note": "案例给面包 0.6，接触配对与参数测定方式未明确；不能称为蛋卷/脆筒实测。"
+                },
+                {
+                  "name": "SoftVTBench 点心材料动态摩擦",
+                  "value": 1.5,
+                  "source": "https://github.com/TuojingAI/SoftVTBench/blob/main/tools/bake_eval_asset_materials.py",
+                  "note": "PhysX 仿真材料参数；材质、接触对和引擎不同。"
+                }
+              ]
+            },
+            "xhand_contact_friction": null,
+            "young_modulus_kPa": null,
+            "poisson_ratio": null,
+            "density_kg_m3": null,
+            "damage_force_N": {
+              "value": [
+                0.5,
+                5
+              ],
+              "kind": "legacy_scenario_candidate",
+              "source": "docs/dataset_48_nominal_parameter_review_v9.json",
+              "note": "按用户要求沿用旧版单接触区域经验范围；不是对应实物实测，几何改变后需要复核。",
+              "criterion": "脆筒首次开裂",
+              "enabled": false
+            }
+          },
+          "notes": [
+            "除用户要求沿用的损伤力候选外，未列入此版本的旧参数不自动沿用。"
+          ],
+          "selection_status": "已纳入当前离线清单"
+        }
+      }
     },
     {
       "id": "new_17",
@@ -3470,55 +3728,81 @@
       "name": "洗护瓶",
       "group": "坚固物体",
       "representation": "rigid_candidate",
-      "geometry_source": "https://huggingface.co/datasets/projectsim/simready-assets/tree/eb84f166d4946dd875f78736f56cffb7770138f1/shampoo_bottle",
+      "geometry_source": "dataset_release/51/phone_mesh/Shampoo_bottle/object.json",
       "geometry_source_record": {
-        "path": "risk_mvp/assets/expansion_48/projectsim_reconstruction_v2/shampoo_bottle/simready_usd/shampoo_bottle.usd",
+        "path": "dataset_release/51/phone_mesh/Shampoo_bottle/Shampoo_bottle.glb",
+        "surface_obj": "dataset_release/51/phone_mesh/Shampoo_bottle/surface.obj",
+        "closed_surface_ply": "dataset_release/51/phone_mesh/Shampoo_bottle/Shampoo_bottle_surface.ply",
         "bbox_mm": [
-          79.227,
-          42.61,
-          242.007
+          79.0,
+          68.0,
+          243.0
         ],
-        "format": "USD",
-        "source": "https://huggingface.co/datasets/projectsim/simready-assets/tree/eb84f166d4946dd875f78736f56cffb7770138f1/shampoo_bottle",
-        "status": "source_usd_opened_genesis_dynamics_unvalidated"
+        "source": "dataset_release/51/phone_mesh/Shampoo_bottle/object.json",
+        "status": "phone_reconstruction_static_checks_only",
+        "visual_frame": "GLB +Y up",
+        "physics_frame": "OBJ/PLY +Z up",
+        "unit": "m",
+        "volume_cm3": 430.4311447016084,
+        "watertight": true,
+        "winding_consistent": true,
+        "euler": 2,
+        "self_intersecting_faces": 0,
+        "vertices": 19002,
+        "triangles": 38000
       },
       "asset_paths": {
-        "path": "risk_mvp/assets/expansion_48/projectsim_reconstruction_v2/shampoo_bottle/simready_usd/shampoo_bottle.usd"
+        "path": "dataset_release/51/phone_mesh/Shampoo_bottle/Shampoo_bottle.glb",
+        "surface_obj": "dataset_release/51/phone_mesh/Shampoo_bottle/surface.obj",
+        "closed_surface_ply": "dataset_release/51/phone_mesh/Shampoo_bottle/Shampoo_bottle_surface.ply",
+        "textured_obj": "dataset_release/51/phone_mesh/Shampoo_bottle/Shampoo_bottle.obj",
+        "material": "dataset_release/51/phone_mesh/Shampoo_bottle/Shampoo_bottle.mtl",
+        "texture": "dataset_release/51/phone_mesh/Shampoo_bottle/skin.png",
+        "physics": "dataset_release/51/phone_mesh/Shampoo_bottle/physics.json",
+        "genesis": "dataset_release/51/phone_mesh/Shampoo_bottle/genesis.json",
+        "object": "dataset_release/51/phone_mesh/Shampoo_bottle/object.json",
+        "info": "dataset_release/51/phone_mesh/Shampoo_bottle/info.json"
       },
-      "visual_preview_path": null,
+      "visual_preview_path": "dataset_release/51/phone_mesh/Shampoo_bottle/Shampoo_bottle.glb",
       "tetrahedral_candidate_path": null,
       "parameters": {
         "bbox_mm": {
           "value": [
-            79.227,
-            42.61,
-            242.007
+            79.0,
+            68.0,
+            243.0
           ],
-          "kind": "selected_geometry_bbox",
-          "source": "https://huggingface.co/datasets/projectsim/simready-assets/tree/eb84f166d4946dd875f78736f56cffb7770138f1/shampoo_bottle"
+          "kind": "reconstructed_bbox_from_partly_estimated_annotation",
+          "source": "dataset_release/51/phone_mesh/Shampoo_bottle/info.json",
+          "unit": "mm",
+          "note": "宽高为尺量约值。深度按侧面估算，含泵嘴。椭圆瓶身与泵头为一体静态模型，背标仅有视频观测。"
         },
         "mass_g": {
-          "value": 500.2,
-          "kind": "source_simulation_estimate",
-          "source": "https://huggingface.co/datasets/projectsim/simready-assets/tree/eb84f166d4946dd875f78736f56cffb7770138f1/shampoo_bottle",
-          "note": "源质量是材料密度计算或 VLM 分件估计；非实测。",
-          "mass_sources": {
-            "bottle": "VLM per-part estimate, 3 of 3 meshes",
-            "lid": "VLM per-part estimate, 2 of 2 meshes"
-          }
+          "value": 96.3,
+          "kind": "real_measured_mass",
+          "source": "dataset_release/51/phone_mesh/Shampoo_bottle/object.json",
+          "unit": "g",
+          "note": "用户提供的本件实物称重。"
         },
-        "reference_friction": {
-          "value": 0.28,
-          "kind": "source_material_table_pair",
-          "source": "https://huggingface.co/datasets/projectsim/simready-assets/tree/eb84f166d4946dd875f78736f56cffb7770138f1/shampoo_bottle",
-          "note": "源材料表对干燥钢的摩擦，不是 XHand 物理测量。",
-          "static": 0.35,
-          "contact_surface": "pair_value_on_steel_dry"
+        "density_kg_m3": {
+          "value": 223.7291636197908,
+          "kind": "measured_mass_over_reconstructed_volume",
+          "source": "dataset_release/51/phone_mesh/Shampoo_bottle/physics.json",
+          "unit": "kg/m3",
+          "note": "称重质量除以封闭网格体积，供刚体仿真使用。"
         },
         "xhand_contact_friction": null,
         "young_modulus_kPa": null,
         "poisson_ratio": null,
-        "density_kg_m3": null,
+        "reference_friction": {
+          "value": 0.28,
+          "kind": "source_material_table_pair",
+          "source": "https://huggingface.co/datasets/projectsim/simready-assets/tree/eb84f166d4946dd875f78736f56cffb7770138f1/shampoo_bottle",
+          "note": "源材料表对干燥钢的摩擦，不是 XHand 物理测量。 新实物沿用该候选值，尚未针对本件实物验证。",
+          "static": 0.35,
+          "contact_surface": "pair_value_on_steel_dry",
+          "transfer_status": "legacy_range_transferred_unvalidated_for_new_instance"
+        },
         "damage_force_N": {
           "value": [
             15,
@@ -3526,15 +3810,111 @@
           ],
           "kind": "legacy_scenario_candidate",
           "source": "docs/dataset_48_nominal_parameter_review_v9.json",
-          "note": "按用户要求沿用旧版单接触区域经验范围；不是对应实物实测，几何改变后需要复核。",
+          "note": "按用户要求沿用旧版单接触区域经验范围；不是对应实物实测，几何改变后需要复核。 新实物沿用该候选值，尚未针对本件实物验证。",
           "criterion": "明显压坏",
-          "enabled": false
+          "enabled": false,
+          "transfer_status": "legacy_range_transferred_unvalidated_for_new_instance"
         }
       },
+      "source_package": "dataset_release/51/phone_mesh/Shampoo_bottle",
+      "genesis_source_settings": {
+        "model": "rigid",
+        "mass_kg": 0.0963,
+        "density_kg_m3": 223.7291636197908,
+        "environment_kwargs": {
+          "cube_mass_kg": 0.0963,
+          "cube_friction": 0.28,
+          "robot_friction": 0.28
+        },
+        "rigid_material": {
+          "rho": 223.7291636197908,
+          "friction": 0.28
+        },
+        "rigid_hand_friction": 0.28
+      },
+      "integration_status": "unsplit_static_mesh_checks_only",
+      "selection_status": "手机重建实物，替换同一 ID 的历史资产",
       "notes": [
-        "除用户要求沿用的损伤力候选外，未列入此版本的旧参数不自动沿用。"
+        "宽高为尺量约值。深度按侧面估算，含泵嘴。椭圆瓶身与泵头为一体静态模型，背标仅有视频观测。",
+        "参考摩擦沿用旧对象的候选值，未做新实物与指腹的配对标定。",
+        "仅完成静态网格校验，未验证接触与损伤。"
       ],
-      "selection_status": "已纳入当前离线清单"
+      "replaced_baseline": {
+        "id": "new_21",
+        "name": "洗护瓶",
+        "baseline_manifest": "docs/dataset_43_genesis_repaired_v1.json",
+        "previous_record": {
+          "id": "new_21",
+          "name": "洗护瓶",
+          "group": "坚固物体",
+          "representation": "rigid_candidate",
+          "geometry_source": "https://huggingface.co/datasets/projectsim/simready-assets/tree/eb84f166d4946dd875f78736f56cffb7770138f1/shampoo_bottle",
+          "geometry_source_record": {
+            "path": "risk_mvp/assets/expansion_48/projectsim_reconstruction_v2/shampoo_bottle/simready_usd/shampoo_bottle.usd",
+            "bbox_mm": [
+              79.227,
+              42.61,
+              242.007
+            ],
+            "format": "USD",
+            "source": "https://huggingface.co/datasets/projectsim/simready-assets/tree/eb84f166d4946dd875f78736f56cffb7770138f1/shampoo_bottle",
+            "status": "source_usd_opened_genesis_dynamics_unvalidated"
+          },
+          "asset_paths": {
+            "path": "risk_mvp/assets/expansion_48/projectsim_reconstruction_v2/shampoo_bottle/simready_usd/shampoo_bottle.usd"
+          },
+          "visual_preview_path": null,
+          "tetrahedral_candidate_path": null,
+          "parameters": {
+            "bbox_mm": {
+              "value": [
+                79.227,
+                42.61,
+                242.007
+              ],
+              "kind": "selected_geometry_bbox",
+              "source": "https://huggingface.co/datasets/projectsim/simready-assets/tree/eb84f166d4946dd875f78736f56cffb7770138f1/shampoo_bottle"
+            },
+            "mass_g": {
+              "value": 500.2,
+              "kind": "source_simulation_estimate",
+              "source": "https://huggingface.co/datasets/projectsim/simready-assets/tree/eb84f166d4946dd875f78736f56cffb7770138f1/shampoo_bottle",
+              "note": "源质量是材料密度计算或 VLM 分件估计；非实测。",
+              "mass_sources": {
+                "bottle": "VLM per-part estimate, 3 of 3 meshes",
+                "lid": "VLM per-part estimate, 2 of 2 meshes"
+              }
+            },
+            "reference_friction": {
+              "value": 0.28,
+              "kind": "source_material_table_pair",
+              "source": "https://huggingface.co/datasets/projectsim/simready-assets/tree/eb84f166d4946dd875f78736f56cffb7770138f1/shampoo_bottle",
+              "note": "源材料表对干燥钢的摩擦，不是 XHand 物理测量。",
+              "static": 0.35,
+              "contact_surface": "pair_value_on_steel_dry"
+            },
+            "xhand_contact_friction": null,
+            "young_modulus_kPa": null,
+            "poisson_ratio": null,
+            "density_kg_m3": null,
+            "damage_force_N": {
+              "value": [
+                15,
+                60
+              ],
+              "kind": "legacy_scenario_candidate",
+              "source": "docs/dataset_48_nominal_parameter_review_v9.json",
+              "note": "按用户要求沿用旧版单接触区域经验范围；不是对应实物实测，几何改变后需要复核。",
+              "criterion": "明显压坏",
+              "enabled": false
+            }
+          },
+          "notes": [
+            "除用户要求沿用的损伤力候选外，未列入此版本的旧参数不自动沿用。"
+          ],
+          "selection_status": "已纳入当前离线清单"
+        }
+      }
     },
     {
       "id": "new_22",
@@ -4279,65 +4659,79 @@
       "id": "new_31",
       "name": "豆腐块",
       "group": "柔软可压缩",
-      "representation": "deformable_candidate",
-      "geometry_source": "项目生成几何",
+      "representation": "rigid_candidate",
+      "geometry_source": "dataset_release/51/phone_mesh/tofu/object.json",
       "geometry_source_record": {
-        "path": "risk_mvp/assets/expansion_48/preflight_v1/meshes/new_31/fem_candidate_surface.obj",
+        "path": "dataset_release/51/phone_mesh/tofu/tofu.glb",
+        "surface_obj": "dataset_release/51/phone_mesh/tofu/surface.obj",
+        "closed_surface_ply": "dataset_release/51/phone_mesh/tofu/tofu_surface.ply",
         "bbox_mm": [
-          80.0,
-          70.0,
-          45.0
+          69.0,
+          35.0,
+          23.0
         ],
-        "status": "existing_tets_dynamic_unvalidated",
-        "tetrahedra_npz": "risk_mvp/assets/expansion_48/preflight_v1/meshes/new_31/fem_candidate_tets.npz"
+        "source": "dataset_release/51/phone_mesh/tofu/object.json",
+        "status": "phone_reconstruction_static_checks_only",
+        "visual_frame": "GLB +Y up",
+        "physics_frame": "OBJ/PLY +Z up",
+        "unit": "m",
+        "volume_cm3": 44.73426098037048,
+        "watertight": true,
+        "winding_consistent": true,
+        "euler": 2,
+        "self_intersecting_faces": 0,
+        "vertices": 2554,
+        "triangles": 5104
       },
       "asset_paths": {
-        "path": "risk_mvp/assets/expansion_48/preflight_v1/meshes/new_31/fem_candidate_surface.obj",
-        "tetrahedra_npz": "risk_mvp/assets/expansion_48/preflight_v1/meshes/new_31/fem_candidate_tets.npz"
+        "path": "dataset_release/51/phone_mesh/tofu/tofu.glb",
+        "surface_obj": "dataset_release/51/phone_mesh/tofu/surface.obj",
+        "closed_surface_ply": "dataset_release/51/phone_mesh/tofu/tofu_surface.ply",
+        "textured_obj": "dataset_release/51/phone_mesh/tofu/tofu.obj",
+        "material": "dataset_release/51/phone_mesh/tofu/tofu.mtl",
+        "texture": "dataset_release/51/phone_mesh/tofu/skin.png",
+        "physics": "dataset_release/51/phone_mesh/tofu/physics.json",
+        "genesis": "dataset_release/51/phone_mesh/tofu/genesis.json",
+        "object": "dataset_release/51/phone_mesh/tofu/object.json",
+        "info": "dataset_release/51/phone_mesh/tofu/info.json"
       },
-      "visual_preview_path": "risk_mvp/assets/expansion_48/visual_v1/31/visual.glb",
-      "tetrahedral_candidate_path": "risk_mvp/assets/expansion_48/preflight_v1/meshes/new_31/fem_candidate_tets.npz",
+      "visual_preview_path": "dataset_release/51/phone_mesh/tofu/tofu.glb",
+      "tetrahedral_candidate_path": null,
       "parameters": {
         "bbox_mm": {
           "value": [
-            80.0,
-            70.0,
-            45.0
+            69.0,
+            35.0,
+            23.0
           ],
-          "kind": "selected_geometry_bbox",
-          "source": "项目生成几何"
+          "kind": "reconstructed_bbox_from_partly_estimated_annotation",
+          "source": "dataset_release/51/phone_mesh/tofu/info.json",
+          "unit": "mm",
+          "note": "尺寸为尺量约值。顶面布纹、切面孔隙来自实拍，底面和边缘起伏为近似。"
         },
         "mass_g": {
-          "value": 252.357,
-          "kind": "source_density_times_mesh_volume",
-          "source": "https://arxiv.org/html/2611.37740",
-          "note": "现有体网格体积 240.34 cm³ × 1050 kg/m³。",
-          "volume_cm3": 240.34
+          "value": 66,
+          "kind": "real_measured_mass",
+          "source": "dataset_release/51/phone_mesh/tofu/object.json",
+          "unit": "g",
+          "note": "用户提供的本件实物称重。"
         },
+        "density_kg_m3": {
+          "value": 1475.3792407336512,
+          "kind": "measured_mass_over_reconstructed_volume",
+          "source": "dataset_release/51/phone_mesh/tofu/physics.json",
+          "unit": "kg/m3",
+          "note": "称重质量除以封闭网格体积，供刚体仿真使用。"
+        },
+        "xhand_contact_friction": null,
+        "young_modulus_kPa": null,
+        "poisson_ratio": null,
         "reference_friction": {
           "value": 0.5,
           "kind": "borrowed_gel_simulation_preset",
           "source": "https://github.com/scottstts/NeDO-Web-Sim/blob/574f9d99c3f1283480f7e383a054dbe2345ba957/src/core/types.ts",
-          "note": "沿用 NeDO 凝胶预设 0.5 作为独立跨来源候选；不是豆腐论文配套摩擦或 XHand 实测。"
-        },
-        "xhand_contact_friction": null,
-        "young_modulus_kPa": {
-          "value": 10.0,
-          "kind": "source_tofu_simulation_nominal",
-          "source": "https://arxiv.org/html/2611.37740",
-          "note": "论文表 I 豆腐仿真设定 10,000 Pa；不是当前资产实物测量。"
-        },
-        "poisson_ratio": {
-          "value": 0.4,
-          "kind": "source_tofu_simulation_nominal",
-          "source": "https://arxiv.org/html/2611.37740",
-          "note": "论文表 I 豆腐仿真设定；与旧凝胶预设不是同一组。"
-        },
-        "density_kg_m3": {
-          "value": 1050,
-          "kind": "source_tofu_simulation_nominal",
-          "source": "https://arxiv.org/html/2611.37740",
-          "note": "论文表 I 豆腐仿真设定。"
+          "note": "沿用 NeDO 凝胶预设 0.5 作为独立跨来源候选；不是豆腐论文配套摩擦或 XHand 实测。 新实物沿用该候选值，尚未针对本件实物验证。",
+          "transfer_status": "legacy_range_transferred_unvalidated_for_new_instance"
         },
         "damage_force_N": {
           "value": [
@@ -4346,15 +4740,122 @@
           ],
           "kind": "legacy_scenario_candidate",
           "source": "docs/dataset_48_nominal_parameter_review_v9.json",
-          "note": "按用户要求沿用旧版单接触区域经验范围；不是对应实物实测，几何改变后需要复核。",
+          "note": "按用户要求沿用旧版单接触区域经验范围；不是对应实物实测，几何改变后需要复核。 新实物沿用该候选值，尚未针对本件实物验证。",
           "criterion": "明显碎裂",
-          "enabled": false
+          "enabled": false,
+          "transfer_status": "legacy_range_transferred_unvalidated_for_new_instance"
         }
       },
+      "source_package": "dataset_release/51/phone_mesh/tofu",
+      "genesis_source_settings": {
+        "model": "rigid",
+        "mass_kg": 0.066,
+        "density_kg_m3": 1475.3792407336512,
+        "environment_kwargs": {
+          "cube_mass_kg": 0.066,
+          "cube_friction": 0.5,
+          "robot_friction": 0.5
+        },
+        "rigid_material": {
+          "rho": 1475.3792407336512,
+          "friction": 0.5
+        },
+        "rigid_hand_friction": 0.5
+      },
+      "integration_status": "unsplit_static_mesh_checks_only",
+      "selection_status": "手机重建实物，替换同一 ID 的历史资产",
       "notes": [
-        "除用户要求沿用的损伤力候选外，未列入此版本的旧参数不自动沿用。"
+        "尺寸为尺量约值。顶面布纹、切面孔隙来自实拍，底面和边缘起伏为近似。",
+        "参考摩擦沿用旧对象的候选值，未做新实物与指腹的配对标定。",
+        "称重与近似尺寸推算的等效密度偏高，需复核尺寸及封闭体积。",
+        "仅完成静态网格校验，未验证接触与损伤。"
       ],
-      "selection_status": "已纳入当前离线清单"
+      "replaced_baseline": {
+        "id": "new_31",
+        "name": "豆腐块",
+        "baseline_manifest": "docs/dataset_43_genesis_repaired_v1.json",
+        "previous_record": {
+          "id": "new_31",
+          "name": "豆腐块",
+          "group": "柔软可压缩",
+          "representation": "deformable_candidate",
+          "geometry_source": "项目生成几何",
+          "geometry_source_record": {
+            "path": "risk_mvp/assets/expansion_48/preflight_v1/meshes/new_31/fem_candidate_surface.obj",
+            "bbox_mm": [
+              80.0,
+              70.0,
+              45.0
+            ],
+            "status": "existing_tets_dynamic_unvalidated",
+            "tetrahedra_npz": "risk_mvp/assets/expansion_48/preflight_v1/meshes/new_31/fem_candidate_tets.npz"
+          },
+          "asset_paths": {
+            "path": "risk_mvp/assets/expansion_48/preflight_v1/meshes/new_31/fem_candidate_surface.obj",
+            "tetrahedra_npz": "risk_mvp/assets/expansion_48/preflight_v1/meshes/new_31/fem_candidate_tets.npz"
+          },
+          "visual_preview_path": "risk_mvp/assets/expansion_48/visual_v1/31/visual.glb",
+          "tetrahedral_candidate_path": "risk_mvp/assets/expansion_48/preflight_v1/meshes/new_31/fem_candidate_tets.npz",
+          "parameters": {
+            "bbox_mm": {
+              "value": [
+                80.0,
+                70.0,
+                45.0
+              ],
+              "kind": "selected_geometry_bbox",
+              "source": "项目生成几何"
+            },
+            "mass_g": {
+              "value": 252.357,
+              "kind": "source_density_times_mesh_volume",
+              "source": "https://arxiv.org/html/2611.37740",
+              "note": "现有体网格体积 240.34 cm³ × 1050 kg/m³。",
+              "volume_cm3": 240.34
+            },
+            "reference_friction": {
+              "value": 0.5,
+              "kind": "borrowed_gel_simulation_preset",
+              "source": "https://github.com/scottstts/NeDO-Web-Sim/blob/574f9d99c3f1283480f7e383a054dbe2345ba957/src/core/types.ts",
+              "note": "沿用 NeDO 凝胶预设 0.5 作为独立跨来源候选；不是豆腐论文配套摩擦或 XHand 实测。"
+            },
+            "xhand_contact_friction": null,
+            "young_modulus_kPa": {
+              "value": 10.0,
+              "kind": "source_tofu_simulation_nominal",
+              "source": "https://arxiv.org/html/2611.37740",
+              "note": "论文表 I 豆腐仿真设定 10,000 Pa；不是当前资产实物测量。"
+            },
+            "poisson_ratio": {
+              "value": 0.4,
+              "kind": "source_tofu_simulation_nominal",
+              "source": "https://arxiv.org/html/2611.37740",
+              "note": "论文表 I 豆腐仿真设定；与旧凝胶预设不是同一组。"
+            },
+            "density_kg_m3": {
+              "value": 1050,
+              "kind": "source_tofu_simulation_nominal",
+              "source": "https://arxiv.org/html/2611.37740",
+              "note": "论文表 I 豆腐仿真设定。"
+            },
+            "damage_force_N": {
+              "value": [
+                0.5,
+                8
+              ],
+              "kind": "legacy_scenario_candidate",
+              "source": "docs/dataset_48_nominal_parameter_review_v9.json",
+              "note": "按用户要求沿用旧版单接触区域经验范围；不是对应实物实测，几何改变后需要复核。",
+              "criterion": "明显碎裂",
+              "enabled": false
+            }
+          },
+          "notes": [
+            "除用户要求沿用的损伤力候选外，未列入此版本的旧参数不自动沿用。"
+          ],
+          "selection_status": "已纳入当前离线清单"
+        }
+      }
     },
     {
       "id": "ext_001_mushroom",
@@ -9792,7 +10293,7 @@
     "source_package": "outputs/phone_assets_v1",
     "asset_copy": "risk_mvp/assets/phone_capture_dataset_v1",
     "source_zip": "outputs/phone_assets_v1.zip",
-    "replacement_count": 7,
+    "replacement_count": 11,
     "added_count": 8,
     "user_decisions": {
       "orange": "橘子替换原橙子",
@@ -9951,8 +10452,8 @@
         "note": "按原始 smoke 网格及同等 TetGen 选项新生成的候选；仅几何检查，非原 native_check 的体网格回放，也不代表抓取动态验证。"
       }
     },
-    "friction_note": "所有 15 个物体的摩擦来自视觉先验而非 XHand 实测；软体 Genesis friction_mu 是接触耦合参数。",
-    "native_check_note": "每个来源包原 native_check 为无接触 3 步重力烟雾检查，不能证明落地稳定或抓取成功。",
+    "friction_note": "原 15 件使用视觉先验，本次 4 件保留历史参考摩擦，均未在本清单中标为指腹实测。",
+    "native_check_note": "仅原 15 件有无接触短时重力检查。其余 4 件只做网格与资产加载检查。",
     "asset_files": [
       {
         "path": "risk_mvp/assets/phone_capture_dataset_v1/Coffee_Box/Coffee_Box.glb",
@@ -10898,6 +11399,206 @@
         "path": "risk_mvp/assets/phone_capture_dataset_v1/pencil_case/smoke.obj",
         "size_bytes": 46671,
         "sha256": "eca4cb8f12f249f1abc11ac21181ae1020f6f7d0a8aedc1ed12c93b9de546e13"
+      },
+      {
+        "path": "dataset_release/51/phone_mesh/Mug/Mug.glb",
+        "size_bytes": 2610332,
+        "sha256": "448d2f48cd75b3413fe7eef7e0a96070a84b61196329ccaf5d93c09996249cec"
+      },
+      {
+        "path": "dataset_release/51/phone_mesh/Mug/Mug.mtl",
+        "size_bytes": 61,
+        "sha256": "a1073c89843c99b5c192cffae5be38c11a70e243762cc4c8756996e4ab2100ee"
+      },
+      {
+        "path": "dataset_release/51/phone_mesh/Mug/Mug.obj",
+        "size_bytes": 3988887,
+        "sha256": "1a8ffdb0b09797f3cf2eeba0c8cf4d6252037a1aa1d6d1663dcbdccdb54f7e5c"
+      },
+      {
+        "path": "dataset_release/51/phone_mesh/Mug/Mug_surface.ply",
+        "size_bytes": 722219,
+        "sha256": "53b613b6bca50c3c269f6fff3d503f4ebf03e2265178b479d3f97026d35b6ce9"
+      },
+      {
+        "path": "dataset_release/51/phone_mesh/Mug/genesis.json",
+        "size_bytes": 330,
+        "sha256": "44202bc1aadeb83639c828dc24dd4b697f2b9d6cd7735c6fe5c329b64d9cffe8"
+      },
+      {
+        "path": "dataset_release/51/phone_mesh/Mug/info.json",
+        "size_bytes": 1138,
+        "sha256": "037bdb7caa7f0c31bd9e7b9eabdd66b857f08ae56bb7f9788836682ef488ea6a"
+      },
+      {
+        "path": "dataset_release/51/phone_mesh/Mug/object.json",
+        "size_bytes": 195,
+        "sha256": "afd340779187ce09dd0bafd551985aefb33b00270f2dafbe066967391887584a"
+      },
+      {
+        "path": "dataset_release/51/phone_mesh/Mug/physics.json",
+        "size_bytes": 1810,
+        "sha256": "ecbf95b74243ec3b73a0b4b83367e67cd71854042d611d776a18ea219a3824aa"
+      },
+      {
+        "path": "dataset_release/51/phone_mesh/Mug/skin.png",
+        "size_bytes": 1738768,
+        "sha256": "28f0ce03acb8a2e2305c58c9705c6bd6da4e94689d347ad641e0d434900e7dde"
+      },
+      {
+        "path": "dataset_release/51/phone_mesh/Mug/surface.obj",
+        "size_bytes": 1560384,
+        "sha256": "595c12ea3be71f857bfc656c587a1d00f87ab64221a65f60cde0dcd0fc9746d3"
+      },
+      {
+        "path": "dataset_release/51/phone_mesh/icecream_cone/genesis.json",
+        "size_bytes": 302,
+        "sha256": "37e11794e0ce2a4d41e770e6e010c6b92566084fe6668fa9e39ba504fc82e766"
+      },
+      {
+        "path": "dataset_release/51/phone_mesh/icecream_cone/icecream_cone.glb",
+        "size_bytes": 3435632,
+        "sha256": "c3273d980fab7b382a77d9946753d74fe21115fd96d1795f0c50f3754b0ac3ab"
+      },
+      {
+        "path": "dataset_release/51/phone_mesh/icecream_cone/icecream_cone.mtl",
+        "size_bytes": 61,
+        "sha256": "a1073c89843c99b5c192cffae5be38c11a70e243762cc4c8756996e4ab2100ee"
+      },
+      {
+        "path": "dataset_release/51/phone_mesh/icecream_cone/icecream_cone.obj",
+        "size_bytes": 4003897,
+        "sha256": "9636cc00b4cdba070ffe50b4f943d68dfb6bb1786104baf4c602b945c123bd04"
+      },
+      {
+        "path": "dataset_release/51/phone_mesh/icecream_cone/icecream_cone_surface.ply",
+        "size_bytes": 722243,
+        "sha256": "8f54335290791aa0eff9b9bd15e10e87cf65aae4a825f07ab667c4a597e7c7d0"
+      },
+      {
+        "path": "dataset_release/51/phone_mesh/icecream_cone/info.json",
+        "size_bytes": 1172,
+        "sha256": "248df67dc8383092e72ac70c11b4fa7bf47ab8d4bd998e811faa225056cd4d1f"
+      },
+      {
+        "path": "dataset_release/51/phone_mesh/icecream_cone/object.json",
+        "size_bytes": 198,
+        "sha256": "e092de603ba3e0c3c826114f88b6a70877291cebfafc5d7855bfbf5415c32746"
+      },
+      {
+        "path": "dataset_release/51/phone_mesh/icecream_cone/physics.json",
+        "size_bytes": 1694,
+        "sha256": "de22dfc9d500887e5ee2156e6b15e6a9640469cc7a7dd238b7c49751b7c05455"
+      },
+      {
+        "path": "dataset_release/51/phone_mesh/icecream_cone/skin.png",
+        "size_bytes": 2669440,
+        "sha256": "d1c482dc0555b307a2ad4d88ca97e21ec79a560da1f5f133c7ce7a928c04116a"
+      },
+      {
+        "path": "dataset_release/51/phone_mesh/icecream_cone/surface.obj",
+        "size_bytes": 1552655,
+        "sha256": "f5781293e0b1e3020198fbdf7eb1d1f73806cc64778227761dba906fbbbf2a7a"
+      },
+      {
+        "path": "dataset_release/51/phone_mesh/Shampoo_bottle/Shampoo_bottle.glb",
+        "size_bytes": 3312092,
+        "sha256": "84f1d1d2ed614dd7d20d5f45bf90261bb1f500daef1e71d77573a0892e829e1b"
+      },
+      {
+        "path": "dataset_release/51/phone_mesh/Shampoo_bottle/Shampoo_bottle.mtl",
+        "size_bytes": 61,
+        "sha256": "a1073c89843c99b5c192cffae5be38c11a70e243762cc4c8756996e4ab2100ee"
+      },
+      {
+        "path": "dataset_release/51/phone_mesh/Shampoo_bottle/Shampoo_bottle.obj",
+        "size_bytes": 3989540,
+        "sha256": "0c0b28762aca7ae6104f9628fb78df2085d3dddad934ef263083715973eb3f2d"
+      },
+      {
+        "path": "dataset_release/51/phone_mesh/Shampoo_bottle/Shampoo_bottle_surface.ply",
+        "size_bytes": 722243,
+        "sha256": "57d4bea87d8da66a3955f5adc8bbca48e478f568fe7a09fa6f8c1604853fc7f3"
+      },
+      {
+        "path": "dataset_release/51/phone_mesh/Shampoo_bottle/genesis.json",
+        "size_bytes": 304,
+        "sha256": "fed2b2fa1724ed1821cfb75e39d5db628ea009cc1965ecb19073d8218ec538ea"
+      },
+      {
+        "path": "dataset_release/51/phone_mesh/Shampoo_bottle/info.json",
+        "size_bytes": 1070,
+        "sha256": "128a8131c2ad95f667e078190138bbad8ecbe39ed0bc35b1ed1e7c0567269ee7"
+      },
+      {
+        "path": "dataset_release/51/phone_mesh/Shampoo_bottle/object.json",
+        "size_bytes": 233,
+        "sha256": "eec8d0ce0232e3848c845c7b9f90021bdc90f7c66aab1219edccaec4569b8788"
+      },
+      {
+        "path": "dataset_release/51/phone_mesh/Shampoo_bottle/physics.json",
+        "size_bytes": 1673,
+        "sha256": "ceb3fff89438b86d12221bac74b377fea898e11a23340cf2ca6b10447d3ffe6f"
+      },
+      {
+        "path": "dataset_release/51/phone_mesh/Shampoo_bottle/skin.png",
+        "size_bytes": 2539858,
+        "sha256": "228ac51bc1d088e269e7b998df2d6621c6862debe7555864096906319f54dd4c"
+      },
+      {
+        "path": "dataset_release/51/phone_mesh/Shampoo_bottle/surface.obj",
+        "size_bytes": 1549539,
+        "sha256": "2ebf588ab2f2096fe2072a109e8313c6e0a1822e439fa62aaf631502c99f75e2"
+      },
+      {
+        "path": "dataset_release/51/phone_mesh/tofu/genesis.json",
+        "size_bytes": 300,
+        "sha256": "388146450a8ee2554d431a036e50d7765a421bd836118eec561b12928e2e2154"
+      },
+      {
+        "path": "dataset_release/51/phone_mesh/tofu/info.json",
+        "size_bytes": 1041,
+        "sha256": "d4df773c496da28d85cbc2f4b16e10986013aad264310663fb544d588962dd6d"
+      },
+      {
+        "path": "dataset_release/51/phone_mesh/tofu/object.json",
+        "size_bytes": 161,
+        "sha256": "89e3eb64d701ac1a9fe8842e65dc79f92d2ca7e0ed60a74648aa307e73e325a3"
+      },
+      {
+        "path": "dataset_release/51/phone_mesh/tofu/physics.json",
+        "size_bytes": 1749,
+        "sha256": "c3e16925b341e03a3b9d6c32cf6de1bbe85920194f593ffe107e51d299cc4e04"
+      },
+      {
+        "path": "dataset_release/51/phone_mesh/tofu/skin.png",
+        "size_bytes": 2035930,
+        "sha256": "b5f093da7bb876b2808b2269178bce193dc3d4e8b5b99432a40399e9db2806f8"
+      },
+      {
+        "path": "dataset_release/51/phone_mesh/tofu/surface.obj",
+        "size_bytes": 196361,
+        "sha256": "021bcbaaac6a58df499ac5f76007db818b940235da3fa45a8f439fc0e64000de"
+      },
+      {
+        "path": "dataset_release/51/phone_mesh/tofu/tofu.glb",
+        "size_bytes": 1871192,
+        "sha256": "1c9bb29ec16a589bf48181dc917e763058b04ef9475fe565ef704ac29c499ea0"
+      },
+      {
+        "path": "dataset_release/51/phone_mesh/tofu/tofu.mtl",
+        "size_bytes": 61,
+        "sha256": "a1073c89843c99b5c192cffae5be38c11a70e243762cc4c8756996e4ab2100ee"
+      },
+      {
+        "path": "dataset_release/51/phone_mesh/tofu/tofu.obj",
+        "size_bytes": 493958,
+        "sha256": "f831db8cdf7790fb3f025d624a89c0b51d0d4a3a26c23ef8105cbe189021ba33"
+      },
+      {
+        "path": "dataset_release/51/phone_mesh/tofu/tofu_surface.ply",
+        "size_bytes": 97217,
+        "sha256": "6fe9f3cfdee1f35abd6ccc7d22fc6bf442f6c91b5c1965701123479222536e3d"
       }
     ],
     "simulation_policy": {
@@ -10908,6 +11609,20 @@
         "ph_squeeze_toy"
       ],
       "note": "手机资产仅这三件按软体分类，其余按刚体。源文件、原始四面体检查和旧版本记录保留。"
-    }
+    },
+    "phone_count": 19,
+    "unsplit_ids": [
+      "new_15",
+      "new_21",
+      "new_31",
+      "teacup"
+    ],
+    "replacement_folders": {
+      "teacup": "Mug",
+      "new_21": "Shampoo_bottle",
+      "new_15": "icecream_cone",
+      "new_31": "tofu"
+    },
+    "source_note": "原采集包提供 15 件。另 4 件位于 dataset_release/51/phone_mesh，未分配训练或测试。"
   }
 }

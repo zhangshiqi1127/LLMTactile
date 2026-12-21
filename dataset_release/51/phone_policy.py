@@ -4,7 +4,7 @@ from pathlib import Path
 
 
 def apply_phone_policy(data, soft_ids):
-    """Apply the phone15 subset in place. Never touch the other 36 objects or nested baselines."""
+    """Apply the phone policy to active entries, preserving nested historical records."""
     soft_ids = set(soft_ids)
     seen = set()
     for obj in data["objects"]:
@@ -29,7 +29,9 @@ def apply_phone_policy(data, soft_ids):
         geo.pop("tetrahedra_npz", None)
         geo.pop("tetrahedra_sha256", None)
         obj["notes"].insert(0, "项目按刚体仿真。原始配置和采集备注中的弹性参数与四面体仅供追溯。")
-    if len(seen) != 15 or not soft_ids <= seen:
+    extra = set(data["phone_integration"].get("unsplit_ids", []))
+    present = {o["id"] for o in data["objects"] if o.get("source_package")}
+    if len(seen) != 15 + len(extra) or not extra <= present or not soft_ids <= seen:
         raise ValueError("手机物体清单与指定软体不一致")
     data["deformable_count"] = sum(
         o["representation"] == "deformable_candidate" for o in data["objects"]
