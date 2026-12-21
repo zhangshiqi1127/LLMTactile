@@ -1711,3 +1711,12 @@ def test_slip_reflex_belief_quantile_modes():
     assert q['mode'] == 'moduleB_fb_q' and q['slip_tightens'] == 0 and q['slip_max_mm'] == pytest.approx(3., abs=1e-3) and q['q_hi_N'] == pytest.approx(hi, abs=1e-3)
     assert qs['slip_tightens'] == 1 and qs['slip_scale'] == pytest.approx(S.SLIP_STEP)
     assert qs['slip_max_mm'] == pytest.approx(3., abs=1e-3)
+    old = S.Q_CAP                                           # task censor-H: the cap quantile is a setting
+    try:
+        S.Q_CAP = .5
+        tg = {f: np.full(1, 2. if f == 'thumb' else 1.) for f in fingers}
+        lp = S.FBLoop(Sc(1), fingers, tg, .2, S.object_hazard([10, 10], sigma=.5), slip=False, q='moduleB_fb_q',
+                      props=props)
+        assert lp.q_hi == pytest.approx(10.) and lp.q_lo == pytest.approx(lo)
+    finally:
+        S.Q_CAP = old

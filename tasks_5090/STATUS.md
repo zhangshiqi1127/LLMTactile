@@ -58,3 +58,4 @@ git commit -m "status: grasp-AO 完成" && git pull --no-rebase --no-edit github
 2026-12-21 07:55 | 云端 | censor-G | 改代码 | (本提交) | 用户决定 censor-G 只跑分力器一组（moduleB_fb_q），去掉滑 2 mm 收紧那组
 2026-12-21 08:41 | 5090 | censor-G | 完成 | tmp-censor-results/censor_G | 仅分力器，训练拿住 139/216、压坏 16，测试拿住 59/72、零压坏，比固定力分别少 13、多 1，文具盒 0/24，78 回合曾有不可行解
 2026-12-21 09:00 | 云端 | censor-G | 记录 | (本提交) | 记录 censor-G：分力器几乎一直停在信念 10% 下限，和固定力基本相同（训练 64% vs 70%，差别多半来自分段抬升）；soft-B 不再等待
+2026-12-21 09:30 | 云端 | censor-H | 改代码 | (本提交) | censor_c run 加 --q-cap（分力器上限分位，默认 0.2）；写任务 censor-H：上限试 30% 和 50%，20% 用 censor-G

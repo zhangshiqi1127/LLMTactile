@@ -289,6 +289,11 @@ def cmd_run(a):
     elif a.grades is not None:
         g = json.loads(a.grades.read_text())
         install_fixed({o: GRADE_TABLE_N[v['grade']] for o, v in g.items()})
+    if a.q_cap is not None:
+        from risk_mvp.frontend import slip_reflex
+        if not slip_reflex.Q_FLOOR <= a.q_cap < 1:
+            sys.exit(f'--q-cap must be in [{slip_reflex.Q_FLOOR}, 1)')
+        slip_reflex.Q_CAP = float(a.q_cap)
     rest = a.rest[1:] if a.rest[:1] == ['--'] else a.rest
     sys.argv = ['eval_stages.py']+rest
     eval_stages.main()
@@ -296,7 +301,7 @@ def cmd_run(a):
         out = Path(rest[rest.index('--out')+1])
         (out/'level.json').write_text(json.dumps(dict(level=a.level, grades=str(a.grades) if a.grades else None,
                                                       belief=str(a.belief) if a.belief else None, belief_q=a.belief_q,
-                                                      slip_mm=a.slip_mm, thumb_N=forces))+'\n')
+                                                      slip_mm=a.slip_mm, q_cap=a.q_cap, thumb_N=forces))+'\n')
 
 
 # ---------------------------------------------------------------- data -> CensorBayes samples
@@ -454,6 +459,8 @@ def main(argv=None):
     r.add_argument('--belief', type=Path, default=None, help='props.json: thumb fixed at the belief quantile')
     r.add_argument('--belief-q', type=float, default=BELIEF_Q)
     r.add_argument('--slip-mm', type=float, default=None, help='with --belief: tighten after this slip (mm)')
+    r.add_argument('--q-cap', type=float, default=None,
+                   help='--hold moduleB_fb_q: the cap quantile (slip_reflex.Q_CAP, default 0.2; task censor-H)')
     r.add_argument('rest', nargs=argparse.REMAINDER)
     t = sub.add_parser('train')
     t.add_argument('--data', type=Path, required=True)

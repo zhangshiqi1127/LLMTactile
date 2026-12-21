@@ -8,6 +8,71 @@
 
 ## 当前任务
 
+### 2026-12-21-censor-H：分力器的上限定多少——试 30% 和 50%（20% 用 censor-G 的结果）
+
+- 发布者：云端 Claude 会话（ForceBelief 线）
+- 执行者：5090 上的 agent（或你本人）
+
+#### 目的（约 15 分钟，不用编码 agent，不问 Astra，不重训）
+
+censor-G 的分力器：每根手指从"翻译器估计 100 个里坏 10 个"的力起步，最多加到"100 个里坏 20 个"的力（苹果 9.8 N 起步、最多 12.9 N）。用户要求上限用实验来定，不要随便定。其他设置和 censor-G 完全一样（真机的摩擦只用八成、滑移惩罚、没有 5% 门槛），只改上限：
+
+| 组 | 上限 | 苹果最多用到 |
+|---|---|---|
+| 20%（不重跑，用 censor-G） | 100 个里坏 20 个 | 12.9 N |
+| cap30 | 100 个里坏 30 个 | 15.7 N |
+| cap50 | 100 个里坏 50 个 | 21.8 N |
+
+翻译器用 censor-D 的 `props/translator.json`。3 个软物体不跑。训练 9 个刚体 + 测试 3 个。
+
+#### 规则
+
+1. 先 `git pull`，严格按顺序执行，输出用 `tee` 写进 `outputs/risk_mvp/task_logs_censor`。某一步失败时**不要修改代码**：记下来，继续其他步骤，最后照常上传。
+2. 不要设置 `FRONTEND_HOLD_K`。
+3. 跑完按 `AGENTS.md` 在 `tasks_5090/STATUS.md` 末尾追加一行，再上传。
+
+#### 步骤
+
+```bash
+cd ~/Documents/ChatGPT/Shiqi/tactile-genesis
+git pull --no-rebase --no-edit github main
+git ls-files --error-unmatch configs/v1/objaverse_assets >/dev/null 2>&1 || [ -f configs/v1/objaverse_assets/bread_braid/textured.obj ] || { git checkout f3f3b696ed^ -- configs/v1/objaverse_assets && git reset -q -- configs/v1/objaverse_assets; }
+unset FRONTEND_HOLD_K
+L=outputs/risk_mvp/task_logs_censor; D=outputs/risk_mvp/censor_D; G=outputs/risk_mvp/censor_G; H=outputs/risk_mvp/censor_H; POL=risk_mvp/frontend/policies/agent_AO.py
+mkdir -p $L && rm -f $L/* && rm -rf $H && mkdir -p $H
+ls $D/props/translator.json $G/q_train/results.json $G/q_test/results.json | tee $L/0_inputs.txt   # 三个都要在
+md5sum $POL | tee -a $L/0_inputs.txt                                                                  # a976d4b7...
+.venv/bin/python -m pytest -q risk_mvp/tests/test_frontend.py risk_mvp/tests/test_censor_c.py 2>&1 | tail -n 3 | tee $L/0_tests.log   # 79 passed
+
+RIGID="ph_apple ph_banana ph_chip_tube ph_coffee_box ph_cookie ph_crisps ph_cupcake_box ph_kiwifruit ph_pencil_case"
+A="--damage --astra $D/props/translator.json --hold moduleB_fb_q"
+for C in 30 50; do
+  CC="risk_mvp/frontend/censor_c.py run --q-cap 0.$C"
+  FRONTEND_HOLDOUT=0 .venv/bin/python $CC -- run --policy $POL --split phone_train --objects $RIGID $A --out $H/cap${C}_train > $L/1_cap${C}_train.log 2>&1 &
+  FRONTEND_HOLDOUT=1 .venv/bin/python $CC -- run --policy $POL --split phone_test $A --out $H/cap${C}_test > $L/1_cap${C}_test.log 2>&1 &
+done
+wait
+tail -n 2 $L/1_*.log
+.venv/bin/python risk_mvp/frontend/phone15.py table --rigid-only --runs cap20_test=$G/q_test cap30_test=$H/cap30_test cap50_test=$H/cap50_test cap20_train=$G/q_train cap30_train=$H/cap30_train cap50_train=$H/cap50_train --out $H/table 2>&1 | tee $L/2_table.log
+```
+
+某一路报错（比如读 URDF 失败）就用原命令重跑那一路，再重新生成表。
+
+#### 上传
+
+`tmp-censor-results/` 会整个替换，之前的结果一起传：
+
+```bash
+echo "$(date -u '+%F %H:%M') | 5090 | censor-H | 完成 | tmp-censor-results/censor_H | <一句话>" >> tasks_5090/STATUS.md
+git add tasks_5090/STATUS.md
+DEST=tmp-censor-results bash risk_mvp/share.sh outputs/risk_mvp/censor_H outputs/risk_mvp/censor_G outputs/risk_mvp/censor_F outputs/risk_mvp/censor_E outputs/risk_mvp/censor_D outputs/risk_mvp/task_logs_censor
+```
+
+#### 我会看什么
+
+1. 三个上限的拿住、压坏、掉落。
+2. 分力器有多少回合真的加到了上限（`force_module.max_forces` 对比 `q_hi_N`）。
+
 ### 2026-12-21-soft-B：FEM 抓取诊断——为什么 4 g 的海绵要 8 N 才拿得起来
 
 - 发布者：云端 Claude 会话（FEM 线）
