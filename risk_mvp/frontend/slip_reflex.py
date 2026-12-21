@@ -42,6 +42,18 @@ Slip reflex ('moduleB_fb_slip' only), during the lift and the hold:
   lift       two stages: up LIFT_STAGES[0] ticks to LIFT_FRAC1 of the 5 cm, still for LIFT_STAGES[1] ticks, then the rest
              in LIFT_STAGES[2] ticks (instead of one 60-tick lift): task K saw objects come loose 7-29 ticks into the
              lift, too soon to react; the pause lets the reflex correct the grip with the object 5 mm up.
+Tactile ratio control ('moduleB_fb_tac' = ForceBelief, 'tacdex' = the same without the belief; user, 2026-12-21):
+  rules      as the real robot (real_risk.py): friction estimate MU_HAT, hard cone MU_HAT x (1 - SLIP_RESERVE), soft
+             margin MU_HAT / SOFT_SAFETY; the allocator penalises the damage hazard ('risk_penalty') instead of a hard
+             EPS budget, so it always returns a grip that holds and reports the damage probability it takes.
+  ratio      TacDexGrasp-style (arXiv 2603.07040): every tick, each pressing finger in contact must keep its measured
+             tangential / normal force <= TAC_RATIO = MU_HAT x (1 - SLIP_RESERVE): a lower bound on its normal force,
+             the max of tangential / TAC_RATIO over the last TAC_WINDOW ticks (<= FMAX_N), and the allocator re-solves
+             with it (every finger changes to keep the balance). No slip detection, no abort. Before the lift the
+             bound is the measured load too (it is ~0 on the table).
+  tacdex     the allocator without the damage term ('tactile'), the plan's close forces, floor MIN_N: TacDexGrasp's
+             controller on PoseCoder's grasp; the damage probability is still computed under the belief, not used.
+  Both use the staged lift.
 Per-finger reflex ('moduleB_fb_finger', task grasp-AL), during the lift and the hold, same staged lift, no abort.
 Every force comes from the allocator:
   solve      the allocator re-solves every tick (not every ALLOC_EVERY) with the current object orientation.
@@ -64,7 +76,8 @@ from typing import Optional
 
 import numpy as np
 
-FB_MODES = ('moduleB_fb', 'moduleB_fb_slip', 'moduleB_fb_finger')
+FB_MODES = ('moduleB_fb', 'moduleB_fb_slip', 'moduleB_fb_finger', 'moduleB_fb_tac', 'tacdex')
+TAC_MODES = ('moduleB_fb_tac', 'tacdex')
 MU_HAT, MIN_SAFETY, SAFETY = .5, 1.3, 2.          # eval_seq's defaults
 EPS, MARGIN_N, MASS_MARGIN, FMAX_N, SIGMA = .05, .1, .1, 25., .5
 MIN_N = .3                         # every finger at least this (keeps contact; moduleb.MIN_N)
@@ -72,6 +85,8 @@ ALLOC_EVERY, PRELOAD_TICKS = 4, 30
 R_TARGET, STEP_MAX, K_MIN, FN_MIN, ABORT_TICKS = .45, 1.3, .2, .05, 3
 LIFT_STAGES, LIFT_FRAC1 = (30, 30, 60), .1
 R_FINGER, TIGHTEN, TIGHTEN_COOLDOWN = .55, 1.3, 3
+SLIP_RESERVE, SOFT_SAFETY, TAC_WINDOW = .2, 2., 3
+TAC_RATIO = MU_HAT*(1-SLIP_RESERVE)
 G = 9.81
 
 
@@ -161,10 +176,13 @@ class FBLoop:
     """ForceBelief for the E envs of one episode; update() is the episode's on_tick (edits targets in place)."""
 
     def __init__(self, sc, fingers, targets: dict, mass_hat: float, hazard: np.ndarray, slip: bool, com_obj=None,
-                 finger: bool = False):
+                 finger: bool = False, tac: Optional[str] = None):
         from risk_mvp.grasp.episode import RAMP_TICKS
         self.sc, self.fingers, self.targets = sc, tuple(fingers), targets
         self.mass_hat, self.slip, self.finger = float(mass_hat), bool(slip), bool(finger)
+        assert tac in (None,)+TAC_MODES, tac
+        self.tac = tac
+        self.belief = tac != 'tacdex'
         h = np.asarray(hazard, float).reshape(-1, np.asarray(hazard).shape[-1])
         self.hazard = np.repeat(h[:1], len(self.fingers), 0)          # the object's curve, once per finger
         self.com = com_obj
@@ -172,9 +190,10 @@ class FBLoop:
         E = self.E = sc.E
         n = len(self.fingers)
         self.safe = np.array([safe_force(self.hazard[i], n) for i in range(n)])      # per finger (task censor-C)
-        self.min_n = np.minimum(MIN_N, self.safe)
+        self.min_n = np.minimum(MIN_N, self.safe) if self.belief else np.full(n, MIN_N)
         for i, f in enumerate(self.fingers):                 # the close: never above the belief's safe force
-            targets[f][:] = np.minimum(np.asarray(targets[f], float), np.maximum(self.safe[i], FN_MIN))
+            if self.belief:
+                targets[f][:] = np.minimum(np.asarray(targets[f], float), np.maximum(self.safe[i], FN_MIN))
         self.start = np.stack([np.asarray(targets[f], float).copy() for f in self.fingers], 1)   # close forces
         self.com_e = [None]*E
         self.alloc = [None]*E
@@ -202,6 +221,9 @@ class FBLoop:
         self.first_tighten = np.full(E, -1)
         self.tighten_events = [[] for _ in range(E)]   # (lift tick, finger, r_j, new bound N)
         self.r_max_f = np.zeros((E, n))            # per-finger friction use before the first loss
+        self.ft_hist = [[] for _ in range(E)]       # tac modes: the last TAC_WINDOW measured tangential forces
+        self.tac_floor_max = np.zeros((E, n))
+        self.first_infeasible = [None]*E
         self.tick = 0
         self.lift_tick0 = -1
         self.phase = None
@@ -217,18 +239,22 @@ class FBLoop:
             pos.append(p)
         n = len(pos)                       # one region per finger: each is judged against a single fingertip's threshold
         self.com_e[e] = grip_com(pos, self.com) if n == 2 else self.com
-        cls = floor_allocator() if self.finger else Allocator
+        cls = floor_allocator() if self.finger or self.tac else Allocator
+        mode = 'risk' if not self.tac else 'risk_penalty' if self.belief else 'tactile'
         self.alloc[e] = cls(Contacts(np.array(pos), np.array(nrm), np.arange(n), list(self.fingers)), n,
-                                  mode='risk')
+                                  mode=mode)
         self.t0[e] = self.tick
 
     def _solve(self, e, R, k: float, floor=None) -> Optional[dict]:
         from risk_mvp.allocator import gravity_wrench
         w = gravity_wrench(self.mass_hat*(1+MASS_MARGIN), R[e], com=self.com_e[e])
-        kw = dict(floor=self.floor[e] if floor is None else floor) if self.finger else {}
+        kw = dict(floor=self.floor[e] if floor is None else floor) if self.finger or self.tac else {}
+        if self.tac:                                       # the real robot's rules
+            kw.update(mu=MU_HAT, safety=SOFT_SAFETY, slip_reserve=SLIP_RESERVE)
+        else:
+            kw.update(mu=MU_HAT*k/MIN_SAFETY, safety=max(1., SAFETY/MIN_SAFETY))
         try:
-            rep = self.alloc[e].solve(w_ext=w, mu=MU_HAT*k/MIN_SAFETY, fmax=FMAX_N, margin=MARGIN_N, **kw,
-                                      safety=max(1., SAFETY/MIN_SAFETY), hazard=self.hazard, eps=EPS)
+            rep = self.alloc[e].solve(w_ext=w, fmax=FMAX_N, margin=MARGIN_N, **kw, hazard=self.hazard, eps=EPS)
         except Exception:                                  # noqa: BLE001  (solver failure: keep the last forces)
             self.solve_fail[e] += 1
             return None
@@ -238,7 +264,26 @@ class FBLoop:
             return None
         if not rep['feasible']:
             self.infeasible[e] += 1
+            if self.first_infeasible[e] is None:
+                inf = rep.get('infeasible') or {}
+                self.first_infeasible[e] = dict(tick=int(self.tick), phase=self.phase,
+                                                eq_slack=round(float(rep['eq_slack']), 4),
+                                                risk_slack=round(float(rep['risk_slack']), 4),
+                                                missing_wrench=np.round(inf.get('missing_wrench', []), 4).tolist())
+        if self.tac and 'damage_prob_bound' not in rep:   # tacdex: the belief's damage probability, logged only
+            rep['damage_prob_bound'] = damage_prob(rep['fn'], self.hazard)
         return rep
+
+    def _tac_floor(self, e, has, fn, ft):
+        """TacDexGrasp-style bound: normal >= measured tangential / TAC_RATIO (max over the last TAC_WINDOW ticks)."""
+        ok = has & (fn > FN_MIN)
+        need = np.where(ok, np.asarray(ft, float)/TAC_RATIO, 0.)
+        h = self.ft_hist[e]
+        h.append(need)
+        del h[:-TAC_WINDOW]
+        floor = np.minimum(np.max(h, 0), FMAX_N)
+        self.tac_floor_max[e] = np.maximum(self.tac_floor_max[e], floor)
+        return floor
 
     def _take(self, e, rep):
         self.fn[e] = [max(self.min_n[i], rep['finger_normal'][f]) for i, f in enumerate(self.fingers)]
@@ -265,7 +310,9 @@ class FBLoop:
                 if not ready:
                     continue
                 self._build(e, c, center, R)
-            due = self.finger or (self.tick-self.t0[e]) % ALLOC_EVERY == 0      # finger mode: every tick
+            due = self.finger or bool(self.tac) or (self.tick-self.t0[e]) % ALLOC_EVERY == 0   # every tick there
+            if self.tac:
+                self.floor[e] = self._tac_floor(e, has[e], fn[e], ft[e])
             r = 0.
             if lifting:                    # friction use, logged in both modes (the plain one: when it would trigger)
                 ok = has[e] & (fn[e] > FN_MIN)
@@ -352,8 +399,10 @@ class FBLoop:
 
     def summary(self, e) -> dict:
         rel = (lambda t: int(t-self.lift_tick0) if t >= 0 and self.lift_tick0 >= 0 else None)
-        mode = 'moduleB_fb_finger' if self.finger else 'moduleB_fb_slip' if self.slip else 'moduleB_fb'
-        return dict(mode=mode, mass_hat_kg=round(self.mass_hat, 4),
+        mode = self.tac or ('moduleB_fb_finger' if self.finger else 'moduleB_fb_slip' if self.slip else 'moduleB_fb')
+        extra = dict(tac_floor_max={f: round(float(self.tac_floor_max[e, i]), 3) for i, f in enumerate(self.fingers)},
+                     first_infeasible=self.first_infeasible[e])
+        return dict(mode=mode, **extra, mass_hat_kg=round(self.mass_hat, 4),
                     allocated=self.alloc[e] is not None, solves=int(self.solves[e]), solve_fail=int(self.solve_fail[e]),
                     infeasible_solves=int(self.infeasible[e]), damage_prob_bound=None if np.isnan(self.p_last[e])
                     else round(float(self.p_last[e]), 4),
@@ -441,13 +490,14 @@ def install():
                 loop = FBLoop(sc, fingers, targets, runner.astra['mass_kg'],
                               object_hazard(runner.astra['safe_force_N'], sigma=float(runner.astra.get('sigma_log', SIGMA))),
                               slip=runner.fb == 'moduleB_fb_slip', com_obj=com,
-                              finger=runner.fb == 'moduleB_fb_finger')
+                              finger=runner.fb == 'moduleB_fb_finger',
+                              tac=runner.fb if runner.fb in TAC_MODES else None)
 
                 def tick(c, phase, att):
                     loop.update(c, phase, att)
                     if on_tick is not None:
                         on_tick(c, phase, att)
-                ctx = staged_lift(sc, loop) if loop.slip or loop.finger else contextlib.nullcontext()
+                ctx = staged_lift(sc, loop) if loop.slip or loop.finger or loop.tac else contextlib.nullcontext()
                 with ctx:
                     rows, extra = orig(sc, spec, rel, quats, fingers=fingers, targets=targets, on_tick=tick, **kw)
                 for e, row in enumerate(rows):

@@ -1626,3 +1626,45 @@ def test_slip_reflex_two_finger_grip_close_and_floor():
     tg2 = {fi: np.full(1, 2.) for fi in fingers}
     S.FBLoop(_FakeScene(1), fingers, tg2, .2, S.object_hazard([20., 60.]), slip=False)
     assert tg2['thumb'][0] == 2.
+
+
+def test_slip_reflex_tac_modes():
+    """moduleB_fb_tac / tacdex (user, 2026-12-21): the real robot's rules (cone MU_HAT x (1 - SLIP_RESERVE), damage as a
+    cost: no hard budget) and a TacDexGrasp-style bound normal >= measured tangential / TAC_RATIO every tick; tacdex has
+    no damage term (a fragile belief does not lower its forces) and keeps the plan's close forces."""
+    from risk_mvp.frontend import slip_reflex as S
+    from risk_mvp.grasp.episode import RAMP_TICKS
+    fingers = ('thumb', 'index', 'middle')
+    assert S.TAC_RATIO == pytest.approx(.4)
+
+    def run(mode, hz, mass=.2):
+        E = 1
+        tg = {f: np.full(E, 2. if f == 'thumb' else 1.) for f in fingers}
+        lp = S.FBLoop(_FakeScene(E), fingers, tg, mass, hz, slip=False, tac=mode)
+        start = {f: tg[f][0] for f in fingers}
+        quiet = _contacts(E, {f: 2. for f in fingers}, {f: .1 for f in fingers})
+        for _ in range(RAMP_TICKS+S.PRELOAD_TICKS+5):
+            lp.update(quiet, 'close', np.zeros(E, int))
+        return lp, tg, start
+    lp, tg, _ = run('moduleB_fb_tac', S.object_hazard([20., 60.]))
+    assert lp.alloc[0].mode == 'risk_penalty' and lp.solves[0] > 0
+    base = {f: tg[f][0] for f in fingers}
+    load = _contacts(1, {f: 2. for f in fingers}, dict(thumb=.2, index=1.6, middle=.2))   # index tangential 1.6 N
+    for _ in range(S.PRELOAD_TICKS+2):
+        lp.update(load, 'lift', np.zeros(1, int))
+    assert lp.floor[0, 1] == pytest.approx(1.6/S.TAC_RATIO)
+    assert tg['index'][0] >= 1.6/S.TAC_RATIO-1e-3 and tg['thumb'][0] > base['thumb']
+    sm = lp.summary(0)
+    assert sm['mode'] == 'moduleB_fb_tac' and sm['tac_floor_max']['index'] == pytest.approx(4.) and sm['abort'] is False
+    # the window: the bound falls TAC_WINDOW ticks after the load does
+    quiet = _contacts(1, {f: 2. for f in fingers}, {f: .1 for f in fingers})
+    for _ in range(S.TAC_WINDOW):
+        lp.update(quiet, 'hold', np.zeros(1, int))
+    assert lp.floor[0, 1] == pytest.approx(.1/S.TAC_RATIO)
+    # a fragile belief: ours stays far lower than tacdex, which ignores it (and keeps the plan's close forces)
+    fragile = S.object_hazard([.5, 1.5])
+    ours, tg_o, start_o = run('moduleB_fb_tac', fragile, mass=.01)
+    tac, tg_t, start_t = run('tacdex', fragile, mass=.01)
+    assert start_o['thumb'] < 2. and start_t['thumb'] == 2. and tac.alloc[0].mode == 'tactile'
+    assert tac.summary(0)['damage_prob_bound'] is not None
+    assert all(tg_o[f][0] <= tg_t[f][0]+1e-6 for f in fingers)
