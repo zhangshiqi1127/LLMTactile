@@ -1723,11 +1723,10 @@ def test_slip_reflex_belief_quantile_modes():
 
 
 def test_tacdexgrasp_baseline():
-    """TacDexGrasp (arXiv 2603.07040) as the paper describes it: light touch in the close; in the transport, 30 Hz
+    """TacDexGrasp (arXiv 2603.07040) as the paper describes it: PoseCoder's close forces in the close; in the transport, 30 Hz
     estimates (mu: max window of mean |f_t| / f_n, eq. 6; G: mean window of the summed contact forces, eq. 7, both
     starting at 0.4 / 20 g) and the SOCP of eqs. 1-5 (force balance, friction cones at mu, normal >= |f_t| / mu)."""
     from risk_mvp.frontend import tacdexgrasp as T
-    from risk_mvp.grasp.episode import TOUCH_N
 
     class Sc(_FakeScene):
         def wrist_pose(self):
@@ -1735,11 +1734,10 @@ def test_tacdexgrasp_baseline():
     fingers = ('thumb', 'index', 'middle')
     tg = {f: np.full(1, 2.) for f in fingers}
     lp = T.TDGLoop(Sc(1), fingers, tg)
-    assert all(tg[f][0] == TOUCH_N for f in fingers)
     c = _contacts(1, {f: 1. for f in fingers}, {f: .1 for f in fingers})
     for _ in range(5):
         lp.update(c, 'close', np.zeros(1, int))
-    assert lp.solves[0] == 0                                 # no SOCP before the transport
+    assert lp.solves[0] == 0 and all(tg[f][0] == 2. for f in fingers)   # the close: PoseCoder's forces
     # a 0.3 kg object held by friction: each finger carries ~1 N upward (tangential), squeezing 2 N
     m, n = .3, {'thumb': np.array([-1., 0, 0]), 'index': np.array([1., 0, 0]), 'middle': np.array([1., 0, 0])}
     up = dict(thumb=m*T.G/2, index=m*T.G/4, middle=m*T.G/4)

@@ -4,9 +4,11 @@
 Hold mode 'tacdexgrasp' of slip_reflex.install (eval_stages --hold tacdexgrasp; no --astra: the method knows nothing
 of the object). Everything below is the paper's Sec. III-C / III-D and Algorithm 1 unless marked NOT IN THE PAPER.
 
-  grasping   Algorithm 1 lines 5-9: the hand goes to the pre-grasp and squeezes the fingers not yet in contact; a
-             finger in contact holds the episode's light touch force (grasp/episode TOUCH_N, the same close as every
-             method). No force estimation and no SOCP before the transport (they are inside its loop).
+  grasping   Algorithm 1 lines 4-9 (prediction and grasping stages: the network's pre-grasp and squeeze) are
+             PoseCoder's grasp, close forces included (the plan's, e.g. thumb 2 N / index 1 N / middle 1 N; task tdg-B,
+             user 2026-12-21). Task tdg-A held the touching fingers at the episode's light touch (TOUCH_N 0.2 N)
+             instead: the thumb bounced off in the close (apple 23 / 24 lost there) and nothing was lifted, so the
+             estimates never grew. No force estimation and no SOCP before the transport (they are inside its loop).
   transport  lines 10-17, from the first lift tick to the end of the hold, at TACTILE_HZ (30 Hz, the paper's tactile
              rate; the targets are held between updates; the simulator's 60 Hz finger force loop tracks them):
     read     per finger in contact: inward normal n_i, measured force f_real_i on the object (normal and tangential).
@@ -115,12 +117,9 @@ class TDGLoop:
     """TacDexGrasp for the E envs of one episode; update() is the episode's on_tick (edits targets in place)."""
 
     def __init__(self, sc, fingers, targets: dict):
-        from risk_mvp.grasp.episode import TOUCH_N
-        self.sc, self.fingers, self.targets = sc, tuple(fingers), targets
+        self.sc, self.fingers, self.targets = sc, tuple(fingers), targets     # grasping stage: the plan's forces
         E = self.E = sc.E
         n = len(self.fingers)
-        for f in self.fingers:                              # grasping stage: light touch only
-            targets[f][:] = TOUCH_N
         self.mu_win = [deque([MU_INIT]*WINDOW, maxlen=WINDOW) for _ in range(E)]
         self.G_win = [deque([np.array([0., 0., G_INIT_KG*G])]*WINDOW, maxlen=WINDOW) for _ in range(E)]
         self.f_prev = np.zeros((E, n, 3))                    # world force vectors of the last solution

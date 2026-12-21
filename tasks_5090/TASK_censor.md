@@ -8,16 +8,16 @@
 
 ## 当前任务
 
-### 2026-12-21-tdg-A：baseline TacDexGrasp（PoseCoder 的手型 + 照论文写的控力）
+### 2026-12-21-tdg-B：baseline TacDexGrasp 重跑（合拢改用 PoseCoder 的力）
 
 - 发布者：云端 Claude 会话（baseline 线）
 - 执行者：5090 上的 agent（或你本人）
 
-#### 目的（约 20 分钟，不用编码 agent，不问 Astra，不重训）
+#### 目的（约 15 分钟，不用编码 agent，不问 Astra，不重训）
 
 TacDexGrasp（arXiv 2603.07040）没有公开代码。用户决定：手型用我们的 PoseCoder，控力照论文实现（`risk_mvp/frontend/tacdexgrasp.py`，提交见 STATUS）：
 
-- 合拢：只合拢还没碰到物体的手指，碰到的手指只轻轻贴着；这时不估计、不解力。
+- 合拢：**用 PoseCoder 自己的力**（例如拇指 2 N、另两指 1 N），这时不估计、不解力。tdg-A 让碰到的手指只用 0.2 N 贴着，结果合拢时就丢（苹果 23/24），物体抬不起来，估的重量一直很小；用户决定合拢交给 PoseCoder（论文里合拢也是抓取网络给的）。
 - 抬起和拿住时每秒 30 次：
   - 估摩擦：各手指"侧向力 ÷ 压力"的平均，取最近几次里的最大值，初值 0.4；
   - 估重量：各手指对物体的力加起来，再按手的加速度修正，取最近几次的平均，初值 20 g；
@@ -26,7 +26,7 @@ TacDexGrasp（arXiv 2603.07040）没有公开代码。用户决定：手型用�
 - 不知道物体易碎，也不问 Astra。压坏照常按每个物体的阈值判。
 - 论文没给的数值（两个权重、窗口长度）在代码里一次定好，所有物体共用。最大力用 XHand 的 25 N（论文的 2.5 N 是 Leap 手的上限）。
 
-和 censor-G（我们的方法）用同一个 PoseCoder、同样的抬法。**软物体按刚体仿真**（用户 2026-12-21：soft-B 显示这版 FEM 摩擦太弱、判不了压坏），所以这次 12 个训练物体全跑（海绵、小面包、捏捏玩具在表里标"simulated rigid"），测试 3 个。censor-G 没跑这 3 个软物体，这里补跑我们的方法在这 3 个上（`ours_soft`），表里和 censor-G 合在一起。
+和 censor-G（我们的方法）用同一个 PoseCoder、同样的抬法。**软物体按刚体仿真**（用户 2026-12-21：soft-B 显示这版 FEM 摩擦太弱、判不了压坏），12 个训练物体全跑（海绵、小面包、捏捏玩具在表里标"simulated rigid"），测试 3 个。我们的方法在 3 个软物体上的结果用 tdg-A 已跑的 `tdg_A/ours_soft`，不重跑。
 
 #### 规则
 
@@ -41,20 +41,18 @@ cd ~/Documents/ChatGPT/Shiqi/tactile-genesis
 git pull --no-rebase --no-edit github main
 git ls-files --error-unmatch configs/v1/objaverse_assets >/dev/null 2>&1 || [ -f configs/v1/objaverse_assets/bread_braid/textured.obj ] || { git checkout f3f3b696ed^ -- configs/v1/objaverse_assets && git reset -q -- configs/v1/objaverse_assets; }
 unset FRONTEND_HOLD_K
-L=outputs/risk_mvp/task_logs_baseline; G=outputs/risk_mvp/censor_G; T=outputs/risk_mvp/tdg_A; POL=risk_mvp/frontend/policies/agent_AO.py
+L=outputs/risk_mvp/task_logs_baseline; G=outputs/risk_mvp/censor_G; A=outputs/risk_mvp/tdg_A; T=outputs/risk_mvp/tdg_B; POL=risk_mvp/frontend/policies/agent_AO.py
 mkdir -p $L && rm -f $L/* && rm -rf $T && mkdir -p $T
-ls $G/q_train/results.json $G/q_test/results.json outputs/risk_mvp/censor_D/props/translator.json | tee $L/0_inputs.txt   # 三个都要在
+ls $G/q_train/results.json $G/q_test/results.json $A/ours_soft/results.json | tee $L/0_inputs.txt   # 三个都要在
 md5sum $POL | tee -a $L/0_inputs.txt                                       # a976d4b7...
 .venv/bin/python -m pytest -q risk_mvp/tests/test_frontend.py risk_mvp/tests/test_censor_c.py 2>&1 | tail -n 3 | tee $L/0_tests.log   # 80 passed
 
-SOFT="ph_sponge ph_mini_bread ph_squeeze_toy"
 CC="risk_mvp/frontend/censor_c.py run"
 FRONTEND_HOLDOUT=0 .venv/bin/python $CC -- run --policy $POL --split phone_train --damage --hold tacdexgrasp --out $T/tdg_train > $L/1_tdg_train.log 2>&1 &
-FRONTEND_HOLDOUT=0 .venv/bin/python $CC -- run --policy $POL --split phone_train --objects $SOFT --damage --hold moduleB_fb_q --astra outputs/risk_mvp/censor_D/props/translator.json --out $T/ours_soft > $L/1_ours_soft.log 2>&1 &
 FRONTEND_HOLDOUT=1 .venv/bin/python $CC -- run --policy $POL --split phone_test --damage --hold tacdexgrasp --out $T/tdg_test > $L/1_tdg_test.log 2>&1 &
 wait
 tail -n 2 $L/1_*.log
-.venv/bin/python risk_mvp/frontend/phone15.py table --runs ours_test=$G/q_test tdg_test=$T/tdg_test ours_train=$G/q_train ours_train=$T/ours_soft tdg_train=$T/tdg_train --out $T/table 2>&1 | tee $L/2_table.log
+.venv/bin/python risk_mvp/frontend/phone15.py table --runs ours_test=$G/q_test tdg_test=$T/tdg_test ours_train=$G/q_train ours_train=$A/ours_soft tdg_train=$T/tdg_train --out $T/table 2>&1 | tee $L/2_table.log
 ```
 
 某一路报错（比如读 URDF 失败）就用原命令重跑那一路，再重新生成表。
@@ -62,14 +60,14 @@ tail -n 2 $L/1_*.log
 #### 上传
 
 ```bash
-echo "$(date -u '+%F %H:%M') | 5090 | tdg-A | 完成 | tmp-baseline-results/tdg_A | <一句话>" >> tasks_5090/STATUS.md
+echo "$(date -u '+%F %H:%M') | 5090 | tdg-B | 完成 | tmp-baseline-results/tdg_B | <一句话>" >> tasks_5090/STATUS.md
 git add tasks_5090/STATUS.md
-DEST=tmp-baseline-results bash risk_mvp/share.sh outputs/risk_mvp/tdg_A outputs/risk_mvp/task_logs_baseline
+DEST=tmp-baseline-results bash risk_mvp/share.sh outputs/risk_mvp/tdg_B outputs/risk_mvp/tdg_A outputs/risk_mvp/task_logs_baseline
 ```
 
 #### 我会看什么
 
-1. 和我们的方法（censor-G + 这次补的 3 个软物体）比：拿住、压坏、掉落，分物体。
+1. 和我们的方法（censor-G + tdg-A 补的 3 个软物体）比：拿住、压坏、掉落，分物体。
 2. 它估的重量和摩擦准不准（`force_module.G_tilde_final_N`、`mu_tilde_final`），力用到多大（`max_forces`）。
 
 ## 暂停的任务（不要执行）
@@ -159,6 +157,11 @@ DEST=tmp-censor-results bash risk_mvp/share.sh outputs/risk_mvp/censor_B outputs
 ---
 
 ## 已完成任务（记录，不要再执行）
+
+### 2026-12-21-tdg-A（已完成）：baseline TacDexGrasp 第一次
+
+结果在 `tmp-baseline-results/tdg_A/`。TacDexGrasp 训练拿住 11%、测试 1%（我们 69% / 82%）。**不算数**：合拢时碰到的手指只用 0.2 N 贴着，拇指被弹开（苹果 23/24 合拢就丢），物体抬不起来，估的重量一直很小（香蕉 1.3 N 只估出 0.1 N）。另外纸托（2 g）估出 1.5 N、力加到 23 N 全压坏，这是"各手指力相加估重量"本身的弱点。tdg-B 合拢改用 PoseCoder 的力重跑。我们的方法在 3 个软物体（按刚体）上：海绵 62%、小面包 100%、捏捏玩具 88%，没压坏。
+
 
 ### 2026-12-21-soft-B（已完成）：FEM 抓取诊断
 
