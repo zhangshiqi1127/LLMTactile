@@ -48,3 +48,4 @@ git commit -m "status: grasp-AO 完成" && git pull --no-rebase --no-edit github
 2026-12-21 06:03 | 云端 | censor-E | 改代码 | (本提交) | 写任务 censor-E：只跑我们的方法（翻译器 + moduleB_fb_tac），和 censor-D 比；记 censor-D、soft-A 结果
 2026-12-21 06:06 | 5090 | - | 改代码 | ce932f5 | 更新按压分轮和触觉残留处理，支持跨物体参考与软体留出验证，摘要在 tmp-press-results/press_1221。
 2026-12-21 06:11 | 云端 | censor-E | 改代码 | (本提交) | censor-E 不跑 3 个软物体（用户定，FEM 另开一条线）；phone15 table 加 --rigid-only
+2026-12-21 06:13 | 云端 | soft-B | 改代码 | (本提交) | FEM 线第一步：soft_phone.py 加 diag，写任务 soft-B 诊断低力拿不起来（摩擦、步长、力读数），并记录局部压缩应变

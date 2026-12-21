@@ -38,3 +38,12 @@ def test_rigid_thumb_and_env_list(tmp_path):
     envs = S.env_list(tmp_path, 'ph_sponge', reps=2)
     assert [t for _, t in envs[:len(S.SWEEP_N)]] == list(S.SWEEP_N)
     assert [l for l, _ in envs[len(S.SWEEP_N):]] == ['grade_table']*2+['translator']*2
+
+
+def test_diag_configs_are_soft_grasp_flags():
+    src = (S.ROOT/'risk_mvp/soft_grasp.py').read_text()
+    for args in S.DIAG_CONFIGS.values():
+        for x in args:
+            if x.startswith('--'):
+                assert f"'{x}'" in src, x
+    assert "'servo'" in src and S.DIAG_CONFIGS['base'] == []

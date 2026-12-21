@@ -68,6 +68,61 @@ DEST=tmp-censor-results bash risk_mvp/share.sh outputs/risk_mvp/censor_E outputs
 2. 每根手指下限被抬到多高（`tac_floor_max`），压坏概率（`damage_prob_bound`）。
 3. 还有没有解不出来，第一次解不出来缺的是力还是力矩（`first_infeasible`）。
 
+### 2026-12-21-soft-B：FEM 抓取诊断——为什么 4 g 的海绵要 8 N 才拿得起来（**censor-E 跑完再跑**）
+
+- 发布者：云端 Claude 会话（FEM 线）
+- 执行者：5090 上的 agent（或你本人）
+
+#### 目的（约 50 分钟，GPU，不用编码 agent，不问 Astra）
+
+FEM 线的第一步（用户 2026-12-21 同意开始）。soft-A 里海绵（4 g）拇指 4 N 都掉、8 N 才拿住，小面包 4 N、捏捏玩具 8 N；以前的 FEM 面包（W1–W3）也要 6–8 N。按重量和摩擦 0.8 算，海绵只要约 0.03 N，差了上百倍，像是仿真设置的问题。不先查清楚，把分力器接进 FEM 也没意义。
+
+每个软物体、每种设置一批，拇指力 0.5 / 1 / 2 / 4 N 各一个 env，同一个 AO 手势，不抖动：
+
+| 设置 | 改了什么 |
+|---|---|
+| base | 同 soft-A（摩擦 0.8，仿真步长 1/300 s，力读数来自关节冲量） |
+| friction | 物体和手的摩擦都调到 2 |
+| dt | 仿真步长减半（1/600 s） |
+| servo | 力读数改用电机力矩（控制器按它来夹） |
+
+表里另外列出局部最大压缩应变（`strain`），用来以后决定怎么判压坏（整体形变 d 在 soft-A 里从没过 10%）。
+
+#### 规则
+
+1. censor-E 先跑完（两个都用 GPU）。
+2. 先 `git pull`，严格按顺序执行，输出用 `tee` 写进 `outputs/risk_mvp/task_logs_soft`。某一步失败时**不要修改代码**：记下来，继续其他步骤，最后照常上传。
+3. 跑完按 `AGENTS.md` 在 `tasks_5090/STATUS.md` 末尾追加一行，再上传。
+
+#### 步骤
+
+```bash
+cd ~/Documents/ChatGPT/Shiqi/tactile-genesis
+git pull --no-rebase --no-edit github main
+git ls-files --error-unmatch configs/v1/objaverse_assets >/dev/null 2>&1 || [ -f configs/v1/objaverse_assets/bread_braid/textured.obj ] || { git checkout f3f3b696ed^ -- configs/v1/objaverse_assets && git reset -q -- configs/v1/objaverse_assets; }
+L=outputs/risk_mvp/task_logs_soft; B=outputs/risk_mvp/soft_B
+mkdir -p $L && rm -f $L/* && rm -rf $B
+.venv/bin/python -m pytest -q risk_mvp/tests/test_soft_phone.py 2>&1 | tail -n 2 | tee $L/0_tests.log   # 4 passed
+.venv/bin/python risk_mvp/frontend/soft_phone.py diag --out $B 2>&1 | tee $L/1_diag.log
+```
+
+某一批失败（看 `$B/<物体>_<设置>.log` 最后几行）：记下来，其他照跑。只重跑失败的加 `--objects ph_xxx --configs xxx`（已完成的会跳过），最后用 `soft_phone.py diag-table --out $B` 重新出表。
+
+#### 上传
+
+```bash
+echo "$(date -u '+%F %H:%M') | 5090 | soft-B | 完成 | tmp-soft-results/soft_B | <一句话>" >> tasks_5090/STATUS.md
+git add tasks_5090/STATUS.md
+DEST=tmp-soft-results bash risk_mvp/share.sh outputs/risk_mvp/soft_B outputs/risk_mvp/task_logs_soft
+```
+
+#### 我会看什么
+
+1. 哪种设置能让 0.5–2 N 拿起这 3 个物体。都不行的话，看手指什么时候失去接触（`touch frac`）。
+2. 冲量读数和电机力矩读数差多少（同样的目标力，实际夹得多紧）。
+3. 局部压缩应变随力怎么涨，为判坏标准做准备。
+
+
 ## 暂停的任务（不要执行）
 
 ### 2026-12-13-censor-B：把 24 个新的刚性物体加进 CensorBayes 的训练（**已暂停**，不要执行）

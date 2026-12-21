@@ -25,6 +25,17 @@ What is new:
 
   python risk_mvp/frontend/soft_phone.py run --rigid outputs/risk_mvp/censor_D/eval --out outputs/risk_mvp/soft_A
   python risk_mvp/frontend/soft_phone.py table --out outputs/risk_mvp/soft_A
+
+Task soft-B (diagnosis, user 2026-12-21): in soft-A a 4 g sponge needed a thumb target of 8 N to be lifted (W1-W3: the
+pastries 6-8 N too), ~100x what its weight asks with friction 0.8. Per object and per DIAG_CONFIGS entry one batch,
+one env per thumb target in DIAG_THUMB_N, same PoseCoder pose (no jitter): which setting lets a light grip hold?
+  base        soft_A's settings (friction_mu 0.8, hand coup_friction 0.8: contact ~0.8; dt 1/300; impulse readout)
+  friction    friction_mu 2, hand coup_friction 2 (contact ~2)
+  dt          dt 1/600: half the simulation step (ten steps per 60 Hz control tick instead of five)
+  servo       force readout from the servo torque instead of the SAP joint impulse (the controller holds that)
+  python risk_mvp/frontend/soft_phone.py diag --out outputs/risk_mvp/soft_B
+Writes <out>/<sid>/<config>/{spec.json, summary.json, soft_grasp.png}, <out>/soft_B.{txt,json}; the table adds the peak
+local compressive strain (soft_grasp's per-element measure, bottom elements excluded) next to d.
 Writes <out>/<sid>/{spec.json, summary.json, posecoder_plan.json, frames_*.png}, <out>/<sid>.log, <out>/soft_A.{txt,json}.
 """
 from __future__ import annotations
@@ -47,6 +58,9 @@ REPS = 3
 JITTER_MM = 3.
 PINCH_SPLIT = 100.          # 2 fingers: middle = T / PINCH_SPLIT, index factor PINCH_SPLIT - 1
 RESURFACE_M = .004
+DIAG_THUMB_N = (.5, 1., 2., 4.)
+DIAG_CONFIGS = dict(base=[], friction=['--mu', '2', '--hand-mu', '2'], dt=['--dt', f'{1/600:.8f}'],
+                    servo=['--force-readout', 'servo'])
 
 
 def material(sid: str, manifest: Path = None) -> dict:
@@ -181,6 +195,72 @@ def plan_fingers(sid: str) -> int:
     return len(fingers_of(E.posecoder_plan(m, 0, POLICY)['finger_set']))
 
 
+def material_args(sid: str) -> list:
+    mat = material(sid)
+    return ['--shape', f'phone:{sid}', '--E', f'{mat["E"]:.1f}', '--nu', str(mat['nu']), '--rho', f'{mat["rho"]:.3f}',
+            '--tau-pct', str(mat['tau_pct']), '--grid', '0']
+
+
+def run_spec(d: Path, spec: dict, log: Path) -> int:
+    d.mkdir(parents=True, exist_ok=True)
+    (d/'spec.json').write_text(json.dumps(spec, indent=1)+'\n')
+    with open(log, 'w') as fh:
+        return subprocess.run([sys.executable, __file__, 'batch', str(d/'spec.json')], stdout=fh,
+                              stderr=subprocess.STDOUT).returncode
+
+
+def cmd_diag(a):
+    from risk_mvp.frontend import phone15 as P
+    P.install()
+    a.out.mkdir(parents=True, exist_ok=True)
+    for sid in a.objects:
+        nf = plan_fingers(sid)
+        mid, fac = sweep_args(DIAG_THUMB_N, nf)
+        for cfg in a.configs:
+            d = a.out/sid/cfg
+            if (d/'summary.json').exists():
+                print(f'=== {sid} {cfg}: done, skipped', flush=True)
+                continue
+            args = material_args(sid)+['--force-sweep', *[f'{x:.5f}' for x in mid],
+                                       '--index-factors', *[f'{x:g}' for x in fac], *DIAG_CONFIGS[cfg], '--out', str(d)]
+            spec = dict(sid=sid, config=cfg, material=material(sid), n_fingers=nf,
+                        envs=[dict(label=f'{cfg} {t:g} N', thumb_N=t) for t in DIAG_THUMB_N], args=args)
+            print(f'=== {sid} {cfg}: {nf} fingers, thumb {DIAG_THUMB_N}', flush=True)
+            if run_spec(d, spec, a.out/f'{sid}_{cfg}.log'):
+                print(f'    failed, see {a.out}/{sid}_{cfg}.log', flush=True)
+    cmd_diag_table(a)
+
+
+def cmd_diag_table(a):
+    rows, lines = [], ['soft-B: FEM grip diagnosis (one env per thumb target, same pose)',
+                       f"{'object':16s} {'config':9s} {'thumb N':>7s} {'touch s':>7s} {'hold N':>18s} {'touch frac':>14s} "
+                       f"{'lift mm':>7s} {'d_max %':>7s} {'strain':>6s}  held"]
+    for sid in a.objects:
+        for cfg in a.configs:
+            d = a.out/sid/cfg
+            if not (d/'summary.json').exists():
+                lines.append(f'{sid:16s} {cfg:9s} no result')
+                continue
+            spec = json.loads((d/'spec.json').read_text())
+            run = json.loads((d/'summary.json').read_text())['runs'][0]
+            if 'error' in run:
+                lines.append(f'{sid:16s} {cfg:9s} ERROR {run["error"][:90]}')
+                continue
+            for env, e in zip(spec['envs'], run['envs']):
+                rows.append(dict(object=sid, config=cfg, thumb_N=env['thumb_N'], held=bool(e['success']),
+                                 all_touch_s=e['all_touch_s'], hold_fn_N=e['hold_fn_N'], hold_touch_frac=e['hold_touch_frac'],
+                                 lifted_mm=round(e['lifted_mm'], 1), d_max_pct=round(e['d_peak_pct'], 3),
+                                 strain_peak=round(e['strain_peak'], 3), mass_g=run.get('mass_g')))
+                ts = '-' if e['all_touch_s'] is None else f"{e['all_touch_s']:.2f}"
+                lines.append(f"{sid:16s} {cfg:9s} {env['thumb_N']:7.2f} {ts:>7s} {str(np.round(e['hold_fn_N'], 2)):>18s} "
+                             f"{str(e['hold_touch_frac']):>14s} {e['lifted_mm']:7.1f} {e['d_peak_pct']:7.2f} "
+                             f"{e['strain_peak']:6.2f}  {int(e['success'])}")
+    txt = '\n'.join(lines)
+    print(txt)
+    (a.out/'soft_B.txt').write_text(txt+'\n')
+    (a.out/'soft_B.json').write_text(json.dumps(rows, indent=1)+'\n')
+
+
 def cmd_run(a):
     from risk_mvp.frontend import phone15 as P
     P.install()
@@ -257,8 +337,13 @@ def main():
         s.add_argument('--rigid', type=Path, default=ROOT/'outputs/risk_mvp/censor_D/eval',
                        help='censor-D eval dir (<method>_train/results.json)')
         s.add_argument('--reps', type=int, default=REPS)
+    for name in ('diag', 'diag-table'):
+        s = sub.add_parser(name)
+        s.add_argument('--out', type=Path, default=ROOT/'outputs/risk_mvp/soft_B')
+        s.add_argument('--objects', nargs='*', default=list(P.SOFT_IDS))
+        s.add_argument('--configs', nargs='*', default=list(DIAG_CONFIGS), choices=list(DIAG_CONFIGS))
     a = ap.parse_args()
-    dict(run=cmd_run, table=cmd_table)[a.cmd](a)
+    dict(run=cmd_run, table=cmd_table, diag=cmd_diag, **{'diag-table': cmd_diag_table})[a.cmd](a)
 
 
 if __name__ == '__main__':
