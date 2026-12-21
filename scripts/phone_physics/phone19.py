@@ -44,6 +44,7 @@ LABELS = {
     "direction": "方向多组",
     "weighted": "位移加权",
     "exploratory": "加权诊断",
+    "intermittent": "间歇接触试用",
     "shifted": "触点未匹配",
     "proxy": "仅力比",
     "none": "缺数据",
@@ -179,6 +180,37 @@ def elastic_fit(row, active):
     }
 
 
+def reviewed_friction(fit, episodes):
+    """A reviewed exception only for the recorded chip. No global threshold change."""
+    if fit["evidence"] != "exploratory" or fit["method"] != "travel" or fit["adopt"]:
+        return fit
+    for ds, r in episodes:
+        if (ds, r["episode"], r["name"]) != (
+            "1221_friction_index_1",
+            12,
+            "Crisps",
+        ) or ds != fit["best_dataset"]:
+            continue
+        files = r["sha256"]
+        if (
+            files.get("tactile_hf/episode_000011.npz")
+            != "eb80efb552127b45d8e0ef1799bd39d4621d798a5258c049ed00df80b0575cb7"
+            or files.get(
+                "videos/chunk-000/observation.images.cam_front/episode_000011.mp4"
+            )
+            != "7318899615bebd03f3cb16152337720ab1e313951d8b8490a5b10692016f75e7"
+        ):
+            continue
+        if fit["groups_used"] == 3 and round(fit["mu_k_candidate"], 3) == 0.638:
+            return dict(
+                fit,
+                adopt=True,
+                evidence="intermittent",
+                review="单片薯片间歇接触。按人工复核采用三组加权值，覆盖不足且未优于参考，仅供试用。",
+            )
+    return fit
+
+
 def combine(slides, presses):
     by_name = defaultdict(list)
     for ds, report in slides.items():
@@ -216,6 +248,7 @@ def combine(slides, presses):
         rho = orig["density_kg_m3"]["value"]
         ref = orig["reference_friction"]["value"]
         f = reconcile(friction_fit(by_name[name]), by_name[name], ref)
+        f = reviewed_friction(f, by_name[name])
         use = f["adopt"]
         param = {
             "model": "rigid",
@@ -262,7 +295,7 @@ def combine(slides, presses):
             "selected": param,
         }
     return {
-        "version": 3,
+        "version": 4,
         "calibrated": False,
         "manifest_sha256": digest(MANIFEST),
         "friction_interface": "XHand index",
@@ -271,7 +304,7 @@ def combine(slides, presses):
         "press_episodes": len(presses["inputs"]),
         "notes": [
             "质量为称重值，密度由重建体积换算，损伤限值沿用项目设置。",
-            "食指滑动按局部多组或逐组留出筛选。近似持平时优先采用多组估计，位移加权须通过同一目标对照。两组试用单列。未标定静摩擦和桌面摩擦。",
+            "食指滑动按局部多组或逐组留出筛选。近似持平时优先采用多组估计，位移加权须通过同一目标对照。豆腐两组、薯片间歇接触单列试用。未标定静摩擦和桌面摩擦。",
             "E 为条件等效值。ν 沿用假设。第三轮用于筛选，无独立外部验证。",
         ],
         "objects": result,
@@ -291,6 +324,8 @@ def export(out, report):
                 "density_kg_m3",
                 "model",
                 "friction_used",
+                "damage_low_N",
+                "damage_high_N",
                 "friction_source",
                 "friction_evidence",
                 "mu_k_candidate",
@@ -317,6 +352,7 @@ def export(out, report):
                     o["density_kg_m3"],
                     p["model"],
                     p["friction"],
+                    *o["damage_force_N"],
                     o["friction_source"],
                     f["evidence"],
                     f["mu_k_candidate"],
@@ -336,6 +372,7 @@ def export(out, report):
     with zipfile.ZipFile(
         out / "phone19.zip", "w", zipfile.ZIP_DEFLATED, compresslevel=3
     ) as z:
+        z.write(MANIFEST.with_name("phone_damage.json"), "phone_damage.json")
         for file in ["interaction_candidates.json", "parameters.csv"]:
             z.write(out / file, file)
         z.writestr(
@@ -398,7 +435,7 @@ def render(out, report, paths):
         used = o["friction_source"] == "paired_candidate"
         status = "采用候选" if used else "保留参考"
         logs = []
-        if f["evidence"] == "two" and used:
+        if f["evidence"] in ("two", "intermittent") and used:
             status = "试用候选"
         elif f.get("near_tie") and used:
             status = "近似持平 · 用估计"
@@ -419,7 +456,8 @@ def render(out, report, paths):
                 if travel["n"] >= 2:
                     extra += f"加权方向的留组误差　参考 {travel['reference_angle_deg']:.2f}° → 加权 {travel['median_angle_deg']:.2f}°。"
                 if travel["min_support"] is not None and travel["min_support"] < 0.65:
-                    extra += f"最低覆盖 {travel['min_support'] * 100:.1f}%，只作诊断。"
+                    note = f.get("review", "只作诊断。")
+                    extra += f"最低覆盖 {travel['min_support'] * 100:.1f}%。{note}"
             same = travel["same_target"]
             if same:
                 extra += f"<br>共同 {len(same['groups'])} 组，预测原方向　参考 {same['reference_deg']:.2f}° / 原算法 {same['standard_deg']:.2f}° / 加权 {same['weighted_deg']:.2f}°。"
@@ -436,8 +474,22 @@ def render(out, report, paths):
           <td>{o["mass_g"]:.2f}</td><td>{fmt(f["sensor_ratio_proxy"])}</td><td>{fmt(f["mu_k_candidate"])}</td>
           <td>{f["groups_used"]}</td><td>{LABELS[f["evidence"]]}</td><td>{fmt(o["reference_friction"])}</td>
           <td><b>{p["friction"]:.3f}</b></td><td class="{"yes" if used else ""}">{status}</td></tr>""")
+    damage = []
+    for key, item in read(MANIFEST.with_name("phone_damage.json"))["objects"].items():
+        obj = next(o for o in objects.values() if o["dataset_id"] == key)
+        if item["range_N"] != obj["damage_force_N"]:
+            raise ValueError(f"{key} 损伤范围与复核记录不一致")
+        old, new = [
+            "–".join(f"{v:g}" for v in values)
+            for values in (item["previous_sim_N"], item["range_N"])
+        ]
+        damage.append(f"""<tr><th>{escape(obj["label"])}</th><td>{old}</td><td><b>{new}</b></td>
+        <td>{escape(item["dataset"])} / {item["episode"]} · {item["event_s"]:.2f} s</td>
+        <td>{item["preceding"]["peak_N"]:.1f} / {item["preceding"]["three_frame_N"]:.1f}</td>
+        <td style="white-space:normal;text-align:left;max-width:340px">{escape(item["observation"])}</td></tr>""")
     template = Path(__file__).with_name("phone19.html").read_text()
     for k, v in {
+        "damage": "".join(damage),
         "soft": "".join(soft),
         "rows": "".join(body),
         "press": link(paths["press"], "查看按压记录及力曲线 ↗"),

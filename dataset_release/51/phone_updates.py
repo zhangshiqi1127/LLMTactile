@@ -343,15 +343,22 @@ if __name__ == "__main__":
     )
     args = parser.parse_args()
     publish(args.batch, args.press)
-    from phone_policy import apply_phone_policy
+    from phone_policy import apply_contacts, apply_damage_ranking, apply_phone_policy
 
     from risk_mvp.frontend.phone15 import PHONE19_SOFT_IDS
 
+    damage = read(ROOT / "dataset_release/51/phone_damage.json")
     for kind in ("phone_reconstruction", "confirmed"):
         path = ROOT / f"docs/dataset_51_{kind}_v1.json"
         data = read(path)
         apply_updates(data)
         apply_phone_policy(data, PHONE19_SOFT_IDS)
+        if kind == "confirmed":
+            apply_contacts(
+                data,
+                read(ROOT / "dataset_release/51/interaction_candidates.json"),
+                damage,
+            )
         write(path, data)
         if kind == "confirmed":
             write(ROOT / "dataset_release/51/manifest.json", data)
@@ -359,11 +366,8 @@ if __name__ == "__main__":
             local = ROOT / data["phone_integration"]["asset_copy"]
             if local.exists():
                 write(local / "dataset_manifest.json", data)
-    active = {o["id"]: o for o in data["objects"]}
     ranking = read(ROOT / "docs/dataset_51_damage_confirmed_v1.json")
-    for row in ranking["objects"]:
-        if row["id"] in REPLACE:
-            row["damage_force_N"] = active[row["id"]]["parameters"]["damage_force_N"]
+    apply_damage_ranking(ranking, data, damage)
     for target in (
         "docs/dataset_51_damage_confirmed_v1.json",
         "dataset_release/51/damage-ranking.json",

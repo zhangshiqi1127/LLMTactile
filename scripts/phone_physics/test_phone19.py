@@ -273,3 +273,50 @@ def test_travel_weights_contact_grouping_and_single_direction_limit():
     assert q["n"] == 0 and q["mu"] is None and len(q["one_way"]) == 2
     d["saturated"][:] = True
     assert not travel_observations(d, ft, flow, xyz)["strokes"]
+
+
+def test_contact_profile_keeps_random_layout_and_loads_reviewed_ranges():
+    from risk_mvp.frontend.phone15 import MANIFEST, asset_layouts, phone_objects
+
+    objects = phone_objects(include_unsplit=True)
+    assert objects["ph_crisps"]["damage_N"] == [0.2, 1.0]
+    assert objects["ph_cupcake_box"]["damage_N"] == [0.4, 1.5]
+    assert objects["ph_chip_tube"]["damage_N"] == [10, 55]
+    original = [{"mu": 0.78, "mass_factor": 0.92, "threshold_N": 0.50}]
+    fixed = asset_layouts(lambda oid, n, seed: original, objects, MANIFEST)
+    assert fixed("ph_crisps", 1, 0) == [dict(original[0], mu=pytest.approx(0.6379375))]
+    assert fixed("ph_kiwifruit", 1, 0)[0]["mu"] == 0.62
+    assert fixed("other", 1, 0) == original and original[0]["mu"] == 0.78
+
+
+def test_damage_review_does_not_sum_or_mix_fingers():
+    from types import SimpleNamespace
+
+    from .damage_review import window
+
+    e = SimpleNamespace(
+        t=np.arange(6), touch=np.zeros((6, 5, 3)), saturated=np.zeros((6, 5), bool)
+    )
+    e.touch[1:5, 0, 2] = [2, 0, 2, 0]
+    e.touch[1:5, 1, 2] = [0.2, 1, 0.2, 1]
+    e.touch[5, 0, 2] = 7
+    row = window(e, 1, 4)
+    assert row["peak_N"] == 2 and row["three_frame_N"] == 0.2
+    with pytest.raises(ValueError):
+        window(e, 0, 1)
+
+
+def test_chip_review_cannot_transfer_to_another_record():
+    from .phone19 import reviewed_friction
+
+    ds = "1221_friction_index_1"
+    f = {
+        "evidence": "exploratory",
+        "method": "travel",
+        "adopt": False,
+        "best_dataset": ds,
+        "groups_used": 3,
+        "mu_k_candidate": 0.638,
+    }
+    r = {"episode": 12, "name": "Crisps", "sha256": {}}
+    assert not reviewed_friction(f, [(ds, r)])["adopt"]

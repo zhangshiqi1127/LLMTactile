@@ -1,9 +1,47 @@
 {
-  "status": "user_reviewed_experience_candidates_not_simulation_enabled",
+  "status": "experience_candidates_with_phone_simulation_settings",
   "dataset": "docs/dataset_51_confirmed_v1.json",
   "count": 51,
   "sort_rule": "区间中点由小到大，区间重叠不代表严格顺序",
   "objects": [
+    {
+      "id": "phone_crisps",
+      "name": "单片薯片",
+      "damage_force_N": {
+        "value": [
+          0.2,
+          1.0
+        ],
+        "criterion": "首次明显断裂",
+        "kind": "simulation_sensitivity_setting",
+        "source": "dataset_release/51/phone_damage.json",
+        "note": "正面第 371 帧外形仍完整，372 帧分离，右侧第 374 帧可见两片。早先承受过更大的持续力。 依抓取反馈下调仿真范围，未实测永久损伤力。",
+        "enabled": true,
+        "scope": "phone15 --damage"
+      },
+      "new_candidate": true,
+      "midpoint_N": 0.6,
+      "baseline_index": 49
+    },
+    {
+      "id": "phone_cupcake_liner",
+      "name": "空蛋糕纸托",
+      "damage_force_N": {
+        "value": [
+          0.4,
+          1.5
+        ],
+        "criterion": "明显不可恢复折痕、塌陷或撕裂",
+        "kind": "simulation_sensitivity_setting",
+        "source": "dataset_release/51/phone_damage.json",
+        "note": "第 291–292 帧杯口明显折弯，松手后第 343 帧已回弹。不能确认永久折痕或撕裂。 依抓取反馈下调仿真范围，未实测永久损伤力。",
+        "enabled": true,
+        "scope": "phone15 --damage"
+      },
+      "new_candidate": true,
+      "midpoint_N": 0.95,
+      "baseline_index": 47
+    },
     {
       "id": "new_14",
       "name": "粗蛋卷",
@@ -40,44 +78,6 @@
       "new_candidate": false,
       "midpoint_N": 2.75,
       "baseline_index": 26
-    },
-    {
-      "id": "phone_cupcake_liner",
-      "name": "空蛋糕纸托",
-      "damage_force_N": {
-        "value": [
-          0.5,
-          5
-        ],
-        "criterion": "明显不可恢复折痕、塌陷或撕裂",
-        "kind": "user_reviewed_experience_candidate",
-        "source": "现有损伤区间的跨物体经验类比；非本物体实测",
-        "note": "参照薄纸杯，普通可恢复变形不算损伤。",
-        "enabled": false,
-        "review_status": "用户认可此顺序，非实测；尚未接入仿真损伤判定。"
-      },
-      "new_candidate": true,
-      "midpoint_N": 2.75,
-      "baseline_index": 47
-    },
-    {
-      "id": "phone_crisps",
-      "name": "单片薯片",
-      "damage_force_N": {
-        "value": [
-          0.2,
-          6
-        ],
-        "criterion": "首次明显断裂",
-        "kind": "user_reviewed_experience_candidate",
-        "source": "现有损伤区间的跨物体经验类比；非本物体实测",
-        "note": "类比粗蛋卷和脆筒；文献不同夹爪下另一片薯片约 5.43 N 断裂，仅供量级参考。",
-        "enabled": false,
-        "review_status": "用户认可此顺序，非实测；尚未接入仿真损伤判定。"
-      },
-      "new_candidate": true,
-      "midpoint_N": 3.1,
-      "baseline_index": 49
     },
     {
       "id": "paper_cup",

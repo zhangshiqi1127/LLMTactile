@@ -13,10 +13,10 @@ Objects: the entries of dataset_release/51/manifest.json whose model is under ri
           rolled from the manifest's pose). The written model is in that resting pose.
   mass    parameters.mass_g (weighed); per layout x0.8-1.2 like every object (harness.layouts).
   damage  parameters.damage_force_N (the user-reviewed ranges, dataset_release/51/damage-ranking.md), a category
-          'phone:<id>': each layout's hidden threshold is log-uniform in it (eval_stages --damage). DAMAGE_OVERRIDE_N
-          replaces the manifest's range (user, 2026-12-20: crisps 0.2-2 N, cupcake liner 0.5-2.5 N).
-  friction  per layout 0.6-1.0 like every object. The manifest's reference_friction is a visual prior, not the XHand's
-          friction (dataset_release/51/README.md), so it is not used.
+          'phone:<id>': each layout's hidden threshold is log-uniform in it (eval_stages --damage). Read the
+          published ranges directly, including the reviewed crisps and cupcake liner settings.
+  friction  by default per layout 0.6-1.0. For the recorded asset profile, use eval --asset-friction -- run ... .
+          Uses the selected XHand estimate or the recorded fallback prior. Never passed to the policy.
   soft    the soft objects are the kitchen sponge, the mini bread and the squeeze toy (SOFT_IDS, user, 2026-12-20).
           The current manifest and split use the same three labels. These objects are
           rigid when PoseCoder and the translator are trained; end-to-end tests are to simulate them soft (FEM), broken
@@ -66,7 +66,6 @@ UNSTABLE_TILT_DEG, UNSTABLE_DRIFT_MM = 10., 10.
 REST_ROUNDS = 3
 SUPPORTS = {'ph_crisps': .05}       # cube edge (m): the object lies on it, centred
 CREST_UP = ('ph_crisps',)
-DAMAGE_OVERRIDE_N = {'ph_crisps': (.2, 2.), 'ph_cupcake_box': (.5, 2.5)}   # user, 2026-12-20
 GROUP_CATEGORY = {'局部易损': 'soft_fruit', '薄壁与脆弱结构': 'paper_cup', '坚固物体': 'sturdy', '柔软可压缩': 'bread'}
 
 
@@ -104,7 +103,7 @@ def phone_objects(manifest: Path = MANIFEST, *, include_unsplit=False) -> dict:
         out[sid] = dict(dataset_id=o['id'], name=o['name'], group=o['group'],
                         deformable=o['representation'] == 'deformable_candidate', glb=path,
                         mass_g=float(p['mass_g']['value']), bbox_mm=[float(x) for x in p['bbox_mm']['value']],
-                        damage_N=[float(x) for x in DAMAGE_OVERRIDE_N.get(sid, dmg or ())] or None)
+                        damage_N=[float(x) for x in (dmg or ())] or None)
     return out
 
 
@@ -295,11 +294,37 @@ def cmd_prepare(a):
 
 
 # ---------------------------------------------------------------- runs
+def asset_layouts(original, objs, manifest):
+    """Keep layout draws (including damage) identical, overriding only phone friction."""
+    records = {o['id']: o['parameters'] for o in json.loads(Path(manifest).read_text())['objects']}
+    values = {}
+    for sid, item in objs.items():
+        params = records[item['dataset_id']]
+        contact = params.get('xhand_contact_friction')
+        mu = float((contact or params['reference_friction'])['value'])
+        if not np.isfinite(mu) or mu <= 0:
+            raise ValueError(f'{sid} 食指摩擦值无效')
+        values[sid] = mu
+
+    def layouts(oid, n, seed):
+        rows = original(oid, n, seed)
+        if oid not in values:
+            return rows
+        return [dict(row, mu=values[oid]) for row in rows]
+    return layouts
+
+
 def cmd_eval(a):
-    install(a.manifest)
-    from risk_mvp.frontend import eval_stages
+    from unittest.mock import patch
+    objs = install(a.manifest)
+    from risk_mvp.frontend import eval_stages, harness as H
     sys.argv = ['eval_stages.py']+a.rest
-    eval_stages.main()
+    if a.asset_friction:
+        print('使用实物参数包中的摩擦值，缺少候选的物体沿用原参考。')
+        with patch.object(H, 'layouts', asset_layouts(H.layouts, objs, a.manifest)):
+            eval_stages.main()
+    else:
+        eval_stages.main()
 
 
 AGENT_SEEDS = (0, 1)
@@ -488,6 +513,8 @@ def main(argv=None):
     p.add_argument('--unsplit-only', action='store_true', help='prepare only phone meshes outside phone15')
     for name in ('eval', 'astra', 'dev', 'diag'):
         s = sub.add_parser(name)
+        if name == 'eval':
+            s.add_argument('--asset-friction', action='store_true', help='按实物配置使用固定摩擦，保留原随机布局')
         s.add_argument('rest', nargs=argparse.REMAINDER)
     g = sub.add_parser('signals', help='pack --trace output with outcomes into <run>/signals.npz')
     g.add_argument('--run', required=True)
