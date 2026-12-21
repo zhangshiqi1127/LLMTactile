@@ -69,3 +69,4 @@ git commit -m "status: grasp-AO 完成" && git pull --no-rebase --no-edit github
 2026-12-21 13:02 | 5090 | tdg-A | 完成 | tmp-baseline-results/tdg_A | 同一 PoseCoder，censor-G 补齐后与 TacDexGrasp 控力复现分别拿住训练 199、32/288，测试 59、1/72，基线测试合拢失接触 52 次，三种软物体按刚体仿真
 2026-12-21 15:00 | 云端 | tdg-B | 改代码 | (本提交) | 记录 tdg-A（合拢 0.2 N 太小，结果不算数）；TacDexGrasp 合拢改用 PoseCoder 的力（用户同意），写任务 tdg-B
 2026-12-21 13:16 | 5090 | tdg-B | 完成 | tmp-baseline-results/tdg_B | 合拢改用 PoseCoder 后，TacDexGrasp 复现训练拿住 45/288、压坏 91，测试拿住 0/72、提起掉落 62，对照拿住 199/288、59/72，三种软物体按刚体仿真
+2026-12-21 16:00 | 云端 | tdg-B | 记录 | (本提交) | 记录 tdg-B：TacDexGrasp 训练 16%、测试 0%；重物抬起时力降到初值后滑掉，轻物估重偏大被压坏
