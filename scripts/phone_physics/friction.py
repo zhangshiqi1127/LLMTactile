@@ -12,7 +12,15 @@ from risk_mvp.real.tactile import FINGERS, decode_sdk_forces
 
 from .assets import digest
 from .compliance import LAYOUT
-from .friction_fit import analyze, local_axes, paired_check, series
+from .friction_fit import (
+    analyze,
+    direction_test,
+    grouped_pairs,
+    local_axes,
+    matched_pairs,
+    paired_check,
+    series,
+)
 from .friction_video import motion, video
 from .friction_zero import audit
 from .harness import reserve
@@ -167,13 +175,36 @@ def run_episode(root, config, row, info, size):
                     "proxy": check["mu_k_proxy"],
                 }
             )
-        pairs = paired_check(
+        args = (
             events,
             data,
             baseline["pressure"],
             1000 * np.asarray(layout[j]["positions_link_m"]),
         )
+        pairs = paired_check(*args)
+        matched = matched_pairs(*args)
+        strict = matched_pairs(*args, max_gap=2.0, max_ratio=1.25)
+        grouped = grouped_pairs(*args)
+        groups = grouped.pop("groups")
+        summary.update(grouped)
+        summary["recovered_passes"] = sum(
+            not e["reason"]
+            and e.get("tail_separated", False)
+            and e.get("residual_overlap", 0) >= 0.70
+            for e in events
+        )
+        summary["strict_count"] = len(strict)
+        summary["direction_test"] = direction_test(events)
+        summary["matched_count"] = len(matched)
+        summary["matched_proxy"] = (
+            float(np.median([m["angle_proxy"] for m in matched]))
+            if len(matched) >= 2
+            else None
+        )
         result["channels"][finger] = {
+            "groups": groups,
+            "matched": matched,
+            "strict_matches": strict,
             "stage_s": stage,
             "summary": summary,
             "events": events,
@@ -193,9 +224,31 @@ def run_episode(root, config, row, info, size):
         value = summary["mu_k_proxy"]
         display = f"{value:.3f}" if value is not None else "无"
         print(
-            f"  {finger:>6}  {summary['n_passes']} 段  动摩擦代理 {display}  {'、'.join(summary['issues'])}"
+            f"  {finger:>6}  {summary['n_passes']} 段  滑动力比 {display}  "
+            f"同组往返 {summary['paired_groups']}/{summary['n_groups']} 组  "
+            f"{summary['group_status']}  {'、'.join(summary['issues'])}"
         )
     return result, images, origin, ft, traces
+
+
+def template(ds, sizes, names=None):
+    if names is not None and len(names) != len(sizes):
+        raise ValueError("--objects 请按 episode 顺序填写每条记录对应的物体名")
+    ref = read(CONFIG / "1218_friction.json")
+    return {
+        "dataset": ds,
+        "camera": ref["camera"],
+        "size": ref["size"],
+        "views": ref["views"],
+        "episodes": [
+            {
+                "episode": k,
+                "name": item_name(names[i]) if names else "",
+                "stages": {"index": None},
+            }
+            for i, k in enumerate(sorted(sizes))
+        ],
+    }
 
 
 def main(argv):
@@ -205,6 +258,12 @@ def main(argv):
     parser.add_argument("dataset", help="phone_captures/record/friction 下的数据集名")
     parser.add_argument("--episode", type=int, help="只处理指定条目，从 1 开始")
     parser.add_argument("--init", action="store_true", help="生成标注模板")
+    parser.add_argument(
+        "--objects",
+        nargs="+",
+        metavar="NAME",
+        help="沿用 1218 机位，整条测食指，按记录顺序给出物体名",
+    )
     a = parser.parse_args(argv)
     ds = item_name(a.dataset)
     root = RECORD / "friction" / ds
@@ -213,25 +272,21 @@ def main(argv):
     if a.init:
         if path.exists():
             raise ValueError(f"已有标注 {path}")
-        ref = read(CONFIG / "1218_friction.json")
-        write(
-            path,
-            {
-                "dataset": ds,
-                "camera": ref["camera"],
-                "size": ref["size"],
-                "views": ref["views"],
-                "episodes": [
-                    {"episode": k, "name": "", "stages": {"index": None}}
-                    for k in sorted(sizes)
-                ],
-            },
-        )
+        write(path, template(ds, sizes, a.objects))
         print(path)
         return
-    if not path.is_file():
-        raise ValueError(f"请先 ./identify_physics friction {ds} --init 并填写标注")
-    config = read(path)
+    if path.is_file():
+        config = read(path)
+        if a.objects:
+            raise ValueError("已有逐指标注，请去掉 --objects 以保留原有时段和空载记录")
+    elif a.objects:
+        config = template(ds, sizes, a.objects)
+        path = CONFIG / "1218_friction.json"
+        print("整条测食指，沿用 1218 相机和滑动方向，请在网页复核跟踪框")
+    else:
+        raise ValueError(
+            f"请用 --objects 传入物体名，或先 ./identify_physics friction {ds} --init 并填写标注"
+        )
     if config["dataset"] != ds or sorted(
         r["episode"] for r in config["episodes"]
     ) != sorted(sizes):

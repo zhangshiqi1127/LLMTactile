@@ -5,17 +5,45 @@ from itertools import pairwise
 import numpy as np
 
 
-def last_quiet(t, force, pressure):
-    """End of the last sustained near-zero readout, not proof of physical separation."""
+def quiet_runs(t, force, pressure):
+    """Half-open runs of near-zero readings. Do not infer separation from a static load."""
     low = (np.linalg.norm(force, axis=1) <= 0.2) & ((pressure > 0).sum(1) <= 1)
     ids = np.flatnonzero(low)
     if not ids.size:
-        return 0
+        return []
     cuts = np.flatnonzero((np.diff(ids) > 1) | (np.diff(t[ids]) > 0.04)) + 1
-    for segment in reversed(np.split(ids, cuts)):
-        if t[segment[-1]] - t[segment[0]] >= 0.20:
-            return int(segment[-1] + 1)
-    return 0
+    return [
+        (int(seg[0]), int(seg[-1]) + 1)
+        for seg in np.split(ids, cuts)
+        if t[seg[-1]] - t[seg[0]] >= 0.20 - 1e-9
+    ]
+
+
+def contact_groups(t, quiet, anchors, blocked, compensated):
+    """Group only between sustained returns or verified baselines. Never bridge a gap."""
+    separators = np.zeros(len(t), bool)
+    for a, b in quiet:
+        separators[a:b] = True
+    for ix, _, _, stable in anchors:
+        if stable:
+            separators[ix] = True
+    clear = ~(separators | blocked)
+    gaps = np.diff(t) > 0.04
+    starts = np.flatnonzero(clear & np.r_[True, ~clear[:-1] | gaps])
+    ends = np.flatnonzero(clear & np.r_[~clear[1:] | gaps, True])
+    ids = np.zeros(len(t), dtype=int)
+    groups = {}
+    for i, (a, b) in enumerate(zip(starts, ends, strict=True), 1):
+        ids[a : b + 1] = i
+        before = a > 0 and separators[a - 1] and not gaps[a - 1]
+        after = b + 1 < len(t) and separators[b + 1] and not gaps[b]
+        groups[i] = {
+            "group": i,
+            "before_s": float(t[a - 1]) if before else None,
+            "after_s": float(t[b + 1]) if after else None,
+            "compensated": bool(compensated[a : b + 1].all()),
+        }
+    return ids, groups
 
 
 def audit(t, force, raw, unloaded=()):
@@ -25,6 +53,7 @@ def audit(t, force, raw, unloaded=()):
     Never back-propagate a changed terminal offset through earlier contacts.
     """
     p = raw[:, :, 2].astype(float)
+    quiet = quiet_runs(t, force, p)
     zero = t <= t[0] + 0.75
     start = np.median(force[zero], axis=0)
     clean = (
@@ -37,6 +66,7 @@ def audit(t, force, raw, unloaded=()):
     pressure = p.copy()
     anchors = []
     report = {
+        "quiet_s": [[float(t[a]), float(t[b - 1])] for a, b in quiet],
         "unloaded": [],
         "compensated_s": [],
         "tail_from_s": None,
@@ -94,7 +124,11 @@ def audit(t, force, raw, unloaded=()):
         if np.max(abs(base - end)) > 0.2 + 1e-6 or agreement < 0.75:
             # A jump is not gradual drift. Do not interpolate across it.
             continue
-        if np.any(force[sl, 2] < base[2] - 0.3 - 1e-6):
+        if (
+            np.any(force[sl, 2] < base[2] - 0.3 - 1e-6)
+            or any(sl.start < b and a < sl.stop for a, b in quiet)
+            or np.any(np.diff(t[left[-1] : right[0] + 1]) > 0.04)
+        ):
             continue
         blocked[sl] = False
         offset[sl] = base
@@ -111,10 +145,8 @@ def audit(t, force, raw, unloaded=()):
     for ix, bias, ref, stable in anchors:
         if np.linalg.norm(bias) <= 0.3:
             continue
-        a = last_quiet(t[: ix[0]], force[: ix[0]], p[: ix[0]])
-        b = len(t) - last_quiet(
-            -t[: ix[-1] : -1], force[: ix[-1] : -1], p[: ix[-1] : -1]
-        )
+        a = max((j for _, j in quiet if j <= ix[0]), default=0)
+        b = next((i for i, _ in quiet if i > ix[-1]), len(t))
         blocked[a:b] |= ~compensated[a:b]
         if stable and t[ix[-1]] >= t[-1] - 0.25:
             report["tail_confirmed"] = True
@@ -122,13 +154,16 @@ def audit(t, force, raw, unloaded=()):
             overlap = np.minimum(p, ref).sum(1) / np.maximum(p.sum(1), 1.0)
             overlap[compensated] = 0
     if np.linalg.norm(final) > 0.3:
-        k = last_quiet(t, force, p)
+        k = quiet[-1][1] if quiet else 0
         if k < len(t):
             report["tail_from_s"] = float(t[k])
             blocked[k:] |= ~compensated[k:]
     runs = np.flatnonzero(np.diff(np.r_[False, blocked, False])).reshape(-1, 2)
     report["excluded_s"] = [[float(t[a]), float(t[b - 1])] for a, b in runs]
+    ids, groups = contact_groups(t, quiet, anchors, blocked, compensated)
     return {
+        "group_ids": ids,
+        "groups": groups,
         "force": force - offset,
         "pressure": pressure,
         "blocked": blocked,

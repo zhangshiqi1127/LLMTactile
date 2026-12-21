@@ -19,7 +19,7 @@ tr>*:first-child{text-align:left}tbody tr[data-i]{cursor:pointer}tr[data-i]:hove
 <main>
 <header><h1>指腹摩擦实验 <small id="set"></small></h1><small>离线复核　·　不写回仿真资产</small></header>
 <p>表中数值是滑动候选段的触觉力比。指腹真实法向和接触点滑移尚未独立标定，静摩擦系数留空。</p>
-<section><h2>各物体的食指结果</h2><p>点选一行查看原始画面。正向沿标注的指尖方向，反向相反。段间范围取最小值至最大值。</p>
+<section><h2>各物体的食指结果</h2><p>点选物体查看画面。每组从回零后开始，到下一次回零结束。先看有多少组在两次回零之间匹配到往返，再看整条记录的对照。</p>
 <div class="scroll" id="overview"></div></section>
 <section>
 <div class="nav"><select id="obj" aria-label="物体"></select><select id="finger" aria-label="手指"></select><span id="status"></span></div>
@@ -30,13 +30,20 @@ tr>*:first-child{text-align:left}tbody tr[data-i]{cursor:pointer}tr[data-i]:hove
 <div class="controls"><button id="play">播放</button><button id="prev">−1</button><button id="next">+1</button>
 <input type="range" id="pos" min="0" value="0" aria-label="查看时间"><span id="time"></span></div>
 <p id="checks"></p>
+<h2>同组往返</h2>
+<p id="groupStatus"></p>
+<div class="scroll" id="groups"></div>
+<small>点击一行回看该组。前后基线列标出最近的持续低读数或已确认空载的边界。组号包含未通过滑动筛选的接触，因此可能不连续。</small>
 <div id="audit"><h2>空载与残留</h2><p id="zero"></p>
-<div class="scroll" id="anchors"></div><small>点选行查看空载画面。前半段估计三轴偏置，后半段检验轴向绝对残差。仅在两侧空载证据一致时校正中间的受力段。</small></div>
+<details><summary>回看自动识别的低读数时段</summary><div class="scroll" id="quiet"></div></details>
+<div class="scroll" id="anchors"></div><small id="anchorNote">点选行查看空载画面。前半段估计三轴偏置，后半段检验轴向绝对残差。仅在两侧空载证据一致时校正中间的受力段。</small></div>
 <div class="controls"><h2>逐段复核</h2><label><input type="checkbox" id="rejected"> 显示剔除片段</label></div>
 <div class="scroll" id="rows"></div>
 <small>点击任一段跳转。几何力比用触觉阵列加权的曲面法向重新投影，仅作敏感性对照。残留重叠反映压力阵列的空间相似度，不能解读为误差比例。</small>
 </section>
 <section><h2>重复性与筛选敏感性</h2><p id="baseline"></p><div class="scroll" id="sensitivity"></div>
+<h2>往返是否能共用一个力比</h2><p id="direction"></p>
+<p id="local"></p><div class="scroll" id="matches"></div>
 <p id="pairs"></p><div class="scroll" id="paired"></div></section>
 <section><details open><summary>这些数字能怎么用</summary>
 <p>① 用手部单调时钟逐帧匹配高频触觉与记录。图线抽取对应视频帧的读数，实际拟合用高频序列。传感器轮询频率不代表每次都有新读数。腕部可能受扶持力干扰，未用于拟合。</p>
@@ -59,9 +66,10 @@ function table(id,headers,lines,select){
 }
 $('set').textContent=data.report.dataset;
 data.report.results.forEach((e,i)=>$('obj').add(new Option(e.name,i)));
-table('overview',['物体','候选段','动摩擦代理','段间范围','正向 / 反向','留一偏差','判断'],
+table('overview',['物体','可用段','同组配对 / 有滑动组','组内夹角估计','整条力比','正向 / 反向','全记录配对代理','滑动段判断'],
 data.report.results.map(e=>{let s=e.channels.index?.summary;
-return s?[e.name,s.n_passes,fmt(s.mu_k_proxy),s.range_proxy?.map(fmt).join(' – ')||'—',s.directions.map(fmt).join(' / '),pct(s.loo_error),statusNames[s.status]]:[e.name,'—','—','—','—','—','无食指记录']}),i=>{$('obj').value=i;choose()});
+let d=s?.direction_test;
+return s?[e.name,d.clean_passes,s.paired_groups+' / '+s.n_groups,fmt(s.group_proxy),fmt(s.mu_k_proxy),s.directions.map(fmt).join(' / '),fmt(s.matched_proxy),statusNames[s.status]]:[e.name,'—','—','—','—','—','—','无食指记录']}),i=>{$('obj').value=i;choose()});
 function choose(){
  let i=+$('obj').value;ex=data.report.results[i];stream=data.media[i];
  $('finger').replaceChildren();Object.keys(ex.channels).sort((a,b)=>Number(b==='index')-Number(a==='index')).forEach(k=>$('finger').add(new Option(label[k],k)));
@@ -70,24 +78,32 @@ function choose(){
 function show(){
  pause();ch=ex.channels[$('finger').value];tr=stream.traces[$('finger').value];let s=ch.summary;
  $('pos').max=stream.frames.length-1;
- $('status').textContent='代理值 '+fmt(s.mu_k_proxy)+'　'+statusNames[s.status];
+ $('status').textContent='整条滑动力比 '+fmt(s.mu_k_proxy)+'　'+statusNames[s.status];
  $('status').className=s.status==='repeatable_proxy'?'ok':'warn';
  $('issues').textContent=s.issues.join(' · ')+'　｜　'+s.n_passes+' 段纳入，结尾 Fz '+fmt(s.final_fz_N)+' N';
  $('checks').textContent=ex.samples+' 次读取 · '+ex.hz.toFixed(1)+' Hz　 /　'+ex.frames+' 帧 · '+ex.frame_hz.toFixed(1)+' Hz　 /　手部时间戳与三轴合力逐帧核对通过';
+ $('groupStatus').textContent=s.group_status+' · '+s.paired_groups+' 组配对成功。'+(s.group_proxy==null?'至少 3 组才汇总组内夹角估计。':'组内夹角估计中位数 '+fmt(s.group_proxy)+'，逐组留一相对偏差 '+pct(s.group_loo)+'。')+'每组只计一次。';
+ if(ch.groups.length)table('groups',['组号','滑动时段 (s)','前后基线 (s)','正 / 反段数','配对数','夹角估计','留一偏差','处理'],ch.groups.map(g=>[g.group,fmt(g.first_s)+' – '+fmt(g.last_s),fmt(g.before_s)+' / '+fmt(g.after_s),g.forward+' / '+g.reverse,g.pairs.length,fmt(g.angle_proxy),pct(g.loo_error),g.status+(g.compensated?' · 已扣偏':'')]),j=>{pause();go(stream.time.findIndex(t=>t>=ch.groups[j].first_s-.2))});else $('groups').replaceChildren();
  $('baseline').textContent='所有达载荷门槛帧的力比中位数 '+fmt(s.baseline_loaded)+'，运动筛选与分段拟合后 '+fmt(s.mu_k_proxy)+'。逐段留一偏差 '+pct(s.loo_error)+'，最后一段相对偏差 '+pct(s.last_pass_error)+'。';
  table('sensitivity',['最低 Fz (N)','最短滑程 (像素)','片段数','动摩擦代理'],[[.8,1.8,s.n_passes,fmt(s.mu_k_proxy)],...s.sensitivity.map(r=>[r.min_N,r.min_px,r.n,fmt(r.proxy)])]);
+ const d=s.direction_test;
+ $('direction').textContent='通过残留检查的滑动段共 '+d.clean_passes+' 段。'+(d.pooled_error==null?'每个方向至少需要 3 段才能比较。':'同一批逐段留一测试中，混合方向预测的相对误差中位数为 '+pct(d.pooled_error)+'，分方向为 '+pct(d.direction_error)+'。这个差异也可能来自手指朝向或载荷变化。');
+ $('local').textContent='全记录配对允许跨组，只作对照。按触点、载荷和反向剪切匹配，每趟只用一次。匹配 '+s.matched_count+' 对，至少 2 对才汇总。夹角代理中位数 '+fmt(s.matched_proxy)+'。限制收紧至 2 mm、1.25 倍载荷后剩 '+s.strict_count+' 对。同一接触法向仍是假设。';
+ if(ch.matched.length)table('matches',['正 / 反组号','正向 (s)','反向 (s)','触点距离 (mm)','载荷倍数','夹角代理'],ch.matched.map(r=>[r.forward_group+' / '+r.reverse_group,...[r.forward_s,r.reverse_s,r.cop_gap_mm,r.load_factor,r.angle_proxy].map(fmt)]));else $('matches').replaceChildren();
  $('pairs').textContent=ch.pairs.length?'相邻反向片段的可比性检查':'没有在 2 秒内相邻、方向相反的候选段。';
  if(ch.pairs.length)table('paired',['两段起点 (s)','触觉中心距离 (mm)','载荷倍数','判定'],ch.pairs.map(r=>[fmt(r.start_s)+' / '+fmt(r.return_s),fmt(r.cop_gap_mm),fmt(r.load_factor),r.issues.join('、')||'可比较']));else $('paired').replaceChildren();
  const z=s.zero_audit;
- $('audit').hidden=!z.unloaded.length&&z.tail_from_s==null;
- $('zero').textContent=(z.tail_from_s==null?'':('末段隔离从 '+fmt(z.tail_from_s)+' s 起。'))+(z.compensated_s.length?'共校正 '+z.compensated_s.length+' 个区间。':'滑动段未扣除末尾偏置。')+'曲线显示原始力。';
+ $('audit').hidden=false;
+ $('zero').textContent='检测到 '+z.quiet_s.length+' 段持续低读数，不能单凭读数确认物体离开。'+(s.recovered_passes?s.recovered_passes+' 段虽与末尾触点重叠，但中间已回零，保留。':'')+(z.tail_from_s==null?'':('末段隔离从 '+fmt(z.tail_from_s)+' s 起。'))+(z.compensated_s.length?'共校正 '+z.compensated_s.length+' 个区间。':'滑动段未扣除末尾偏置。')+'曲线显示原始力。';
+ if(z.quiet_s.length)table('quiet',['起点 (s)','终点 (s)','持续时间 (s)'],z.quiet_s.map(([a,b])=>[fmt(a),fmt(b),fmt(b-a)]),j=>{pause();go(stream.time.findIndex(t=>t>=z.quiet_s[j][0]))});else $('quiet').textContent='未检测到持续低读数。';
+ $('anchorNote').hidden=!z.unloaded.length;
  if(z.unloaded.length)table('anchors',['已核对空载 (s)','偏置 X / Y / Z (N)','非零单元','残差中位数 (N)','残差 P95 (N)','稳定性'],z.unloaded.map(u=>[fmt(u.start_s)+' – '+fmt(u.end_s),u.offset_N.map(fmt).join(' / '),u.active_taxels,fmt(u.check_abs_z_median_N),fmt(u.check_abs_z_p95_N),u.stable?'稳定':'变化大']),j=>{pause();go(stream.time.findIndex(t=>t>=z.unloaded[j].start_s))});else $('anchors').replaceChildren();
  refresh(); const first=ch.events.find(r=>!r.reason)||ch.events[0];go(first?.frame_start||0)
 }
 function refresh(){
  rows=ch.events.filter(r=>!r.reason||$('rejected').checked);
  table('rows',['时间 (s)','方向','滑程 (px)','Fz (N)','Ft (N)','力比','几何力比','前后偏一帧','残留重叠','处理'],
- rows.map(r=>[fmt(r.start_s)+' – '+fmt(r.end_s),r.direction>0?'正':'反',fmt(r.path_px),fmt(r.load_N),fmt(r.tangent_N),fmt(r.ratio),fmt(r.local_proxy),r.shifted?.map(fmt).join(' / ')||'—',pct(r.residual_overlap),r.reason||'保留']),i=>{pause();go(rows[i].frame_start)});
+ rows.map(r=>[fmt(r.start_s)+' – '+fmt(r.end_s),r.direction>0?'正':'反',fmt(r.path_px),fmt(r.load_N),fmt(r.tangent_N),fmt(r.ratio),fmt(r.local_proxy),r.shifted?.map(fmt).join(' / ')||'—',pct(r.residual_overlap),r.reason||(r.tail_separated&&r.residual_overlap>=.7?'后续已回零，保留':'保留')]),i=>{pause();go(rows[i].frame_start)});
 }
 function go(i){
  i=Math.max(0,Math.min(stream.frames.length-1,i));$('pos').value=i;

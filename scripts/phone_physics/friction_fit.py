@@ -71,6 +71,7 @@ def motion_groups(ft, motion, data, direction=1):
     """One bout per contiguous, unidirectional loaded pass. No sliding labels from force alone."""
     t = data["t"]
     ids = np.searchsorted(t, ft).clip(max=len(t) - 1)
+    group_ids = data["baseline"]["group_ids"][ids]
     m = np.isfinite(motion) & (motion * direction >= 0.20) & data["loaded"][ids]
     m[[0, -1]] = False  # a one-frame timing audit needs both neighbors
     idx = np.flatnonzero(m)
@@ -78,6 +79,7 @@ def motion_groups(ft, motion, data, direction=1):
     for k in idx:
         if (
             not groups
+            or group_ids[k] != group_ids[groups[-1][-1]]
             or ft[k] - ft[groups[-1][-1]] > 0.21
             or np.any(direction * motion[groups[-1][-1] + 1 : k] < -0.30)
         ):
@@ -126,8 +128,18 @@ def review(data, ft, motion, group, direction, min_travel=MIN_TRAVEL):
     mask = span & data["valid"]
     if mask.sum() < 0.70 * span.sum() or data["change"][mask].sum() < 5:
         return reject("有效切向力或更新不足")
-    if data["baseline"]["info"]["tail_confirmed"]:
-        r["residual_overlap"] = float(np.median(data["baseline"]["overlap"][mask]))
+    base = data["baseline"]
+    ids = np.unique(base["group_ids"][mask])
+    if len(ids) != 1 or not ids[0]:
+        return reject("跨组或缺少可用触觉")
+    r.update(base["groups"][int(ids[0])])
+    if base["info"]["tail_confirmed"]:
+        r["residual_overlap"] = float(np.median(base["overlap"][mask]))
+        # Keep the spatial diagnostic, but a sustained return breaks temporal continuity.
+        r["tail_separated"] = any(
+            start > end and stop < base["info"]["unloaded"][-1]["start_s"]
+            for start, stop in base["info"]["quiet_s"]
+        )
     f = data["f"][mask]
     n, shear = data["n"][mask], data["ft"][mask]
     if np.linalg.norm(f[:, :2].sum(0)) < 0.87 * shear.sum():
@@ -170,6 +182,12 @@ def review(data, ft, motion, group, direction, min_travel=MIN_TRAVEL):
     return r
 
 
+def residual_risk(row):
+    return row.get("residual_overlap", 0) >= 0.70 and not row.get(
+        "tail_separated", False
+    )
+
+
 def summary(rows, data):
     kept = [r for r in rows if not r["reason"]]
 
@@ -204,7 +222,7 @@ def summary(rows, data):
         issues.append(
             "末段空载残留已隔离" if zero["tail_confirmed"] else "末段载荷未确认，已隔离"
         )
-    overlap = any(r.get("residual_overlap", 0) >= 0.70 for r in kept)
+    overlap = any(residual_risk(r) for r in kept)
     if overlap:
         issues.append("触点与空载残留重叠，需复核")
     if zero["compensated_s"]:
@@ -316,5 +334,172 @@ def paired_check(rows, data, pressure, xyz):
                     else float(np.tan(0.5 * np.arccos(np.clip(a @ b, -1, 1))))
                 ),
             }
+        )
+    return result
+
+
+def direction_test(rows):
+    """Same leave-one-pass-out folds. Do not let a long pass vote more often."""
+    clean = [r for r in rows if not r["reason"] and not residual_risk(r)]
+    y = np.array([r["ratio"] for r in clean])
+    d = np.array([r["direction"] for r in clean])
+    result = {
+        "clean_passes": len(clean),
+        "pooled_error": None,
+        "direction_error": None,
+        "forward": None,
+        "reverse": None,
+    }
+    for key, sign in (("forward", 1), ("reverse", -1)):
+        if (d == sign).sum() >= 3:
+            result[key] = float(np.median(y[d == sign]))
+    if min((d == 1).sum(), (d == -1).sum()) < 3:
+        return result
+    folds = []
+    for i, actual in enumerate(y):
+        other = np.arange(len(y)) != i
+        pooled, specific = np.median(y[other]), np.median(y[other & (d == d[i])])
+        folds.append(
+            {
+                "start_s": clean[i]["start_s"],
+                "actual": float(actual),
+                "pooled": float(pooled),
+                "by_direction": float(specific),
+            }
+        )
+    for k, key in (("pooled_error", "pooled"), ("direction_error", "by_direction")):
+        result[k] = float(
+            np.median([abs(r[key] - r["actual"]) / r["actual"] for r in folds])
+        )
+    result["folds"] = folds
+    return result
+
+
+def matched_pairs(
+    rows, data, pressure, xyz, *, max_gap=3.0, max_ratio=1.5, max_pause_s=None
+):
+    """Compare small patches at similar load. Assignment never uses fitted mu."""
+    from scipy.optimize import linear_sum_assignment
+
+    def windows(r):
+        start, end = r["fit_start_s"], r["fit_end_s"]
+        blocks = max(1, int((end - start) / 0.15))
+        edges = np.linspace(start, end, blocks + 1)
+        for a, b in pairwise(edges):
+            ix = np.arange(*np.searchsorted(data["t"], [a, b]))
+            ids = ix[data["valid"][ix]]
+            if len(ids) < max(6, 0.8 * len(ix)) or data["change"][ids].sum() < 2:
+                continue
+            f, p = data["f"][ids], pressure[ids]
+            u = np.median(f / np.linalg.norm(f, axis=1)[:, None], 0)
+            center = np.median((p @ xyz) / p.sum(1)[:, None], 0)
+            yield (a + b) / 2, center, np.median(f[:, 2]), u / np.linalg.norm(u)
+
+    sides = [
+        [
+            (r, list(windows(r)))
+            for r in rows
+            if not r["reason"] and not residual_risk(r) and r["direction"] == d
+        ]
+        for d in (1, -1)
+    ]
+    if not all(sides):
+        return []
+    cost = np.full(tuple(map(len, sides)), 1e6)
+    candidates = {}
+    for i, j in np.ndindex(cost.shape):
+        a, forward = sides[0][i]
+        b, reverse = sides[1][j]
+        if (
+            max_pause_s is not None
+            and max(a["start_s"], b["start_s"]) - min(a["end_s"], b["end_s"])
+            > max_pause_s
+        ):
+            continue
+        for ta, x, na, u in forward:
+            for tb, y, nb, v in reverse:
+                gap, ratio = np.linalg.norm(x - y), max(na, nb) / min(na, nb)
+                dot = (u[:2] @ v[:2]) / max(
+                    1e-9, np.linalg.norm(u[:2]) * np.linalg.norm(v[:2])
+                )
+                if gap > max_gap or ratio > max_ratio or dot > -0.85:
+                    continue
+                # Prefer nearby loading conditions first, then temporal proximity.
+                score = gap / 3 + (ratio - 1) / 0.5 + 0.25 * min(1, abs(ta - tb) / 5)
+                if score < cost[i, j]:
+                    cost[i, j] = score
+                    candidates[i, j] = {
+                        "forward_s": float(ta),
+                        "reverse_s": float(tb),
+                        "forward_group": a.get("group"),
+                        "reverse_group": b.get("group"),
+                        "cop_gap_mm": float(gap),
+                        "load_factor": float(ratio),
+                        "angle_proxy": float(
+                            np.tan(0.5 * np.arccos(np.clip(u @ v, -1, 1)))
+                        ),
+                    }
+    return [candidates[k] for k in zip(*linear_sum_assignment(cost)) if k in candidates]
+
+
+def grouped_pairs(rows, data, pressure, xyz):
+    """Match within each bracketed contact only. Each group gets at most one vote."""
+    blocks = {}
+    for row in rows:
+        if not row["reason"] and not residual_risk(row):
+            blocks.setdefault(row["group"], []).append(row)
+    records, values = [], []
+    for key, events in blocks.items():
+        group = data["baseline"]["groups"][key]
+        forward = sum(r["direction"] == 1 for r in events)
+        pairs = []
+        value = None
+        if group["before_s"] is None or group["after_s"] is None:
+            status = "缺少前后基线"
+        elif any(b["start_s"] - a["end_s"] > 2.0 for a, b in pairwise(events)):
+            # A long pause could hide a release with a nonzero residual.
+            # Do not infer the offset from a motionless, possibly loaded hand.
+            status = "间隔超过 2 秒且未回零，需复核空载"
+        elif forward == 0 or forward == len(events):
+            status = "仅单向"
+        else:
+            pairs = matched_pairs(events, data, pressure, xyz, max_pause_s=2.0)
+            if pairs:
+                value = float(np.median([p["angle_proxy"] for p in pairs]))
+                values.append(value)
+                status = "已配对"
+            else:
+                status = "触点、载荷、剪切或时间不匹配"
+        records.append(
+            {
+                **group,
+                "first_s": events[0]["start_s"],
+                "last_s": events[-1]["end_s"],
+                "forward": forward,
+                "reverse": len(events) - forward,
+                "status": status,
+                "pairs": pairs,
+                "angle_proxy": value,
+            }
+        )
+    result = {
+        "groups": records,
+        "n_groups": len(records),
+        "paired_groups": len(values),
+        "group_proxy": None,
+        "group_loo": None,
+        "group_status": "配对组不足",
+    }
+    if len(values) >= 3:
+        errors = []
+        for i, record in enumerate(r for r in records if r["angle_proxy"] is not None):
+            prediction = float(np.median(np.delete(values, i)))
+            record["loo_prediction"] = prediction
+            record["loo_error"] = abs(prediction - values[i]) / values[i]
+            errors.append(record["loo_error"])
+        result["group_proxy"] = float(np.median(values))
+        result["group_loo"] = float(np.median(errors))
+        result["group_status"] = (
+            "组间波动大" if result["group_loo"] > 0.25 else "组间较一致"
         )
     return result

@@ -54,6 +54,18 @@ def render(out, report, media):
                 "issues",
                 "mu_k",
                 "mu_s",
+                "clean_passes",
+                "loo_pooled_clean",
+                "loo_by_direction",
+                "matched_pairs",
+                "matched_proxy",
+                "strict_count",
+                "recovered_passes",
+                "n_groups",
+                "paired_groups",
+                "group_proxy",
+                "group_loo",
+                "group_status",
             ]
         )
         for ex in report["results"]:
@@ -77,8 +89,53 @@ def render(out, report, media):
                         "、".join(s["issues"]),
                         None,
                         None,
+                        s["direction_test"]["clean_passes"],
+                        s["direction_test"]["pooled_error"],
+                        s["direction_test"]["direction_error"],
+                        s["matched_count"],
+                        s["matched_proxy"],
+                        s["strict_count"],
+                        s["recovered_passes"],
+                        s["n_groups"],
+                        s["paired_groups"],
+                        s["group_proxy"],
+                        s["group_loo"],
+                        s["group_status"],
                     ]
                 )
+    with (out / "groups.csv").open("w", encoding="utf-8-sig", newline="") as f:
+        keys = [
+            "episode",
+            "name",
+            "finger",
+            "group",
+            "before_s",
+            "first_s",
+            "last_s",
+            "after_s",
+            "compensated",
+            "forward",
+            "reverse",
+            "n_pairs",
+            "angle_proxy",
+            "loo_prediction",
+            "loo_error",
+            "status",
+        ]
+        writer = csv.DictWriter(f, keys, extrasaction="ignore")
+        writer.writeheader()
+        for ex in report["results"]:
+            for finger, ch in ex["channels"].items():
+                for group in ch["groups"]:
+                    writer.writerow(
+                        {
+                            "episode": ex["episode"],
+                            "name": ex["name"],
+                            "finger": finger,
+                            "n_pairs": len(group["pairs"]),
+                            **group,
+                        }
+                    )
     data = json.dumps(
         {"report": report, "media": media},
         allow_nan=False,
