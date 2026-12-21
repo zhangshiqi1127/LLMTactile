@@ -1,0 +1,106 @@
+<!doctype html><html lang="zh-CN"><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>硬桌面参考 · 指腹行程</title>
+<style>
+*{box-sizing:border-box}body{margin:0;background:#f2f5f6;color:#173345;font:15px/1.6 system-ui,sans-serif;font-variant-numeric:tabular-nums}
+main{max-width:1120px;margin:auto;padding:26px 16px}h1,h2,p{margin:4px 0}h1{font-size:24px}h2{font-size:18px}p,small{color:#526878}
+section{background:white;border:1px solid #dbe3e7;border-radius:13px;margin-top:16px;padding:18px 22px}
+nav,header{display:flex;gap:12px;align-items:center;flex-wrap:wrap}header{justify-content:space-between}
+button,select{border-radius:7px;border:1px solid #becfd6;padding:6px 11px;background:white;font:inherit;color:inherit;cursor:pointer}
+#play{color:white;background:#14695f}input{flex:1;min-width:80px;accent-color:#14695f}
+#stats{display:flex;flex-wrap:wrap;gap:13px 35px;padding:8px 0}b{font-size:24px;display:block;color:#14695f}
+.grid{display:grid;grid-template-columns:26% 1fr;gap:20px;align-items:center;margin:12px 0}.pair{display:grid;grid-template-columns:1fr 1fr;gap:30px;align-items:center}
+img,canvas{width:100%;display:block;border-radius:8px}canvas{cursor:crosshair}
+#status{color:#9a5120}#reading{color:#14695f;padding-top:7px}
+.scroll{overflow:auto;margin-top:12px}#steps{max-height:260px}table{width:100%;font-size:14px;border-collapse:collapse;white-space:nowrap;text-align:right}
+th,td{border-bottom:1px solid #dde5e9;padding:7px 10px}th{position:sticky;top:0;font-weight:500;background:#f2f6f8}
+tr>*:first-child{text-align:left}tr[data-i]{cursor:pointer}tr[data-i]:hover,tr.current{background:#def5ed}
+@media(max-width:720px){.grid,.pair{grid-template-columns:1fr;gap:8px}img{max-width:210px;margin:auto}section{padding:12px}nav{gap:6px}}
+</style>
+<main>
+<header><h1>硬桌面参考　<small id="dataset"></small></h1><select id="obj" aria-label="记录"></select></header>
+<section><h2>腕部竖直力从 2 N 增至 8 N</h2>
+<div id="stats"></div>
+<p>指腹位置来自实测关节的正向运动学。硬桌面上的表观行程包含指腹、关节传动、支撑和建模偏差等影响。未直接用它扣除物体形变。</p>
+</section>
+<section>
+<header><h2>真机与同步读数</h2><small id="status"></small></header>
+<div class="grid"><img id="img" alt="前视相机"><div>
+<nav><span style="color:#14695f">● 腕力 Z</span><span style="color:#315ac1">● 目标指传感器 Z</span><span style="color:#be6017">● 其余手指 Z 最大值</span></nav>
+<canvas id="plot" width="1340" height="390"></canvas>
+<small>单位 N，横轴为秒。绿点为纳入的停留步。传感器轴与腕部竖直轴不同。点图跳转，拖动滑块可看全程。</small>
+</div></div>
+<nav><button id="play">播放</button><button id="prev">−1</button><button id="next">+1</button><input id="pos" type="range" aria-label="帧号" min="0"><span id="time"></span></nav>
+<p id="reading"></p><p id="flags"></p>
+</section>
+<section><h2>同一轮内，力能否预测指腹行程</h2>
+<div class="pair"><div><canvas id="curve" width="960" height="470"></canvas><small>横轴为腕部竖直力 (N)，纵轴为相对 2 N 的表观行程 (mm)。点选实测点跳转画面。</small></div>
+<div><p id="fit"></p><p id="checks"></p><p id="note"></p></div></div>
+<div id="steps" class="scroll"></div></section>
+<section><h2>其他按压记录能否使用这条曲线</h2><p id="compare"></p><div class="scroll" id="transfer"></div></section>
+</main>
+<script>
+const {report,media}=/*DATA*/;
+const $=id=>document.getElementById(id),f=x=>x==null?'—':x.toFixed(2),names={thumb:'拇指',index:'食指',middle:'中指',ring:'无名指',little:'小指'};
+let r,s,m,used,timer=null,start,pts;
+function table(id,labels,rows,click){
+ const t=document.createElement('table');$(id).replaceChildren(t);const header=t.createTHead().insertRow();
+ for(let label of labels){let th=document.createElement('th');th.textContent=label;header.append(th)}
+ let b=t.createTBody();rows.forEach((v,i)=>{let tr=b.insertRow();if(click){tr.dataset.i=i;tr.onclick=()=>click(i)}v.forEach(x=>tr.insertCell().textContent=x)})
+}
+function axes(id,lo,hi,min,max){
+ const c=$(id),g=c.getContext('2d'),w=c.width,h=c.height;
+ let x=t=>74+(t-lo)/(hi-lo)*(w-112),y=v=>h-55-(v-min)/(max-min)*(h-86);
+ g.clearRect(0,0,w,h);g.font='24px system-ui';g.textAlign='center';g.fillStyle='#4a6376';g.strokeStyle='#d3dfe6';g.lineWidth=1;
+ for(let j=0;j<=5;j++){let v=min+(max-min)*j/5,t=lo+(hi-lo)*j/5;
+ g.fillText(v.toFixed(1),32,y(v)+7);g.fillText(t.toFixed(1),x(t),h-13);
+ g.beginPath();g.moveTo(x(lo),y(v));g.lineTo(x(hi),y(v));g.stroke()}
+ function line(v,color){g.beginPath();g.lineWidth=3;g.strokeStyle=color;for(let a of v)g.lineTo(x(a[0]),y(a[1]));g.stroke()}
+ function dot(t,v,rad,color){g.beginPath();g.fillStyle=color;g.arc(x(t),y(v),rad,0,Math.PI*2);g.fill()}
+ return {g,x,y,line,dot}
+}
+function seek(i){
+ i=Math.max(0,Math.min(m.time.length-1,i));$('pos').value=i;$('img').src='data:image/jpeg;base64,'+m.frames[i];
+ const a=m.values[i],time=m.time[i];$('time').textContent=f(time)+' s · 帧 '+i+(r.reused_frames.includes(i)?' · 重复画面':'');
+ $('reading').textContent='腕力 '+f(a[0])+' N　·　目标指 Z '+f(a[3])+' N　·　机械臂行程 '+f(a[1])+' mm　·　指腹推算行程 '+f(a[2])+' mm';
+ start=Math.max(0,Math.min(s.rise_s-4,time-.1));
+ const end=m.time.at(-1),peak=5*Math.ceil((Math.max(...m.values.flatMap(v=>[v[0],v[3],v[4]]))+1)/5);
+ let {g,x,y,line,dot}=axes('plot',start,end,0,peak);
+ g.save();g.beginPath();g.rect(74,10,1228,335);g.clip();
+ if(s.clip_s!=null){g.fillStyle='#a2692410';g.fillRect(x(s.clip_s),10,1340,335)}
+ for(const [k,c] of [[4,'#be6017'],[3,'#315ac1'],[0,'#14695f']])line(m.time.map((t,j)=>[t,m.values[j][k]]),c);
+ for(const v of used)dot(v.time_s,v.Fz_N,6,'#14695f');
+ g.fillStyle='#153245';g.fillRect(x(time)-2,10,4,335);g.restore();
+ const mx=Math.ceil(s.load_range_N[1]+.4),my=Math.ceil(Math.max(...used.map(v=>v.tip_from_2N_mm))+.7);
+ const view=axes('curve',0,mx,Math.floor(Math.min(-1,...used.map(v=>v.tip_from_2N_mm))),my);
+ view.line(s.table_N_mm,'#14695f');pts=[];
+ for(let v of used){let active=Math.abs(v.time_s-time)<.1;view.dot(v.Fz_N,v.tip_from_2N_mm,active?11:6,active?'#be6017':'#14695f');pts.push([view.x(v.Fz_N),view.y(v.tip_from_2N_mm)])}
+ document.querySelectorAll('#steps tr[data-i]').forEach(el=>el.classList.toggle('current',used[+el.dataset.i].frame===i))
+}
+function select(i){
+ pause();r=report.results[i];s=r.summary;m=media[i];used=r.steps.filter(v=>v.status==='used');$('pos').max=m.time.length-1;
+ $('stats').replaceChildren();
+ for(let [title,num] of [['机械臂行程',f(s.arm_2_to_8_mm)+' mm'],['指腹表观行程',f(s.tip_2_to_8_mm)+' mm'],['系统表观刚度',f(s.tip_secant_N_mm)+' N/mm'],['参考点',s.n+' 个']]){
+ let div=document.createElement('div');div.textContent=title;let b=document.createElement('b');b.textContent=num;div.append(b);$('stats').append(div)}
+ $('status').textContent=s.issues.join(' · ');
+ $('flags').textContent='约 '+f(s.rise_s)+' s 腕力持续上升，'+f(s.touch_s)+' s 目标指首次持续激活。'+(s.clip_s==null?'':f(s.clip_s)+' s 后触觉出现量程边界，后段已剔除。')+(s.other_first_s==null?'':f(s.other_first_s)+' s 起其他指有读数。')+(s.halt?'末条 halt 日志的合力为 '+f(s.halt_norm_N)+' N。':'');
+ $('fit').textContent='在 '+s.loo_n+' 个可内插点上逐步留一，线性拟合平均误差 '+f(s.linear_loo_mae_mm)+' mm，单调查表平均误差 '+f(s.lookup_loo_mae_mm)+' mm。只检验本次按压内部的插值。';
+ const range=v=>v.length?f(Math.min(...v))+'～'+f(Math.max(...v))+' mm':'无法计算';
+ $('checks').textContent='每次去掉一个停留点，仍覆盖 2～8 N 时的行程范围为 '+range(s.leave_one_travel_mm)+'。空载零偏改变 ±'+f(s.zero_std_N)+' N 后为 '+range(s.shifted_travel_mm)+'。';
+ $('note').textContent='以上是敏感性检查。曲线仅供此姿态下的加载参考，有效区间 '+s.load_range_N.map(f).join('～')+' N。';
+ table('steps',['时间 (s)','腕力 (N)','横向力 (N)','传感器 Z (N)','激活数','指腹行程 (mm)','停留帧'],used.map(v=>[f(v.time_s),f(v.Fz_N),f(v.horizontal_N),f(v.sdk_z_N),v.active,f(v.tip_from_2N_mm),v.samples]),j=>{pause();seek(used[j].frame)});
+ $('compare').textContent='参考手指为'+names[r.fingers[0]]+'，标称速度 '+(s.rate_mm_s??'变化')+' mm/s。姿态差按初始静止时的末节朝向计算。未自动写回任何物体参数。';
+ if(r.transfer.length)table('transfer',['物体','接触指配置','初始姿态差','速度 mm/s','复核项'],r.transfer.map(v=>[v.name,v.fingers.map(k=>names[k]).join('、'),f(v.orientation_gap_deg)+'°',v.speed_mm_s??'变化',v.issues.join('、')||'待独立验证']));else $('transfer').replaceChildren();
+ seek(used[Math.floor(used.length/2)].frame)
+}
+function pause(){clearInterval(timer);timer=null;$('play').textContent='播放'}
+$('dataset').textContent=report.dataset;
+report.results.forEach((v,i)=>$('obj').add(new Option('记录 '+v.episode+' · '+names[v.fingers[0]],i)));
+$('obj').onchange=()=>select(+$('obj').value);
+$('pos').oninput=()=>{pause();seek(+$('pos').value)};
+$('next').onclick=()=>{pause();seek(+$('pos').value+1)};
+$('prev').onclick=()=>{pause();seek(+$('pos').value-1)};
+$('play').onclick=()=>{if(timer){pause();return}if(+$('pos').value===m.time.length-1)seek(0);$('play').textContent='暂停';timer=setInterval(()=>{let i=+$('pos').value+1;if(i>=m.time.length)pause();else seek(i)},1000/r.frame_hz)};
+$('plot').onclick=e=>{pause();let t=start+(m.time.at(-1)-start)*(e.offsetX/$('plot').clientWidth*1340-74)/1228;seek(m.time.reduce((j,v,i)=>Math.abs(v-t)<Math.abs(m.time[j]-t)?i:j,0))};
+$('curve').onclick=e=>{pause();let x=e.offsetX/$('curve').clientWidth*960,y=e.offsetY/$('curve').clientHeight*470;let d=pts.map(p=>Math.hypot(p[0]-x,p[1]-y));seek(used[d.indexOf(Math.min(...d))].frame)};
+select(0)
+</script></html>

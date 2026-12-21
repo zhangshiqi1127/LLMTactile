@@ -1,0 +1,83 @@
+<!doctype html>
+<html lang="zh-CN"><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>单指按压 · 实测与有限元对照</title>
+<style>
+*{box-sizing:border-box}body{margin:0;background:#f1f4f5;color:#182d3d;font:15px/1.6 system-ui,sans-serif;font-variant-numeric:tabular-nums}main{max-width:1150px;margin:26px auto;padding:0 18px}header,.bar,nav{display:flex;align-items:center;gap:12px;flex-wrap:wrap}header,.bar{justify-content:space-between}h1,h2,p{margin:0}h1{font-size:26px}h2{font-size:18px}p,small{color:#526777}small{font-size:13px}select,button{font:inherit;background:white;border:1px solid #bbcbd2;color:inherit;border-radius:7px;padding:5px 11px;cursor:pointer}section,.card{margin-top:16px;border:1px solid #d6e2e6;border-radius:14px;background:white;padding:20px}
+.cards,.grid{display:grid;gap:14px}.cards{grid-template-columns:repeat(4,1fr)}.card{padding:13px 18px}.card b{display:block;font-size:25px}.grid{grid-template-columns:2.4fr 1fr;align-items:center;margin:10px 0}svg{width:100%;display:block}figure{margin:0;text-align:center}img{width:230px;max-width:100%;display:block;margin:0 auto 6px;border-radius:10px}input{accent-color:#11796d;width:100%;cursor:pointer}nav{font-size:14px;justify-content:center}nav b:before{content:"━ ";font-size:18px}a{color:#00766c;text-decoration:none}table{width:100%;border-collapse:collapse;white-space:nowrap;text-align:right;margin:12px 0}td,th{padding:8px;border-bottom:1px solid #e7edef}th{font-size:14px;color:#546b7c;background:#f4f7f9}td:first-child,th:first-child{text-align:left}.scroll{overflow:auto}.note{margin-top:12px;border-left:3px solid #bf751c;background:#fff7ea;color:#844809;padding:9px 14px}footer{margin:16px 0}details{margin-top:10px}summary{cursor:pointer;font-weight:600}#stamp{font-size:14px}button{color:white;background:#157769;border-color:#157769}
+@media(max-width:780px){.cards{grid-template-columns:1fr 1fr;gap:6px}.grid{grid-template-columns:1fr}.card{margin-top:8px;padding:10px}.card b{font-size:20px}section{padding:12px}main{padding:0 9px}h1{font-size:22px}}
+</style>
+<main>
+<header><div><h1>单指按压 · 实测与有限元对照</h1><p id="source"></p></div><select aria-label="物体" id="obj"></select></header>
+<div class="cards" id="metrics"></div>
+<section>
+<div class="bar"><h2>按相同行程预测腕部竖直力</h2><select id="cycle" aria-label="按压轮次"></select></div>
+<div class="grid">
+<div><svg viewBox="0 0 710 305" id="plot" role="img" aria-label="从 2 N 预载开始，实测、有限元和平均曲线预测的力随行程的变化"></svg>
+<nav><b style="color:#132f48">真机实测</b><b style="color:#c35e22">桌面校正 FEM</b><b style="color:#85929d">无校正 FEM</b><b style="color:#008375">拟合轮平均</b></nav></div>
+<figure><img id="frame" alt="真机同步画面"><div id="stamp"></div>
+<input type="range" id="seek" aria-label="原始帧"><button id="play">播放</button> <small id="time"></small></figure>
+</div>
+<p id="evaluation"></p>
+<small>真机实测曲线对应加载样本经中值滤波和单调回归得到的响应。圆点为当前帧原始腕力扣零值，保留瞬态波动。行程由关节正解计算，从 2 N 开始计。</small>
+</section>
+<section><h2>桌面参考能否直接扣除？</h2>
+<p id="reference"></p>
+<div class="scroll" id="cycles"></div>
+<p>差值为物体按压行程减去同一载荷下的桌面行程，均以 2 N 为起点。若串联模型成立，载荷增加时差值应随之增大或保持不变。</p>
+<small id="tare"></small><div class="note" id="warning"></div></section>
+<section><h2>同一组数据，三种拟合目标</h2><div id="fits" class="scroll"></div>
+<p id="model"></p>
+<details><summary>展开有限元敏感性检查</summary><div class="scroll" id="sensitivity"></div>
+<small>每次只改变一项设定，重新拟合开发轮。此处的差异不代表统计置信区间。</small></details></section>
+<footer><nav><a href="summary.csv">汇总表 ↗</a><a href="empirical_response.csv">实测响应表 ↗</a><a href="curves.csv">逐轮对照 ↗</a><a href="estimates.json">完整结果 ↗</a></nav></footer>
+</main>
+<script>
+const {report,media}=/*DATA*/;
+const el=id=>document.getElementById(id), fmt=(x,n=2)=>x==null?'—':x.toFixed(n),kPa=x=>x==null?'—':fmt(x/1000,1)+' kPa';
+let r,m,s,c,timer,map;
+function table(id,cols,rows){
+ const t=document.createElement('table'),tr=t.createTHead().insertRow();
+ for(let x of cols){let a=document.createElement('th');a.textContent=x;tr.append(a)}
+ const body=t.createTBody();for(let vals of rows){let row=body.insertRow();for(let x of vals)row.insertCell().textContent=x}
+ el(id).replaceChildren(t)
+}
+function object(){
+ let k=el('obj').selectedIndex;r=report.results[k];m=media[k];s=r.summary;
+ el('source').textContent=report.dataset+'  ×  '+r.reference.dataset+'　·　'+r.reference.summary.rate_mm_s+' mm/s　·　末轮留出';
+ let cards=[['桌面校正 · 留出误差',fmt(s.test_mae_N,3)+' N'],['无校正 · 留出误差',fmt(s.no_reference_test_mae_N,3)+' N'],['拟合轮平均 · 留出误差',fmt(s.repeat_test_mae_N,3)+' N'],['候选 E · 低可信',kPa(s.E_candidate_Pa)]];
+ el('metrics').innerHTML=cards.map(([a,b],i)=>'<div class="card"><small>'+a+'</small><b style="color:'+['#c35e22','#687984','#008375','#182d3d'][i]+'">'+b+'</b></div>').join('');
+ el('reference').textContent='硬桌面共 '+r.reference.summary.n+' 个有效停留点，2–8 N 指尖行程 '+fmt(s.table_travel_mm)+' mm。水平力与竖直力之比，桌面 '+fmt(s.table_tangent_ratio)+'，物体拟合轮 '+fmt(s.median_tangent_ratio)+'。';
+ table('cycles',['轮次','2–8 N 行程 / mm','5.5 N 差值 / mm','6 N 差值 / mm','8 N 差值 / mm','单帧停留数','饱和停留数'],r.cycles.map(a=>[a.cycle+(a.role==='fit'?' · 拟合':' · 留出'),fmt(a.stops.travel_mm),fmt(a.extra_at_5p5N_mm),fmt(a.extra_at_6N_mm),fmt(a.extra_mm),a.single_sample_stops,a.clipped_stops]));
+ const checks=r.cycles.map(a=>a.tare_sensitivity);
+ el('tare').textContent=checks.every(a=>a?.n===9 && a.min_drop_mm>0)?'将桌面和物体的腕力零点分别上下移动一个空载标准差，9 种组合中每轮的差值仍从 6 N 到 8 N 减少至少 '+fmt(Math.min(...checks.map(a=>a.min_drop_mm)))+' mm。':'';
+ el('warning').textContent=s.issues.join('。')+'。';
+ table('fits',['方法','候选 E','拟合 MAE','末轮 MAE'],[['连续加载 · 主要结果',kPa(s.E_candidate_Pa),fmt(s.train_mae_N,3)+' N',fmt(s.test_mae_N,3)+' N'],['停留点插值 · 不同输入',kPa(s.stops_E_Pa),fmt(r.stops_fit.train_mae_N,3)+' N',fmt(r.stops_fit.test_mae_N,3)+' N'],['仅匹配 2–8 N 行程差',kPa(s.span_E_Pa),'—','—']]);
+ el('model').textContent='质量 '+fmt(s.mass_g,1)+' g，网格平均密度 '+fmt(s.density_kg_m3,0)+' kg/m³。假设 ν = '+fmt(s.nu_assumed)+'，用半径 '+fmt(r.model.radius_mm)+' mm 的球头压入均匀软体，底面为刚性平面。保留候选值，未更新资产。';
+ table('sensitivity',['假设 ν','横向偏置 / mm','接触惩罚 / mm⁻¹','拟合 E','拟合 MAE'],r.sensitivity.map(a=>[a.nu,a.offset_x_mm,a.penalty_per_mm,kPa(a.E_candidate_Pa),fmt(a.train_mae_N,3)+' N']));
+ el('cycle').replaceChildren(...r.cycles.map(a=>new Option('第 '+a.cycle+' 轮 · '+(a.role==='fit'?'拟合':'留出'))));el('cycle').selectedIndex=r.cycles.length-1;cycle();
+}
+function cycle(){
+ stop();c=r.cycles[el('cycle').selectedIndex];
+ const x=v=>55+620*v/7.5, max=Math.max(10,Math.ceil(Math.max(...c.observed_N,...r.without_reference.force_N))),y=v=>250-v*222/max;
+ let svg='<g fill="#53697a" font-size="14" text-anchor="middle">';
+ for(let i=0;i<=5;i++){
+  let a=i*1.5,b=i*max/5;
+  svg+='<path d="M55 '+y(b)+'H675 M'+x(a)+' 28V250" fill="none" stroke="#e2e9ee"/><text x="32" y="'+(y(b)+5)+'">'+fmt(b,1)+'</text><text x="'+x(a)+'" y="272">'+fmt(a,1)+'</text>';
+ }
+ svg+='<text x="46" y="16">力 / N</text><text x="370" y="299">指尖相对行程 / mm</text></g>';
+ for(let [arr,color,dash] of [[r.without_reference.force_N,'#85929d','6 4'],[r.motion_fit.force_N,'#c35e22',''],[r.repeat_force_N,'#008375','9 4'],[c.observed_N,'#132f48','']]){
+  svg+='<polyline fill="none" stroke-width="3" stroke="'+color+'" stroke-dasharray="'+dash+'" points="'+[2,...arr].map((f,i)=>x(.5*i)+','+y(f)).join(' ')+'"/>';
+ }
+ el('plot').innerHTML=svg+'<circle id="dot" fill="#132f48" stroke="white" stroke-width="2" r="6"/>';
+ map=(a,b)=>{el('dot').setAttribute('cx',x(a));el('dot').setAttribute('cy',y(b));el('dot').style.display=a<0||a>7.5||b<0||b>max?'none':''};
+ let q=el('seek');q.min=m.time.findIndex(t=>t>=c.start_s);q.max=m.time.findLastIndex(t=>t<=c.end_s+.04);q.value=Math.round(+q.min+.65*(q.max-q.min));show();
+ el('evaluation').textContent='同一条记录，前 '+(s.cycles-1)+' 轮用于拟合。末轮只评分，误差为相对行程 0.5–7.5 mm 内 15 个等间距位置的平均绝对误差。';
+}
+function show(){
+ const i=+el('seek').value,[f,d]=m.values[i];el('frame').src='data:image/jpeg;base64,'+m.frames[i];
+ map(d-c.motion.at_2N_mm,f);el('stamp').textContent=fmt(f)+' N　·　'+fmt(d-c.motion.at_2N_mm)+' mm';el('time').textContent=fmt(m.time[i])+' s';
+}
+function stop(){clearInterval(timer);timer=null;el('play').textContent='播放'}
+el('play').onclick=()=>{if(timer)return stop();let q=el('seek');if(q.value===q.max)q.value=q.min;el('play').textContent='暂停';timer=setInterval(()=>{q.stepUp();show();if(q.value===q.max)stop()},1000/15)};
+el('obj').replaceChildren(...report.results.map(a=>new Option(a.name+' · '+a.episode)));el('obj').onchange=object;el('cycle').onchange=cycle;el('seek').oninput=show;object();
+</script></html>

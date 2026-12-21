@@ -13,7 +13,7 @@ def unit(axis):
     return a / np.linalg.norm(a)
 
 
-def video(path, views, size, count):
+def video(path, views, size, count, *, preview_width=None):
     """Decode AV1 via system ffmpeg. Keep only the regions needed to review the test."""
     boxes = [v[k] for v in views.values() for k in ("finger_box", "object_box")]
     w, h = size
@@ -41,6 +41,12 @@ def video(path, views, size, count):
         raise ValueError(f"视频尺寸与标注不一致 {path}")
     x, y = np.maximum(0, np.min(boxes, 0)[:2] - 36) // 2 * 2
     a, b = np.minimum(size, np.max(boxes, 0)[2:] + 36) // 2 * 2
+    filters = f"crop={a-x}:{b-y}:{x}:{y}"
+    width, height = a - x, b - y
+    if preview_width and width > preview_width:
+        height = max(2, round(height * preview_width / width / 2) * 2)
+        width = preview_width
+        filters += f",scale={width}:{height}:flags=area"
     proc = subprocess.run(
         [
             "ffmpeg",
@@ -49,7 +55,7 @@ def video(path, views, size, count):
             "-i",
             str(path),
             "-vf",
-            f"crop={a-x}:{b-y}:{x}:{y}",
+            filters,
             "-fps_mode",
             "passthrough",
             "-f",
@@ -61,10 +67,10 @@ def video(path, views, size, count):
         capture_output=True,
         check=False,
     )
-    if proc.returncode or len(proc.stdout) != count * (b - y) * (a - x) * 3:
+    if proc.returncode or len(proc.stdout) != count * height * width * 3:
         raise ValueError(f"视频解码或帧数异常 {path} {proc.stderr[:160]!r}")
     return np.frombuffer(proc.stdout, np.uint8).reshape(
-        count, b - y, a - x, 3
+        count, height, width, 3
     ), np.array([x, y, x, y])
 
 

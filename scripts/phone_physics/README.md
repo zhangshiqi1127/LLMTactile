@@ -4,6 +4,8 @@
 
 [专项指腹摩擦实验](../../docs/phone_friction.md)使用高频触觉与前视相对运动。用 `./identify_physics friction 1218_friction` 生成逐段复核网页和候选力比。
 
+[单指按压与材料参数](../../docs/phone_press.md)支持分步、连续下压和跨记录共享参考。用 `./identify_physics press 数据集名 --objects 物体名` 提取响应，按项目划分仅对三件软体计算等效 E 候选。
+
 ## 日常操作
 
 1. 按[外观重建流程](../../phone_captures/README.md)得到有尺度的封闭网格。已有网格时，只改质量和类型无需重新重建。

@@ -1,0 +1,121 @@
+<!doctype html>
+<html lang="zh-CN"><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>单指按压 · 实测与材料辨识</title>
+<style>
+*{box-sizing:border-box}body{margin:0;background:#f1f4f5;color:#182d3d;font:15px/1.6 system-ui,sans-serif;font-variant-numeric:tabular-nums}main{max-width:1150px;margin:26px auto;padding:0 18px}header,.bar,nav{display:flex;align-items:center;gap:12px;flex-wrap:wrap}header,.bar{justify-content:space-between}h1,h2,p{margin:0}h1{font-size:26px}h2{font-size:18px}p,small{color:#526777}small{font-size:13px}select,button{font:inherit;background:white;border:1px solid #bbcbd2;color:inherit;border-radius:7px;padding:5px 11px;cursor:pointer}section,.card{margin-top:16px;border:1px solid #d6e2e6;border-radius:14px;background:white;padding:20px}
+.cards,.grid{display:grid;gap:14px}.cards{grid-template-columns:repeat(4,1fr)}.card{padding:13px 18px}.card b{display:block;font-size:25px}.grid{grid-template-columns:2.4fr 1fr;align-items:center;margin:10px 0}svg{width:100%;display:block}figure{margin:0;text-align:center}img{width:230px;max-width:100%;display:block;margin:0 auto 6px;border-radius:10px}input{accent-color:#11796d;width:100%;cursor:pointer}nav{font-size:14px;justify-content:center}nav b:before{content:"━ ";font-size:18px}a{color:#00766c;text-decoration:none}table{width:100%;border-collapse:collapse;white-space:nowrap;text-align:right;margin:12px 0}td,th{padding:8px;border-bottom:1px solid #e7edef}th{font-size:14px;color:#546b7c;background:#f4f7f9}td:first-child,th:first-child{text-align:left}.scroll{overflow:auto}.note{margin-top:12px;border-left:3px solid #bf751c;background:#fff7ea;color:#844809;padding:9px 14px}footer{margin:16px 0}details{margin-top:10px}summary{cursor:pointer;font-weight:600}#stamp{font-size:14px}button{color:white;background:#157769;border-color:#157769}
+@media(max-width:780px){.cards{grid-template-columns:1fr 1fr;gap:6px}.grid{grid-template-columns:1fr}.card{margin-top:8px;padding:10px}.card b{font-size:20px}section{padding:12px}main{padding:0 9px}h1{font-size:22px}}
+section h2{margin-bottom:8px}.sub{display:flex;align-items:center;gap:36px}.sub svg{width:50%}.sub p{flex:1} .card b{font-size:22px} #frame{max-height:290px;object-fit:contain;width:100%} @media(max-width:780px){.sub{display:block}.sub svg{width:100%}}
+</style>
+<main>
+<header><div><h1>单指按压 · 实测与材料辨识</h1><p id="source"></p></div><select aria-label="物体" id="obj"></select></header>
+<section id="materialfit">
+<div class="bar"><h2>1–3 N 压入 · 留出轮检验</h2><b id="candidate" style="color:#00756a"></b></div>
+<div class="sub"><div style="flex:1;min-width:0"><svg id="comparison" style="width:100%" viewBox="0 0 540 254" role="img" aria-label="实测和模拟加载行程"></svg>
+<nav><b style="color:#132f48">真机</b><b style="color:#008375">拟合后</b><b style="color:#c35e22">材料先验</b></nav></div>
+<div style="flex:1"><p id="contact"></p><div class="scroll"><table><thead><tr><th>模型</th><th>等效 E</th><th>行程误差</th></tr></thead><tbody id="models"></tbody></table></div><small id="variations"></small></div></div>
+<div class="note" id="flags"></div></section>
+<div class="cards" id="metrics"></div>
+<section>
+<div class="bar"><h2>同一行程下，预测与实测相差多少？</h2><select id="cycle" aria-label="按压轮次"></select></div>
+<div class="grid">
+<div><svg viewBox="0 0 710 305" id="plot" role="img" aria-label="腕力与相对指尖行程"></svg>
+<nav><b style="color:#132f48">当前轮实测</b><b style="color:#008375">拟合轮平均</b><b style="color:#85929d">线性弹簧</b><b id="fem" style="color:#c35e22">刚性指尖 FEM</b></nav></div>
+<figure><img id="frame" alt="真机同步画面"><div id="stamp"></div>
+<input type="range" id="seek" aria-label="原始帧"><button id="play">播放</button> <small id="time"></small></figure>
+</div>
+<p id="evaluation"></p>
+<small>实测曲线经中值滤波和单调回归。圆点显示当前帧扣零后的原始腕力。阴影表示拟合轮范围。只在实测重叠的行程内评分。</small>
+<div class="scroll"><table><thead><tr><th>记录 / 轮次</th><th>用途</th><th>覆盖率</th><th>均值误差</th><th>弹簧误差</th><th>有限元误差</th></tr></thead><tbody id="scores"></tbody></table></div>
+</section>
+<section id="material"><h2>全行程诊断 · 允许指腹自由压缩时的模量歧义</h2>
+<div class="sub"><svg viewBox="0 0 540 254" id="profile" role="img" aria-label="各个假设模量的拟合误差"></svg>
+<p id="diagnosis"></p></div>
+<small>每个候选 E 都允许一个随力单调增加的额外行程，包含指腹和支撑等影响。虚线取空载噪声与轮间偏差的较大值，仅用于相容性检查。图中范围不代表统计置信区间。</small></section>
+<section><h2>适用范围</h2><p id="scope"></p><div class="note" id="warning"></div></section>
+<footer><nav><a href="parameters.json">参数 ↗</a><a href="indentation.json">压入辨识 ↗</a><a href="summary.csv">汇总表 ↗</a><a href="empirical_response.csv">实测响应表 ↗</a><a href="estimates.json">完整结果 ↗</a></nav></footer>
+</main>
+<script>
+const {report,media}=/*DATA*/;
+const el=id=>document.getElementById(id),fmt=(v,n=2)=>v==null?'—':v.toFixed(n),err=v=>v==null?'—':fmt(v,3)+' N';
+const colors=['#132f48','#008375','#85929d','#c35e22'];
+let r,s,p,valid,c,m,timer,map;
+function axes(w,h,lo,hi,top,legend,log=false,yLabel=null){
+ const x=v=>55+(w-85)*((log?Math.log10(v):v)-lo)/(hi-lo),y=v=>h-54-v*(h-85)/top;
+ let svg='<g fill="#53697a" font-size="14" text-anchor="middle">';
+ for(let i=0;i<=5;i++){
+  const a=lo+(hi-lo)*i/5,b=i*top/5,z=log?10**a:a;
+  svg+='<path d="M55 '+y(b)+'H'+(w-30)+' M'+x(z)+' 31V'+(h-54)+'" fill="none" stroke="#e2e9ee"/><text x="26" y="'+(y(b)+5)+'">'+fmt(b,top<2?2:1)+'</text><text x="'+x(z)+'" y="'+(h-32)+'">'+fmt(z,log?0:1)+'</text>';
+ }
+ svg+='<text x="56" y="18">'+(yLabel||(log?'拟合误差 / N':'力 / N'))+'</text><text x="'+w/2+'" y="'+(h-5)+'">'+legend+'</text></g>';
+ function line(arr,color,dash='',fill='none'){svg+='<polyline fill="'+fill+'" stroke-width="3" stroke="'+color+'" stroke-dasharray="'+dash+'" points="'+arr.map(([v,f])=>x(v)+','+y(f)).join(' ')+'"/>'}
+ return {x,y,line,html:()=>svg}
+}
+function fitted(){
+ const v=r.indentation;
+ el('materialfit').hidden=!v;
+ if(!v)return;
+ const unit=x=>x==null?'—':fmt(x/1000,2)+' kPa';
+ el('candidate').textContent='候选 E '+unit(s.E_candidate_Pa)+'　·　假设 ν '+fmt(s.nu_assumed);
+ el('contact').textContent='用 '+s.E_fit_cycles+' 轮拟合，'+(v.controls.length?'共享参考来自 '+v.controls.join('、')+'。':'未使用共享参考。');
+ el('models').replaceChildren();
+ for(let [a,b,d] of [['材料先验',s.E_prior_Pa,s.prior_test_mae_mm],['无校正拟合',s.E_no_correction_Pa,s.no_correction_test_mae_mm],['当前拟合',s.E_candidate_Pa,s.E_test_mae_mm],['重复轮均值',null,s.repeat_test_mae_mm]]){
+   let row=el('models').insertRow();for(let t of [a,unit(b),d==null?'—':fmt(d,3)+' mm'])row.insertCell().textContent=t;
+ }
+ const top=1.1*Math.max(...v.predicted_mm,...(v.test_mm||[]),...(v.prior_mm||[]));
+ let chart=axes(540,254,1,3,top,'腕部竖直力 / N',false,'行程 / mm');
+ for(let [a,color,dash] of [[v.test_mm,colors[0],''],[v.prior_mm,colors[3],'4 3'],[v.predicted_mm,colors[1],'8 3']]){
+   if(a)chart.line(a.map((x,i)=>[v.load_N[i],x]),color,dash)
+ }
+ el('comparison').innerHTML=chart.html();
+ el('variations').textContent=s.E_control_min_Pa==null?'':'逐个去掉一个参考物体后，E 从 '+unit(s.E_control_min_Pa)+' 到 '+unit(s.E_control_max_Pa)+'。这是敏感性检查。';
+ el('flags').textContent=v.flags.join('。')+'。候选值仅适用于该载荷段，未替换资产。';
+}
+function object(){
+ r=report.results[el('obj').selectedIndex];s=r.summary;p=r.response;
+ valid=r.cycles.filter(v=>!v.excluded);
+ fitted();el('source').textContent=valid[0].dataset+'　·　'+r.rate_mm_s+' mm/s　·　'+(s.body==='soft'?'软体':'刚体')+(s.split==='test'?'　·　测试物体':'');
+ let cards=[['留出误差 · 拟合轮平均',err(s.test_mae_N)],['留出误差 · 线性弹簧',err(s.linear_test_mae_N)],['留出误差 · 刚性指尖 FEM',err(s.rigid_tip_test_mae_N)],['系统割线刚度',fmt(s.secant_N_mm,3)+' N/mm']];
+ el('metrics').innerHTML=cards.map(([a,b],i)=>'<div class="card"><small>'+a+'</small><b style="color:'+colors[(i+1)%4]+'">'+b+'</b></div>').join('');
+ el('scores').replaceChildren();el('cycle').replaceChildren();el('fem').hidden=!p.rigid_tip_N;
+ for(let a of valid){
+  let role=a.role==='fit'?'拟合':'留出',label=a.dataset+' · '+a.episode+' / '+a.cycle;
+  let row=el('scores').insertRow();
+  for(let v of [label,role,fmt(a.grid_coverage*100,0)+'%',err(a.mae_N.mean_N),err(a.mae_N.linear_N),err(a.mae_N.rigid_tip_N)])row.insertCell().textContent=v;
+  el('cycle').add(new Option('记录 '+a.episode+' · 第 '+a.cycle+' 轮 · '+role));
+ }
+ el('material').hidden=!r.profile;
+ if(r.profile){
+  const q=r.profile, points=q.profile_Pa_N_mm_mm,range=q.compatible_envelope_Pa;
+  let chart=axes(540,254,1,Math.log10(2000),Math.max(.05,q.tolerance_N,...points.map(a=>a[1]))*1.1,'假设 E / kPa（对数刻度）',true);
+  chart.line([[10,q.tolerance_N],[2000,q.tolerance_N]],colors[3],'5 4');
+  chart.line(points.map(a=>[a[0]/1000,a[1]]),colors[0]);
+  el('profile').innerHTML=chart.html();
+  el('diagnosis').textContent='假设 ν = '+fmt(r.nu_assumed)+'。'+(range?'通过误差筛查的候选 E 最小值为 '+fmt(range[0]/1000,1)+' kPa，最大值为 '+fmt(range[1]/1000,1)+' kPa。'+(q.reaches_upper_limit?'已触及搜索上限，无法确定上界。':''):'没有候选通过误差筛查。')+'此处没有采用共享参考，不能用来确定真实模量。';
+ }
+ el('scope').textContent='使用 '+s.train_cycles+' 轮拟合，预载 '+fmt(p.preload_N)+' N，行程 0–'+fmt(p.grid_mm.at(-1))+' mm。仅适用于相近指姿、接触位置、速度和支撑。割线刚度包含机械手与物体的共同响应。';
+ el('warning').textContent=[...r.issues,...report.rejected.map(g=>g.name+' 组未通过，'+g.reason),'未独立验证跨物体或不同动作的预测能力'].join('。')+'。';
+ el('cycle').selectedIndex=valid.length-1;cycle();
+}
+function cycle(){
+ stop();c=valid[el('cycle').selectedIndex];m=media[c.media];
+ let chart=axes(710,305,0,p.grid_mm.at(-1),Math.max(...p.max_N,...c.measured_N,...p.linear_N,...(p.rigid_tip_N||[]))*1.12,'指尖相对行程 / mm');
+ const pairs=a=>a.map((f,i)=>[p.grid_mm[i],f]);
+ chart.line([...pairs(p.min_N),...pairs(p.max_N).reverse()],'none','','#d9f0ed');
+ if(p.rigid_tip_N)chart.line(pairs(p.rigid_tip_N),colors[3]);
+ chart.line(pairs(p.linear_N),colors[2],'5 4');
+ chart.line(pairs(c.measured_N),colors[0]);
+ chart.line(pairs(p.mean_N),colors[1],'9 4');
+ el('plot').innerHTML=chart.html()+'<circle id="dot" fill="#132f48" stroke="white" stroke-width="2" r="6"/>';
+ map=(a,b)=>{let u=chart.x(a),v=chart.y(b);el('dot').setAttribute('cx',u);el('dot').setAttribute('cy',v);el('dot').style.display=u<55||u>680||v<30||v>251?'none':''};
+ let q=el('seek');q.min=0;q.max=m.frames.length-1;q.value=Math.round(+q.max*.65);show();
+ el('evaluation').textContent=c.role==='fit'?'本轮参与了拟合，误差仅供检查。':'本轮仅评分。使用实测指尖行程预测腕力，按初始预载对齐。';
+}
+function show(){
+ const i=+el('seek').value,[t,d,f]=c.raw[i];el('frame').src='data:image/jpeg;base64,'+m.frames[i];
+ map(d-c.origin_mm,f);el('stamp').textContent=fmt(f)+' N　·　'+fmt(d-c.origin_mm)+' mm';el('time').textContent=fmt(t)+' s';
+}
+function stop(){clearInterval(timer);timer=null;el('play').textContent='播放'}
+el('play').onclick=()=>{if(timer)return stop();let q=el('seek');if(q.value===q.max)q.value=q.min;el('play').textContent='暂停';timer=setInterval(()=>{q.stepUp();show();if(q.value===q.max)stop()},1000*(m.time.at(-1)-m.time[0])/(m.time.length-1))};
+el('obj').replaceChildren(...report.results.map(a=>new Option(a.name+' · '+a.finger+' · '+a.rate_mm_s+' mm/s · '+a.steps_mm.join('/')+' mm')));el('obj').selectedIndex=Math.max(0,report.results.findIndex(a=>a.indentation));el('obj').onchange=object;el('cycle').onchange=cycle;el('seek').oninput=show;object();
+</script></html>

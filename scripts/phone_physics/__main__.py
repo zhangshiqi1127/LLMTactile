@@ -10,17 +10,20 @@ from .records import RECORD, scan
 
 def main():
     parser = argparse.ArgumentParser(prog="./identify_physics", description=__doc__)
-    if sys.argv[1:2] == ["friction"]:
-        from .friction import main as friction
+    if sys.argv[1:2] in (["friction"], ["press"]):
+        if sys.argv[1] == "press":
+            from .press import main as dedicated
+        else:
+            from .friction import main as dedicated
 
         try:
-            friction(sys.argv[2:])
+            dedicated(sys.argv[2:])
         except (ValueError, TypeError, KeyError, OSError) as error:
             parser.error(str(error))
         return
     parser.add_argument(
         "name",
-        help="物体名，scan 扫描记录，batch 批量估计，contact 柔性指腹回放，joint 联合辨识，behavior 交互回放优化，calibrate 复核与受控标定，friction 专项摩擦分析",
+        help="物体名，scan 扫描记录，batch 批量估计，contact 柔性指腹回放，joint 联合辨识，behavior 交互回放优化，calibrate 复核与受控标定，friction 专项摩擦分析，press 专项按压分析",
     )
     parser.add_argument("--mesh", type=Path, help="指定重建输出目录")
     parser.add_argument(

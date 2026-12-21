@@ -21,9 +21,9 @@ from .records import RECORD, ROOT, item_name, read, write
 CONFIG = ROOT / "configs/phone_physics/friction"
 
 
-def indexed(root):
-    if read(root / "experiment.json")["mode"] != "friction":
-        raise ValueError("需要 mode=friction 的数据")
+def indexed(root, mode="friction"):
+    if read(root / "experiment.json")["mode"] != mode:
+        raise ValueError(f"需要 mode={mode} 的数据")
     info = read(root / "meta/info.json")
     rows = [
         json.loads(x)

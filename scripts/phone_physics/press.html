@@ -1,0 +1,98 @@
+<!doctype html><html lang="zh-CN"><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1">
+<title>按压试验 · 真机与模型</title>
+<style>
+*{box-sizing:border-box}body{margin:0;background:#f2f5f6;color:#173345;font:15px/1.6 system-ui,sans-serif;font-variant-numeric:tabular-nums}main{max-width:1140px;padding:25px 16px;margin:auto}
+h1,h2,p{margin:4px 0}h1{font-size:25px}h2{font-size:18px}small,p{color:#526878}section{background:white;border:1px solid #d9e3e9;margin-top:16px;padding:18px 22px;border-radius:13px}
+nav,header{display:flex;align-items:center;gap:13px;flex-wrap:wrap}header{justify-content:space-between}select,button{background:white;color:inherit;border:1px solid #bccbd3;border-radius:7px;padding:6px 11px;font:inherit;cursor:pointer}
+#play{background:#116a5c;color:#fff}input{flex:1;min-width:90px;accent-color:#116a5c}.scroll{overflow:auto;margin:10px 0}table{width:100%;border-collapse:collapse;white-space:nowrap;font-size:14px;text-align:right}th,td{border-bottom:1px solid #dde5e9;padding:8px 10px}th{font-weight:500;color:#506778;background:#f2f6f8}tr>*:first-child{text-align:left}tr[data-i]{cursor:pointer}tr[data-i]:hover,tr.current{background:#e4f3ed}#steps{max-height:300px}#steps th{position:sticky;top:0}
+.stage{display:grid;grid-template-columns:26% 1fr;gap:20px;align-items:center;margin:10px 0}canvas,img{width:100%;display:block;border-radius:7px}canvas{cursor:crosshair}#issues{color:#99501e;font-size:14px}#read{color:#136656}#detail{margin:12px 0}summary{cursor:pointer;font-weight:600}
+@media(max-width:720px){.stage{grid-template-columns:1fr}img{width:200px;margin:auto}section{padding:12px}nav{gap:6px}body{font-size:14px}}
+</style>
+<main>
+<header><h1>按压试验　<small id="set"></small></h1><small>离线分析　·　未改动资产</small></header>
+<section><h2>相同载荷下，指腹下移了多少</h2>
+<p>点选一行复核。刚度取 2 → 8 N 的力增量除以位移。右侧两列为不同接触假设下的表观模量，不能直接当作材料真值。ν 沿用假设。</p>
+<div class="scroll" id="overview"></div></section>
+<section>
+<header><nav><h2>真机与拟合</h2><select id="obj" aria-label="物体"></select></nav><small id="split"></small></header>
+<p id="issues"></p>
+<div class="stage"><img id="img" alt="真机同步画面"><div>
+<nav><span style="color:#106a59">● 腕力实测</span><span style="color:#315ac1">● 指腹 Hertz</span><span style="color:#bd6016">● 触觉面积模型</span><small>浅灰区域为加载后段</small></nav>
+<canvas id="chart" width="1440" height="510"></canvas>
+<small>横轴为时间，纵轴为 N。模型点取每步停稳后的读数。点曲线或拖动进度条查看画面。</small>
+</div></div>
+<nav><button id="play">播放</button><button id="prev">−1</button><button id="next">+1</button><input id="pos" aria-label="逐帧时间" type="range" min="0"><span id="time"></span></nav>
+<p id="read"></p>
+<p id="detail"></p>
+<details><summary>逐步复核 · 点行跳至原始画面</summary><div class="scroll" id="steps"></div></details>
+</section>
+<section><h2>中等载荷拟合后，能否推到更大的按压力</h2>
+<p>用 1 N 预载作参考，加载首次超过 8 N 后的点不参与下表拟合。误差均为腕部竖直力的平均绝对误差。阵列模型额外读取测试时的触觉激活范围。回退只比较与加载行程重叠且超过加载 2 N 位置的点。</p>
+<div class="scroll" id="scores"></div>
+<p id="interp"></p>
+</section>
+<section><h2>估计对假设有多敏感</h2><p>每次只改变一项。表中数值均为指腹 Hertz 表观模量，单位 kPa。</p>
+<div class="scroll" id="changes"></div>
+<p id="audit"></p>
+<p>腕力已扣除接触前的局部零偏。指腹位置用实测关节和阵列几何计算，仍混有指腹压缩、物体滚动和底面受力。阵列面积来自激活触点数和名义间距。两种模量之间的差异不能当作置信区间。</p>
+</section></main>
+<script>
+const {report,media}=/*DATA*/;
+const $=s=>document.getElementById(s), f=(x,n=2)=>x==null?'—':x.toFixed(n),mod=x=>x==null?'—':f(x/1000,1);
+const names={arm_linear:'机械臂 · 线性',tip_linear:'指腹 · 线性',arm_hertz:'机械臂 · Hertz',tip_hertz:'指腹 · Hertz',array:'指腹 · 触觉面积'};
+const phase={fit:'拟合',late:'加载后段',release:'回退',approach:'接近'};
+let r,s,m,timer=null,x0,x1;
+function table(key,labels,rows,fn){
+ const t=document.createElement('table');$(key).replaceChildren(t);
+ const head=t.createTHead().insertRow();
+ for(const label of labels){let th=document.createElement('th');th.textContent=label;head.append(th)}
+ const body=t.createTBody();rows.forEach((values,i)=>{let row=body.insertRow();if(fn){row.onclick=()=>fn(i);row.dataset.i=i}values.forEach(v=>row.insertCell().textContent=v)})
+}
+function select(i){
+ pause();$('obj').value=i;r=report.results[i];s=r.summary;m=media[i];$('pos').max=m.time.length-1;
+ document.querySelectorAll('#overview tr[data-i]').forEach(row=>row.classList.toggle('current',+row.dataset.i===i));
+ $('split').textContent='拟合 '+s.fit_steps+' 步　加载后段 '+s.late_steps+' 步　回退对照 '+s.release_steps+' 步';
+ $('issues').textContent=s.issues.join('　·　');
+ $('detail').textContent='加载峰值 '+f(s.peak_step_N)+' N。同一机械臂位置，加载与回退的力差中位数 '+f(s.hysteresis_gap_N)+' N。末尾腕力 '+f(r.end_wrist_z_N)+' N，单指触觉最大残余读数 '+f(Math.max(...r.end_tactile_z_N))+' N。';
+ table('steps',['时间 (s)','阶段','静止帧','腕力 (N)','指腹增量 (mm)','Hertz (N)','阵列 (N)','激活数 · 拇至小指'],r.steps.map(v=>[f(v.time_s),phase[v.split],v.samples,f(v.Fz_N),f(v.travel_mm),f(v.tip_hertz_N),f(v.array_N),v.taxels.join(' / ')]),j=>{pause();seek(r.steps[j].frame)});
+ table('scores',['模型','拟合 (N)','加载后段 (N)','回退 (N)'],Object.entries(s.models).map(([k,v])=>[names[k],f(v.fit_mae_N),f(v.late_mae_N),f(v.release_mae_N)]));
+ const cv=s.interpolation;
+ $('interp').textContent=cv?'另做区间内插值检验，每次拿掉一个内部加载点，再用两侧数据预测。共 '+cv.n+' 点，单调查表误差 '+f(cv.lookup_mae_N)+' N，重拟合 Hertz 误差 '+f(cv.hertz_mae_N)+' N。此检验使用了高载荷数据，只反映同一轮内插精度。':'指腹行程不单调或点数不足，跳过内部插值检验。';
+ const v=s.sensitivity_E_Pa;
+ table('changes',['默认','上限 5 N','上限 12 N','少一指','指腹补偿 0.2 mm/N','ν = 0.20','ν = 0.48'],[[s.E_proxy_Pa,v.cap_5N,v.cap_12N,v.one_less_finger,v['pad_0.2mm_per_N'],v['nu_0.2'],v['nu_0.48']].map(mod)]);
+ $('audit').textContent='动作日志与关节正解最大行程差 '+f(Math.max(...r.steps.map(v=>Math.abs(v.log_error_mm))))+' mm。手臂与手指采样最大时差 '+f(r.max_lag_ms)+' ms。跳过未稳定或未采到的停留 '+r.skipped_steps+' 步。';
+ let first=r.steps.find(v=>v.split==='fit');x0=Math.max(0,first.time_s-3);x1=m.time.at(-1);seek(first.frame)
+}
+function plot(time){
+ const ctx=$('chart').getContext('2d'),xx=t=>68+1340*(t-x0)/(x1-x0),limit=Math.max(5,Math.ceil(Math.max(...m.values.map(a=>a[0]),...r.steps.flatMap(v=>[v.tip_hertz_N,v.array_N||0]))/5)*5),yy=y=>446-410*y/limit;
+ ctx.clearRect(0,0,1440,510);ctx.font='23px system-ui';ctx.textAlign='center';
+ let late=r.steps.filter(v=>v.split==='late');
+ if(late.length){ctx.fillStyle='#edf1f6';ctx.fillRect(xx(late[0].time_s)-5,20,xx(late.at(-1).time_s)-xx(late[0].time_s)+10,435)}
+ ctx.fillStyle='#597080';for(let j=0;j<=5;j++){let y=limit*j/5;ctx.fillText(y,32,yy(y)+7);ctx.strokeStyle='#d8e0e6';ctx.beginPath();ctx.moveTo(68,yy(y));ctx.lineTo(1408,yy(y));ctx.stroke();let x=x0+(x1-x0)*j/5;ctx.fillText(f(x,1),xx(x),498)}
+ ctx.save();ctx.beginPath();ctx.rect(68,0,1340,467);ctx.clip();
+ ctx.strokeStyle='#106a59';ctx.lineWidth=3;ctx.beginPath();m.time.forEach((t,i)=>ctx.lineTo(xx(t),yy(m.values[i][0])));ctx.stroke();
+ for(let [key,color] of [['tip_hertz_N','#315ac1'],['array_N','#bd6016']]){
+   ctx.fillStyle=color;ctx.strokeStyle=color;let last;
+   for(let v of r.steps){if(v.split==='approach'||v[key]==null)continue;let x=xx(v.time_s),y=yy(v[key]);if(last){ctx.beginPath();ctx.moveTo(...last);ctx.lineTo(x,y);ctx.stroke()}ctx.beginPath();ctx.arc(x,y,6,0,2*Math.PI);ctx.fill();last=[x,y]}
+ }
+ ctx.fillStyle='#162f44';ctx.fillRect(xx(time)-2,10,4,452);ctx.restore()
+}
+function seek(i){
+ i=Math.min(m.time.length-1,Math.max(0,i));$('pos').value=i;$('img').src='data:image/jpeg;base64,'+m.frames[i];
+ $('time').textContent=f(m.time[i])+' s · 帧 '+i+(r.reused_frames.includes(i)?' · 重复画面':'');
+ let v=m.values[i];$('read').textContent='腕力 '+f(v[0])+' N　·　触觉各指轴向读数之和 '+f(v[3])+' N　·　机械臂行程 '+f(v[1])+' mm　·　指腹平均行程 '+f(v[2])+' mm';
+ let first=r.steps.find(v=>v.split==='fit');x0=Math.max(0,Math.min(m.time[i]-0.1,first.time_s-3));
+ plot(m.time[i]);document.querySelectorAll('#steps tr[data-i]').forEach(el=>el.classList.toggle('current',r.steps[+el.dataset.i].frame===i))
+}
+function pause(){clearInterval(timer);timer=null;$('play').textContent='播放'}
+$('set').textContent=report.dataset;
+report.results.forEach((v,i)=>$('obj').add(new Option(v.name,i)));
+table('overview',['物体','位移 (mm)','指腹刚度 (N/mm)','机械臂刚度 (N/mm)','假设 ν','Hertz (kPa)','阵列 (kPa)'],report.results.map(v=>{let a=v.summary;return [v.name,f(a.displacement_2_8_mm[1]),f(a.k_tip_N_mm,3),f(a.k_arm_N_mm,3),f(a.nu_assumed),mod(a.E_proxy_Pa),mod(a.area_E_proxy_Pa)]}),select);
+$('obj').onchange=()=>select(+$('obj').value);
+$('pos').oninput=()=>{pause();seek(+$('pos').value)};
+$('next').onclick=()=>{pause();seek(+$('pos').value+1)};
+$('prev').onclick=()=>{pause();seek(+$('pos').value-1)};
+$('play').onclick=()=>{if(timer){pause();return}if(+$('pos').value===m.time.length-1)seek(0);$('play').textContent='暂停';timer=setInterval(()=>{let i=+$('pos').value+1;if(i>=m.time.length)pause();else seek(i)},1000/r.frame_hz)};
+$('chart').onclick=e=>{pause();let t=x0+(x1-x0)*(e.offsetX/$('chart').clientWidth*1440-68)/1340;seek(m.time.reduce((j,v,i)=>Math.abs(v-t)<Math.abs(m.time[j]-t)?i:j,0))};
+select(0)
+</script></html>
