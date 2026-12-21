@@ -56,3 +56,4 @@ git commit -m "status: grasp-AO 完成" && git pull --no-rebase --no-edit github
 2026-12-21 07:37 | 5090 | censor-F | 完成 | tmp-censor-results/censor_F | 固定力与滑移收紧分别拿住训练 152、137/216，测试 58、52/72，合计压坏 11、26/288，文具盒均 0/24
 2026-12-21 07:45 | 云端 | censor-G | 改代码 | (本提交) | 用户要保留分力器：slip_reflex 加 moduleB_fb_q（分力器每根手指下限 = 信念 10% 分位 × 抓法比例，上限 = 20% 分位，压坏当扣分）和 moduleB_fb_q_slip（再加滑过 2 mm 下限 ×1.1）；写任务 censor-G，记录 censor-F
 2026-12-21 07:55 | 云端 | censor-G | 改代码 | (本提交) | 用户决定 censor-G 只跑分力器一组（moduleB_fb_q），去掉滑 2 mm 收紧那组
+2026-12-21 08:41 | 5090 | censor-G | 完成 | tmp-censor-results/censor_G | 仅分力器，训练拿住 139/216、压坏 16，测试拿住 59/72、零压坏，比固定力分别少 13、多 1，文具盒 0/24，78 回合曾有不可行解
