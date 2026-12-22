@@ -92,7 +92,11 @@ def solve(model, train, hand, prior=None):
 
     pred = predicted(grid)
     mae = np.abs(pred[:, None, 1:] - train[None, :, 1:]).mean((1, 2))
-    k = int(mae.argmin())
+    # Two repeats often leave a flat L1 optimum. Break ties by centering the
+    # prediction between them, without consulting the validation curve.
+    residual = pred[:, None, 1:] - train[None, :, 1:]
+    tied = np.flatnonzero(mae <= mae.min() + 1e-9)
+    k = int(tied[np.mean(residual[tied] ** 2, axis=(1, 2)).argmin()])
     result = {
         "E_candidate_Pa": float(grid[k] * 1e6),
         "fit_mae_mm": float(mae[k]),
@@ -156,10 +160,20 @@ def identify(r, bank, hashes):
     changes = []
     failed_sensitivity = []
     _, m = geometry(r["name"])
-    for nu in [max(0.01, model["nu"] - 0.08), min(0.46, model["nu"] + 0.08)]:
+    from .press_shape import prepare
+
+    m = prepare(m, r.get("setup", {}))
+    for nu in r.get("nu_range") or [
+        max(0.01, model["nu"] - 0.08),
+        min(0.46, model["nu"] + 0.08),
+    ]:
         try:
             alt = template(
-                m, nu, model["radius_mm"], depths=np.asarray(model["curve"])[:, 0]
+                m,
+                nu,
+                model["radius_mm"],
+                offset_mm=model.get("offset_mm", [0.0, 0.0]),
+                depths=np.asarray(model["curve"])[:, 0],
             )
             q = solve(alt, train, hand)
         except (ValueError, RuntimeError, np.linalg.LinAlgError) as err:
@@ -203,6 +217,8 @@ def identify(r, bank, hashes):
         "E_control_min_Pa": min(leave.values()) if leave else None,
         "E_control_max_Pa": max(leave.values()) if leave else None,
     }
+    if leave and max(leave.values()) > 2 * min(leave.values()):
+        flags.append("去掉单个刚体参考会使 E 跨越两倍以上，当前结果对手指校正敏感")
     if test is not None:
         for field, reason in [
             ("prior_test_mae_mm", "材料先验"),
@@ -253,10 +269,18 @@ def apply(report, bank=None):
             if policy(control["name"]) != {"body": "rigid", "split": "train"}:
                 raise ValueError("共享参考仅可使用训练集刚体")
     for r in rows:
-        if r["summary"]["body"] != "soft" or "model" not in r:
+        shell = "shell" in r.get("setup", {})
+        if r["summary"]["body"] != "soft" or (not shell and "model" not in r):
             continue
         try:
-            identify(r, bank, report["hashes"])
+            if shell:
+                from .press_shell import identify as shell_fit
+
+                if not r.get("mesh", {}).get("thin_shell"):
+                    raise ValueError("指定壳体侧压但网格不符合薄壳条件")
+                shell_fit(r, bank)
+            else:
+                identify(r, bank, report["hashes"])
         except (
             ValueError,
             RuntimeError,

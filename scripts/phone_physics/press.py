@@ -27,7 +27,7 @@ CONFIG = ROOT / "configs/phone_physics/press"
 
 
 def policy(name):
-    from risk_mvp.frontend.phone15 import PHONE19_SOFT_IDS, SPLIT_FILE
+    from risk_mvp.frontend.phone15 import PHONE19_SOFT_IDS, SPLIT_FILE, phone_objects
 
     sid = "ph_" + resolve(name).lower()
     split = read(SPLIT_FILE)
@@ -36,6 +36,15 @@ def policy(name):
     )
     if stage == "test" and os.getenv("FRONTEND_HOLDOUT") != "1":
         raise ValueError("测试物体需显式设置 FRONTEND_HOLDOUT=1")
+    # Keep the published benchmark policy. New captures declare their own class.
+    if (
+        stage == "other"
+        and sid not in phone_objects(include_unsplit=True)
+        and sid not in PHONE19_SOFT_IDS
+    ):
+        meta = INBOX / resolve(name) / "object.json"
+        if meta.is_file() and read(meta).get("body_type") == "soft":
+            return {"split": stage, "body": "soft"}
     return {"split": stage, "body": "soft" if sid in PHONE19_SOFT_IDS else "rigid"}
 
 
@@ -553,6 +562,8 @@ def main(argv):
             SPLIT_FILE,
             ROOT / "risk_mvp/frontend/phone15.py",
             folder / "press_shared.py",
+            folder / "press_shape.py",
+            folder / "press_shell.py",
         ]:
             report["hashes"][str(file.relative_to(ROOT))] = digest(file)
         return run(root, info, sizes, cfg, report, a.episode, a.join, a.hand_profile)

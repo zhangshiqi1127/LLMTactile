@@ -429,3 +429,57 @@ def reconcile(local, episodes, reference):
         near_tie=q["near_tie"],
     )
     return travel_fallback(out, checks)
+
+
+def interrupted_check(data, ft, flow, xyz):
+    """Secondary diagnostic for light, intermittent returns. Never bridge sensor gaps.
+
+    Extract each sign within contact, then compare non-reused near-neighbours.
+    Keep this separate from the full-load, same-contact evidence.
+    """
+    base = data["baseline"]
+    light = {
+        **data,
+        "loaded": (
+            data["loaded"]
+            | (
+                (data["n"] >= 0.4)
+                & (np.linalg.norm(data["f"], axis=1) >= 0.65)
+                & ~base["blocked"]
+                & ~data["saturated"]
+                & ((base["pressure"] > 0).sum(1) >= 3)
+            )
+        ),
+    }
+    blocks = collect(light, ft, flow, xyz)
+    options = []
+    for i, p in blocks.items():
+        if 1 not in p:
+            continue
+        for j, q in blocks.items():
+            if -1 not in q or abs(i - j) > 1:
+                continue
+            a, b = p[1], q[-1]
+            dt = abs(a["time"] - b["time"])
+            gap = np.linalg.norm(np.subtract(a["cop_mm"], b["cop_mm"]))
+            if dt > 3 or gap > 5 or min(a["support"], b["support"]) < 0.6:
+                continue
+            if i != j:
+                t0, t1 = sorted([a["time"], b["time"]])
+                sl = slice(*np.searchsorted(data["t"], [t0, t1]))
+                if (
+                    base["blocked"][sl].any()
+                    or np.diff(data["t"][sl]).max(initial=0) > 0.04
+                ):
+                    continue
+            options.append((i != j, dt + gap / 5, i, j))
+    used = set()
+    rows = []
+    for _, _, i, j in sorted(options):
+        if i in used or j in used:
+            continue
+        pair = comparisons({i: {1: blocks[i][1], -1: blocks[j][-1]}}, travel=True)[0]
+        pair["groups"] = [i, j]
+        rows.append(pair)
+        used.update([i, j])
+    return rows

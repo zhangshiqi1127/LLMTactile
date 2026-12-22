@@ -63,6 +63,16 @@ def target_contact(t, on, z, baseline):
     return sustained(t, active)
 
 
+def loading_suffix(x, tolerance=1.5):
+    """Discard pre-positioning before the last major return, not small hand jitter."""
+    x = np.asarray(x)
+    turns = np.flatnonzero(x - np.minimum.accumulate(x[::-1])[::-1] > tolerance)
+    if not len(turns):
+        return 0
+    j = int(turns[-1])
+    return j + int(np.argmin(x[j:]))
+
+
 def extract(tr, j, k, start, *, visual_confirmation=False):
     zero, noise, free_start, source = tare(tr, start)
     window = tr.meta["loading_windows"][k - 1]
@@ -93,7 +103,10 @@ def extract(tr, j, k, start, *, visual_confirmation=False):
     load = tr.w[keep, 2] - zero[2]
     if contact is None and (noise > 0.25 or np.count_nonzero(load > 1.0) < 6):
         raise ValueError("视频已复核，但腕力支持不足")
-    x, f = lookup(dx, median_filter(load, size=3))
+    # Fitting sorted samples across a backward stroke can collapse a complete
+    # force interval into one displacement. Preserve raw telemetry for audit.
+    start_fit = loading_suffix(dx)
+    x, f = lookup(dx[start_fit:], median_filter(load[start_fit:], size=3))
     if len(x) < 4 or f[-1] - f[0] < max(0.5, 6 * noise):
         raise ValueError("有效信号弱或位移不足")
     rot = orientations(
@@ -120,6 +133,7 @@ def extract(tr, j, k, start, *, visual_confirmation=False):
         "rotation": rot.tolist(),
         "xy": np.c_[x, f].tolist(),
         "clipped_stops": sum(s["clipped"] for s in steps if s["time_s"] <= end),
+        "fit_start_s": float(tr.wt[keep][start_fit]),
         "raw": np.c_[tr.wt[keep], dx, load].tolist(),
     }
 
@@ -136,6 +150,8 @@ def learn(train):
     preload = min(2.0, peak * 0.25)
     noise = max(c["zero_std_N"] for c in train)
     preload = max(preload, 0.15, 3 * noise)
+    # After a long repositioning the retained branch may already be loaded.
+    preload = max(preload, max(c["xy"][0][1] + c["zero_std_N"] for c in train))
     if peak < 0.6 or preload > peak * 0.5:
         raise ValueError("可用载荷相对零点波动太小")
     branches = [register(c, preload) for c in train]
@@ -275,16 +291,24 @@ def asset(result, hashes):
     if summary.get("mass_g"):
         summary["density_kg_m3"] = summary["mass_g"] / 1000 / mesh["volume_m3"]
     if summary["body"] != "soft" or mesh["thin_shell"]:
-        result["issues"].append("按刚体或薄壳处理，仅输出按压响应")
+        if "shell" not in result.get("setup", {}):
+            result["issues"].append("按刚体或薄壳处理，仅输出按压响应")
         return
     from .press_fem import template
+    from .press_shape import prepare
 
+    setup = result.get("setup", {})
+    m = prepare(m, setup)
+    if "core_sigma_mm" in setup:
+        result["core_volume_fraction"] = float(m.volume / mesh["volume_m3"])
+        result["issues"].append("按压使用平滑实体，薄包装的独立刚度未辨识")
     # Restrict the solver to the local contact range. Never extrapolate it over deep strokes.
-    cap = min(2 * result["radius_mm"], 0.6 * mesh["dimensions_mm"][2])
+    cap = min(2 * result["radius_mm"], 0.6 * float(m.extents[2]) * 1000)
     model = template(
         m,
         result["nu_assumed"],
         result["radius_mm"],
+        offset_mm=setup.get("offset_mm", [0.0, 0.0]),
         depths=np.r_[0.25, np.arange(0.5, cap + 0.001, 0.5)],
     )
     sensitivity = profile(model, result["response"])
@@ -342,6 +366,10 @@ def analyze(group, hashes):
             )
             continue
         try:
+            if "fit_start_s" in c and c["fit_start_s"] > c["start_s"] + 0.2:
+                result["issues"].append(
+                    f"第 {c['cycle']} 轮中途回撤，仅使用 {c['fit_start_s']:.2f} 秒后的加载段"
+                )
             c.update(score(response, c))
         except ValueError as err:
             if c["role"] == "fit":
@@ -407,11 +435,17 @@ def collect(root, info, sizes, cfg, report, episode, groups, media):
                 "finger": FINGERS[j],
                 "rate_mm_s": rate,
                 "steps_mm": list(steps),
+                "setup": row.get("setup", {}),
+                "nu_range": row.get("nu_range"),
                 "nu_assumed": row.get("nu_assumed", 0.4),
                 "radius_mm": float(tr.radii[0] * 1000),
                 "cycles": [],
             },
         )
+        if group["setup"] != row.get("setup", {}) or group["nu_range"] != row.get(
+            "nu_range"
+        ):
+            raise ValueError("不能合并摆放或材料假设不同的记录")
         if group["nu_assumed"] != row.get("nu_assumed", 0.4):
             raise ValueError("同物体同条件的 ν 假设不一致")
         report["inputs"].append({**tr.meta, "dataset": cfg["dataset"]})
@@ -509,7 +543,7 @@ def run(root, info, sizes, cfg, report, episode, join=None, profile_path=None):
         if "indentation" in r:
             s = r["summary"]
             print(
-                f"{r['name']}  1–3 N 条件 E {s['E_candidate_Pa'] / 1000:.2f} kPa，假设 ν {s['nu_assumed']}"
+                f"{r['name']}  {s['E_load_range_N'][0]:g}–{s['E_load_range_N'][1]:g} N 条件 E {s['E_candidate_Pa'] / 1000:.2f} kPa，假设 ν {s['nu_assumed']}"
             )
     out = reserve(("press_joint_" if join else "press_") + cfg["dataset"])
     write(out / "hand_profile.json", report["shared_reference"])

@@ -16,6 +16,7 @@ def unit(axis):
 def video(path, views, size, count, *, preview_width=None):
     """Decode AV1 via system ffmpeg. Keep only the regions needed to review the test."""
     boxes = [v[k] for v in views.values() for k in ("finger_box", "object_box")]
+    boxes.extend(b for v in views.values() for b in v.get("support_boxes", []))
     w, h = size
     if not boxes or not all(
         0 <= x < a <= w and 0 <= y < b <= h for x, y, a, b in boxes
@@ -41,7 +42,7 @@ def video(path, views, size, count, *, preview_width=None):
         raise ValueError(f"视频尺寸与标注不一致 {path}")
     x, y = np.maximum(0, np.min(boxes, 0)[:2] - 36) // 2 * 2
     a, b = np.minimum(size, np.max(boxes, 0)[2:] + 36) // 2 * 2
-    filters = f"crop={a-x}:{b-y}:{x}:{y}"
+    filters = f"crop={a - x}:{b - y}:{x}:{y}"
     width, height = a - x, b - y
     if preview_width and width > preview_width:
         height = max(2, round(height * preview_width / width / 2) * 2)
@@ -108,24 +109,39 @@ def flow(images, rects, reused):
     return out
 
 
-def motion(images, origin, views, reused):
-    rects = [
-        np.asarray(v[k]) - origin
-        for v in views.values()
-        for k in ("finger_box", "object_box")
-    ]
+def projected(f, g, axis):
+    delta = g[:, :2] - f[:, :2]
+    vel = delta @ unit(axis)
+    vel[
+        (f[:, 2] > 0.85)
+        | (g[:, 2] > 1.6)
+        | (abs(vel) < 0.65 * np.linalg.norm(delta, axis=1))
+    ] = np.nan
+    return vel
+
+
+def consensus(v):
+    """At least two patches must move in the same direction, with a strict majority."""
+    count = np.sum(np.isfinite(v), axis=1)
+    a = np.ma.median(np.ma.masked_invalid(v), axis=1).filled(np.nan)
+    agree = (v * np.sign(a[:, None]) >= 0.2).sum(1)
+    a[(agree < 2) | (2 * agree <= count)] = np.nan
+    return a
+
+
+def motion(images, origin, views, reused, primary=None):
+    rects = []
+    offsets = {}
+    for name, v in views.items():
+        boxes = [v["finger_box"], v["object_box"], *v.get("support_boxes", [])]
+        offsets[name] = slice(len(rects), len(rects) + len(boxes))
+        rects.extend(np.asarray(boxes) - origin)
     tracks = flow(images, rects, reused)
     result = {}
-    for i, (name, v) in enumerate(views.items()):
-        f, g = tracks[:, 2 * i : 2 * i + 2].transpose(1, 0, 2)
-        delta = g[:, :2] - f[:, :2]
-        axis = unit(v["axis"])
-        vel = delta @ axis
-        # An incoherent group of tracks or largely perpendicular motion is not sliding evidence.
-        vel[
-            (f[:, 2] > 0.85)
-            | (g[:, 2] > 1.6)
-            | (abs(vel) < 0.65 * np.linalg.norm(delta, axis=1))
-        ] = np.nan
-        result[name] = vel
+    for name, v in views.items():
+        f, *others = tracks[:, offsets[name]].transpose(1, 0, 2)
+        speeds = np.column_stack([projected(f, g, v["axis"]) for g in others])
+        if primary is not None:
+            primary[name] = speeds[:, 0]
+        result[name] = speeds[:, 0] if len(others) == 1 else consensus(speeds)
     return result

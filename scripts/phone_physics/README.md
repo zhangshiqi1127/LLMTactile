@@ -4,7 +4,25 @@
 
 [专项指腹摩擦实验](../../docs/phone_friction.md)使用高频触觉与前视相对运动。用 `./identify_physics friction 1218_friction` 生成逐段复核网页和候选力比。
 
-[单指按压与材料参数](../../docs/phone_press.md)支持分步、连续下压和跨记录共享参考。用 `./identify_physics press 数据集名 --objects 物体名` 提取响应，按项目划分仅对三件软体计算等效 E 候选。
+[单指按压与材料参数](../../docs/phone_press.md)支持分步、连续下压和跨记录共享参考。用 `./identify_physics press 数据集名 --objects 物体名` 提取响应，原有清单遵循项目分类，新物体按 object.json 的 body_type 决定是否估计等效 E。
+
+## 新物体整批估计
+
+[12 月 22 日的 8 件候选参数](../../configs/phone_physics/candidates/1222_friction_1.json)仅供仿真初始化，未改动训练清单。复现需要本地原始记录和对应的重建网格。
+
+```bash
+./identify_physics captures 1222_friction_1 1222_press_index \
+  --meshes outputs/phone_mesh/batch_v12 \
+  --hand-profile configs/phone_physics/controls/index_8mm_s_v1.json
+```
+
+- 摩擦与按压的顺序分别填入 `configs/phone_physics/friction` 和 `configs/phone_physics/press` 下的同名 JSON。每件一条摩擦，软体另有一条多轮按压。外观批次名称必须一一对应，软体使用的网格须与按压报告哈希一致。旧批次中缺少新输入的物体请另行处理。
+- 食指动摩擦使用相对光流和三轴触觉。有 `support_boxes` 时至少两个区域同向且占多数，另保留主区域作对照。先用局部匹配，再检查同次接触内往返力方向的半角正切。轻载、相邻接触结果仅作敏感性检查。单次往返只有在剪切反向、时间偏移和主区域检查通过时才导出暂用值。`mu_repeated` 只描述本条记录的重复性。
+- 前两轮拟合，第三轮验算。报告的毫米误差是在同一腕力下，预测和实测指尖相对行程的平均绝对差。手指参考来自 `press_joint_1221_press_index_v11` 的四件训练集刚体拟合轮，按手指、速度、步长和指姿匹配。参考包含物体与接触顺应性，报告同时给出无校正和逐一移除参考的结果。ν 按假设区间中点固定。
+- `setup.rotation_deg` 为 XYZ 外旋角，`offset_mm` 为旋转后压头水平偏移，`core_sigma_mm` 控制包装褶皱的平滑尺度。实体使用球头压入，`press_proxy.ply` 与 `proxy_genesis.json` 配套使用，原外形和 `genesis.json` 保留。另有 `setup.shell` 供横放圆锥杯侧压，`axial_fraction` 从底部起算，`patch_mm` 为接触斑半径。采用固定底边的膜与弯曲模型。杯壁厚度取自网格，E 只适用于该几何、压点和低载区间。
+- 打开 `outputs/phone_physics/captures_<摩擦批次>_v*/index.html` 查看逐段证据。下载 `simulation.zip` 可取 GLB、PLY、参数和配置。未验证整手回放，静摩擦、桌面摩擦、损伤阈值留空。
+
+回归测试使用 `.venv/bin/python -m pytest --import-mode=importlib -o consider_namespace_packages=true -q scripts/phone_physics`，保证测试和被替换的模块使用同一命名空间。
 
 ## 日常操作
 

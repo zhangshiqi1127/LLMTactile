@@ -21,7 +21,7 @@ from .friction_fit import (
     paired_check,
     series,
 )
-from .friction_reciprocal import observe
+from .friction_reciprocal import interrupted_check, observe
 from .friction_video import motion, video
 from .friction_windows import estimate as window_estimate
 from .friction_zero import audit
@@ -167,7 +167,8 @@ def run_episode(root, config, row, info, size):
         root, info, number, size, config["camera"]
     )
     images, origin = video(clip, views, config["size"], size)
-    flows = motion(images, origin, views, reused)
+    primary = {}
+    flows = motion(images, origin, views, reused, primary)
     layout = read(LAYOUT)
     result = dict(episode=number, name=name, channels={}, **meta)
     traces = {}
@@ -240,6 +241,13 @@ def run_episode(root, config, row, info, size):
             "events": events,
             "pairs": pairs,
         }
+        if views[finger].get("support_boxes"):
+            masked = flows[finger].copy()
+            masked[(ft < stage[0]) | (ft > stage[1])] = np.nan
+            result["channels"][finger].update(
+                primary_pairs=observe(data, ft, primary[finger]),
+                interrupted_pairs=interrupted_check(data, ft, masked, args[-1]),
+            )
         ids = np.searchsorted(t, ft)
         traces[finger] = np.column_stack(
             (
