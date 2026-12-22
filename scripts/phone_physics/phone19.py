@@ -12,7 +12,7 @@ from pathlib import Path
 import numpy as np
 
 from risk_mvp.frontend.phone15 import (
-    MANIFEST,
+    PHONE19_MANIFEST as MANIFEST,
     PHONE19_SOFT_IDS,
     SOFT_TAU_PCT,
     phone_objects,
@@ -223,7 +223,7 @@ def combine(slides, presses):
                 raise ValueError(f"{ds} 物体或序号不符")
             by_name[r["name"]].append((ds, r))
     soft = {r["name"]: r for r in presses["results"] if r["summary"]["body"] == "soft"}
-    objects = phone_objects(include_unsplit=True)
+    objects = phone_objects(MANIFEST, include_unsplit=True)
     catalog = {o["id"]: o for o in read(MANIFEST)["objects"]}
     if len(objects) != 19 or {Path(o["glb"]).stem for o in objects.values()} != set(
         by_name

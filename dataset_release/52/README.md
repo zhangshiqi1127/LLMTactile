@@ -1,0 +1,42 @@
+# 52 件物体的模型与仿真参数
+
+**27 件手机重建，25 件保留原仿真资产。** 相对[上一版](../51/README.md)替换 7 件，新增喷雾瓶。保留原 15 件实物的 12 训、3 测划分，另外 12 件实物未分组。手机实物有 7 件软体候选，原训练与评估规则不变。
+
+[52 件完整清单](manifest.json) · [27 件实物交互参数](interaction_candidates.json) · [本批参数 CSV](parameters.csv) · [损伤区间](damage-ranking.json)
+
+本地打开 [8 件实物交互页](index.html) 可旋转模型、看灰模与贴图、检查拟合及留出视角，并对照软体压入曲线。[贴图修订前后](textures.html) 对比毛绒玩具、草莓和饮料罐。[全部 52 件等比例图](../../docs_progress/index.html#dataset-52) 以 XHand 为参照。GitHub 文件页只展示源码，下载时请保留相邻目录。
+
+## 本次更新
+
+点击预览图查看各留出视角的实拍、初始投影和优化投影。点击物体名下载 GLB。E 单位为 kPa，ν 为假设区间中点。
+
+| 预览 | 实物 | 沿用 ID 或新增 | 称重 g | 食指 μ | E | ν |
+|---|---|---|---:|---:|---:|---:|
+| [<img src="views/Strawberry/preview.jpg" width="152" alt="草莓">](views/Strawberry/comparison.jpg) | [草莓](phone_mesh/Strawberry/Strawberry.glb) | 012_strawberry | 15.66 | 0.792 | — | — |
+| [<img src="views/pear/preview.jpg" width="152" alt="梨">](views/pear/comparison.jpg) | [梨](phone_mesh/pear/pear.glb) | new_05 | 299.39 | 0.296 | — | — |
+| [<img src="views/Biscuit_carton/preview.jpg" width="152" alt="饼干纸盒">](views/Biscuit_carton/comparison.jpg) | [饼干纸盒](phone_mesh/Biscuit_carton/Biscuit_carton.glb) | new_09 | 80.09 | 0.435 | — | — |
+| [<img src="views/thin_plastic_cup/preview.jpg" width="152" alt="薄塑料杯">](views/thin_plastic_cup/comparison.jpg) | [薄塑料杯](phone_mesh/thin_plastic_cup/thin_plastic_cup.glb) | new_13 | 11.44 | 0.692 | 144174.67 | 0.36 |
+| [<img src="views/Cupcake/preview.jpg" width="152" alt="纸杯蛋糕">](views/Cupcake/comparison.jpg) | [纸杯蛋糕](phone_mesh/Cupcake/Cupcake.glb) | new_27 | 64.85 | 0.914 | 538.31 | 0.25 |
+| [<img src="views/Stuffed_toy/preview.jpg" width="152" alt="香蕉毛绒玩具">](views/Stuffed_toy/comparison.jpg) | [香蕉毛绒玩具](phone_mesh/Stuffed_toy/Stuffed_toy.glb) | new_28，原毛绒兔 | 38.53 | 0.907（暂用） | 14.22 | 0.22 |
+| [<img src="views/Aluminum_beverage_can/preview.jpg" width="152" alt="含内容物饮料罐">](views/Aluminum_beverage_can/comparison.jpg) | [铝饮料罐](phone_mesh/Aluminum_beverage_can/Aluminum_beverage_can.glb) | ext_007_empty_can，原空罐 | 347.25 | 0.326 | — | — |
+| [<img src="views/Spray_bottle/preview.jpg" width="152" alt="喷雾瓶">](views/Spray_bottle/comparison.jpg) | [喷雾瓶](phone_mesh/Spray_bottle/Spray_bottle.glb) | phone_spray_bottle，新增 | 52.50 | 0.381 | — | — |
+
+## 使用与限制
+
+- 本批模型在 [phone_mesh](phone_mesh) 下，每件有带纹理的 GLB、OBJ/MTL 和贴图、闭合 PLY、称重与尺寸、辨识明细和 Genesis 参数。以米为单位，GLB 的 +Y 向上，物理网格和 OBJ 的 +Z 向上。模型采用包围盒中心为原点。
+- 运行时读当前清单的 asset_paths。旧资产依次在 root_path 相对目录和仓库根目录解析。原始文件与参考摩擦保留用于追溯，交互选用值见 interaction_candidates.json 的 selected。食指 μ 来自 1222_friction_1 的滑动记录，不能直接用于静摩擦或桌面。玩具只有一组有效往返。梨的等效密度约 2115 kg/m³，尺寸与质量仍需复核。
+- 1222_press_index 只约束相应载荷下的等效响应。薄杯的结果依赖壁厚与侧压模型，蛋糕的结果受包装、接触位置及参考选择影响。四面体文件含 vertices_m 和 tetrahedra。蛋糕和玩具的四面体来自 press_proxy.ply，须用 proxy_genesis.json 保持质量。薄杯用原薄壳及 genesis.json。三者均通过静态网格检查，尚未验证整手 FEM 抓取。
+- 7 件替换物沿用历史仿真损伤区间，含内容物饮料罐与旧空罐差别尤其大。喷雾瓶使用坚固物体类别的 15–40 N 占位区间。没有用这些值标注实测损伤或新软体的形变阈值。
+- 当前 27 件实物中有 25 件选用食指滑动候选值，包含试用值。猕猴桃和小面包保留参考值。7 件软体候选包括厨房海绵、小面包、捏捏玩具、豆腐及上表 3 件。原 phone15 评测仍使用原来的 3 件软体。
+
+## 校验与完整导出
+
+在仓库根目录使用项目 Python 环境。新增 8 件可直接读取。完整导出还需要 Git LFS 中的 51 件历史底包，脚本会核对旧版校验和、最新清单、全部资产路径与导出的 ZIP。
+
+```bash
+git lfs pull --include="dataset_release/51/*.zip"
+.venv/bin/python dataset_release/52/verify_package.py
+.venv/bin/python dataset_release/52/verify_package.py --export outputs/dataset_52_assets_parameters_phone27_v1.zip
+```
+
+解压后以 dataset_release/52/manifest.json 为准。历史快照仅用于追溯。目录内的 build.py 无参数时从已跟踪的 8 件资产重建清单，gallery.py 更新展示页。需要重新从本地成果打包时，两个脚本均可指定 --mesh outputs/phone_mesh/batch_v12，build.py 还需 --physics outputs/phone_physics/captures_1222_friction_1_v2。原始手机视频、遥操作记录与中间缓存不随仓库分发。

@@ -1,5 +1,7 @@
 # 真机接触记录与仿真参数
 
+[当前 27 件实物的参数与外观](../../dataset_release/52/README.md) 已包含 1222 两批记录。phone19 命令固定读取历史 19 件清单，供复算。
+
 [材料辨识复核和受控标定](../../docs/phone_material_calibration.md)支持分开检查指腹与桌面摩擦、静态 FEM 夹压和规则试样的 E、ν。运行 `./identify_physics calibrate --init 物体名` 可创建采集模板。
 
 [专项指腹摩擦实验](../../docs/phone_friction.md)使用高频触觉与前视相对运动。用 `./identify_physics friction 1218_friction` 生成逐段复核网页和候选力比。

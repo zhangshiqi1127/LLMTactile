@@ -1,0 +1,285 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>实物重建 · 8 件外观与接触参数</title>
+<style>
+*{box-sizing:border-box}
+body{margin:0;background:#f6f5f0;color:#173732;font:15px/1.65 system-ui,sans-serif}
+main{max-width:1300px;margin:auto;padding:34px 4vw 50px}
+header,.bar,nav,.links{display:flex;align-items:center;justify-content:space-between;flex-wrap:wrap;gap:10px}
+h1,h2,p,figure{margin:0}h1{font-size:clamp(25px,3vw,36px);font-weight:630;letter-spacing:-.035em}
+h2{font-size:23px;font-weight:620}a{color:#146157;text-underline-offset:4px}
+small,#source,#hint,footer{color:#58716a;font-size:13px}
+.tag{font:600 12px/1.6 monospace;color:#94542e;letter-spacing:.09em}
+nav{justify-content:flex-start;gap:7px;margin:22px 0 16px}
+button{font:inherit;color:inherit;border:1px solid #c9d3cb;border-radius:7px;cursor:pointer;padding:6px 12px;background:#fff8}
+button:hover{background:#e4eee7}button[aria-pressed="true"]{background:#16594f;color:white;border-color:#16594f}
+.grid{display:grid;grid-template-columns:1.36fr 1fr;gap:16px}
+.box{min-width:0;padding:21px;background:#fff;border:1px solid #dbe0d9;border-radius:13px}
+.stage{display:flex;flex-direction:column;background:#eeeee8;position:relative}
+canvas{flex:1;display:block;width:100%;min-height:330px;height:0;touch-action:none;cursor:grab}
+canvas:active{cursor:grabbing}
+#still{width:100%;margin:auto}
+#facts{display:grid;grid-template-columns:1fr 1fr;gap:12px 16px;margin:20px 0}
+#facts div{border-top:1px solid #dbe0d9;padding-top:8px}
+#facts strong{display:block;font-weight:550;font-size:18px;font-variant-numeric:tabular-nums}
+#note{font-size:14px;color:#80461c;border-left:3px solid #bc8d54;padding-left:12px}
+.links{justify-content:flex-start;gap:14px;font-size:14px;margin-top:16px}
+.bar button{font-size:13px;padding:5px 10px}
+#press,.pair{margin-top:16px}
+#press svg{display:block;width:100%;max-height:240px;max-width:640px}
+#press p{max-width:370px}
+.pair{display:grid;grid-template-columns:1fr 1fr;gap:16px}
+.pair img{display:block;width:100%;margin-top:12px}
+footer{margin-top:22px;border-top:1px solid #ccd6cd;padding-top:14px}
+@media(max-width:820px){.grid,.pair{grid-template-columns:1fr}main{padding:18px 3vw}.box{padding:15px}canvas{min-height:285px}nav{gap:6px}button{font-size:14px;padding:6px 9px}}
+</style>
+<main>
+<header><div><div class="tag">实物资产库　/　2026.12.22</div><h1>外观与接触参数</h1></div>
+<div class="links"><a href="../../docs_progress/index.html#dataset-52">全部 52 件</a><a href="textures.html">贴图修订对比</a><a href="parameters.csv" download>下载 8 件参数</a></div></header>
+<nav aria-label="切换物体"></nav>
+<div class="grid">
+<section class="stage box">
+<div class="bar"><small id="version"></small><div><button id="clay" aria-pressed="false">灰模</button> <button id="flat" aria-pressed="false">仅贴图</button> <button id="reset">复位</button></div></div>
+<canvas aria-label="拖动旋转模型"></canvas><img hidden id="still" alt="多角度渲染">
+<div class="bar"><span id="hint" role="status">载入模型中…</span><a id="download" download>下载 GLB</a></div>
+</section>
+<section class="box"><div id="source" class="tag"></div><h2 id="name"></h2>
+<section id="facts"></section><p id="note"></p><div id="links" class="links"></div></section>
+</div>
+<section id="press" class="box" hidden><div class="bar"><div><h2>低载按压</h2><p id="pressNote"></p></div><svg viewBox="0 0 540 185" role="img" aria-label="留出轮实测与模型预测压入量"></svg></div></section>
+<div class="box" style="margin-top:16px"><div class="bar"><h2>逐视角对照</h2><span id="score"></span></div>
+<p id="method"></p><small>每组从左到右依次为实拍、初始模型、优化模型。点击图片可放大。轮廓重叠度只衡量投影与分割的一致程度。</small>
+<div class="pair"><figure><b>留出视角</b><a target="_blank" rel="noopener"><img alt="留出帧对比"></a></figure>
+<figure><b>拟合视角</b><a target="_blank" rel="noopener"><img alt="用于拟合的实拍对比"></a></figure></div></div>
+<footer>尺寸来自重建与尺量，质量来自称重。密度按封闭体积换算。食指滑动摩擦不适用于静摩擦或桌面。损伤力为仿真区间，喷雾瓶取类别默认值，其余沿用旧设置。软体 E 为条件等效值，泊松比取假设区间中点。新资产暂未完成整手抓取验证。</footer>
+</main>
+<script>
+function meshRenderer(gl){
+const vs=`#version 300 es
+layout(location=0) in vec3 pos;
+layout(location=1) in vec3 normal;
+layout(location=2) in vec2 uv;
+uniform vec2 angle,scale;
+uniform float radius;
+out vec2 st;
+out vec3 n,viewPos;
+void main(){
+  vec2 c=cos(angle),s=sin(angle);
+  mat3 yaw=mat3(c.x,0.,s.x, 0.,1.,0., -s.x,0.,c.x);
+  mat3 pitch=mat3(1.,0.,0., 0.,c.y,s.y, 0.,-s.y,c.y);
+  mat3 r=pitch*yaw;
+  vec3 p=r*pos/radius;
+  gl_Position=vec4(p.xy*scale,-.3*p.z,1.-p.z*.115);
+  st=uv; n=r*normal; viewPos=p;
+}`;
+const fs=`#version 300 es
+precision highp float;
+in vec2 st;
+in vec3 n,viewPos;
+uniform sampler2D skin,normalMap;
+uniform bool relief;
+uniform float metal,rough;
+uniform bool clay,unlit;
+uniform float opacity;
+out vec4 color;
+void main(){
+ vec3 N=normalize(n),L=normalize(vec3(-.65,.86,.74));
+ if(relief && !clay && !unlit){
+   vec3 dp=dFdx(viewPos),dq=dFdy(viewPos);
+   vec2 ux=dFdx(st),uy=dFdy(st);
+   float det=ux.x*uy.y-ux.y*uy.x;
+   vec3 map=texture(normalMap,st).xyz*2.-1.;
+   if(abs(det)>1.e-12){
+     vec3 T=normalize((dp*uy.y-dq*ux.y)*sign(det));
+     T=normalize(T-N*dot(T,N));
+     vec3 B=cross(N,T)*sign(det);
+     N=normalize(T*map.x+B*map.y+N*map.z);
+   }
+ }
+ float d=max(dot(N,L),0.),rim=max(dot(N,normalize(vec3(.75,.5,-.2))),0.);
+ float spec=pow(max(dot(N,normalize(L+vec3(0,0,1))),0.),42.);
+ vec3 rgb=clay ? vec3(.84,.82,.77)*(.47+.57*d+.27*rim)+.04*spec :
+ texture(skin,st).rgb*(.82+.24*d+.15*rim)+.092*spec;
+ if(!clay && relief){
+   float fuzz=clamp((rough-.6)/.35,0.,1.);
+   float edge=1.-clamp(N.z,0.,1.);
+   rgb+=vec3(.065*edge*edge*fuzz-.072*fuzz*spec);
+ }
+ if(!clay && metal>0.){
+   vec3 R=reflect(vec3(0.,0.,-1.),N);
+   float stripe=pow(max(0.,1.-abs(R.x+.68)),mix(32.,6.,rough));
+   float edge=1.-clamp(N.z,0.,1.);
+   rgb+=metal*(.55*stripe+.23*edge*edge-.115);
+ }
+ float a=1.;
+ if(!clay && opacity<1.){
+   float edge=pow(1.-clamp(N.z,0.,1.),2.);
+   a=mix(opacity,1.,edge);
+   rgb+=.65*spec+.10*edge;
+ }
+ color=vec4(unlit ? texture(skin,st).rgb : rgb,a);
+}`;
+const program=gl.createProgram();
+for(let [type,src] of [[gl.VERTEX_SHADER,vs],[gl.FRAGMENT_SHADER,fs]]){
+ const s=gl.createShader(type);gl.shaderSource(s,src);gl.compileShader(s);
+ if(!gl.getShaderParameter(s,gl.COMPILE_STATUS))throw Error(gl.getShaderInfoLog(s));
+ gl.attachShader(program,s)
+}
+gl.linkProgram(program);
+if(!gl.getProgramParameter(program,gl.LINK_STATUS))throw Error(gl.getProgramInfoLog(program));
+gl.useProgram(program);gl.enable(gl.DEPTH_TEST);gl.enable(gl.CULL_FACE);
+const loc=k=>gl.getUniformLocation(program,k);
+// The export has one indexed primitive, a base PNG and optional tangent normal PNG.
+async function load(asset){
+ const buf=Uint8Array.from(atob(asset),c=>c.charCodeAt(0)),len=new DataView(buf.buffer).getUint32(12,true);
+ const file=JSON.parse(new TextDecoder().decode(buf.slice(20,20+len))),prim=file.meshes[0].primitives[0];
+ const block=i=>{let v=file.bufferViews[i],start=28+len+(v.byteOffset||0);return buf.subarray(start,start+v.byteLength)};
+ const buffers=[];
+ const buffer=()=>{const b=gl.createBuffer();buffers.push(b);return b};
+ const vao=gl.createVertexArray();gl.bindVertexArray(vao);
+ for(let [idx,key] of ['POSITION','NORMAL','TEXCOORD_0'].entries()){
+   const a=file.accessors[prim.attributes[key]];
+   gl.bindBuffer(gl.ARRAY_BUFFER,buffer());gl.bufferData(gl.ARRAY_BUFFER,block(a.bufferView),gl.STATIC_DRAW);
+   gl.vertexAttribPointer(idx,idx==2?2:3,gl.FLOAT,false,0,0);gl.enableVertexAttribArray(idx);
+ }
+ const indices=file.accessors[prim.indices];
+ gl.bindBuffer(gl.ELEMENT_ARRAY_BUFFER,buffer());gl.bufferData(gl.ELEMENT_ARRAY_BUFFER,block(indices.bufferView),gl.STATIC_DRAW);
+ async function loadMap(slot){
+   const img=file.images[file.textures[slot.index].source];
+   const bitmap=await createImageBitmap(new Blob([block(img.bufferView)],{type:img.mimeType}),{colorSpaceConversion:'none'});
+   const tex=gl.createTexture();gl.bindTexture(gl.TEXTURE_2D,tex);
+   gl.texImage2D(gl.TEXTURE_2D,0,gl.RGB,gl.RGB,gl.UNSIGNED_BYTE,bitmap);gl.generateMipmap(gl.TEXTURE_2D);
+   for(const key of [gl.TEXTURE_WRAP_T,gl.TEXTURE_WRAP_S])gl.texParameteri(gl.TEXTURE_2D,key,gl.CLAMP_TO_EDGE);
+   bitmap.close();
+   return tex;
+ }
+ const material=file.materials[prim.material],pbr=material.pbrMetallicRoughness;
+ const tex=await loadMap(pbr.baseColorTexture);
+ const normalMap=material.normalTexture?await loadMap(material.normalTexture):null;
+ const opacity=material.alphaMode==='BLEND'?material.pbrMetallicRoughness.baseColorFactor[3]:1;
+ return {vao,tex,opacity,normalMap,metal:pbr.metallicFactor??0,rough:pbr.roughnessFactor??.56,count:indices.count,dispose(){
+   if(normalMap)gl.deleteTexture(normalMap);
+   gl.deleteTexture(tex); gl.deleteVertexArray(vao); buffers.forEach(b=>gl.deleteBuffer(b));
+ }};
+}
+function paint(active,radius,yaw,pitch,zoom,clay,unlit=false){
+ if(!active)return;
+ const canvas=gl.canvas;
+ gl.viewport(0,0,canvas.width,canvas.height);
+ gl.clear(gl.COLOR_BUFFER_BIT|gl.DEPTH_BUFFER_BIT);
+ gl.bindVertexArray(active.vao);
+ gl.activeTexture(gl.TEXTURE1);gl.bindTexture(gl.TEXTURE_2D,active.normalMap||active.tex);
+ gl.activeTexture(gl.TEXTURE0);gl.bindTexture(gl.TEXTURE_2D,active.tex);
+ gl.uniform1i(loc('normalMap'),1);gl.uniform1i(loc('relief'),!!active.normalMap);
+ gl.uniform1f(loc('rough'),active.rough);gl.uniform1f(loc('metal'),active.metal);
+ const f=.86*zoom*Math.min(canvas.width,canvas.height);
+ gl.uniform2f(loc('scale'),f/canvas.width,f/canvas.height);
+ gl.uniform2f(loc('angle'),yaw,pitch);
+ gl.uniform1f(loc('radius'),radius);gl.uniform1i(loc('clay'),clay);
+ gl.uniform1i(loc('unlit'),unlit);
+ gl.uniform1f(loc('opacity'),active.opacity);
+ const clear=!clay && active.opacity<1;
+ const draw=()=>gl.drawElements(gl.TRIANGLES,active.count,gl.UNSIGNED_INT,0);
+ if(!clear){draw();return}
+ // Approximate a clear shell by compositing its far and near visible surfaces.
+ // Each depth prepass is independent of triangle order.
+ gl.enable(gl.BLEND);
+ gl.blendFuncSeparate(gl.SRC_ALPHA,gl.ONE_MINUS_SRC_ALPHA,gl.ONE,gl.ONE_MINUS_SRC_ALPHA);
+ for(const far of [true,false]){
+   gl.clearDepth(far?0:1);gl.clear(gl.DEPTH_BUFFER_BIT);
+   gl.depthFunc(far?gl.GREATER:gl.LESS);
+   gl.colorMask(false,false,false,false);draw();
+   gl.colorMask(true,true,true,true);gl.depthFunc(gl.EQUAL);draw();
+ }
+ gl.disable(gl.BLEND);gl.depthFunc(gl.LESS);
+}
+return {load,paint};
+}
+
+const data=[{"id": "012_strawberry", "name": "Strawberry", "title": "草莓", "dim": "35 × 27.4 × 29", "mass": "15.66", "mu": "0.792", "density": "1072.6", "damage": "3–12", "E": "—", "nu": "—", "groups": 7, "review": ["往返组间范围较宽"], "prior": "草莓", "version": "Strawberry_v4", "iou": 0.9153322850604825, "holdout": 9, "texture": [3072, 1536], "note": "果蒂只使用端面特写，按色差去除斜视图重复叶片。籽粒与叶脉为表面凹凸近似，叶片没有独立悬空网格。", "curve": null}, {"id": "new_05", "name": "pear", "title": "梨", "dim": "65.5 × 67.1 × 66.8", "mass": "299.39", "mu": "0.296", "density": "2114.5", "damage": "8–35", "E": "—", "nu": "—", "groups": 9, "review": ["等效密度偏高，请核对称重与外形尺寸"], "prior": "梨", "version": "pear_v2", "iou": 0.9726232754653001, "holdout": 8, "texture": [3072, 1536], "note": "", "curve": null}, {"id": "new_09", "name": "Biscuit_carton", "title": "饼干纸盒", "dim": "160 × 92 × 30", "mass": "80.09", "mu": "0.435", "density": "185.1", "damage": "2–12", "E": "—", "nu": "—", "groups": 7, "review": [], "prior": "饼干食品纸盒（替代薄纸盒）", "version": "Biscuit_carton_v4", "iou": 0.9489779585009369, "holdout": 5, "texture": [3072, 1536], "note": "按三轴尺寸和包装折边约束，六面图案用实拍四角透视校正。背面短边来自斜视照片，清晰度有限。", "curve": null}, {"id": "new_13", "name": "thin_plastic_cup", "title": "薄塑料杯", "dim": "98 × 98 × 120", "mass": "11.44", "mu": "0.692", "density": "573.2", "damage": "1–8", "E": "144174.67", "nu": "0.36", "groups": 7, "review": ["轻载及邻近接触对照 0.578，结果随筛选变化", "整段方向法为 0.592，此处采用接触位置匹配的局部值", "杯壁等效 E 对厚度和压点敏感"], "prior": "薄塑料杯", "version": "thin_plastic_cup_v3", "iou": 0.9298301935801557, "holdout": 5, "texture": [3072, 1536], "note": "按杯口、杯底椭圆拟合锥度，保留卷边、环筋和内腔。壁厚约 0.53 mm 和透明度为建模假设。", "curve": {"load": [1.75, 2.0, 2.25, 2.5, 2.75, 3.0], "test": [0.0, 0.8333048621769521, 1.7345400621833855, 2.3573180289326174, 2.7583406840505544, 3.1031268974401565], "pred": [0.0, 0.6561351436503187, 1.2553749593871615, 1.9119212193407311, 2.4900723090943355, 3.1926558220430366], "err": 0.2919057860947686, "nu": [0.3, 0.42]}}, {"id": "new_27", "name": "Cupcake", "title": "纸杯蛋糕", "dim": "72 × 72 × 80", "mass": "64.85", "mu": "0.914", "density": "493.7", "damage": "2–10", "E": "538.31", "nu": "0.25", "groups": 6, "review": ["局部配对 2 组，中位数 0.668，与整段方向法有分歧", "轻载及邻近接触对照 0.731，结果随筛选变化", "E 对手指参考敏感，优先参考实测力程曲线", "行程误差未优于重复轮均值"], "prior": "杯子蛋糕", "version": "Cupcake_v4", "iou": 0.9054033651489118, "holdout": 6, "texture": [3072, 1536], "note": "底托褶皱和上层折纸用周期截面近似，连同蛋糕组成一个封闭网格。折纸内侧和褶皱间隙没有独立测量。", "curve": {"load": [1.0, 1.25, 1.5, 1.75, 2.0, 2.25, 2.5, 2.75, 3.0], "test": [0.0, 0.17840674225332442, 0.5499913224215973, 1.0487858797595404, 1.1941587028378002, 1.384576919377146, 1.7087856595684698, 2.087234491581743, 2.510599192285717], "pred": [0.0, 0.3809199043315521, 0.7185652657203581, 0.983272442543311, 1.2567336357069596, 1.4672707470490347, 1.7351143026078366, 1.9245626879666728, 2.2384434965206066], "err": 0.13037818069422666, "nu": [0.15, 0.35]}}, {"id": "new_28", "name": "Stuffed_toy", "title": "香蕉毛绒玩具", "dim": "170 × 127 × 84", "mass": "38.53", "mu": "0.907", "density": "59.9", "damage": "60–180", "E": "14.22", "nu": "0.22", "groups": 1, "review": ["仅一组有效往返，无法逐组留出，仅供试用", "往返压力中心距离中位数 12.3 mm，接触法向可能变化"], "prior": "小毛绒兔", "version": "Stuffed_toy_v8", "iou": 0.889749693464307, "holdout": 6, "texture": [3072, 1536], "note": "笑脸、标签取自正反照片，绒面和脚掌用各自实拍的局部毛纹补全。绒毛为表面细节，标签未单独建模，前后跨度含双脚。", "curve": {"load": [1.0, 1.25, 1.5, 1.75, 2.0, 2.25, 2.5, 2.75, 3.0], "test": [0.0, 1.541094908763391, 2.460559879623535, 3.8997026832770665, 5.095350640582481, 5.730219331340706, 6.1623214647623925, 7.922146567077103, 8.676119789941211], "pred": [0.0, 1.3653053958021237, 2.6349918769672103, 3.8080407175230713, 4.974932725020414, 6.0412810542507085, 7.126164567026623, 8.1042517099354, 9.186008664146375], "err": 0.31615002923233737, "nu": [0.1, 0.34]}}, {"id": "ext_007_empty_can", "name": "Aluminum_beverage_can", "title": "铝饮料罐（含内容物）", "dim": "57 × 57 × 116", "mass": "347.25", "mu": "0.326", "density": "1369.8", "damage": "12–55", "E": "—", "nu": "—", "groups": 5, "review": ["局部配对 2 组，中位数 0.619，与整段方向法有分歧", "往返组间范围较宽"], "prior": "空铝饮料罐（候选）", "version": "Aluminum_beverage_can_v6", "iou": 0.9173331007655218, "holdout": 7, "texture": [3072, 1536], "note": "沿视频环绕顺序还原两处品牌字样、两侧蜂巢和背面条码。卷边按截面单独着色，拉环和罐底取自端面实拍。反射与拉环高度未实测。", "curve": null}, {"id": "phone_spray_bottle", "name": "Spray_bottle", "title": "喷雾瓶", "dim": "36 × 36 × 134", "mass": "52.50", "mu": "0.381", "density": "575.0", "damage": "15–40", "E": "—", "nu": "—", "groups": 6, "review": ["轻载及邻近接触对照 0.442，结果随筛选变化"], "prior": null, "version": "Spray_bottle_v2", "iou": 0.9335760835656723, "holdout": 5, "texture": [3072, 1536], "note": "外形按瓶身、肩部、旋盖和罩壳分段拟合。正面、说明和条码分区展开。透明罩内喷头保留照片外观。", "curve": null}];
+const el=s=>document.querySelector(s), canvas=el('canvas'), gl=canvas.getContext('webgl2',{alpha:true,antialias:true});
+let renderer, row, active, radius, elevation, yaw, pitch, zoom, mode='';
+if(gl){try{renderer=meshRenderer(gl)}catch(e){console.warn(e)}}
+function draw(){
+ if(!active)return;
+ const scale=Math.min(2,devicePixelRatio), w=Math.round(canvas.clientWidth*scale), h=Math.round(canvas.clientHeight*scale);
+ if(canvas.width!==w||canvas.height!==h){canvas.width=w;canvas.height=h}
+ renderer.paint(active,radius,yaw,pitch,zoom,mode==='clay',mode==='flat')
+}
+function reset(){yaw=-.27;pitch=elevation;zoom=1;draw()}
+function fallback(){
+ canvas.style.display='none';el('#still').hidden=false;el('#hint').textContent='当前显示多角度预览，交互需要 WebGL 2。';
+ document.querySelectorAll('.stage button').forEach(b=>b.disabled=true)
+}
+async function showModel(name,asset,r,p){
+ if(row.name!==name)return;
+ try{
+  const model=await renderer.load(asset);
+  if(row.name!==name){model.dispose();return}
+  if(active)active.dispose();
+  active=model;radius=r;elevation=p;
+  canvas.style.display='block';el('#still').hidden=true;
+  document.querySelectorAll('.stage button').forEach(b=>b.disabled=false);
+  el('#hint').textContent='拖动旋转 · 滚轮缩放 · 双击复位';reset();
+ }catch(e){if(row.name===name)fallback()}
+}
+function chart(c){
+ el('#press').hidden=!c;
+ if(!c)return;
+ const n=c.load.length, end=Math.ceil(1.03*Math.max(...c.pred,...c.test)*2)/2;
+ const x=i=>44+466*(c.load[i]-c.load[0])/(c.load[n-1]-c.load[0]), y=v=>150-113*v/end;
+ let s='<g font-size="12" fill="#50665d" text-anchor="middle">';
+ for(let i=0;i<=4;i++){
+  const v=end*i/4;
+  s+='<path d="M44 '+y(v)+'H510" stroke="#dce5dd"/><text x="20" y="'+(y(v)+4)+'">'+(+v.toFixed(2))+'</text>'
+ }
+ c.load.forEach((a,i)=>{if(!(i%2)||i===n-1)s+='<text x="'+x(i)+'" y="173">'+a+' N</text>'});
+ s+='<text x="60" y="17">压入量 mm</text>';
+ for(const [values,col,label,cx] of [[c.test,'#146157','留出轮实测',350],[c.pred,'#c45a23','模型预测',465]]){
+  s+='<text fill="'+col+'" x="'+cx+'" y="17">'+label+'</text><polyline fill="none" stroke-width="2.5" stroke="'+col+'" points="'+values.map((v,i)=>x(i)+','+y(v)).join(' ')+'"/>';
+  values.forEach((v,i)=>s+='<circle r="3" fill="'+col+'" cx="'+x(i)+'" cy="'+y(v)+'"/>')
+ }
+ el('#press svg').innerHTML=s+'</g>';
+ el('#pressNote').textContent='相对 '+c.load[0]+' N 起点的压入量，留出轮平均绝对误差 '+c.err.toFixed(3)+' mm。泊松比假设区间为 '+c.nu.join('–')+'。';
+}
+function render(){
+ row=data.find(d=>d.name===location.hash.slice(1))||data[0];
+ const d=row, path='phone_mesh/'+d.name+'/', view='views/'+d.name+'/';
+ document.querySelectorAll('nav button').forEach((b,i)=>b.setAttribute('aria-pressed',data[i]===d));
+ el('#name').textContent=d.title;
+ el('#source').textContent=d.id+'　/　'+(d.prior?'替换 '+d.prior:'新增实物');
+ el('#version').textContent=d.version+'　·　'+(d.curve?'软体候选':'刚体');
+ el('#download').href=path+d.name+'.glb';
+ const fields=[['质量 · g',d.mass],['等效密度 · kg/m³',d.density],['尺寸 · mm',d.dim],['食指滑动 μ · '+d.groups+' 组',d.mu],['贴图 · px',d.texture.join(' × ')],['仿真损伤区间 · N',d.damage]];
+ if(d.curve)fields.push(['等效 E · kPa',d.E],['假设 ν',d.nu]);
+ el('#facts').replaceChildren();
+ for(const [label,value] of fields){
+  const cell=document.createElement('div');
+  for(const [tag,text] of [['small',label],['strong',value]]){const a=document.createElement(tag);a.textContent=text;cell.append(a)}
+  el('#facts').append(cell)
+ }
+ el('#note').textContent=d.review.join('。');el('#note').hidden=!d.review.length;
+ el('#links').replaceChildren();
+ for(const [file,title] of [['physics.json','辨识明细'],['genesis.json','仿真配置'],[d.name+'_surface.ply','物理网格'],['skin.png','贴图'],...(d.curve?[['candidate_tets.npz','四面体']]:[]),...(d.curve&&d.name!=='thin_plastic_cup'?[['proxy_genesis.json','代理配置']]:[])]){
+  const a=document.createElement('a');a.href=path+file;a.textContent=title;el('#links').append(a)
+ }
+ chart(d.curve);
+ el('#method').textContent=d.note;el('#score').textContent=d.holdout+' 个留出视角　·　轮廓 IoU '+(100*d.iou).toFixed(1)+'%';
+ document.querySelectorAll('figure a').forEach((a,i)=>a.querySelector('img').src=a.href=view+(i?'photos':'comparison')+'.jpg');
+ el('#still').src=view+'preview.jpg';
+ if(!renderer){fallback();return}
+ el('#hint').textContent='载入中…';if(active){active.dispose();active=null}
+ gl.clear(gl.COLOR_BUFFER_BIT|gl.DEPTH_BUFFER_BIT);
+ const script=document.createElement('script');script.src=view+'model.js';script.onerror=()=>{if(row===d)fallback()};script.onload=()=>script.remove();document.body.append(script)
+}
+for(const d of data){const b=document.createElement('button');b.textContent=d.title;b.onclick=()=>location.hash=d.name;el('nav').append(b)}
+for(const m of ['clay','flat'])el('#'+m).onclick=()=>{mode=mode===m?'':m;for(const v of ['clay','flat'])el('#'+v).setAttribute('aria-pressed',v===mode);draw()};
+canvas.onpointerdown=e=>canvas.setPointerCapture(e.pointerId);
+canvas.onpointermove=e=>{if(canvas.hasPointerCapture(e.pointerId)){yaw-=e.movementX*.009;pitch=Math.max(-Math.PI/2,Math.min(Math.PI/2,pitch+e.movementY*.009));draw()}};
+canvas.onwheel=e=>{e.preventDefault();zoom=Math.max(.6,Math.min(3,zoom*Math.exp(-e.deltaY*.001)));draw()};
+canvas.ondblclick=el('#reset').onclick=reset;
+new ResizeObserver(draw).observe(canvas);window.onhashchange=render;render();
+</script>
+</html>

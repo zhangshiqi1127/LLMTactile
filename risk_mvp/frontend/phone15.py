@@ -1,24 +1,24 @@
-"""Task grasp-AI: the 15 phone-reconstructed objects of the 51-object dataset in the grasp evaluation, and the slip reflex
+"""Task grasp-AI: the fixed 15 phone-reconstructed benchmark objects in the grasp evaluation, and the slip reflex
 test on them (slip_reflex.py).
 
-Objects: the entries of dataset_release/51/manifest.json whose model is under risk_mvp/assets/phone_capture_dataset_v1
+Objects: the entries of dataset_release/52/manifest.json whose model is under risk_mvp/assets/phone_capture_dataset_v1
 (7 replace an object of the 48, 8 are new). Each becomes a rigid object of the grasp line under its own id ph_<folder>
 (the 48-object ids keep their old models):
   mesh    the manifest's 'path' GLB, written as <assets>/ph_<folder>/google_16k/textured.obj (what objects.load reads;
-          physics uses its convex hull). The file's axes and unit are not stated: of scale 1 / 0.001 and the rotations
+          physics uses its convex hull). Files marked +Y in info.json use rx+90. Otherwise, of scale 1 / 0.001 and the rotations
           identity, +90 deg / -90 deg about x (glTF is y up), the first whose extents match the manifest's bbox_mm
           (height = z, the two others in any order) within SIZE_TOL is used; none: the object is reported, not used.
   rest    prepare drops each object on the table; one that rolls or tips over (> 10 deg or > 10 mm) is turned to the pose
           it came to rest in and dropped again, up to REST_ROUNDS times (task grasp-AI: bulb, apple, kiwi, squeeze toy
           rolled from the manifest's pose). The written model is in that resting pose.
   mass    parameters.mass_g (weighed); per layout x0.8-1.2 like every object (harness.layouts).
-  damage  parameters.damage_force_N (the user-reviewed ranges, dataset_release/51/damage-ranking.md), a category
+  damage  parameters.damage_force_N (the user-reviewed ranges, dataset_release/52/damage-ranking.json), a category
           'phone:<id>': each layout's hidden threshold is log-uniform in it (eval_stages --damage). Read the
           published ranges directly, including the reviewed crisps and cupcake liner settings.
   friction  by default per layout 0.6-1.0. For the recorded asset profile, use eval --asset-friction -- run ... .
           Uses the selected XHand estimate or the recorded fallback prior. Never passed to the policy.
   soft    the soft objects are the kitchen sponge, the mini bread and the squeeze toy (SOFT_IDS, user, 2026-12-20).
-          The current manifest and split use the same three labels. These objects are
+          The fixed split contains those three. The unsplit pool includes four more. These objects are
           rigid when PoseCoder and the translator are trained; end-to-end tests are to simulate them soft (FEM), broken
           when the deformation d (as soft_grasp / SoftVTBench) exceeds SOFT_TAU_PCT, 10 % for all three (user).
           Reported together with the rigid ones, marked.
@@ -56,7 +56,8 @@ import numpy as np
 ROOT = Path(__file__).resolve().parents[2]
 sys.path.insert(0, str(ROOT))
 
-MANIFEST = ROOT/'dataset_release/51/manifest.json'
+PHONE19_MANIFEST = ROOT/'dataset_release/51/manifest.json'
+MANIFEST = ROOT/'dataset_release/52/manifest.json'
 PHONE_DIR = 'phone_capture_dataset_v1'
 SPLIT_FILE = ROOT/'docs/dataset_phone15_split.json'
 SPLIT_SEEDS = dict(phone_train=3000, phone_test=4000)
@@ -110,13 +111,14 @@ def phone_objects(manifest: Path = MANIFEST, *, include_unsplit=False) -> dict:
 SOFT_IDS = ('ph_sponge', 'ph_mini_bread', 'ph_squeeze_toy')
 # The original split and soft benchmark still cover only the original 15.
 PHONE19_SOFT_IDS = (*SOFT_IDS, 'ph_tofu')
+PHONE27_SOFT_IDS = (*PHONE19_SOFT_IDS, 'ph_cupcake', 'ph_stuffed_toy', 'ph_thin_plastic_cup')
 SOFT_TAU_PCT = {s: 10. for s in SOFT_IDS}   # FEM damage: max deformation d > 10 % (user, 2026-12-20)
 
 
 def deformable_ids(objs: dict = None) -> set:
-    """Include tofu only when the four unassigned objects are requested."""
+    """Keep the fixed three for phone15 and include unsplit soft candidates only on request."""
     objs = objs or phone_objects()
-    return {s for s in objs if s in PHONE19_SOFT_IDS}
+    return {s for s in objs if s in PHONE27_SOFT_IDS}
 
 
 def install(manifest: Path = MANIFEST, *, include_unsplit=False) -> dict:
@@ -172,11 +174,13 @@ def size_error_mm(extent_mm, bbox_mm) -> float:
     return float(max(abs(e[2]-b[2]), *np.abs(np.sort(e[:2])-np.sort(b[:2]))))
 
 
-def choose_frame(mesh, bbox_mm):
+def choose_frame(mesh, bbox_mm, *, y_up=False):
     """(scale, rotation name, 4x4, error mm) of the first candidate frame that matches bbox_mm, else the best one."""
     cands = []
+    # Explicit GLB axes take precedence for near-spherical objects.
+    frames = [('rx+90', _rx(90))] if y_up else [('identity', np.eye(4)), ('rx+90', _rx(90)), ('rx-90', _rx(-90))]
     for scale in (1., .001):
-        for name, T in (('identity', np.eye(4)), ('rx+90', _rx(90)), ('rx-90', _rx(-90))):
+        for name, T in frames:
             S = np.diag([scale, scale, scale, 1.])@T
             v = (np.c_[mesh.vertices, np.ones(len(mesh.vertices))]@S.T)[:, :3]
             ext = (v.max(0)-v.min(0))*1000
@@ -194,7 +198,9 @@ def convert(sid: str, glb: Path, bbox_mm, assets: Path = None, rest_R=None) -> d
     import trimesh
     from risk_mvp import objects as O
     m = trimesh.load(str(glb), force='mesh')
-    scale, name, S, err, ok = choose_frame(m, bbox_mm)
+    info = Path(glb).with_name('info.json')
+    y_up = info.is_file() and json.loads(info.read_text()).get('glb_up') == '+Y'
+    scale, name, S, err, ok = choose_frame(m, bbox_mm, y_up=y_up)
     m.apply_transform(S)
     flipped = False
     if sid in CREST_UP and rest_R is None and rim_up(m.vertices) > 0:

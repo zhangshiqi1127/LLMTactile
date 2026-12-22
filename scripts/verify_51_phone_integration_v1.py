@@ -11,7 +11,7 @@ import numpy as np
 
 ROOT=Path(__file__).resolve().parents[1]
 sys.path.insert(0, str(ROOT))
-from risk_mvp.frontend.phone15 import MANIFEST, PHONE19_SOFT_IDS, SPLIT_FILE, phone_objects
+from risk_mvp.frontend.phone15 import PHONE19_MANIFEST as MANIFEST, PHONE19_SOFT_IDS, SPLIT_FILE, phone_objects
 
 SNAP=ROOT/'risk_mvp/assets/dataset_44_snapshot_v1'
 data=json.loads((ROOT/'docs/dataset_51_phone_reconstruction_v1.json').read_text())
@@ -29,8 +29,8 @@ split=json.loads(SPLIT_FILE.read_text())
 labels={x['id']:x for k in ('train','test') for x in split[k]}
 assert (len(split['train']),len(split['test']),len(labels))==(12,3,15)
 added = {'ph_mug':'teacup','ph_icecream_cone':'new_15','ph_shampoo_bottle':'new_21','ph_tofu':'new_31'}
-assert set(phone_objects()) == labels.keys()
-assert set(phone_objects(include_unsplit=True)) == labels.keys() | added.keys()
+assert set(phone_objects(MANIFEST)) == labels.keys()
+assert set(phone_objects(MANIFEST, include_unsplit=True)) == labels.keys() | added.keys()
 for manifest in (data,published):
     assert manifest['deformable_count']==sum(x['representation']=='deformable_candidate' for x in manifest['objects'])
     assert manifest['phone_integration']['simulation_policy']['soft_ids']==sorted(PHONE19_SOFT_IDS)

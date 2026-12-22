@@ -27,7 +27,7 @@ CONFIG = ROOT / "configs/phone_physics/press"
 
 
 def policy(name):
-    from risk_mvp.frontend.phone15 import PHONE19_SOFT_IDS, SPLIT_FILE, phone_objects
+    from risk_mvp.frontend.phone15 import PHONE27_SOFT_IDS, SPLIT_FILE, phone_objects
 
     sid = "ph_" + resolve(name).lower()
     split = read(SPLIT_FILE)
@@ -40,12 +40,12 @@ def policy(name):
     if (
         stage == "other"
         and sid not in phone_objects(include_unsplit=True)
-        and sid not in PHONE19_SOFT_IDS
+        and sid not in PHONE27_SOFT_IDS
     ):
         meta = INBOX / resolve(name) / "object.json"
         if meta.is_file() and read(meta).get("body_type") == "soft":
             return {"split": stage, "body": "soft"}
-    return {"split": stage, "body": "soft" if sid in PHONE19_SOFT_IDS else "rigid"}
+    return {"split": stage, "body": "soft" if sid in PHONE27_SOFT_IDS else "rigid"}
 
 
 def loading_windows(moves, start_ns, end_s):
