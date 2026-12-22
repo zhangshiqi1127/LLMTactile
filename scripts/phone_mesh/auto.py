@@ -132,6 +132,13 @@ def quality(root, cfg, results):
         if cfg.get("mirror"):
             fill = "三维邻域或对称位置的颜色"
         warnings.append(f"约 {coverage:.1%} 的 UV 像素缺直接观测，已用{fill}填补。")
+    style = cfg.get("appearance", {})
+    if style.get("relief"):
+        warnings.append("法线贴图由明暗和色差近似推算。微小起伏只在着色时显示。")
+    if style.get("swatches") or style.get("wrap") or style.get("patches"):
+        warnings.append(
+            "缺观测比例按原始多视角融合计算，未计入后续局部贴图或材质替换。"
+        )
     if cfg.get("panel_frames"):
         warnings.append(
             "展开贴图额外读取了原分辨率训练帧 " + "、".join(cfg["panel_frames"]) + "。"
@@ -201,6 +208,7 @@ def package(root, name):
         "work/trace.json",
         "selection.json",
         "work/training_iou.json",
+        "work/panel_alignment.json",
         "work/masks.jpg",
         "benchmark/photos.json",
     ]
@@ -335,10 +343,6 @@ def execute(inputs, args):
                     write(root / "reconstruction.json", guide)
 
                 reconstruct_guided(inputs, work, cfg, guide)
-                if "appearance" in guide:
-                    from wrap_texture import stage
-
-                    stage(inputs, work, cfg, guide["appearance"])
             elif mode == "hull":
                 from hull import reconstruct_hull
 

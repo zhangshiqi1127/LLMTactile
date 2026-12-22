@@ -21,6 +21,70 @@ from sweep import initial, seed
 
 
 class Pipeline(unittest.TestCase):
+    def test_appearance_sources_and_material_limits(self):
+        from finish import validate
+        from panel_alignment import refine
+
+        for group in ["swatches", "patches", "discs"]:
+            with self.assertRaisesRegex(ValueError, "训练视角"):
+                validate({group: [{"view": "v0011"}]}, {"p1"})
+        with self.assertRaises(ValueError):
+            validate({"metallic": 2}, set())
+        with self.assertRaises(ValueError):
+            validate(
+                {"patches": [{"view": "p1", "axis": "z", "bounds": [1, 1]}]}, {"p1"}
+            )
+        with self.assertRaisesRegex(ValueError, "训练帧"):
+            refine(
+                None,
+                {"v0011": 1, "v0010": 2},
+                {"appearance": {"wrap": [{"rails": []}]}, "holdout": ["v0011"]},
+                None,
+                {"v0011": ["v0010", "v0011"]},
+            )
+
+    def test_rail_height_and_overlap(self):
+        from wrap_texture import rail_xy
+
+        item = {
+            "rails": [
+                [0, [[0, 1], [10, 1]]],
+                [0.25, [[0, 4], [10, 8]]],
+                [1, [[0, 11], [10, 11]]],
+            ]
+        }
+        u = np.array([0.0, 0.5, 1.0, 1.0])
+        result = rail_xy(item, u, np.array([0.0, 0.25, 0.625, 1.0]))
+        np.testing.assert_allclose(result, [[0, 1], [5, 6], [10, 9.5], [10, 11]])
+        item["rails"][1][0] = 1.0
+        with self.assertRaises(ValueError):
+            rail_xy(item, u, u)
+
+    def test_material_grain_seam_and_flat_normals(self):
+        from finish import grain, relief_map
+
+        image = np.random.default_rng(44).uniform(0, 255, (24, 21, 3)).astype("f")
+        samples = grain(
+            image,
+            np.array([[0.2, 0.44, 0.26]] * 2, "f"),
+            np.array([[0.1, 0.3, 0.95]] * 2, "f"),
+            670,
+        )
+        self.assertTrue(np.isfinite(samples).all())
+        self.assertEqual(samples[0], samples[1])
+        normals = relief_map(np.full((48, 96, 3), 170, "uint8"), 0.3, [])
+        np.testing.assert_array_equal(
+            normals, np.broadcast_to([128, 128, 255], (24, 48, 3))
+        )
+
+    def test_only_consistent_pairs_update(self):
+        from panel_alignment import reliable
+
+        a = {"ncc": [0.10, 0.19], "iou": [0.96, 0.955], "yaw_deg": 3}
+        self.assertTrue(reliable(a, a))
+        for change in [{"ncc": [0.1, 0.11]}, {"iou": [0.96, 0.9]}, {"yaw_deg": -10}]:
+            self.assertFalse(reliable(a, a | change))
+
     def test_carton_faces(self):
         from wrap_texture import apply_faces, panel_map, stage
 

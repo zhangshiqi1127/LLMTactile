@@ -2,7 +2,7 @@
 <html lang="zh-CN">
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1">
-<title>实拍纹理对照 · PHONE MESH</title>
+<title>实拍与重建对照 · PHONE MESH</title>
 <style>
 *{box-sizing:border-box}
 body{margin:0;background:#f4f4ef;color:#173b34;font:15px/1.55 system-ui,sans-serif}
@@ -35,19 +35,19 @@ summary{font-weight:600;cursor:pointer}
 #explain{color:#8d4e2b}
 </style>
 <main>
-<header><div><span class="kicker">PHONE MESH　/　TEXTURE REVIEW</span><h1>实拍纹理对照</h1></div><span id="status" role="status">正在载入模型…</span></header>
+<header><div><span class="kicker">PHONE MESH　/　TEXTURE REVIEW</span><h1>实拍与重建对照</h1></div><span id="status" role="status">正在载入模型…</span></header>
 <nav aria-label="选择物体"></nav>
 <div class="pair">
-<figure><div class="caption"><span id="before"></span><strong></strong></div><canvas aria-label="原贴图"></canvas></figure>
-<figure><div class="caption"><span id="current"></span><strong></strong></div><canvas aria-label="新贴图"></canvas></figure>
+<figure><div class="caption"><span id="before"></span><strong></strong></div><canvas aria-label="原模型"></canvas></figure>
+<figure><div class="caption"><span id="current"></span><strong></strong></div><canvas aria-label="新模型"></canvas></figure>
 </div>
 <div class="tools">
-<div id="camera"><button id="reset">初始视角</button><button data-pose="0,9">正面</button><button data-pose="180,9">背面</button><button data-pose="0,90">俯视</button><button data-pose="0,-90">底视</button></div>
+<div id="camera"><button id="reset">初始视角</button><button data-pose="0,9">正面</button><button data-pose="90,9">右侧</button><button data-pose="180,9">背面</button><button data-pose="-90,9">左侧</button><button data-pose="0,90">俯视</button><button data-pose="0,-90">底视</button></div>
 <div id="mode"><button aria-pressed="true">标准光照</button><button>仅贴图</button><button>灰模</button></div>
 </div>
 <p id="note"></p>
 <footer><span id="check"></span><span>拖动同步旋转 · 滚轮缩放 · 双击复位</span></footer>
-<small>两侧共用几何、UV 与相机。NCC 衡量回投与视频邻帧的局部明暗一致性，受光照、反射和姿态误差影响。数值越高越接近原画面。</small>
+<small><span id="matching"></span>NCC 只比较基础贴图与视频邻帧的局部明暗，受反光和姿态误差影响，不评价法线、绒毛或金属质感。可切换“仅贴图”排除光照。</small>
 <details open><summary>逐帧核对实拍与投影</summary>
 <div id="film"></div><div id="compare"></div><img id="frame" alt="相同角度的实拍与两种贴图投影"><p id="explain"></p>
 </details></main>
@@ -55,7 +55,7 @@ summary{font-weight:600;cursor:pointer}
 __MESH_RENDERER__
 const panels=__FRAMES__,data=__DATA__,models=__MODELS__;
 const one=s=>document.querySelector(s),all=s=>[...document.querySelectorAll(s)];
-const labels={Cupcake_Box:'蛋糕纸杯',Crisps:'薯片',Mini_bread:'小面包',Mouthwash:'漱口水',Squeeze_toy:'挤压玩具',bulb:'灯泡',chip_tube:'薯片筒'};
+const labels={Stuffed_toy:'毛绒玩具',Strawberry:'草莓',Aluminum_beverage_can:'饮料罐',Cupcake_Box:'蛋糕纸杯',Crisps:'薯片',Mini_bread:'小面包',Mouthwash:'漱口水',Squeeze_toy:'挤压玩具',bulb:'灯泡',chip_tube:'薯片筒'};
 const message=msg=>one('#status').textContent=msg;
 const canvases=all('canvas'), renderers=canvases.map(c=>{
  const gl=c.getContext('webgl2',{antialias:true,alpha:true});
@@ -103,7 +103,9 @@ async function select(i){
    b.onclick=()=>displayFrame(j);one('#film').appendChild(b)
  });
  displayFrame(Math.max(0,panels[i].findIndex(row=>row.angle)));
- point(m.start);message('网格与相机已核对　·　同步视角');
+ const revised=m.changes.length>0;
+ one('#matching').textContent=revised?'新版重新拟合了'+m.changes.join('、')+'，分数变化包含标定影响。':'两侧共用几何、UV 与相机。';
+ point(m.start);message((revised?'重新拟合':'网格与相机已核对')+'　·　同步视角');
 }
 data.forEach((m,i)=>{
  const b=document.createElement('button');b.textContent=labels[m.name]||m.name;

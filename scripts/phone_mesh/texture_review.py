@@ -1,4 +1,4 @@
-"""Build a synchronized offline comparison only for identical geometry and cameras."""
+"""Build a synchronized offline comparison with optional labelled recalibration."""
 
 import argparse
 import base64
@@ -13,7 +13,8 @@ def read(p):
     return json.loads(p.read_text())
 
 
-def compare(old, new, yaw, pitch):
+def compare(old, new, yaw, pitch, revisions=False):
+    changes = []
     cfg = read(new / "config.json")
     previous = read(old / "config.json")
     name = cfg["asset_name"]
@@ -31,16 +32,21 @@ def compare(old, new, yaw, pitch):
             if keys != set(b.files) - ignore or not all(
                 np.array_equal(a[k], b[k]) for k in keys
             ):
-                raise ValueError(f"{name} 的几何、UV 或相机已变化，请单独检查")
+                if not revisions:
+                    raise ValueError(f"{name} 的几何、UV 或相机已变化，请单独检查")
+                changes.append("网格或 UV" if filename == "fit.npz" else "相机")
     if read(old / "work/hashes.json") != read(new / "work/hashes.json"):
         raise ValueError("对比需要同一批素材")
     info = read(new / "asset/info.json")
-    if info["xyz_mm"] != read(old / "asset/info.json")["xyz_mm"]:
+    if not np.allclose(
+        info["xyz_mm"], read(old / "asset/info.json")["xyz_mm"], rtol=0, atol=1e-6
+    ):
         raise ValueError("模型定标不同")
     scores = [read(p / "benchmark/metrics.json")["optimized"] for p in (old, new)]
     obj = {
         "name": name,
         "versions": [old.name, new.name],
+        "changes": changes,
         "labels": ["通用贴图", "分层贴图"]
         if previous.get("appearance") == {}
         and set(cfg.get("appearance", {})) & {"shell", "sheet"}
@@ -106,13 +112,13 @@ def frames(old, new, scores, yaw):
     return result
 
 
-def publish(out, items, diagnose_yaw=False):
+def publish(out, items, diagnose_yaw=False, revisions=False):
     panels = []
     reports = {}
     meta = []
     blobs = []
     for old, new, az, el in items:
-        info, pair = compare(Path(old), Path(new), az, el)
+        info, pair = compare(Path(old), Path(new), az, el, revisions)
         folder = Path(new)
         if diagnose_yaw and read(folder / "config.json").get("appearance", {}).get(
             "wrap"
@@ -170,6 +176,9 @@ if __name__ == "__main__":
         action="store_true",
         help="额外检查圆筒训练帧的角度偏差，不修改原相机",
     )
+    parser.add_argument(
+        "--revisions", action="store_true", help="允许重新拟合网格和相机，逐项标出差异"
+    )
     args = parser.parse_args()
     cv2.setNumThreads(2)
-    publish(args.out, args.item, args.diagnose_yaw)
+    publish(args.out, args.item, args.diagnose_yaw, args.revisions)

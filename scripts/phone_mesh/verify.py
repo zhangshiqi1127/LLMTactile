@@ -22,6 +22,15 @@ def load(folder, name):
     if "material" in info:
         m = glb.visual.material
         np.testing.assert_allclose(m.roughnessFactor, info["material"]["roughness"])
+        if "metallic" in info["material"]:
+            np.testing.assert_allclose(m.metallicFactor, info["material"]["metallic"])
+        if "normal_source" in info["material"]:
+            assert m.normalTexture is not None
+            if folder.name == "asset":
+                np.testing.assert_array_equal(
+                    np.asarray(m.normalTexture),
+                    np.asarray(Image.open(folder / "normal.png")),
+                )
         if info["material"]["opacity"] < 1:
             assert m.alphaMode == "BLEND"
             np.testing.assert_allclose(
@@ -96,7 +105,10 @@ def verify(root):
                     json.loads((work / "hashes.json").read_text()).values()
                 )
             if "appearance" in cfg:
+                from finish import validate
+
                 style = cfg["appearance"]
+                validate(style, set(cfg["texture_views"]) - test)
                 assert {p["view"] for p in style.get("faces", {}).values()} <= set(
                     cfg["texture_views"]
                 )

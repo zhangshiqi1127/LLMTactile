@@ -230,6 +230,11 @@ def continuous(work, cams, cfg, data, width):
         if settings.get("zones"):
             brightness = colors.mean(1)
             s *= ease(1 + (brightness - low) / 12) * ease(1 + (high - brightness) / 12)
+        for spec in settings.get("patches", []):
+            if "chroma" in spec:
+                from finish import accent
+
+                accent(colors, s, p, data[0].extents, spec)
         if k in end_faces:
             # Avoid projecting a bottom label onto the side or the handle.
             sign = end_faces[k]
@@ -288,9 +293,23 @@ def continuous(work, cams, cfg, data, width):
         from wrap_texture import apply_faces
 
         apply_faces(work, settings, data, p, n, result)
+    if settings.get("swatches"):
+        from finish import fabric, seam
+
+        fabric(work, settings["swatches"], ids, p, n, result)
+        if settings.get("soft_join"):
+            seam(data, valid, ids, result, settings)
+    if settings.get("patches"):
+        from finish import patches
+
+        patches(work, cams, settings["patches"], p, n, data[0].extents, result)
+    if settings.get("swatches"):
+        from finish import ambient
+
+        result *= 1 - 0.25 * ambient(p, n)[:, None]
     atlas = np.zeros((*valid.shape, 3), "f")
     atlas[valid] = result
-    if settings.get("bands") or settings.get("wrap"):
+    if settings.get("bands") or settings.get("wrap") or settings.get("discs"):
         from wrap_texture import apply_bands
 
         apply_bands(work, cams, cfg, data, atlas, valid)

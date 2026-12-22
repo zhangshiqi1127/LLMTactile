@@ -531,6 +531,19 @@ def reconstruct_guided(inputs, work, cfg, guide):
         cfg["outline_family"] = guide["template"]["family"]
         if cfg["outline_family"] == "pleated":
             cfg["ring_count"] = len(guide["template"]["rings"])
+    if "appearance" in guide:
+        from wrap_texture import stage
+
+        stage(inputs, work, cfg, guide["appearance"])
+        if guide["appearance"].get("align_panels"):
+            from panel_alignment import refine
+
+            changes = refine(work, cams, cfg, data, interpolation)
+            write(work / "panel_alignment.json", changes)
+            print(
+                "相邻训练帧一致通过的印刷对齐组数",
+                sum(m["accepted"] for m in changes.values()),
+            )
     if cfg["geometry"] == "outline":
         # Reject a poor prior before texturing. Never tune on the withheld frames.
         scores = {}

@@ -1,6 +1,7 @@
 """Photo panels on lofted surfaces. Use pre-deformation coordinates at UV seams."""
 
 import json
+from itertools import pairwise
 
 import cv2
 import numpy as np
@@ -62,7 +63,10 @@ def apply_faces(work, settings, data, p, n, result):
 def stage(inputs, work, cfg, style):
     if not isinstance(style, dict):
         raise TypeError("appearance 需要 JSON 对象")
+    from finish import validate
+
     sources = set(cfg["texture_views"])
+    validate(style, sources - set(cfg["holdout"]))
     if (
         not 0 < style.get("opacity", 1) <= 1
         or not 0 <= style.get("roughness", 0.56) <= 1
@@ -95,8 +99,29 @@ def stage(inputs, work, cfg, style):
     if not set(style.get("extra", [])) <= keys - sources:
         raise ValueError("额外帧需要对应贴图面板")
     for panel in panels:
-        if panel["view"] not in sources and "curves" not in panel:
+        if (
+            panel["view"] not in sources
+            and "curves" not in panel
+            and "rails" not in panel
+        ):
             raise ValueError("没有配准相机的面板必须提供边界曲线")
+        if "rails" in panel:
+            if (
+                "curves" in panel
+                or len(panel["rails"]) < 2
+                or len(panel.get("image_size", [])) != 2
+                or min(panel["image_size"]) <= 0
+            ):
+                raise ValueError("展开贴图需要照片尺寸及至少两条截面线")
+            for _, coords in panel["rails"]:
+                array = np.asarray(coords, float)
+                if (
+                    array.ndim != 2
+                    or array.shape[1] != 2
+                    or len(array) < 2
+                    or not np.isfinite(array).all()
+                ):
+                    raise ValueError("截面线需要至少两个二维坐标")
         a, b = panel["longitude"]
         if (
             not 0 < b - a <= 360
@@ -239,6 +264,25 @@ def curve(points, t):
     return CubicSpline(np.linspace(0, 1, len(points)), points)(t)
 
 
+def rail_xy(panel, u, v):
+    """Piecewise curved outlines at known heights correct foreshortening."""
+    levels, rows = zip(*panel["rails"])
+    if (
+        len(levels) < 2
+        or levels[0] != 0
+        or levels[-1] != 1
+        or np.any(np.diff(levels) <= 0)
+    ):
+        raise ValueError("展开曲线由顶到底应从 0 递增到 1")
+    out = np.empty((len(v), 2), "f")
+    for j, (a, b) in enumerate(pairwise(levels)):
+        use = (v >= a if j else True) & (v < b if j < len(rows) - 2 else True)
+        if np.any(use):
+            t = ((v[use] - a) / (b - a))[:, None]
+            out[use] = curve(rows[j], u[use]) * (1 - t) + curve(rows[j + 1], u[use]) * t
+    return out
+
+
 def apply_bands(work, cams, cfg, data, atlas, valid):
     style = cfg["appearance"]
     profile = np.asarray(
@@ -252,9 +296,13 @@ def apply_bands(work, cams, cfg, data, atlas, valid):
         np.diff(profile[: profile[:, 0].argmax() + 1, 0]) < 0
     ):
         raise ValueError("圆筒侧面的截面高度应递增")
-    angle, z, _ = chart_coordinates(data, valid.shape, valid, profile)
+    angle, z, radius = chart_coordinates(data, valid.shape, valid, profile)
     rgb = atlas[valid]
     bands(rgb, z, style.get("bands", []))
+    blend = style.get("normalize_wrap", False)
+    if blend:
+        total = np.zeros_like(rgb)
+        support = np.zeros(len(rgb), "f")
     for panel in style.get("wrap", []):
         k = panel["view"]
         if k in cfg["holdout"]:
@@ -278,7 +326,10 @@ def apply_bands(work, cams, cfg, data, atlas, valid):
         im = cv2.imread(str(original if k.startswith("v") else work / f"rgb/{k}.png"))
         if im is None:
             raise ValueError("面板源图缺失")
-        if "curves" in panel:
+        if "rails" in panel:
+            xy = rail_xy(panel, u, v)
+            xy *= np.array(im.shape[1::-1]) / panel["image_size"]
+        elif "curves" in panel:
             first, last = panel["curves"]
             xy = curve(first, u) * (1 - v[:, None]) + curve(last, u) * v[:, None]
             xy *= np.array(im.shape[1::-1]) / panel["image_size"]
@@ -303,6 +354,10 @@ def apply_bands(work, cams, cfg, data, atlas, valid):
             white = np.percentile(colors, 91, axis=0)
             colors *= np.clip(np.array(panel["white"]) / white.clip(1), 0.8, 1.6)
         colors *= np.asarray(panel.get("gain", 1.0), "f")
+        if "ink_rgb" in style:
+            from finish import balance_ink
+
+            colors = balance_ink(colors, style["ink_rgb"])
         if panel.get("smooth"):
             # Low-detail reflective panels are better represented by their diffuse colour.
             detail = 0.38 if panel["smooth"] is True else float(panel["smooth"])
@@ -312,5 +367,17 @@ def apply_bands(work, cams, cfg, data, atlas, valid):
             weight *= ease(0.5 + np.minimum(u, 1 - u) * (hi - lo) / (2 * feather))
         if dz:
             weight *= ease(0.5 + np.minimum(v, 1 - v) * (top - bottom) / (2 * dz))
-        rgb[keep] += (colors - rgb[keep]) * weight[:, None]
+        if blend:
+            total[keep] += colors * weight[:, None]
+            support[keep] += weight
+        else:
+            rgb[keep] += (colors - rgb[keep]) * weight[:, None]
+    if blend:
+        rgb += (total / support.clip(1e-6)[:, None] - rgb) * ease(support / 0.65)[
+            :, None
+        ]
+    if style.get("discs"):
+        from finish import discs
+
+        discs(work, style, data, valid, profile, angle, radius, rgb)
     atlas[valid] = rgb

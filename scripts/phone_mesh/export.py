@@ -90,10 +90,17 @@ def save_asset(folder, data, texture, config, axis="height", glb_only=False):
             "alphaMode": "BLEND",
             "baseColorFactor": [255, 255, 255, max(1, round(alpha * 255))],
         }
+    relief = style.get("relief", 0)
+    metal = style.get("metallic", 0.0)
+    if relief:
+        from finish import relief_map
+
+        normals = relief_map(texture, relief, style.get("patches", []))
+        blend["normalTexture"] = Image.fromarray(normals)
     material = trimesh.visual.material.PBRMaterial(
         name="skin",
         baseColorTexture=tex,
-        metallicFactor=0.0,
+        metallicFactor=metal,
         roughnessFactor=rough,
         **blend,
     )
@@ -120,6 +127,10 @@ def save_asset(folder, data, texture, config, axis="height", glb_only=False):
         )
     ):
         raise ValueError("GLB round-trip failed")
+    if relief and not np.array_equal(
+        np.asarray(reloaded.visual.material.normalTexture), normals
+    ):
+        raise ValueError("GLB 法线贴图回读不一致")
     if alpha < 1 and (
         reloaded.visual.material.alphaMode != "BLEND"
         or abs(reloaded.visual.material.baseColorFactor[3] / 255.0 - alpha) > 1 / 255
@@ -146,8 +157,12 @@ def save_asset(folder, data, texture, config, axis="height", glb_only=False):
         "representation": config.get("geometry", "radial"),
         "glb_round_trip": True,
     }
-    if alpha < 1 or "roughness" in style:
+    if alpha < 1 or "roughness" in style or relief or metal:
         info["material"] = {"opacity": alpha, "roughness": rough}
+        if relief:
+            info["material"]["normal_source"] = "albedo_detail_approximation"
+        if metal:
+            info["material"]["metallic"] = metal
     if "expected_handles" in config:
         info["expected_handles"] = config["expected_handles"]
     if "measurements" in config:
@@ -163,8 +178,11 @@ def save_asset(folder, data, texture, config, axis="height", glb_only=False):
         )
     if not glb_only:
         tex.save(folder / "skin.png", compress_level=3)
+        if relief:
+            blend["normalTexture"].save(folder / "normal.png", compress_level=3)
         (folder / f"{name}.mtl").write_text(
             "newmtl skin\nKd 1 1 1\nKs 0.04 0.04 0.04\nNs 40\nmap_Kd skin.png\n"
+            + ("norm normal.png\n" if relief else "")
             + (f"d {alpha:g}\n" if alpha < 1 else "")
         )
         with (folder / f"{name}.obj").open("w") as f:
