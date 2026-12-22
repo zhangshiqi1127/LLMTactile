@@ -21,6 +21,88 @@ from sweep import initial, seed
 
 
 class Pipeline(unittest.TestCase):
+    def test_carton_faces(self):
+        from wrap_texture import apply_faces, panel_map, stage
+
+        # Image top-left is the near corner only on certain faces.
+        corners = [[15, 15], [285, 15], [285, 285], [15, 285]]
+        cfg = {"holdout": ["v0011"], "texture_views": ["p1"]}
+        style = {"faces": {"+z": {"view": "p1", "corners": corners}}}
+        with TemporaryDirectory() as tmp:
+            work = Path(tmp)
+            (work / "rgb").mkdir()
+            im = np.zeros((30, 30, 3), np.uint8)
+            im[:15, :15, 2] = 255
+            im[15:, 15:, 1] = 255
+            cv2.imwrite(str(work / "rgb/p1.png"), im)
+            stage(work, work, cfg, style)
+            p = np.array([[-0.4, -0.4, 0.5], [0.4, 0.4, 0.5], [0.0, 0.0, -0.5]])
+            out = np.full((3, 3), 32.0)
+            n = np.array([[0, 0, 1], [0, 0, 1], [0, 0, -1]])
+            apply_faces(work, style, [SimpleNamespace(extents=np.ones(3))], p, n, out)
+            np.testing.assert_array_equal(out, [[255, 0, 0], [0, 255, 0], [32, 32, 32]])
+            style["faces"]["+z"]["view"] = "v0011"
+            with self.assertRaises(ValueError):
+                stage(work, work, cfg, style)
+        with self.assertRaises(ValueError):
+            panel_map(corners[::-1])
+
+    def test_rims_and_pleats(self):
+        from guided import outline_seed, prior
+        from hull import uv_chart
+        from layer_color import layers, zones
+        from mesh import chart_grid, load_fit
+
+        xy = outline_seed({"rims": [[100, 50, 60, 20, 0], [100, 180, 40, 12, 0]]})
+        np.testing.assert_allclose(np.ptp(np.reshape(xy, (-1, 2)), axis=0), [120, 162])
+        with self.assertRaises(ValueError):
+            outline_seed({"rims": [[0, 0, 1, 0, 0]]})
+        for spec in [
+            {
+                "family": "pleated",
+                "rings": [[0, 0.6], [0.7, 0.9, 9, 0.08, 0.05, 10], [1, 0.45]],
+            },
+            {"family": "sheet", "thickness": 0.1, "bend": 0.25},
+        ]:
+            m, _ = prior({"template": spec, "aspect_xyz": [2, 2, 1]}, {})
+            data = load_fit(
+                uv_chart(m, "direct"), "direct", None, {"geometry": "guided"}
+            )
+            p, _, valid = chart_grid(data, 128, 256)
+            if spec["family"] == "sheet":
+                self.assertEqual(set(layers(data, valid, {"sheet": []})), {0, 1})
+                continue
+            cfg = {
+                "ring_count": 3,
+                "appearance": {"zones": [{"rings": [0, 1], "brightness": [90, 255]}]},
+            }
+            ids, (lo, _) = zones(data, valid, p[valid], cfg)
+            self.assertEqual(set(ids), {0, 1})
+            np.testing.assert_array_equal(ids == 1, lo == 90)
+            cfg["appearance"]["zones"] = [{"parts": [3]}]
+            with self.assertRaises(ValueError):
+                zones(data, valid, p[valid], cfg)
+
+    def test_translucent_export(self):
+        from verify import load
+        from wrap_texture import stage
+
+        data = mesh(np.ones(Surface().size), np.zeros(3), w=32, h=24, stem=False)
+        cfg = {
+            "asset_name": "test",
+            "measurements": {"width_mm": 50},
+            "holdout": [],
+            "texture_views": [],
+        }
+        with TemporaryDirectory() as tmp:
+            root = Path(tmp)
+            with self.assertRaises(ValueError):
+                stage(root, root, cfg, {"opacity": 0})
+            stage(root, root, cfg, {"opacity": 0.23, "roughness": 0.17})
+            save_asset(root, data, np.full((32, 64, 3), 122, np.uint8), cfg)
+            load(root, "test")
+            self.assertIn("d 0.23\n", (root / "test.mtl").read_text())
+
     def test_hollow_profile_and_handle(self):
         from export import geometry_check
         from guided import prior, segment

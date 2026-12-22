@@ -92,14 +92,14 @@ def quality(root, cfg, results):
 
     info = json.loads((root / "asset/info.json").read_text())
     cal = json.loads((root / "work/calibration.json").read_text())
-    surface = "appearance" in cfg
+    surface = "appearance" in cfg or cfg.get("radial_fill", False)
     coverage = json.loads((root / "coverage.json").read_text())[
         "unobserved_body_uv_fraction" if surface else "nearest_filled_body_uv_fraction"
     ]["release"]
     warnings = []
     if cfg["geometry"] == "guided":
         warnings.append(
-            "辅助拟合。形状和视角有人工提示，三轴尺寸受输入约束，每组三帧共用粗标注，分帧细化轮廓。"
+            "辅助拟合。形状和视角有人工提示，三轴尺寸受输入约束，每组三帧共用粗标注。"
             + cfg["guide_notes"]
         )
     if cfg["geometry"] == "outline":
@@ -121,8 +121,14 @@ def quality(root, cfg, results):
         warnings.append("稀疏重建未通过，已退回光流估计。")
     if cal["alignment"] and cfg.get("camera_method") != "sfm":
         warnings.append("翻面角度由轮廓估计，两段交界处的纹理可能错位。")
-    if coverage > 0.01:
+    if "tint_rgb" in cfg.get("appearance", {}):
+        warnings.append(
+            "使用指定纯色材质，避免烘焙背景。贴图相关性不反映透明材质的质量。"
+        )
+    elif coverage > 0.01:
         fill = "多尺度空间插值" if surface else "邻近颜色"
+        if cfg.get("appearance", {}).get("faces"):
+            fill = "三维邻域或面板照片"
         if cfg.get("mirror"):
             fill = "三维邻域或对称位置的颜色"
         warnings.append(f"约 {coverage:.1%} 的 UV 像素缺直接观测，已用{fill}填补。")
@@ -131,10 +137,11 @@ def quality(root, cfg, results):
             "展开贴图额外读取了原分辨率训练帧 " + "、".join(cfg["panel_frames"]) + "。"
         )
     opt = results["optimized"]["mean"]
-    if opt["texture_ncc"] is None:
-        warnings.append("部分视角没有足够的纹理变化，无法计算平均纹理相关性。")
-    elif opt["texture_ncc"] < 0.35:
-        warnings.append("局部纹理相关性偏低，需检查反光、模糊和位置偏差。")
+    if "tint_rgb" not in cfg.get("appearance", {}):
+        if opt["texture_ncc"] is None:
+            warnings.append("部分视角没有足够的纹理变化，无法计算平均纹理相关性。")
+        elif opt["texture_ncc"] < 0.35:
+            warnings.append("局部纹理相关性偏低，需检查反光、模糊和位置偏差。")
     if opt["iou"] < 0.85:
         warnings.append("留出轮廓与模型差异较大，请核对分割、相机与几何模式。")
     if opt["iou"] < results["direct"]["mean"]["iou"]:
@@ -160,8 +167,12 @@ def quality(root, cfg, results):
             "training_views": len(cal["training_names"]),
             "held_out_frames": cfg["holdout"],
             "uv_unobserved" if surface else "uv_nearest_fill": coverage,
-            "texture_method": "layered"
-            if set(cfg.get("appearance", {})) & {"sheet", "shell"}
+            "texture_method": "tint"
+            if "tint_rgb" in cfg.get("appearance", {})
+            else "layered"
+            if set(cfg.get("appearance", {})) & {"sheet", "shell", "zones"}
+            else "radial_fill"
+            if cfg.get("radial_fill")
             else "surface"
             if surface
             else "classic",
@@ -292,6 +303,8 @@ def execute(inputs, args):
     base = cfg
     for mode in modes:
         cfg = dict(base, geometry=mode, selection=selection)
+        if mode == "radial" and args.texture_mode == "auto":
+            cfg["radial_fill"] = True
         write(work / "hashes.json", hashes)
         write(root / "selection.json", dict(selection, selected=mode))
         try:

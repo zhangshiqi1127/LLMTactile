@@ -108,6 +108,13 @@ def compound(parts):
     if len(body.faces) > 29000:
         body = body.simplify_quadric_decimation(face_count=29000)
     trimesh.smoothing.filter_taubin(body, iterations=4)
+    # Keep part membership in the implicit field's coordinates, before rescaling.
+    xyz = axis[0] + body.vertices * (axis[1] - axis[0])
+    distances = [
+        (np.linalg.norm((xyz - center) / rad, ord=p, axis=1) - 1) * min(rad)
+        for center, rad, p, _ in parts
+    ]
+    body.vertex_attributes["part_id"] = np.argmin(distances, axis=0)
     return body
 
 
@@ -147,6 +154,28 @@ def prior(guide, obj):
 
     geometry_check(body, expected_handles=guide.get("expected_handles", 0))
     return body, size
+
+
+def outline_seed(entry):
+    """Construct a silhouette from elliptical rim landmarks even on clear objects."""
+    if "rims" not in entry:
+        return entry.get("outline", [])
+    rims = np.asarray(entry["rims"], float)
+    if (
+        "outline" in entry
+        or rims.ndim != 2
+        or rims.shape[1] != 5
+        or len(rims) < 2
+        or not np.isfinite(rims).all()
+        or np.any(rims[:, 2:4] <= 0)
+    ):
+        raise ValueError("请单独给出至少两条椭圆边界，每条为中心、两个半径和旋转角")
+    t = np.arange(96) * np.pi / 48
+    loops = []
+    for x, y, a, b, theta in rims:
+        c, s = np.cos(np.deg2rad(theta)), np.sin(np.deg2rad(theta))
+        loops.append(np.c_[a * np.cos(t), b * np.sin(t)] @ [[c, s], [-s, c]] + [x, y])
+    return cv2.convexHull(np.vstack(loops).astype("f")).ravel().tolist()
 
 
 def segment(im, seed, band, holes=()):
@@ -282,6 +311,9 @@ def align(body, tag, entry, mask, start=None, n=9):
     prior_sigma = np.array(
         [entry.get("yaw_sigma", 6.0), 8.0, 5.0, 0.034, 0.034, 0.08, 0.31]
     )
+    # Refitting the surface moves the silhouette-derived bounds between passes.
+    bounds = (anchor - 2.2 * prior_sigma, anchor + 2.2 * prior_sigma)
+    p = np.clip(p, *bounds)
     landmarks = np.array(entry.get("landmarks", []), float).reshape(-1, 5)
     local = landmarks[:, :3] * body.extents * 0.5
     observed = landmarks[:, 3:] * (460 / 300)
@@ -306,7 +338,7 @@ def align(body, tag, entry, mask, start=None, n=9):
             loss,
             p,
             max_nfev=6,
-            bounds=(anchor - 2.2 * prior_sigma, anchor + 2.2 * prior_sigma),
+            bounds=bounds,
         ).x
         if np.linalg.norm((q - p) / prior_sigma) < 0.002:
             break
@@ -392,6 +424,7 @@ def reconstruct_guided(inputs, work, cfg, guide):
     validate(guide, len(cfg["photos"]))
     cv2.setNumThreads(2)
     body, size = prior(guide, cfg["measurements"])
+    part_id = body.vertex_attributes.get("part_id")
     (work / "rgb").mkdir()
     (work / "masks").mkdir()
     masks = {}
@@ -408,7 +441,7 @@ def reconstruct_guided(inputs, work, cfg, guide):
         ratio = min(1.0, (1650 if key.startswith("p") else 960) / max(im.shape))
         im = cv2.resize(im, None, fx=ratio, fy=ratio, interpolation=cv2.INTER_AREA)
         mask = segment(
-            im, entry["outline"], entry.get("band", 5), entry.get("holes", [])
+            im, outline_seed(entry), entry.get("band", 5), entry.get("holes", [])
         )
         if not (0 < np.count_nonzero(mask) < mask.size):
             raise ValueError("没有有效的标注轮廓 " + key)
@@ -485,6 +518,9 @@ def reconstruct_guided(inputs, work, cfg, guide):
     atlas = uv_chart(direct, "direct")
     atlas.update({k.replace("direct", "optimized"): v for k, v in atlas.items()})
     atlas["optimized_vertices"] = optimized.vertices
+    if part_id is not None:
+        atlas["part_id"] = part_id
+        cfg["part_count"] = len(guide["parts"])
     np.savez(work / "fit.npz", **atlas)
     from mesh import load_fit
     from print_alignment import align_print
@@ -493,6 +529,8 @@ def reconstruct_guided(inputs, work, cfg, guide):
     corrected = align_print(work, cams, cfg, data, interpolation)
     if "template" in guide:
         cfg["outline_family"] = guide["template"]["family"]
+        if cfg["outline_family"] == "pleated":
+            cfg["ring_count"] = len(guide["template"]["rings"])
     if cfg["geometry"] == "outline":
         # Reject a poor prior before texturing. Never tune on the withheld frames.
         scores = {}
@@ -585,7 +623,7 @@ def validate(guide, photo_count):
             if type(i) is not int or not 1 <= i <= photo_count or i in photos:
                 raise ValueError("照片索引越界或重复")
             photos.add(i)
-        xy = e.get("outline", [])
+        xy = outline_seed(e)
         if (
             len(xy) < 4
             or len(xy) % 2

@@ -234,9 +234,24 @@ def bake(work, cams, config, data, width, release=False):
         return finish_charts(
             total, detail, p, n, valid, empty, config.get("mirror", [])
         )
-    nearest = distance_transform_edt(empty, return_distances=False, return_indices=True)
-    for x in [total, detail]:
-        x[empty] = x[tuple(nearest[:, empty])]
+    if config.get("radial_fill") and empty.any() and valid.all():
+        from surface_color import surface_mix
+
+        # On an equirectangular chart a nearest-pixel fill produces long streaks
+        # at the poles and seam. Blend only missing or weakly observed texels.
+        weight = sum_w.ravel() / max(float(sum_w.max()), 1e-6)
+        weight[empty.ravel()] = 0
+        filled = surface_mix(
+            p.reshape(-1, 3), total.reshape(-1, 3), detail.reshape(-1, 3), weight, False
+        )
+        detail[:] = filled.reshape(detail.shape)
+        total[empty] = detail[empty]
+    elif empty.any():
+        nearest = distance_transform_edt(
+            empty, return_distances=False, return_indices=True
+        )
+        for x in [total, detail]:
+            x[empty] = x[tuple(nearest[:, empty])]
     if config.get("geometry") == "sweep":
         # Smooth nearest-colour extension progressively inside unobserved caps.
         dist = cv2.distanceTransform(empty.astype("uint8"), cv2.DIST_L2, 3)

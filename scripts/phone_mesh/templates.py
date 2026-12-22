@@ -91,7 +91,45 @@ def vessel(size, spec, low=False):
     return lathe(np.array(rows), [[0, 0, -1], [0, 0, -1 + 2 * thickness]], size)
 
 
+def pleated(size, spec):
+    """Section loft with periodic changes in radius and height, including folds."""
+    rows = spec.get("rings", [])
+    if len(rows) < 2:
+        raise ValueError("至少需要两个截面")
+    for row in rows:
+        if (
+            len(row) not in (2, 6)
+            or not np.isfinite(row).all()
+            or row[1] <= 0
+            or (
+                len(row) == 6
+                and (
+                    type(row[2]) is not int
+                    or not 1 <= row[2] <= 64
+                    or abs(row[3]) >= row[1]
+                )
+            )
+        ):
+            raise ValueError(
+                "截面为 [高度, 半径]，可追加 [周期数, 径向振幅, 高度振幅, 相位角]"
+            )
+    n = max(128, max((r[2] * 8 for r in rows if len(r) == 6), default=0))
+    angle = np.arange(n) * 2 * np.pi / n
+    rings = []
+    for z, r, *terms in rows:
+        if terms:
+            count, dr, dz, phase = terms
+            wave = (2 / np.pi) * np.arcsin(np.cos(count * (angle - np.deg2rad(phase))))
+            z, r = z + dz * wave, r + dr * wave
+        rings.append(
+            np.c_[r * np.cos(angle), r * np.sin(angle), np.broadcast_to(z, angle.shape)]
+        )
+    return lathe(np.asarray(rings), [[0, 0, rows[0][0]], [0, 0, rows[-1][0]]], size)
+
+
 def build(size, spec, low=False):
+    if spec.get("family") == "pleated":
+        return pleated(size, spec)
     if spec.get("family") == "profile":
         from profile_solid import build_profile
 

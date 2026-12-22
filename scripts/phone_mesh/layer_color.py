@@ -6,28 +6,95 @@ from mesh import raster
 from surface_color import ease, surface_mix
 
 
-def layers(data, valid, settings):
+def ring_coordinates(data, valid, rings):
     """Recover construction rings by interpolation on the same UV triangles."""
-    m, _, tri, uv, _ = data
-    h, w = valid.shape
-    sheet = "sheet" in settings
-    from templates import SHEET_RINGS, VESSEL_RINGS
-
-    rings = SHEET_RINGS if sheet else VESSEL_RINGS
+    m = data[0]
     n = (len(m.vertices) - 2) // rings
     if n * rings + 2 != len(m.vertices) or n < 3:
         raise ValueError("薄壁网格索引与贴图配置不符")
     coords = np.r_[np.repeat(np.arange(rings), n), 0, rings - 1]
+    return attribute_grid(data, valid, coords)
+
+
+def attribute_grid(data, valid, coords):
+    m, _, tri, uv, _ = data
+    h, w = valid.shape
     xy = np.c_[uv * [w, h], np.ones(len(uv))]
     _, rows = raster(xy, tri, m.faces, np.c_[coords, coords].astype(float), h, w, True)
-    row = rows[valid, 0]
+    return rows[valid, 0]
+
+
+def layers(data, valid, settings):
+    from templates import SHEET_RINGS, VESSEL_RINGS
+
+    sheet = "sheet" in settings
+    row = ring_coordinates(data, valid, SHEET_RINGS if sheet else VESSEL_RINGS)
     if sheet:
-        return (row >= rings // 2).astype(np.uint8)
+        return (row >= SHEET_RINGS // 2).astype(np.uint8)
     # Underside, exterior wall, flange, inner wall and floor.
     ids = np.searchsorted([4, 15, 20, 31], row).astype(np.uint8)
     # The lip faces down until the outermost edge. Give it its own color field.
     ids[(row > 15) & (row < 17.5)] = 5
     return ids
+
+
+def zones(data, valid, p, cfg):
+    """Partition adjacent materials before view fusion and gap filling."""
+    style = cfg["appearance"]
+    if "sheet" in style or "shell" in style or cfg.get("mirror"):
+        raise ValueError("分区贴图不与薄片、内外壁或镜像模式混用")
+    local = p * 2 / data[0].extents
+    ids = np.zeros(len(p), dtype=np.int32)
+    rows = None
+    intervals = [[0, 255]]
+    for code, spec in enumerate(style["zones"], 1):
+        if len({"parts", "rings", "box"}.intersection(spec)) != 1:
+            raise ValueError("分区需要指定部件、截面区间或三维范围之一")
+        if "parts" in spec:
+            members = spec["parts"]
+            if not members or not all(
+                type(i) is int and 0 <= i < cfg.get("part_count", 0) for i in members
+            ):
+                raise ValueError("部件分区索引越界")
+            # Interpolate membership, not numeric part ids across boundaries.
+            mask = np.isin(data[0].vertex_attributes["part_id"], members)
+            use = attribute_grid(data, valid, mask) >= 0.5
+        elif "rings" in spec:
+            if not cfg.get("ring_count"):
+                raise ValueError("截面分区仅支持周期截面")
+            if rows is None:
+                rows = ring_coordinates(data, valid, cfg["ring_count"])
+            low, high = spec["rings"]
+            if not 0 <= low < high <= cfg["ring_count"]:
+                raise ValueError("截面分区越界")
+            use = (rows >= low) & (rows < high)
+        else:
+            box = np.asarray(spec["box"], float)
+            if (
+                box.shape != (2, 3)
+                or not np.isfinite(box).all()
+                or np.any(box[0] >= box[1])
+            ):
+                raise ValueError("三维范围需要两个递增的三维坐标")
+            use = ((local >= box[0]) & (local < box[1])).all(axis=1)
+        a, b = spec.get("brightness", [0, 255])
+        if not 0 <= a < b <= 255:
+            raise ValueError("材质亮度区间无效")
+        intervals.append([a, b])
+        ids[use] = code
+    return ids, np.asarray(intervals, "f")[ids].T
+
+
+def fill_zones(p, total, detail, mass, ids, matte):
+    out = np.empty_like(total)
+    for code in np.unique(ids):
+        use = ids == code
+        if not (mass[use] > 0.004).any():
+            raise ValueError(
+                f"材质分区 {code} 没有可靠的图像观测，请核对视角和亮度范围"
+            )
+        out[use] = surface_mix(p[use], total[use], detail[use], mass[use], matte)
+    return out
 
 
 def color_centers(work, settings):

@@ -180,6 +180,10 @@ def continuous(work, cams, cfg, data, width):
             levels.append(np.median(im[mask > 0].max(1)) * (0.975 if matte else 1.05))
     target = np.float32(np.clip(np.median(levels) if levels else 200, 110, 235))
     layered = "shell" in settings or "sheet" in settings
+    if settings.get("zones"):
+        from layer_color import fill_zones, zones
+
+        ids, (low, high) = zones(data, valid, p, cfg)
     if layered:
         from layer_color import color_centers, complete, condition, layers
 
@@ -223,6 +227,9 @@ def continuous(work, cams, cfg, data, width):
         )
         if layered:
             condition(k, colors, s, parts, settings, centers, *extra)
+        if settings.get("zones"):
+            brightness = colors.mean(1)
+            s *= ease(1 + (brightness - low) / 12) * ease(1 + (high - brightness) / 12)
         if k in end_faces:
             # Avoid projecting a bottom label onto the side or the handle.
             sign = end_faces[k]
@@ -239,6 +246,11 @@ def continuous(work, cams, cfg, data, width):
             s * cfg["texture_weights"][k] * settings.get("weights", {}).get(k, 1.0),
         )
     missing = mass < 1e-5
+    if "tint_rgb" in settings:
+        # Keep the coverage diagnostic, never bake the room seen through a clear wall.
+        atlas = np.empty((*valid.shape, 3), "uint8")
+        atlas[:] = settings["tint_rgb"]
+        return atlas, float(missing.mean())
     if missing.all():
         raise ValueError("没有可用于贴图的训练观测")
     if cfg.get("mirror"):
@@ -266,10 +278,16 @@ def continuous(work, cams, cfg, data, width):
     detail = 0.76 * detail + 0.24 * total if matte else 0.95 * detail + 0.05 * total
     if layered:
         result = complete(p, total, detail, mass, parts, settings, centers)
+    elif settings.get("zones"):
+        result = fill_zones(p, total, detail, mass, ids, matte)
     else:
         result = surface_mix(p, total, detail, mass, matte)
     if "plain_inner_axis" in settings:
         plain_lining(result, p, n, data[0].extents, settings["plain_inner_axis"], mass)
+    if settings.get("faces"):
+        from wrap_texture import apply_faces
+
+        apply_faces(work, settings, data, p, n, result)
     atlas = np.zeros((*valid.shape, 3), "f")
     atlas[valid] = result
     if settings.get("bands") or settings.get("wrap"):

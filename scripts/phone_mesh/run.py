@@ -77,10 +77,10 @@ def benchmark(root, cfg, width):
         root / "coverage.json",
         {
             "unobserved_body_uv_fraction"
-            if "appearance" in cfg
+            if "appearance" in cfg or cfg.get("radial_fill")
             else "nearest_filled_body_uv_fraction": coverage,
             "coverage_stage": "before symmetry, colour interpolation and panel overrides"
-            if "appearance" in cfg
+            if "appearance" in cfg or cfg.get("radial_fill")
             else "classic",
             "panel_frames": cfg.get("panel_frames", []),
             "texture_views": cfg["texture_views"],

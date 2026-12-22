@@ -151,7 +151,10 @@ def load_fit(params, key, tip, cfg):
     v, index, tri, uv = [
         params[key + "_" + name] for name in ("vertices", "index", "tri", "uv")
     ]
-    return trimesh.Trimesh(v, index[tri], process=False), index, tri, uv, None
+    body = trimesh.Trimesh(v, index[tri], process=False)
+    if "part_id" in params:
+        body.vertex_attributes["part_id"] = params["part_id"]
+    return body, index, tri, uv, None
 
 
 def chart_grid(data, height, width):

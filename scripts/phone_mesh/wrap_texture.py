@@ -8,11 +8,83 @@ from mesh import raster
 from scipy.ndimage import gaussian_filter1d
 from surface_color import ease
 
+# Image right and down in object coordinates, for each outward-facing panel.
+BOX_AXES = {
+    "+z": ("+y", "+x"),
+    "-z": ("+y", "-x"),
+    "+x": ("+y", "-z"),
+    "-x": ("-y", "-z"),
+    "+y": ("-x", "-z"),
+    "-y": ("+x", "-z"),
+}
+
+
+def panel_map(corners):
+    xy = np.asarray(corners, np.float32)
+    if (
+        xy.shape != (4, 2)
+        or not np.isfinite(xy).all()
+        or xy.min() < 0
+        or xy.max() > 300
+        or not cv2.isContourConvex(xy)
+        or cv2.contourArea(xy, oriented=True) < 8
+    ):
+        raise ValueError("面板四角请按左上、右上、右下、左下顺序给出，长边 300")
+    return cv2.getPerspectiveTransform(np.float32([[0, 0], [1, 0], [1, 1], [0, 1]]), xy)
+
+
+def apply_faces(work, settings, data, p, n, result):
+    """Rectify each printed face in 3D, avoiding double text at grazing angles."""
+    axis = np.argmax(np.abs(n), axis=1)
+    for face, panel in settings.get("faces", {}).items():
+        i = "xyz".index(face[1])
+        keep = (axis == i) & (n[:, i] * int(face[0] + "1") > 0)
+        if not keep.any():
+            continue
+        q = p[keep] / data[0].extents
+        uv = (
+            np.column_stack(
+                [q[:, "xyz".index(a[1])] * int(a[0] + "1") for a in BOX_AXES[face]]
+            )
+            + 0.5
+        )
+        h = panel_map(panel["corners"])
+        xy = cv2.perspectiveTransform(uv.clip(0, 1).reshape(-1, 1, 2), h)[:, 0]
+        im = cv2.imread(str(work / "rgb" / (panel["view"] + ".png")))
+        if (
+            im is None
+            or (xy * (max(im.shape) / 300) >= np.array(im.shape[1::-1]) + 1).any()
+        ):
+            raise ValueError("面板超出照片或照片缺失")
+        result[keep] = remap(im, xy * (max(im.shape) / 300) - 0.5)[:, ::-1]
+
 
 def stage(inputs, work, cfg, style):
     if not isinstance(style, dict):
         raise TypeError("appearance 需要 JSON 对象")
     sources = set(cfg["texture_views"])
+    if (
+        not 0 < style.get("opacity", 1) <= 1
+        or not 0 <= style.get("roughness", 0.56) <= 1
+    ):
+        raise ValueError("不透明度应在 (0,1]，粗糙度应在 [0,1]")
+    if "tint_rgb" in style:
+        tint = np.asarray(style["tint_rgb"], float)
+        if (
+            tint.shape != (3,)
+            or not np.isfinite(tint).all()
+            or tint.min() < 0
+            or tint.max() > 255
+        ):
+            raise ValueError("纯色材质需要三个 0 到 255 的 RGB 分量")
+        if any(style.get(k) for k in ("faces", "bands", "wrap")):
+            raise ValueError("纯色材质与照片面板不能混用")
+    for face, panel in style.get("faces", {}).items():
+        if face not in BOX_AXES or panel.get("view") not in sources - set(
+            cfg["holdout"]
+        ):
+            raise ValueError("面板须指定有效的带符号坐标轴和训练视角")
+        panel_map(panel["corners"])
     panels = style.get("wrap", [])
     keys = {panel["view"] for panel in panels}
     if keys & set(cfg["holdout"]):

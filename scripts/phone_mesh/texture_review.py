@@ -24,8 +24,12 @@ def compare(old, new, yaw, pitch):
             np.load(old / "work" / filename) as a,
             np.load(new / "work" / filename) as b,
         ):
-            if set(a.files) != set(b.files) or not all(
-                np.array_equal(a[k], b[k]) for k in a.files
+            # Part labels only guide texture fusion. Still compare every vertex,
+            # triangle, UV coordinate, and camera parameter exactly.
+            ignore = {"part_id"} if filename == "fit.npz" else set()
+            keys = set(a.files) - ignore
+            if keys != set(b.files) - ignore or not all(
+                np.array_equal(a[k], b[k]) for k in keys
             ):
                 raise ValueError(f"{name} 的几何、UV 或相机已变化，请单独检查")
     if read(old / "work/hashes.json") != read(new / "work/hashes.json"):

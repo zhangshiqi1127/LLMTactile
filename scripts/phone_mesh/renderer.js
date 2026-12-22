@@ -22,6 +22,7 @@ in vec2 st;
 in vec3 n;
 uniform sampler2D skin;
 uniform bool clay,unlit;
+uniform float opacity;
 out vec4 color;
 void main(){
  vec3 N=normalize(n),L=normalize(vec3(-.65,.86,.74));
@@ -29,7 +30,13 @@ void main(){
  float spec=pow(max(dot(N,normalize(L+vec3(0,0,1))),0.),42.);
  vec3 rgb=clay ? vec3(.84,.82,.77)*(.47+.57*d+.27*rim)+.04*spec :
  texture(skin,st).rgb*(.82+.24*d+.15*rim)+.092*spec;
- color=vec4(unlit ? texture(skin,st).rgb : rgb,1.);
+ float a=1.;
+ if(!clay && opacity<1.){
+   float edge=pow(1.-clamp(N.z,0.,1.),2.);
+   a=mix(opacity,1.,edge);
+   rgb+=.65*spec+.10*edge;
+ }
+ color=vec4(unlit ? texture(skin,st).rgb : rgb,a);
 }`;
 const program=gl.createProgram();
 for(let [type,src] of [[gl.VERTEX_SHADER,vs],[gl.FRAGMENT_SHADER,fs]]){
@@ -61,7 +68,9 @@ async function load(asset){
  gl.texImage2D(gl.TEXTURE_2D,0,gl.RGB,gl.RGB,gl.UNSIGNED_BYTE,bitmap);gl.generateMipmap(gl.TEXTURE_2D);
  gl.texParameteri(gl.TEXTURE_2D,gl.TEXTURE_WRAP_T,gl.CLAMP_TO_EDGE);
  bitmap.close();
- return {vao,tex,count:indices.count,dispose(){
+ const material=file.materials[prim.material];
+ const opacity=material.alphaMode==='BLEND'?material.pbrMetallicRoughness.baseColorFactor[3]:1;
+ return {vao,tex,opacity,count:indices.count,dispose(){
    gl.deleteTexture(tex); gl.deleteVertexArray(vao); buffers.forEach(b=>gl.deleteBuffer(b));
  }};
 }
@@ -76,7 +85,21 @@ function paint(active,radius,yaw,pitch,zoom,clay,unlit=false){
  gl.uniform2f(loc('angle'),yaw,pitch);
  gl.uniform1f(loc('radius'),radius);gl.uniform1i(loc('clay'),clay);
  gl.uniform1i(loc('unlit'),unlit);
- gl.drawElements(gl.TRIANGLES,active.count,gl.UNSIGNED_INT,0);
+ gl.uniform1f(loc('opacity'),active.opacity);
+ const clear=!clay && active.opacity<1;
+ const draw=()=>gl.drawElements(gl.TRIANGLES,active.count,gl.UNSIGNED_INT,0);
+ if(!clear){draw();return}
+ // Approximate a clear shell by compositing its far and near visible surfaces.
+ // Each depth prepass is independent of triangle order.
+ gl.enable(gl.BLEND);
+ gl.blendFuncSeparate(gl.SRC_ALPHA,gl.ONE_MINUS_SRC_ALPHA,gl.ONE,gl.ONE_MINUS_SRC_ALPHA);
+ for(const far of [true,false]){
+   gl.clearDepth(far?0:1);gl.clear(gl.DEPTH_BUFFER_BIT);
+   gl.depthFunc(far?gl.GREATER:gl.LESS);
+   gl.colorMask(false,false,false,false);draw();
+   gl.colorMask(true,true,true,true);gl.depthFunc(gl.EQUAL);draw();
+ }
+ gl.disable(gl.BLEND);gl.depthFunc(gl.LESS);
 }
 return {load,paint};
 }

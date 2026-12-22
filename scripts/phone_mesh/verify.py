@@ -19,6 +19,16 @@ def load(folder, name):
         raise ValueError(f"Wrong number of faces in {folder}")
     tex = np.asarray(glb.visual.material.baseColorTexture)
     assert list(tex.shape[1::-1]) == info["texture_px"]
+    if "material" in info:
+        m = glb.visual.material
+        np.testing.assert_allclose(m.roughnessFactor, info["material"]["roughness"])
+        if info["material"]["opacity"] < 1:
+            assert m.alphaMode == "BLEND"
+            np.testing.assert_allclose(
+                m.baseColorFactor[3] / 255.0,
+                info["material"]["opacity"],
+                atol=1 / 255.0,
+            )
     # Undo export orientation and convert from physical units back to the
     # unit-radius SfM coordinates used by the fixed validation cameras.
     v = glb.vertices[:, [0, 2, 1]] * [1, -1, 1]
@@ -87,6 +97,9 @@ def verify(root):
                 )
             if "appearance" in cfg:
                 style = cfg["appearance"]
+                assert {p["view"] for p in style.get("faces", {}).values()} <= set(
+                    cfg["texture_views"]
+                )
                 for field in ("sheet", "shell"):
                     if field in style:
                         assert set(style[field]) <= set(cfg["texture_views"])

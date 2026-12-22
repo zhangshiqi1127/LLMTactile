@@ -81,8 +81,21 @@ def save_asset(folder, data, texture, config, axis="height", glb_only=False):
     uv = uv.copy()
     uv[:, 1] = 1 - uv[:, 1]
     tex = Image.fromarray(texture)
+    style = config.get("appearance", {})
+    alpha = style.get("opacity", 1.0)
+    rough = style.get("roughness", 0.56)
+    blend = {}
+    if alpha < 1:
+        blend = {
+            "alphaMode": "BLEND",
+            "baseColorFactor": [255, 255, 255, max(1, round(alpha * 255))],
+        }
     material = trimesh.visual.material.PBRMaterial(
-        name="skin", baseColorTexture=tex, metallicFactor=0.0, roughnessFactor=0.56
+        name="skin",
+        baseColorTexture=tex,
+        metallicFactor=0.0,
+        roughnessFactor=rough,
+        **blend,
     )
     visual = trimesh.visual.TextureVisuals(uv=uv, material=material)
     mesh = trimesh.Trimesh(
@@ -107,6 +120,11 @@ def save_asset(folder, data, texture, config, axis="height", glb_only=False):
         )
     ):
         raise ValueError("GLB round-trip failed")
+    if alpha < 1 and (
+        reloaded.visual.material.alphaMode != "BLEND"
+        or abs(reloaded.visual.material.baseColorFactor[3] / 255.0 - alpha) > 1 / 255
+    ):
+        raise ValueError("GLB 透明度回读不一致")
     info = {
         "unit": "m",
         "origin": "bounding-box center",
@@ -128,6 +146,8 @@ def save_asset(folder, data, texture, config, axis="height", glb_only=False):
         "representation": config.get("geometry", "radial"),
         "glb_round_trip": True,
     }
+    if alpha < 1 or "roughness" in style:
+        info["material"] = {"opacity": alpha, "roughness": rough}
     if "expected_handles" in config:
         info["expected_handles"] = config["expected_handles"]
     if "measurements" in config:
@@ -145,6 +165,7 @@ def save_asset(folder, data, texture, config, axis="height", glb_only=False):
         tex.save(folder / "skin.png", compress_level=3)
         (folder / f"{name}.mtl").write_text(
             "newmtl skin\nKd 1 1 1\nKs 0.04 0.04 0.04\nNs 40\nmap_Kd skin.png\n"
+            + (f"d {alpha:g}\n" if alpha < 1 else "")
         )
         with (folder / f"{name}.obj").open("w") as f:
             f.write(f"# metres, Z-up\nmtllib {name}.mtl\no {name}\n")

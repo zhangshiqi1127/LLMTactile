@@ -99,7 +99,11 @@ def viewer(root, cfg, results):
         if cfg.get("geometry") in ("guided", "outline"):
             size = size.replace("最大宽", "宽")
             if label == "release":
-                note = "采用拟合后的网格与照片、视频贴图。尺寸按输入的轴向估计值约束。"
+                note = (
+                    "静态对比图按实体显示，旋转模型可查看近似透明效果。"
+                    if "tint_rgb" in cfg.get("appearance", {})
+                    else "采用拟合后的网格与照片贴图。尺寸按输入的轴向估计值约束。"
+                )
                 if cfg["geometry"] == "outline":
                     note = cfg["guide_notes"]
                     if not cfg["measurements"].get("depth_mm"):

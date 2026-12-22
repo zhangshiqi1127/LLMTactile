@@ -33,6 +33,9 @@ def inspect(folder):
         "dimensions": info["dimensions"],
         "mesh": info["geometry"],
         "texture": info["texture_px"],
+        "material": info.get("material", {}),
+        "tinted": "tint_rgb" in cfg.get("appearance", {}),
+        "measurement_deltas_mm": info.get("measurement_deltas_mm", {}),
         "holdout_count": len(quality["held_out_frames"]),
         "initial": results["direct"]["mean"],
         "fitted": results["optimized"]["mean"],
@@ -62,10 +65,18 @@ def publish(out, folders, failed):
         opt = rec["fitted"]
         ncc = opt["texture_ncc"]
         score = "—" if ncc is None else f"{ncc:.2f}"
+        coverage = "—" if rec["tinted"] else f"{rec['fill']:.1%}"
         warn = rec["fill"] > 0.05 or ncc is None or ncc < 0.35 or opt["iou"] < 0.90
         badge = "关注纹理" if warn else "已回读"
         if opt["iou"] < 0.90:
             badge = "关注轮廓"
+        if rec["tinted"]:
+            badge, score, warn = "近似材质", "—", True
+        if any(
+            abs(v) > 0.05 * (dims[k + "_mm"] - v)
+            for k, v in rec["measurement_deltas_mm"].items()
+        ):
+            badge, warn = "复核尺寸", True
         kind = (
             "辅助拟合"
             if rec["method"] == "guided"
@@ -85,7 +96,7 @@ def publish(out, folders, failed):
         cards.append(f"""<article>{link("viewer.html", cover)}<section>
          <div class="line"><small>{i:02}　/　{kind}</small><span class="{"warn" if warn else "ok"}">{badge}</span></div>
          <h2>{html.escape(name)}</h2><div class="dim">{size} mm　·　{rec["mesh"]["triangles"]:,} 面</div>
-         <div class="stats"><div>轮廓 IoU<b>{rec["initial"]["iou"]:.1%} → {opt["iou"]:.1%}</b></div><div>纹理 NCC<b>{score}</b></div><div>UV 补色<b>{rec["fill"]:.1%}</b></div></div>
+         <div class="stats"><div>轮廓 IoU<b>{rec["initial"]["iou"]:.1%} → {opt["iou"]:.1%}</b></div><div>纹理 NCC<b>{score}</b></div><div>UV 补色<b>{coverage}</b></div></div>
          <p>{html.escape(rec["notes"])}</p><nav>{" ".join(actions)}</nav>
          <details><summary>检查记录</summary>{html.escape(" ".join(rec["warnings"]) or "无额外警告")}</details></section></article>""")
     manifest = {"results": rows, "failed": failed}
