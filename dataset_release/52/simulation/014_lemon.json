@@ -1,0 +1,132 @@
+{
+  "model": "fem",
+  "mass_kg": 0.117,
+  "density_kg_m3": 896.3089562541693,
+  "environment_kwargs": {
+    "cube_mass_kg": 0.117,
+    "cube_friction": 0.7739622150072156,
+    "robot_friction": 0.7739622150072156
+  },
+  "rigid_material": {
+    "rho": 896.3089562541693,
+    "friction": 0.7739622150072156
+  },
+  "rigid_hand_friction": 0.7739622150072156,
+  "fem_material": {
+    "E": 101346.0,
+    "nu": 0.48,
+    "rho": 896.3089562541693,
+    "model": "linear_corotated",
+    "friction_mu": 0.7487718878235944
+  },
+  "hand_coup_friction": 0.8,
+  "fem_options": {
+    "use_implicit_solver": true,
+    "damping_alpha": 0.0,
+    "damping_beta": 0.01
+  },
+  "tetrahedral_genesis": {
+    "model": "fem",
+    "mass_kg": 0.117,
+    "density_kg_m3": 896.3089592408952,
+    "environment_kwargs": {
+      "cube_mass_kg": 0.117,
+      "cube_friction": 0.7739622150072156,
+      "robot_friction": 0.7739622150072156
+    },
+    "rigid_material": {
+      "rho": 896.3089592408952,
+      "friction": 0.7739622150072156
+    },
+    "rigid_hand_friction": 0.7739622150072156,
+    "fem_material": {
+      "E": 101346.0,
+      "nu": 0.48,
+      "rho": 896.3089592408952,
+      "model": "linear_corotated",
+      "friction_mu": 0.7487718878235944
+    },
+    "hand_coup_friction": 0.8,
+    "fem_options": {
+      "use_implicit_solver": true,
+      "damping_alpha": 0.0,
+      "damping_beta": 0.01
+    }
+  },
+  "identification": {
+    "id": "014_lemon",
+    "body_geometry": "risk_mvp/assets/expansion_48/squash_v1/official_sim/lemon-2/mesh.obj",
+    "volume_m3": 0.00013053534630398352,
+    "volume_basis": "closed_mesh",
+    "distribution": "uniform_volume",
+    "center_of_mass_m": [
+      -0.000540396057239791,
+      -0.0006163947950240145,
+      -0.0003866605422758899
+    ],
+    "inertia_at_com_kg_m2": [
+      [
+        4.902784128067439e-05,
+        6.033133946017156e-07,
+        1.4438486968105063e-07
+      ],
+      [
+        6.033133946017156e-07,
+        4.262545861259445e-05,
+        1.3393899698562997e-06
+      ],
+      [
+        1.4438486968105063e-07,
+        1.3393899698562997e-06,
+        4.88866535559838e-05
+      ]
+    ],
+    "tetrahedra": "risk_mvp/assets/expansion_48/squash_v1/official_sim/lemon-2/candidate_tets.npz",
+    "contact_index": {
+      "value": 0.7739622150072156,
+      "kind": "surface_analogy",
+      "family": "果蔬表皮",
+      "donors": {
+        "ph_apple": 0.7557831366693976,
+        "ph_banana": 0.9025096463506825,
+        "ph_strawberry": 0.7921412933450337,
+        "ph_pear": 0.29639989132125016
+      },
+      "donor_span": [
+        0.29639989132125016,
+        0.9025096463506825
+      ],
+      "source": "dataset_release/52/interaction_candidates.json"
+    },
+    "static_friction": null,
+    "table_friction": null,
+    "elastic": {
+      "E_Pa": 101346.0,
+      "nu": 0.48,
+      "E_kind": "class_estimate_from_measurement",
+      "nu_kind": "assumed",
+      "nu_interval": null,
+      "E_class_p05_p95_Pa": [
+        81244.9,
+        117018.0
+      ]
+    },
+    "damage_N": [
+      10,
+      35
+    ],
+    "damage_kind": "legacy_scenario_candidate",
+    "damage_measured": false,
+    "check": {
+      "source": "docs/squash_class_properties_v1.csv",
+      "category": "lemon",
+      "density_p05_mean_p95": [
+        786.135,
+        893.242,
+        916.041
+      ],
+      "size_ratio_if_mean_density": 1.0011431962789468
+    },
+    "review": []
+  }
+}

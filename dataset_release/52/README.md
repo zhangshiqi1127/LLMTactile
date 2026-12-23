@@ -6,7 +6,16 @@
 
 本地打开 [8 件实物交互页](index.html) 可旋转模型、看灰模与贴图、检查拟合及留出视角，并对照软体压入曲线。[贴图修订前后](textures.html) 对比毛绒玩具、草莓和饮料罐。[全部 52 件等比例图](../../docs_progress/index.html#dataset-52) 以 XHand 为参照。GitHub 文件页只展示源码，下载时请保留相邻目录。
 
-## 本次更新
+## 52 件仿真输入
+
+[汇总 CSV](simulation.csv) 和 [逐件配置](simulation/) 使用同一份清单。按物体 ID 读取 `asset_paths.genesis`，旧配置有记录时保存在 `source_genesis`。使用随包四面体时读配置中的 `tetrahedral_genesis`，以对应体积换算密度。21 套是候选软体，原训练划分、评测软体名单和默认摩擦随机化不变。用 `phone15.py eval --asset-friction` 可选用实物摩擦。
+
+- [几何积分](mass_properties.json) 给出物理网格坐标系内的体积和质量分布假设。逐件配置的 `identification` 含质心（m）及绕质心的惯量张量（kg·m²）。改变原点或坐标轴时须同步变换。仿真器自行计算惯量时不会自动使用这些字段。空壳采用表面近似，网球采用 [Cross 的空心球系数](https://www.physics.sydney.edu.au/~cross/PUBLICATIONS/31.%20Spin.pdf)。按当前网格与质量补齐 11 项密度，另校正 9 项，含 3 项舍入差。等效密度仅适用于当前模型。
+- 食指滑动摩擦有 24 件往返配对候选、1 件单组试用。13 件按相近表面取中位数，排除原测试集、冲突和单组记录。其余 14 件沿用参考。类比结果是低置信度初值，来源和取值跨度见 `contact_index`。静摩擦和桌面摩擦未独立标定。
+- 1–3 N 按压下，海绵和软捏捏玩具采用原留出误差更低的等效 E，分别为 13.65 和 11.40 kPa。小面包可能有永久形变，保留旧值。ν 仍为假设。果蔬的[同类统计](../../docs/squash_class_properties_v1.csv)仅用于复核或描述类别差异。梨、橘子、猕猴桃和豆腐保留原始量尺和称重，尺寸待核对。
+- 饮料罐照片标注 330 mL，旧网格外体积仅约 254 mL。参考 [Crown 同容量标准罐](https://www.crowncork.com/beverage-packaging/products/beverage-cans/113oz-330ml-standard)，发布模型采用估计直径 66 mm，保留高度 116 mm 和称重 347.25 g。贴图对比、留出投影与 IoU 仍对应原始拟合。纸盒和香蕉玩具仅调整展示视角。[塑料碗](bowl/)沿用 PRL 原几何，材质改为青绿色，保留 [MIT 许可](bowl/LICENSE)。
+
+## 本批 8 件实物
 
 点击预览图查看各留出视角的实拍、初始投影和优化投影。点击物体名下载 GLB。E 单位为 kPa，ν 为假设区间中点。
 
@@ -25,7 +34,7 @@
 
 - 本批模型在 [phone_mesh](phone_mesh) 下，每件有带纹理的 GLB、OBJ/MTL 和贴图、闭合 PLY、称重与尺寸、辨识明细和 Genesis 参数。以米为单位，GLB 的 +Y 向上，物理网格和 OBJ 的 +Z 向上。模型采用包围盒中心为原点。
 - 运行时读当前清单的 asset_paths。旧资产依次在 root_path 相对目录和仓库根目录解析。原始文件与参考摩擦保留用于追溯，交互选用值见 interaction_candidates.json 的 selected。食指 μ 来自 1222_friction_1 的滑动记录，不能直接用于静摩擦或桌面。玩具只有一组有效往返。梨的等效密度约 2115 kg/m³，尺寸与质量仍需复核。
-- 1222_press_index 只约束相应载荷下的等效响应。薄杯的结果依赖壁厚与侧压模型，蛋糕的结果受包装、接触位置及参考选择影响。四面体文件含 vertices_m 和 tetrahedra。蛋糕和玩具的四面体来自 press_proxy.ply，须用 proxy_genesis.json 保持质量。薄杯用原薄壳及 genesis.json。三者均通过静态网格检查，尚未验证整手 FEM 抓取。
+- 1222_press_index 只约束相应载荷下的等效响应。薄杯的结果依赖壁厚与侧压模型，蛋糕的结果受包装、接触位置及参考选择影响。四面体文件含 vertices_m 和 tetrahedra。蛋糕和玩具的四面体来自 press_proxy.ply，薄杯用原薄壳。三者均通过静态网格检查，尚未验证整手 FEM 抓取。
 - 7 件替换物沿用历史仿真损伤区间，含内容物饮料罐与旧空罐差别尤其大。喷雾瓶使用坚固物体类别的 15–40 N 占位区间。没有用这些值标注实测损伤或新软体的形变阈值。
 - 当前 27 件实物中有 25 件选用食指滑动候选值，包含试用值。猕猴桃和小面包保留参考值。7 件软体候选包括厨房海绵、小面包、捏捏玩具、豆腐及上表 3 件。原 phone15 评测仍使用原来的 3 件软体。
 
@@ -36,7 +45,7 @@
 ```bash
 git lfs pull --include="dataset_release/51/*.zip"
 .venv/bin/python dataset_release/52/verify_package.py
-.venv/bin/python dataset_release/52/verify_package.py --export outputs/dataset_52_assets_parameters_phone27_v1.zip
+.venv/bin/python dataset_release/52/verify_package.py --export outputs/dataset_52_physics_v2.zip
 ```
 
-解压后以 dataset_release/52/manifest.json 为准。历史快照仅用于追溯。目录内的 build.py 无参数时从已跟踪的 8 件资产重建清单，gallery.py 更新展示页。需要重新从本地成果打包时，两个脚本均可指定 --mesh outputs/phone_mesh/batch_v12，build.py 还需 --physics outputs/phone_physics/captures_1222_friction_1_v2。原始手机视频、遥操作记录与中间缓存不随仓库分发。
+解压后以 dataset_release/52/manifest.json 为准。历史快照仅用于追溯。解出全部几何后可在仓库运行 `.venv/bin/python dataset_release/52/mass_properties.py --check` 复核积分。目录内的 build.py 无参数时从已跟踪的资产重建配置和清单，gallery.py 更新展示页。需要重新从本地成果打包时，两个脚本均可指定 --mesh outputs/phone_mesh/batch_v12，build.py 还需 --physics outputs/phone_physics/captures_1222_friction_1_v2。原始手机视频、遥操作记录与中间缓存不随仓库分发。

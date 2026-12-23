@@ -1,0 +1,121 @@
+{
+  "model": "fem",
+  "mass_kg": 0.02603,
+  "density_kg_m3": 236.41527357189366,
+  "environment_kwargs": {
+    "cube_mass_kg": 0.02603,
+    "cube_friction": 0.9502416852329124,
+    "robot_friction": 0.9502416852329124
+  },
+  "rigid_material": {
+    "rho": 236.41527357189366,
+    "friction": 0.9502416852329124
+  },
+  "rigid_hand_friction": 0.9502416852329124,
+  "fem_material": {
+    "E": 11403.285445614953,
+    "nu": 0.3,
+    "rho": 236.41527357189366,
+    "model": "linear_corotated",
+    "friction_mu": 1.1286990754428567
+  },
+  "hand_coup_friction": 0.8,
+  "fem_options": {
+    "use_implicit_solver": true,
+    "damping_alpha": 0.0,
+    "damping_beta": 0.01
+  },
+  "tetrahedral_genesis": {
+    "model": "fem",
+    "mass_kg": 0.02603,
+    "density_kg_m3": 236.4152735736278,
+    "environment_kwargs": {
+      "cube_mass_kg": 0.02603,
+      "cube_friction": 0.9502416852329124,
+      "robot_friction": 0.9502416852329124
+    },
+    "rigid_material": {
+      "rho": 236.4152735736278,
+      "friction": 0.9502416852329124
+    },
+    "rigid_hand_friction": 0.9502416852329124,
+    "fem_material": {
+      "E": 11403.285445614953,
+      "nu": 0.3,
+      "rho": 236.4152735736278,
+      "model": "linear_corotated",
+      "friction_mu": 1.1286990754428567
+    },
+    "hand_coup_friction": 0.8,
+    "fem_options": {
+      "use_implicit_solver": true,
+      "damping_alpha": 0.0,
+      "damping_beta": 0.01
+    }
+  },
+  "identification": {
+    "id": "phone_squeeze_toy",
+    "body_geometry": "risk_mvp/assets/phone_capture_dataset_v1/Squeeze_toy/Squeeze_toy_surface.ply",
+    "volume_m3": 0.00011010286944123473,
+    "volume_basis": "closed_mesh",
+    "distribution": "uniform_volume",
+    "center_of_mass_m": [
+      -7.023101170004402e-05,
+      -0.0020749480356408562,
+      -0.0019007248143009159
+    ],
+    "inertia_at_com_kg_m2": [
+      [
+        9.518909748669336e-06,
+        -6.093564579575837e-08,
+        -1.8962872668858284e-08
+      ],
+      [
+        -6.093564579575837e-08,
+        9.947256937179584e-06,
+        -2.907066227913348e-08
+      ],
+      [
+        -1.8962872668858284e-08,
+        -2.907066227913348e-08,
+        8.57916722922604e-06
+      ]
+    ],
+    "tetrahedra": "risk_mvp/assets/phone_capture_dataset_v1/Squeeze_toy/candidate_tets.npz",
+    "contact_index": {
+      "value": 0.9502416852329124,
+      "kind": "paired_candidate",
+      "evidence": "direction",
+      "observed_range": [
+        0.9079422771261515,
+        1.0008341299091854
+      ],
+      "groups": 3,
+      "source": "dataset_release/52/interaction_candidates.json"
+    },
+    "static_friction": null,
+    "table_friction": null,
+    "elastic": {
+      "E_Pa": 11403.285445614953,
+      "nu": 0.3,
+      "E_kind": "low_load_press",
+      "nu_kind": "assumed",
+      "nu_interval": null,
+      "load_N": [
+        1.0,
+        3.0
+      ],
+      "selected_by_press": true,
+      "fit_holdout_mae_mm": 0.3843474608039138,
+      "baseline_holdout_mae_mm": 1.649847519612838
+    },
+    "damage_N": [
+      30,
+      90
+    ],
+    "damage_kind": "user_reviewed_experience_candidate",
+    "damage_measured": false,
+    "check": null,
+    "review": []
+  }
+}

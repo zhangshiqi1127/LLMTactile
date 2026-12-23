@@ -1,0 +1,132 @@
+{
+  "model": "fem",
+  "mass_kg": 0.111,
+  "density_kg_m3": 898.9703105657552,
+  "environment_kwargs": {
+    "cube_mass_kg": 0.111,
+    "cube_friction": 0.7739622150072156,
+    "robot_friction": 0.7739622150072156
+  },
+  "rigid_material": {
+    "rho": 898.9703105657552,
+    "friction": 0.7739622150072156
+  },
+  "rigid_hand_friction": 0.7739622150072156,
+  "fem_material": {
+    "E": 55221.0,
+    "nu": 0.48,
+    "rho": 898.9703105657552,
+    "model": "linear_corotated",
+    "friction_mu": 0.7487718878235944
+  },
+  "hand_coup_friction": 0.8,
+  "fem_options": {
+    "use_implicit_solver": true,
+    "damping_alpha": 0.0,
+    "damping_beta": 0.01
+  },
+  "tetrahedral_genesis": {
+    "model": "fem",
+    "mass_kg": 0.111,
+    "density_kg_m3": 898.9703029193264,
+    "environment_kwargs": {
+      "cube_mass_kg": 0.111,
+      "cube_friction": 0.7739622150072156,
+      "robot_friction": 0.7739622150072156
+    },
+    "rigid_material": {
+      "rho": 898.9703029193264,
+      "friction": 0.7739622150072156
+    },
+    "rigid_hand_friction": 0.7739622150072156,
+    "fem_material": {
+      "E": 55221.0,
+      "nu": 0.48,
+      "rho": 898.9703029193264,
+      "model": "linear_corotated",
+      "friction_mu": 0.7487718878235944
+    },
+    "hand_coup_friction": 0.8,
+    "fem_options": {
+      "use_implicit_solver": true,
+      "damping_alpha": 0.0,
+      "damping_beta": 0.01
+    }
+  },
+  "identification": {
+    "id": "015_peach",
+    "body_geometry": "risk_mvp/assets/expansion_48/squash_v1/official_sim/peach-4/mesh.obj",
+    "volume_m3": 0.00012347460054620003,
+    "volume_basis": "closed_mesh",
+    "distribution": "uniform_volume",
+    "center_of_mass_m": [
+      -0.0002995550075071667,
+      0.0007939019817106383,
+      -6.900580921382802e-05
+    ],
+    "inertia_at_com_kg_m2": [
+      [
+        4.14316611068913e-05,
+        -3.586605409173901e-07,
+        -1.0535223205871296e-06
+      ],
+      [
+        -3.586605409173901e-07,
+        4.438421298911407e-05,
+        4.6250427845064166e-08
+      ],
+      [
+        -1.0535223205871296e-06,
+        4.6250427845064166e-08,
+        4.262523122538459e-05
+      ]
+    ],
+    "tetrahedra": "risk_mvp/assets/expansion_48/squash_v1/official_sim/peach-4/candidate_tets.npz",
+    "contact_index": {
+      "value": 0.7739622150072156,
+      "kind": "surface_analogy",
+      "family": "果蔬表皮",
+      "donors": {
+        "ph_apple": 0.7557831366693976,
+        "ph_banana": 0.9025096463506825,
+        "ph_strawberry": 0.7921412933450337,
+        "ph_pear": 0.29639989132125016
+      },
+      "donor_span": [
+        0.29639989132125016,
+        0.9025096463506825
+      ],
+      "source": "dataset_release/52/interaction_candidates.json"
+    },
+    "static_friction": null,
+    "table_friction": null,
+    "elastic": {
+      "E_Pa": 55221.0,
+      "nu": 0.48,
+      "E_kind": "class_estimate_from_measurement",
+      "nu_kind": "assumed",
+      "nu_interval": null,
+      "E_class_p05_p95_Pa": [
+        33150.1,
+        118373.0
+      ]
+    },
+    "damage_N": [
+      4,
+      20
+    ],
+    "damage_kind": "legacy_scenario_candidate",
+    "damage_measured": false,
+    "check": {
+      "source": "docs/squash_class_properties_v1.csv",
+      "category": "peach",
+      "density_p05_mean_p95": [
+        741.35,
+        905.292,
+        955.609
+      ],
+      "size_ratio_if_mean_density": 0.9976668810890592
+    },
+    "review": []
+  }
+}

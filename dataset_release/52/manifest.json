@@ -1,6 +1,6 @@
 {
   "version": "dataset_52_confirmed_v1",
-  "created_local_date": "2026-12-22",
+  "created_local_date": "2026-12-23",
   "status": "52 件候选，27 件手机实物。12 训、3 测固定。新增批次未验证整手回放。",
   "root_path": "risk_mvp/assets/dataset_44_snapshot_v1",
   "parameters_source": "docs/dataset_44_candidates_confirmed_v1.json",
@@ -55,10 +55,11 @@
         "material": "dataset_release/52/phone_mesh/Strawberry/Strawberry.mtl",
         "texture": "dataset_release/52/phone_mesh/Strawberry/skin.png",
         "physics": "dataset_release/52/phone_mesh/Strawberry/physics.json",
-        "genesis": "dataset_release/52/phone_mesh/Strawberry/genesis.json",
+        "genesis": "dataset_release/52/simulation/012_strawberry.json",
         "object": "dataset_release/52/phone_mesh/Strawberry/object.json",
         "info": "dataset_release/52/phone_mesh/Strawberry/info.json",
-        "normal": "dataset_release/52/phone_mesh/Strawberry/normal.png"
+        "normal": "dataset_release/52/phone_mesh/Strawberry/normal.png",
+        "source_genesis": "dataset_release/52/phone_mesh/Strawberry/genesis.json"
       },
       "visual_preview_path": "dataset_release/52/phone_mesh/Strawberry/Strawberry.glb",
       "tetrahedral_candidate_path": null,
@@ -120,6 +121,13 @@
           "criterion": "表皮明显压伤",
           "enabled": false,
           "transfer_status": "legacy_range_transferred_unvalidated_for_new_instance"
+        },
+        "simulation_friction": {
+          "value": 0.7921412933450337,
+          "kind": "paired_candidate",
+          "source": "dataset_release/52/simulation/012_strawberry.json",
+          "unit": "1",
+          "note": "用于手指滑动的仿真输入，依据见 identification.contact_index。"
         }
       },
       "source_package": "dataset_release/52/phone_mesh/Strawberry",
@@ -141,10 +149,8 @@
       "integration_status": "unsplit_static_mesh_checks_only",
       "selection_status": "手机重建实物，替换同一 ID 的历史资产",
       "notes": [
-        "果蒂只使用端面特写，按色差去除斜视图重复叶片。籽粒与叶脉为表面凹凸近似，叶片没有独立悬空网格。",
         "往返组间范围较宽",
-        "仅完成静态网格校验，未验证接触与损伤。",
-        "按用户要求沿用旧版单接触区域经验范围；不是对应实物实测，几何改变后需要复核。 新实物沿用该候选值，尚未针对本件实物验证。"
+        "食指滑动选用值见 simulation_friction。未验证静摩擦与桌面摩擦。"
       ],
       "replaced_baseline": {
         "id": "012_strawberry",
@@ -299,7 +305,14 @@
             }
           }
         }
-      }
+      },
+      "source_notes": [
+        "果蒂只使用端面特写，按色差去除斜视图重复叶片。籽粒与叶脉为表面凹凸近似，叶片没有独立悬空网格。",
+        "往返组间范围较宽",
+        "仅完成静态网格校验，未验证接触与损伤。",
+        "按用户要求沿用旧版单接触区域经验范围；不是对应实物实测，几何改变后需要复核。 新实物沿用该候选值，尚未针对本件实物验证。"
+      ],
+      "simulation_sha256": "e6231a7df0b713e0e757fcb74a0cffb6b33844c21e010db547838c196109d503"
     },
     {
       "id": "015_peach",
@@ -337,7 +350,8 @@
         "original_glb": "risk_mvp/assets/expansion_48/squash_v1/models/peach-4.glb",
         "tetrahedra_npz": "risk_mvp/assets/expansion_48/squash_v1/official_sim/peach-4/candidate_tets.npz",
         "original_uncorrected_visual_glb": "risk_mvp/assets/expansion_48/squash_v1/prepared/peach-4_decoded.glb",
-        "visual_texture_correction_manifest": "risk_mvp/assets/expansion_48/squash_uv_corrected_v1/manifest.json"
+        "visual_texture_correction_manifest": "risk_mvp/assets/expansion_48/squash_uv_corrected_v1/manifest.json",
+        "genesis": "dataset_release/52/simulation/015_peach.json"
       },
       "visual_preview_path": null,
       "tetrahedral_candidate_path": "risk_mvp/assets/expansion_48/squash_v1/official_sim/peach-4/candidate_tets.npz",
@@ -385,12 +399,11 @@
           "note": "论文仿真统一假设 ν=0.48，并非测量值；需核实发布的 E 表与该假设一致。"
         },
         "density_kg_m3": {
-          "value": 905.292,
-          "kind": "class_summary",
-          "source": "https://cave.cs.columbia.edu/repository/Squash/downloads",
-          "note": "类别表观密度；与该扫描实例的质量、体积不是同一实例配对值。",
-          "p05": 741.35,
-          "p95": 955.609
+          "value": 898.9703105657552,
+          "kind": "mass_over_model_volume",
+          "unit": "kg/m3",
+          "source": "dataset_release/52/mass_properties.json",
+          "note": "质量除以所选几何体积。用于当前模型，非基材密度。"
         },
         "damage_force_N": {
           "value": [
@@ -402,6 +415,13 @@
           "note": "按用户要求沿用旧版单接触区域经验范围；不是对应实物实测，几何改变后需要复核。",
           "criterion": "表皮明显压伤",
           "enabled": false
+        },
+        "simulation_friction": {
+          "value": 0.7739622150072156,
+          "kind": "surface_analogy",
+          "source": "dataset_release/52/simulation/015_peach.json",
+          "unit": "1",
+          "note": "用于手指滑动的仿真输入，依据见 identification.contact_index。"
         }
       },
       "notes": [
@@ -410,7 +430,18 @@
         "损伤力为沿用旧版的经验候选，XHand 摩擦未提供；泊松比为作者仿真假设，不能直接作为可训练物体。",
         "已有体网格静态候选；FEM 仍需材料匹配和 Genesis 数值稳定性检查，旧版刚体设置不能体现 E。"
       ],
-      "selection_status": "已纳入当前离线清单"
+      "selection_status": "已纳入当前离线清单",
+      "previous_parameters": {
+        "density_kg_m3": {
+          "value": 905.292,
+          "kind": "class_summary",
+          "source": "https://cave.cs.columbia.edu/repository/Squash/downloads",
+          "note": "类别表观密度；与该扫描实例的质量、体积不是同一实例配对值。",
+          "p05": 741.35,
+          "p95": 955.609
+        }
+      },
+      "simulation_sha256": "e4512aba900bcaaceabad37a80898681f20440907415851a48ea802d61affad3"
     },
     {
       "id": "014_lemon",
@@ -448,7 +479,8 @@
         "original_glb": "risk_mvp/assets/expansion_48/squash_v1/models/lemon-2.glb",
         "tetrahedra_npz": "risk_mvp/assets/expansion_48/squash_v1/official_sim/lemon-2/candidate_tets.npz",
         "original_uncorrected_visual_glb": "risk_mvp/assets/expansion_48/squash_v1/prepared/lemon-2_decoded.glb",
-        "visual_texture_correction_manifest": "risk_mvp/assets/expansion_48/squash_uv_corrected_v1/manifest.json"
+        "visual_texture_correction_manifest": "risk_mvp/assets/expansion_48/squash_uv_corrected_v1/manifest.json",
+        "genesis": "dataset_release/52/simulation/014_lemon.json"
       },
       "visual_preview_path": null,
       "tetrahedral_candidate_path": "risk_mvp/assets/expansion_48/squash_v1/official_sim/lemon-2/candidate_tets.npz",
@@ -496,12 +528,11 @@
           "note": "论文仿真统一假设 ν=0.48，并非测量值；需核实发布的 E 表与该假设一致。"
         },
         "density_kg_m3": {
-          "value": 893.242,
-          "kind": "class_summary",
-          "source": "https://cave.cs.columbia.edu/repository/Squash/downloads",
-          "note": "类别表观密度；与该扫描实例的质量、体积不是同一实例配对值。",
-          "p05": 786.135,
-          "p95": 916.041
+          "value": 896.3089562541693,
+          "kind": "mass_over_model_volume",
+          "unit": "kg/m3",
+          "source": "dataset_release/52/mass_properties.json",
+          "note": "质量除以所选几何体积。用于当前模型，非基材密度。"
         },
         "damage_force_N": {
           "value": [
@@ -513,6 +544,13 @@
           "note": "按用户要求沿用旧版单接触区域经验范围；不是对应实物实测，几何改变后需要复核。",
           "criterion": "明显压伤或破皮",
           "enabled": false
+        },
+        "simulation_friction": {
+          "value": 0.7739622150072156,
+          "kind": "surface_analogy",
+          "source": "dataset_release/52/simulation/014_lemon.json",
+          "unit": "1",
+          "note": "用于手指滑动的仿真输入，依据见 identification.contact_index。"
         }
       },
       "notes": [
@@ -521,7 +559,18 @@
         "损伤力为沿用旧版的经验候选，XHand 摩擦未提供；泊松比为作者仿真假设，不能直接作为可训练物体。",
         "已有体网格静态候选；FEM 仍需材料匹配和 Genesis 数值稳定性检查，旧版刚体设置不能体现 E。"
       ],
-      "selection_status": "已纳入当前离线清单"
+      "selection_status": "已纳入当前离线清单",
+      "previous_parameters": {
+        "density_kg_m3": {
+          "value": 893.242,
+          "kind": "class_summary",
+          "source": "https://cave.cs.columbia.edu/repository/Squash/downloads",
+          "note": "类别表观密度；与该扫描实例的质量、体积不是同一实例配对值。",
+          "p05": 786.135,
+          "p95": 916.041
+        }
+      },
+      "simulation_sha256": "7ba0735ea26abcc7af853f883698c9d8c1600748c56dab50fc4abdaec0db3779"
     },
     {
       "id": "018_plum",
@@ -559,7 +608,8 @@
         "original_glb": "risk_mvp/assets/expansion_48/squash_v1/models/plum-5.glb",
         "tetrahedra_npz": "risk_mvp/assets/expansion_48/squash_v1/official_sim/plum-5/candidate_tets.npz",
         "original_uncorrected_visual_glb": "risk_mvp/assets/expansion_48/squash_v1/prepared/plum-5_decoded.glb",
-        "visual_texture_correction_manifest": "risk_mvp/assets/expansion_48/squash_uv_corrected_v1/manifest.json"
+        "visual_texture_correction_manifest": "risk_mvp/assets/expansion_48/squash_uv_corrected_v1/manifest.json",
+        "genesis": "dataset_release/52/simulation/018_plum.json"
       },
       "visual_preview_path": null,
       "tetrahedral_candidate_path": "risk_mvp/assets/expansion_48/squash_v1/official_sim/plum-5/candidate_tets.npz",
@@ -607,12 +657,11 @@
           "note": "论文仿真统一假设 ν=0.48，并非测量值；需核实发布的 E 表与该假设一致。"
         },
         "density_kg_m3": {
-          "value": 1066.6,
-          "kind": "class_summary",
-          "source": "https://cave.cs.columbia.edu/repository/Squash/downloads",
-          "note": "类别表观密度；与该扫描实例的质量、体积不是同一实例配对值。",
-          "p05": 971.616,
-          "p95": 1072.3
+          "value": 1055.0452191664222,
+          "kind": "mass_over_model_volume",
+          "unit": "kg/m3",
+          "source": "dataset_release/52/mass_properties.json",
+          "note": "质量除以所选几何体积。用于当前模型，非基材密度。"
         },
         "damage_force_N": {
           "value": [
@@ -624,6 +673,13 @@
           "note": "按用户要求沿用旧版单接触区域经验范围；不是对应实物实测，几何改变后需要复核。",
           "criterion": "明显压伤或破皮",
           "enabled": false
+        },
+        "simulation_friction": {
+          "value": 0.7739622150072156,
+          "kind": "surface_analogy",
+          "source": "dataset_release/52/simulation/018_plum.json",
+          "unit": "1",
+          "note": "用于手指滑动的仿真输入，依据见 identification.contact_index。"
         }
       },
       "notes": [
@@ -632,7 +688,18 @@
         "损伤力为沿用旧版的经验候选，XHand 摩擦未提供；泊松比为作者仿真假设，不能直接作为可训练物体。",
         "已有体网格静态候选；FEM 仍需材料匹配和 Genesis 数值稳定性检查，旧版刚体设置不能体现 E。"
       ],
-      "selection_status": "已纳入当前离线清单"
+      "selection_status": "已纳入当前离线清单",
+      "previous_parameters": {
+        "density_kg_m3": {
+          "value": 1066.6,
+          "kind": "class_summary",
+          "source": "https://cave.cs.columbia.edu/repository/Squash/downloads",
+          "note": "类别表观密度；与该扫描实例的质量、体积不是同一实例配对值。",
+          "p05": 971.616,
+          "p95": 1072.3
+        }
+      },
+      "simulation_sha256": "002badf6d11493fb691ac8f762971c008052ec35f6691b7efce954de70c101b8"
     },
     {
       "id": "paper_cup",
@@ -650,7 +717,8 @@
         "status": "legacy_geometry_unvalidated"
       },
       "asset_paths": {
-        "path": "risk_mvp/assets/expansion_48/preflight_v1/meshes/paper_cup/nonconvex_surface_candidate.obj"
+        "path": "risk_mvp/assets/expansion_48/preflight_v1/meshes/paper_cup/nonconvex_surface_candidate.obj",
+        "genesis": "dataset_release/52/simulation/paper_cup.json"
       },
       "visual_preview_path": "risk_mvp/assets/ycb/paper_cup/google_16k/textured.obj",
       "tetrahedral_candidate_path": null,
@@ -681,7 +749,13 @@
         "xhand_contact_friction": null,
         "young_modulus_kPa": null,
         "poisson_ratio": null,
-        "density_kg_m3": null,
+        "density_kg_m3": {
+          "value": 45.50077901434126,
+          "kind": "mass_over_model_volume",
+          "unit": "kg/m3",
+          "source": "dataset_release/52/mass_properties.json",
+          "note": "质量除以所选几何体积。用于当前模型，非基材密度。"
+        },
         "damage_force_N": {
           "value": [
             1,
@@ -692,13 +766,24 @@
           "note": "按用户要求沿用旧版单接触区域经验范围；不是对应实物实测，几何改变后需要复核。",
           "criterion": "不可恢复折痕",
           "enabled": false
+        },
+        "simulation_friction": {
+          "value": 0.4523316153026558,
+          "kind": "surface_analogy",
+          "source": "dataset_release/52/simulation/paper_cup.json",
+          "unit": "1",
+          "note": "用于手指滑动的仿真输入，依据见 identification.contact_index。"
         }
       },
       "notes": [
         "除用户要求沿用的损伤力候选外，未列入此版本的旧参数不自动沿用。",
         "外形、质量和摩擦可能来自不同对象或材料预设；仅供仿真验证，不代表一体化实测。"
       ],
-      "selection_status": "已纳入当前离线清单"
+      "selection_status": "已纳入当前离线清单",
+      "previous_parameters": {
+        "density_kg_m3": null
+      },
+      "simulation_sha256": "24d878baae8cc9833925dfeba945798d16c956cc68b514a0cc88837f0c0aec93"
     },
     {
       "id": "glass_cup",
@@ -716,7 +801,8 @@
         "status": "legacy_geometry_unvalidated"
       },
       "asset_paths": {
-        "path": "risk_mvp/assets/expansion_48/preflight_v1/meshes/glass_cup/nonconvex_surface_candidate.obj"
+        "path": "risk_mvp/assets/expansion_48/preflight_v1/meshes/glass_cup/nonconvex_surface_candidate.obj",
+        "genesis": "dataset_release/52/simulation/glass_cup.json"
       },
       "visual_preview_path": "risk_mvp/assets/ycb/glass_cup/google_16k/textured.obj",
       "tetrahedral_candidate_path": null,
@@ -747,7 +833,13 @@
         "xhand_contact_friction": null,
         "young_modulus_kPa": null,
         "poisson_ratio": null,
-        "density_kg_m3": null,
+        "density_kg_m3": {
+          "value": 2748.775950374643,
+          "kind": "mass_over_model_volume",
+          "unit": "kg/m3",
+          "source": "dataset_release/52/mass_properties.json",
+          "note": "质量除以所选几何体积。用于当前模型，非基材密度。"
+        },
         "damage_force_N": {
           "value": [
             15,
@@ -758,13 +850,24 @@
           "note": "按用户要求沿用旧版单接触区域经验范围；不是对应实物实测，几何改变后需要复核。",
           "criterion": "杯壁开裂",
           "enabled": false
+        },
+        "simulation_friction": {
+          "value": 0.25,
+          "kind": "reference",
+          "source": "dataset_release/52/simulation/glass_cup.json",
+          "unit": "1",
+          "note": "用于手指滑动的仿真输入，依据见 identification.contact_index。"
         }
       },
       "notes": [
         "除用户要求沿用的损伤力候选外，未列入此版本的旧参数不自动沿用。",
         "外形、质量和摩擦可能来自不同对象或材料预设；仅供仿真验证，不代表一体化实测。"
       ],
-      "selection_status": "已纳入当前离线清单"
+      "selection_status": "已纳入当前离线清单",
+      "previous_parameters": {
+        "density_kg_m3": null
+      },
+      "simulation_sha256": "bee0fa49b4b2d01bdf1602b7f05641c8e23725c71b021e53285f15c6405d8726"
     },
     {
       "id": "teacup",
@@ -802,9 +905,10 @@
         "material": "dataset_release/51/phone_mesh/Mug/Mug.mtl",
         "texture": "dataset_release/51/phone_mesh/Mug/skin.png",
         "physics": "dataset_release/51/phone_mesh/Mug/physics.json",
-        "genesis": "dataset_release/51/phone_mesh/Mug/genesis.json",
+        "genesis": "dataset_release/52/simulation/teacup.json",
         "object": "dataset_release/51/phone_mesh/Mug/object.json",
-        "info": "dataset_release/51/phone_mesh/Mug/info.json"
+        "info": "dataset_release/51/phone_mesh/Mug/info.json",
+        "source_genesis": "dataset_release/51/phone_mesh/Mug/genesis.json"
       },
       "visual_preview_path": "dataset_release/51/phone_mesh/Mug/Mug.glb",
       "tetrahedral_candidate_path": null,
@@ -864,6 +968,13 @@
           "criterion": "杯壁开裂或明显缺口",
           "enabled": false,
           "transfer_status": "legacy_range_transferred_unvalidated_for_new_instance"
+        },
+        "simulation_friction": {
+          "value": 0.5140234269040571,
+          "kind": "paired_candidate",
+          "source": "dataset_release/52/simulation/teacup.json",
+          "unit": "1",
+          "note": "用于手指滑动的仿真输入，依据见 identification.contact_index。"
         }
       },
       "source_package": "dataset_release/51/phone_mesh/Mug",
@@ -885,10 +996,8 @@
       "integration_status": "unsplit_static_mesh_checks_only",
       "selection_status": "手机重建实物，替换同一 ID 的历史资产",
       "notes": [
-        "尺量宽度含把，杯身直径约 77 mm。杯壁、杯底凹槽和把手截面参考实拍估算，保留杯口和杯把通孔。无图案内壁使用实拍分层中位色抑制倒影。",
-        "参考摩擦沿用旧对象的候选值，未做新实物与指腹的配对标定。",
-        "杯壁和底厚为几何估计。等效密度对厚度敏感，不能用作陶瓷材料密度。",
-        "仅完成静态网格校验，未验证接触与损伤。"
+        "杯壁与底厚依赖外观拟合。请复核壁厚，勿用等效密度代表陶瓷。",
+        "食指滑动选用值见 simulation_friction。未验证静摩擦与桌面摩擦。"
       ],
       "replaced_baseline": {
         "id": "teacup",
@@ -964,7 +1073,14 @@
           ],
           "selection_status": "已纳入当前离线清单"
         }
-      }
+      },
+      "source_notes": [
+        "尺量宽度含把，杯身直径约 77 mm。杯壁、杯底凹槽和把手截面参考实拍估算，保留杯口和杯把通孔。无图案内壁使用实拍分层中位色抑制倒影。",
+        "参考摩擦沿用旧对象的候选值，未做新实物与指腹的配对标定。",
+        "杯壁和底厚为几何估计。等效密度对厚度敏感，不能用作陶瓷材料密度。",
+        "仅完成静态网格校验，未验证接触与损伤。"
+      ],
+      "simulation_sha256": "b911830da2441891b7599af1a63a504427fb26484c0ef29b5bd64c73c3c3312e"
     },
     {
       "id": "lightbulb",
@@ -996,9 +1112,10 @@
         "surface_obj": "risk_mvp/assets/phone_capture_dataset_v1/bulb/smoke.obj",
         "closed_surface_ply": "risk_mvp/assets/phone_capture_dataset_v1/bulb/bulb_surface.ply",
         "physics": "risk_mvp/assets/phone_capture_dataset_v1/bulb/physics.json",
-        "genesis": "risk_mvp/assets/phone_capture_dataset_v1/bulb/genesis.json",
+        "genesis": "dataset_release/52/simulation/lightbulb.json",
         "object": "risk_mvp/assets/phone_capture_dataset_v1/bulb/object.json",
-        "native_check": "risk_mvp/assets/phone_capture_dataset_v1/bulb/native_check.json"
+        "native_check": "risk_mvp/assets/phone_capture_dataset_v1/bulb/native_check.json",
+        "source_genesis": "risk_mvp/assets/phone_capture_dataset_v1/bulb/genesis.json"
       },
       "visual_preview_path": "risk_mvp/assets/phone_capture_dataset_v1/bulb/bulb.glb",
       "tetrahedral_candidate_path": null,
@@ -1056,6 +1173,13 @@
           "criterion": "薄玻璃破裂",
           "enabled": false,
           "transfer_status": "legacy_range_transferred_unvalidated_for_new_instance"
+        },
+        "simulation_friction": {
+          "value": 0.446441498615302,
+          "kind": "paired_candidate",
+          "source": "dataset_release/52/simulation/lightbulb.json",
+          "unit": "1",
+          "note": "用于手指滑动的仿真输入，依据见 identification.contact_index。"
         }
       },
       "source_package": "risk_mvp/assets/phone_capture_dataset_v1/bulb",
@@ -1076,12 +1200,7 @@
       },
       "integration_status": "offline_selected_not_integrated_or_grasp_validated",
       "notes": [
-        "小指在未接触灯泡时出现持续读数，本条忽略小指通道。",
-        "临界滑移标定不足，接触摩擦沿用先验。单指横移和疑似滑移需要复核。",
-        "有触觉饱和帧，已标记并从相关拟合样本中排除。",
-        "尺寸由 object.json 标注并约束重建；部分尺寸在原文件中注明为估计，轴向信息见 info.json。",
-        "来源包 native_check 仅为无接触短时重力检查，不是抓取验证。",
-        "损伤阈值未由本次实物测得；新物体留空，替换物体的历史区间需重新验证。"
+        "食指滑动选用值见 simulation_friction。未验证静摩擦与桌面摩擦。"
       ],
       "selection_status": "手机重建实物；用户指示替换",
       "replaced_baseline": {
@@ -1154,7 +1273,16 @@
           ],
           "selection_status": "已纳入当前离线清单"
         }
-      }
+      },
+      "source_notes": [
+        "小指在未接触灯泡时出现持续读数，本条忽略小指通道。",
+        "临界滑移标定不足，接触摩擦沿用先验。单指横移和疑似滑移需要复核。",
+        "有触觉饱和帧，已标记并从相关拟合样本中排除。",
+        "尺寸由 object.json 标注并约束重建；部分尺寸在原文件中注明为估计，轴向信息见 info.json。",
+        "来源包 native_check 仅为无接触短时重力检查，不是抓取验证。",
+        "损伤阈值未由本次实物测得；新物体留空，替换物体的历史区间需重新验证。"
+      ],
+      "simulation_sha256": "4aabf90f484dee4677296388594d0ed78db6eead009b584eba332c2d923050df"
     },
     {
       "id": "056_tennis_ball",
@@ -1174,7 +1302,8 @@
         "status": "source_primitive_mujoco_compiled_genesis_unvalidated"
       },
       "asset_paths": {
-        "path": "risk_mvp/assets/expansion_48/dm_control_tennis_v1/tennis_ball.xml"
+        "path": "risk_mvp/assets/expansion_48/dm_control_tennis_v1/tennis_ball.xml",
+        "genesis": "dataset_release/52/simulation/056_tennis_ball.json"
       },
       "visual_preview_path": null,
       "tetrahedral_candidate_path": null,
@@ -1208,7 +1337,13 @@
         "xhand_contact_friction": null,
         "young_modulus_kPa": null,
         "poisson_ratio": null,
-        "density_kg_m3": null,
+        "density_kg_m3": {
+          "value": 495.14871184145227,
+          "kind": "mass_over_model_volume",
+          "unit": "kg/m3",
+          "source": "dataset_release/52/mass_properties.json",
+          "note": "质量除以所选几何体积。用于当前模型，非基材密度。"
+        },
         "damage_force_N": {
           "value": [
             40,
@@ -1219,12 +1354,23 @@
           "note": "按用户要求沿用旧版单接触区域经验范围；不是对应实物实测，几何改变后需要复核。",
           "criterion": "破裂或不可恢复损坏",
           "enabled": false
+        },
+        "simulation_friction": {
+          "value": 0.5,
+          "kind": "reference",
+          "source": "dataset_release/52/simulation/056_tennis_ball.json",
+          "unit": "1",
+          "note": "用于手指滑动的仿真输入，依据见 identification.contact_index。"
         }
       },
       "notes": [
         "除用户要求沿用的损伤力候选外，未列入此版本的旧参数不自动沿用。"
       ],
-      "selection_status": "已纳入当前离线清单"
+      "selection_status": "已纳入当前离线清单",
+      "previous_parameters": {
+        "density_kg_m3": null
+      },
+      "simulation_sha256": "d8a62a005334e77339adb023406db1ca5361f2f67f4a905303c595dab4ce09b5"
     },
     {
       "id": "005_tomato_soup_can",
@@ -1247,7 +1393,8 @@
       },
       "asset_paths": {
         "path": "risk_mvp/assets/expansion_48/prl_assets_v1/tomato_soup_can/tomato_soup_can.xml",
-        "visual_obj": "risk_mvp/assets/expansion_48/prl_assets_v1/tomato_soup_can/tomato_soup_can_visual.obj"
+        "visual_obj": "risk_mvp/assets/expansion_48/prl_assets_v1/tomato_soup_can/tomato_soup_can_visual.obj",
+        "genesis": "dataset_release/52/simulation/005_tomato_soup_can.json"
       },
       "visual_preview_path": null,
       "tetrahedral_candidate_path": null,
@@ -1281,7 +1428,13 @@
         "xhand_contact_friction": null,
         "young_modulus_kPa": null,
         "poisson_ratio": null,
-        "density_kg_m3": null,
+        "density_kg_m3": {
+          "value": 1093.450785061372,
+          "kind": "mass_over_model_volume",
+          "unit": "kg/m3",
+          "source": "dataset_release/52/mass_properties.json",
+          "note": "质量除以所选几何体积。用于当前模型，非基材密度。"
+        },
         "damage_force_N": {
           "value": [
             40,
@@ -1292,12 +1445,23 @@
           "note": "按用户要求沿用旧版单接触区域经验范围；不是对应实物实测，几何改变后需要复核。",
           "criterion": "罐体明显凹陷",
           "enabled": false
+        },
+        "simulation_friction": {
+          "value": 0.37358339336369806,
+          "kind": "surface_analogy",
+          "source": "dataset_release/52/simulation/005_tomato_soup_can.json",
+          "unit": "1",
+          "note": "用于手指滑动的仿真输入，依据见 identification.contact_index。"
         }
       },
       "notes": [
         "除用户要求沿用的损伤力候选外，未列入此版本的旧参数不自动沿用。"
       ],
-      "selection_status": "已纳入当前离线清单"
+      "selection_status": "已纳入当前离线清单",
+      "previous_parameters": {
+        "density_kg_m3": null
+      },
+      "simulation_sha256": "0681994ce4d0f445d20f5ab6a5fd491541726c8dce927dd821cf1864a38a66b3"
     },
     {
       "id": "bread_cinnamon_roll",
@@ -1315,7 +1479,8 @@
         "status": "legacy_geometry_unvalidated"
       },
       "asset_paths": {
-        "path": "risk_mvp/assets/expansion_48/preflight_v1/meshes/bread_cinnamon_roll/fem_candidate_surface.obj"
+        "path": "risk_mvp/assets/expansion_48/preflight_v1/meshes/bread_cinnamon_roll/fem_candidate_surface.obj",
+        "genesis": "dataset_release/52/simulation/bread_cinnamon_roll.json"
       },
       "visual_preview_path": "configs/v1/objaverse_assets/bread_cinnamon_roll/textured.obj",
       "tetrahedral_candidate_path": "risk_mvp/assets/expansion_48/preflight_v1/meshes/bread_cinnamon_roll/fem_candidate_tets.npz",
@@ -1356,10 +1521,11 @@
           "note": "借 pastry001；非该物体测量。"
         },
         "density_kg_m3": {
-          "value": 240.0,
-          "kind": "simulation_parameter_borrowed",
-          "source": "https://github.com/TuojingAI/SoftVTBench/blob/main/tools/bake_eval_asset_materials.py",
-          "note": "借 pastry001；与当前几何组合需实测验证。"
+          "value": 240.00390154547287,
+          "kind": "mass_over_model_volume",
+          "unit": "kg/m3",
+          "source": "dataset_release/52/mass_properties.json",
+          "note": "质量除以所选几何体积。用于当前模型，非基材密度。"
         },
         "damage_force_N": {
           "value": [
@@ -1371,6 +1537,13 @@
           "note": "按用户要求沿用旧版单接触区域经验范围；不是对应实物实测，几何改变后需要复核。",
           "criterion": "明显不可恢复压坏",
           "enabled": false
+        },
+        "simulation_friction": {
+          "value": 1.5,
+          "kind": "reference",
+          "source": "dataset_release/52/simulation/bread_cinnamon_roll.json",
+          "unit": "1",
+          "note": "用于手指滑动的仿真输入，依据见 identification.contact_index。"
         }
       },
       "notes": [
@@ -1378,7 +1551,16 @@
         "仿真 E、ν、密度成套借用，几何不同且未完成真机标定。",
         "不把 SoftVTBench 形变统计阈值当成真实破坏力。"
       ],
-      "selection_status": "已纳入当前离线清单"
+      "selection_status": "已纳入当前离线清单",
+      "previous_parameters": {
+        "density_kg_m3": {
+          "value": 240.0,
+          "kind": "simulation_parameter_borrowed",
+          "source": "https://github.com/TuojingAI/SoftVTBench/blob/main/tools/bake_eval_asset_materials.py",
+          "note": "借 pastry001；与当前几何组合需实测验证。"
+        }
+      },
+      "simulation_sha256": "63c57b841517840cd6933b21920ce5df340f6e51b4fa3bdb0d582acbb0c33b7e"
     },
     {
       "id": "bread_braid",
@@ -1396,7 +1578,8 @@
         "status": "legacy_geometry_unvalidated"
       },
       "asset_paths": {
-        "path": "risk_mvp/assets/expansion_48/preflight_v1/meshes/bread_braid/fem_candidate_surface.obj"
+        "path": "risk_mvp/assets/expansion_48/preflight_v1/meshes/bread_braid/fem_candidate_surface.obj",
+        "genesis": "dataset_release/52/simulation/bread_braid.json"
       },
       "visual_preview_path": "configs/v1/objaverse_assets/bread_braid/textured.obj",
       "tetrahedral_candidate_path": "risk_mvp/assets/expansion_48/preflight_v1/meshes/bread_braid/fem_candidate_tets.npz",
@@ -1437,10 +1620,11 @@
           "note": "借 pastry003；非该物体测量。"
         },
         "density_kg_m3": {
-          "value": 280.0,
-          "kind": "simulation_parameter_borrowed",
-          "source": "https://github.com/TuojingAI/SoftVTBench/blob/main/tools/bake_eval_asset_materials.py",
-          "note": "借 pastry003；与当前几何组合需实测验证。"
+          "value": 280.01096427191794,
+          "kind": "mass_over_model_volume",
+          "unit": "kg/m3",
+          "source": "dataset_release/52/mass_properties.json",
+          "note": "质量除以所选几何体积。用于当前模型，非基材密度。"
         },
         "damage_force_N": {
           "value": [
@@ -1452,6 +1636,13 @@
           "note": "按用户要求沿用旧版单接触区域经验范围；不是对应实物实测，几何改变后需要复核。",
           "criterion": "明显不可恢复压坏",
           "enabled": false
+        },
+        "simulation_friction": {
+          "value": 1.5,
+          "kind": "reference",
+          "source": "dataset_release/52/simulation/bread_braid.json",
+          "unit": "1",
+          "note": "用于手指滑动的仿真输入，依据见 identification.contact_index。"
         }
       },
       "notes": [
@@ -1459,7 +1650,16 @@
         "仿真 E、ν、密度成套借用，几何不同且未完成真机标定。",
         "不把 SoftVTBench 形变统计阈值当成真实破坏力。"
       ],
-      "selection_status": "已纳入当前离线清单"
+      "selection_status": "已纳入当前离线清单",
+      "previous_parameters": {
+        "density_kg_m3": {
+          "value": 280.0,
+          "kind": "simulation_parameter_borrowed",
+          "source": "https://github.com/TuojingAI/SoftVTBench/blob/main/tools/bake_eval_asset_materials.py",
+          "note": "借 pastry003；与当前几何组合需实测验证。"
+        }
+      },
+      "simulation_sha256": "efd290501987c2c5fd75f3f978f491af016cd5a634394baddcd03941aa658080"
     },
     {
       "id": "bread_kaiser",
@@ -1477,7 +1677,8 @@
         "status": "legacy_geometry_unvalidated"
       },
       "asset_paths": {
-        "path": "risk_mvp/assets/expansion_48/preflight_v1/meshes/bread_kaiser/fem_candidate_surface.obj"
+        "path": "risk_mvp/assets/expansion_48/preflight_v1/meshes/bread_kaiser/fem_candidate_surface.obj",
+        "genesis": "dataset_release/52/simulation/bread_kaiser.json"
       },
       "visual_preview_path": "configs/v1/objaverse_assets/bread_kaiser/textured.obj",
       "tetrahedral_candidate_path": "risk_mvp/assets/expansion_48/preflight_v1/meshes/bread_kaiser/fem_candidate_tets.npz",
@@ -1533,6 +1734,13 @@
           "note": "按用户要求沿用旧版单接触区域经验范围；不是对应实物实测，几何改变后需要复核。",
           "criterion": "明显不可恢复压坏",
           "enabled": false
+        },
+        "simulation_friction": {
+          "value": 1.5,
+          "kind": "reference",
+          "source": "dataset_release/52/simulation/bread_kaiser.json",
+          "unit": "1",
+          "note": "用于手指滑动的仿真输入，依据见 identification.contact_index。"
         }
       },
       "notes": [
@@ -1540,7 +1748,8 @@
         "仿真 E、ν、密度成套借用，几何不同且未完成真机标定。",
         "不把 SoftVTBench 形变统计阈值当成真实破坏力。"
       ],
-      "selection_status": "已纳入当前离线清单"
+      "selection_status": "已纳入当前离线清单",
+      "simulation_sha256": "39764242ac7117e00d6e51ee55fb42c3b84bdb3e030ee1149070147d37aa0a4c"
     },
     {
       "id": "bread_sesame_ring",
@@ -1558,7 +1767,8 @@
         "status": "legacy_geometry_unvalidated"
       },
       "asset_paths": {
-        "path": "risk_mvp/assets/expansion_48/preflight_v1/meshes/bread_sesame_ring/fem_candidate_surface.obj"
+        "path": "risk_mvp/assets/expansion_48/preflight_v1/meshes/bread_sesame_ring/fem_candidate_surface.obj",
+        "genesis": "dataset_release/52/simulation/bread_sesame_ring.json"
       },
       "visual_preview_path": "configs/v1/objaverse_assets/bread_sesame_ring/textured.obj",
       "tetrahedral_candidate_path": "risk_mvp/assets/expansion_48/preflight_v1/meshes/bread_sesame_ring/fem_candidate_tets.npz",
@@ -1599,10 +1809,11 @@
           "note": "借 pastry005；非该物体测量。"
         },
         "density_kg_m3": {
-          "value": 320.0,
-          "kind": "simulation_parameter_borrowed",
-          "source": "https://github.com/TuojingAI/SoftVTBench/blob/main/tools/bake_eval_asset_materials.py",
-          "note": "借 pastry005；与当前几何组合需实测验证。"
+          "value": 320.01195575890074,
+          "kind": "mass_over_model_volume",
+          "unit": "kg/m3",
+          "source": "dataset_release/52/mass_properties.json",
+          "note": "质量除以所选几何体积。用于当前模型，非基材密度。"
         },
         "damage_force_N": {
           "value": [
@@ -1614,6 +1825,13 @@
           "note": "按用户要求沿用旧版单接触区域经验范围；不是对应实物实测，几何改变后需要复核。",
           "criterion": "明显不可恢复压坏",
           "enabled": false
+        },
+        "simulation_friction": {
+          "value": 1.5,
+          "kind": "reference",
+          "source": "dataset_release/52/simulation/bread_sesame_ring.json",
+          "unit": "1",
+          "note": "用于手指滑动的仿真输入，依据见 identification.contact_index。"
         }
       },
       "notes": [
@@ -1621,7 +1839,16 @@
         "仿真 E、ν、密度成套借用，几何不同且未完成真机标定。",
         "不把 SoftVTBench 形变统计阈值当成真实破坏力。"
       ],
-      "selection_status": "已纳入当前离线清单"
+      "selection_status": "已纳入当前离线清单",
+      "previous_parameters": {
+        "density_kg_m3": {
+          "value": 320.0,
+          "kind": "simulation_parameter_borrowed",
+          "source": "https://github.com/TuojingAI/SoftVTBench/blob/main/tools/bake_eval_asset_materials.py",
+          "note": "借 pastry005；与当前几何组合需实测验证。"
+        }
+      },
+      "simulation_sha256": "c82deb447bbb27b23bb0b6630533680826cfcba2843a0d6d61f5eaff2eaadaf8"
     },
     {
       "id": "new_01",
@@ -1653,9 +1880,10 @@
         "surface_obj": "risk_mvp/assets/phone_capture_dataset_v1/banana/smoke.obj",
         "closed_surface_ply": "risk_mvp/assets/phone_capture_dataset_v1/banana/banana_surface.ply",
         "physics": "risk_mvp/assets/phone_capture_dataset_v1/banana/physics.json",
-        "genesis": "risk_mvp/assets/phone_capture_dataset_v1/banana/genesis.json",
+        "genesis": "dataset_release/52/simulation/new_01.json",
         "object": "risk_mvp/assets/phone_capture_dataset_v1/banana/object.json",
-        "native_check": "risk_mvp/assets/phone_capture_dataset_v1/banana/native_check.json"
+        "native_check": "risk_mvp/assets/phone_capture_dataset_v1/banana/native_check.json",
+        "source_genesis": "risk_mvp/assets/phone_capture_dataset_v1/banana/genesis.json"
       },
       "visual_preview_path": "risk_mvp/assets/phone_capture_dataset_v1/banana/banana.glb",
       "tetrahedral_candidate_path": null,
@@ -1713,6 +1941,13 @@
           "criterion": "明显压伤",
           "enabled": false,
           "transfer_status": "legacy_range_transferred_unvalidated_for_new_instance"
+        },
+        "simulation_friction": {
+          "value": 0.9025096463506825,
+          "kind": "paired_candidate",
+          "source": "dataset_release/52/simulation/new_01.json",
+          "unit": "1",
+          "note": "用于手指滑动的仿真输入，依据见 identification.contact_index。"
         }
       },
       "source_package": "risk_mvp/assets/phone_capture_dataset_v1/banana",
@@ -1746,16 +1981,7 @@
       },
       "integration_status": "offline_selected_not_integrated_or_grasp_validated",
       "notes": [
-        "项目按刚体仿真。原始配置和采集备注中的弹性参数与四面体仅供追溯。",
-        "临界滑移标定不足，接触摩擦沿用先验。单指横移和疑似滑移需要复核。",
-        "未标定横向应变，泊松比沿用先验。",
-        "网格静力夹压使用最接近指距的轴向与 7 mm 载荷尺度，未测实际接触方向。",
-        "各次夹压的模量相差至少四倍，未采用拟合 E。",
-        "有触觉饱和帧，已标记并从相关拟合样本中排除。",
-        "按压斜率只表示腕部力随 TCP 下移的变化，包含手与支撑的影响，未折算为 E。",
-        "尺寸由 object.json 标注并约束重建；部分尺寸在原文件中注明为估计，轴向信息见 info.json。",
-        "来源包 native_check 仅为无接触短时重力检查，不是抓取验证。",
-        "损伤阈值未由本次实物测得；新物体留空，替换物体的历史区间需重新验证。"
+        "食指滑动选用值见 simulation_friction。未验证静摩擦与桌面摩擦。"
       ],
       "selection_status": "手机重建实物；用户指示替换",
       "replaced_baseline": {
@@ -1873,7 +2099,20 @@
           ],
           "selection_status": "已纳入当前离线清单"
         }
-      }
+      },
+      "source_notes": [
+        "项目按刚体仿真。原始配置和采集备注中的弹性参数与四面体仅供追溯。",
+        "临界滑移标定不足，接触摩擦沿用先验。单指横移和疑似滑移需要复核。",
+        "未标定横向应变，泊松比沿用先验。",
+        "网格静力夹压使用最接近指距的轴向与 7 mm 载荷尺度，未测实际接触方向。",
+        "各次夹压的模量相差至少四倍，未采用拟合 E。",
+        "有触觉饱和帧，已标记并从相关拟合样本中排除。",
+        "按压斜率只表示腕部力随 TCP 下移的变化，包含手与支撑的影响，未折算为 E。",
+        "尺寸由 object.json 标注并约束重建；部分尺寸在原文件中注明为估计，轴向信息见 info.json。",
+        "来源包 native_check 仅为无接触短时重力检查，不是抓取验证。",
+        "损伤阈值未由本次实物测得；新物体留空，替换物体的历史区间需重新验证。"
+      ],
+      "simulation_sha256": "63dd22e28a6e17cf730c3ca9cbda1e6925be7a69e7dd127961db29d86c90966d"
     },
     {
       "id": "new_02",
@@ -1905,9 +2144,10 @@
         "surface_obj": "risk_mvp/assets/phone_capture_dataset_v1/apple/smoke.obj",
         "closed_surface_ply": "risk_mvp/assets/phone_capture_dataset_v1/apple/apple_surface.ply",
         "physics": "risk_mvp/assets/phone_capture_dataset_v1/apple/physics.json",
-        "genesis": "risk_mvp/assets/phone_capture_dataset_v1/apple/genesis.json",
+        "genesis": "dataset_release/52/simulation/new_02.json",
         "object": "risk_mvp/assets/phone_capture_dataset_v1/apple/object.json",
-        "native_check": "risk_mvp/assets/phone_capture_dataset_v1/apple/native_check.json"
+        "native_check": "risk_mvp/assets/phone_capture_dataset_v1/apple/native_check.json",
+        "source_genesis": "risk_mvp/assets/phone_capture_dataset_v1/apple/genesis.json"
       },
       "visual_preview_path": "risk_mvp/assets/phone_capture_dataset_v1/apple/apple.glb",
       "tetrahedral_candidate_path": null,
@@ -1965,6 +2205,13 @@
           "criterion": "明显压伤或破皮",
           "enabled": false,
           "transfer_status": "legacy_range_transferred_unvalidated_for_new_instance"
+        },
+        "simulation_friction": {
+          "value": 0.7557831366693976,
+          "kind": "paired_candidate",
+          "source": "dataset_release/52/simulation/new_02.json",
+          "unit": "1",
+          "note": "用于手指滑动的仿真输入，依据见 identification.contact_index。"
         }
       },
       "source_package": "risk_mvp/assets/phone_capture_dataset_v1/apple",
@@ -1998,15 +2245,7 @@
       },
       "integration_status": "offline_selected_not_integrated_or_grasp_validated",
       "notes": [
-        "项目按刚体仿真。原始配置和采集备注中的弹性参数与四面体仅供追溯。",
-        "临界滑移标定不足，接触摩擦沿用先验。单指横移和疑似滑移需要复核。",
-        "未标定横向应变，泊松比沿用先验。",
-        "E 为双指与物体的等效响应，含指垫柔顺性。",
-        "有触觉饱和帧，已标记并从相关拟合样本中排除。",
-        "按压斜率只表示腕部力随 TCP 下移的变化，包含手与支撑的影响，未折算为 E。",
-        "尺寸由 object.json 标注并约束重建；部分尺寸在原文件中注明为估计，轴向信息见 info.json。",
-        "来源包 native_check 仅为无接触短时重力检查，不是抓取验证。",
-        "损伤阈值未由本次实物测得；新物体留空，替换物体的历史区间需重新验证。"
+        "食指滑动选用值见 simulation_friction。未验证静摩擦与桌面摩擦。"
       ],
       "selection_status": "手机重建实物；用户指示替换",
       "replaced_baseline": {
@@ -2124,7 +2363,19 @@
           ],
           "selection_status": "已纳入当前离线清单"
         }
-      }
+      },
+      "source_notes": [
+        "项目按刚体仿真。原始配置和采集备注中的弹性参数与四面体仅供追溯。",
+        "临界滑移标定不足，接触摩擦沿用先验。单指横移和疑似滑移需要复核。",
+        "未标定横向应变，泊松比沿用先验。",
+        "E 为双指与物体的等效响应，含指垫柔顺性。",
+        "有触觉饱和帧，已标记并从相关拟合样本中排除。",
+        "按压斜率只表示腕部力随 TCP 下移的变化，包含手与支撑的影响，未折算为 E。",
+        "尺寸由 object.json 标注并约束重建；部分尺寸在原文件中注明为估计，轴向信息见 info.json。",
+        "来源包 native_check 仅为无接触短时重力检查，不是抓取验证。",
+        "损伤阈值未由本次实物测得；新物体留空，替换物体的历史区间需重新验证。"
+      ],
+      "simulation_sha256": "f42e7089053efb8b80c27a2357a478f7bf28f683e7a39bf0cdf837a599903a1f"
     },
     {
       "id": "new_03",
@@ -2156,9 +2407,10 @@
         "surface_obj": "risk_mvp/assets/phone_capture_dataset_v1/orange/smoke.obj",
         "closed_surface_ply": "risk_mvp/assets/phone_capture_dataset_v1/orange/orange_surface.ply",
         "physics": "risk_mvp/assets/phone_capture_dataset_v1/orange/physics.json",
-        "genesis": "risk_mvp/assets/phone_capture_dataset_v1/orange/genesis.json",
+        "genesis": "dataset_release/52/simulation/new_03.json",
         "object": "risk_mvp/assets/phone_capture_dataset_v1/orange/object.json",
-        "native_check": "risk_mvp/assets/phone_capture_dataset_v1/orange/native_check.json"
+        "native_check": "risk_mvp/assets/phone_capture_dataset_v1/orange/native_check.json",
+        "source_genesis": "risk_mvp/assets/phone_capture_dataset_v1/orange/genesis.json"
       },
       "visual_preview_path": "risk_mvp/assets/phone_capture_dataset_v1/orange/orange.glb",
       "tetrahedral_candidate_path": null,
@@ -2219,6 +2471,13 @@
             10,
             40
           ]
+        },
+        "simulation_friction": {
+          "value": 0.8999395074697378,
+          "kind": "paired_candidate",
+          "source": "dataset_release/52/simulation/new_03.json",
+          "unit": "1",
+          "note": "用于手指滑动的仿真输入，依据见 identification.contact_index。"
         }
       },
       "source_package": "risk_mvp/assets/phone_capture_dataset_v1/orange",
@@ -2252,16 +2511,8 @@
       },
       "integration_status": "offline_selected_not_integrated_or_grasp_validated",
       "notes": [
-        "项目按刚体仿真。原始配置和采集备注中的弹性参数与四面体仅供追溯。",
-        "等效密度超过 1300 kg/m³，请复核称重与网格定标。",
-        "临界滑移标定不足，接触摩擦沿用先验。单指横移和疑似滑移需要复核。",
-        "未标定横向应变，泊松比沿用先验。",
-        "E 为双指与物体的等效响应，含指垫柔顺性。",
-        "按压斜率只表示腕部力随 TCP 下移的变化，包含手与支撑的影响，未折算为 E。",
-        "尺寸由 object.json 标注并约束重建；部分尺寸在原文件中注明为估计，轴向信息见 info.json。",
-        "来源包 native_check 仅为无接触短时重力检查，不是抓取验证。",
-        "损伤阈值未由本次实物测得；新物体留空，替换物体的历史区间需重新验证。",
-        "用户明确指示以实物橘子替换旧橙子；不能把二者视为同一实物。"
+        "按同类平均密度推算，线性尺寸约为当前的 1.18 倍。仅提示复测，未自动缩放。",
+        "食指滑动选用值见 simulation_friction。未验证静摩擦与桌面摩擦。"
       ],
       "selection_status": "手机重建实物；用户指示替换",
       "replaced_baseline": {
@@ -2379,7 +2630,20 @@
           ],
           "selection_status": "已纳入当前离线清单"
         }
-      }
+      },
+      "source_notes": [
+        "项目按刚体仿真。原始配置和采集备注中的弹性参数与四面体仅供追溯。",
+        "等效密度超过 1300 kg/m³，请复核称重与网格定标。",
+        "临界滑移标定不足，接触摩擦沿用先验。单指横移和疑似滑移需要复核。",
+        "未标定横向应变，泊松比沿用先验。",
+        "E 为双指与物体的等效响应，含指垫柔顺性。",
+        "按压斜率只表示腕部力随 TCP 下移的变化，包含手与支撑的影响，未折算为 E。",
+        "尺寸由 object.json 标注并约束重建；部分尺寸在原文件中注明为估计，轴向信息见 info.json。",
+        "来源包 native_check 仅为无接触短时重力检查，不是抓取验证。",
+        "损伤阈值未由本次实物测得；新物体留空，替换物体的历史区间需重新验证。",
+        "用户明确指示以实物橘子替换旧橙子；不能把二者视为同一实物。"
+      ],
+      "simulation_sha256": "46e8e015e1f0b8328711e23f75d45d19e57655f1fec3ca3cbfe7557d34206287"
     },
     {
       "id": "new_04",
@@ -2411,9 +2675,10 @@
         "surface_obj": "risk_mvp/assets/phone_capture_dataset_v1/kiwifruit/smoke.obj",
         "closed_surface_ply": "risk_mvp/assets/phone_capture_dataset_v1/kiwifruit/kiwifruit_surface.ply",
         "physics": "risk_mvp/assets/phone_capture_dataset_v1/kiwifruit/physics.json",
-        "genesis": "risk_mvp/assets/phone_capture_dataset_v1/kiwifruit/genesis.json",
+        "genesis": "dataset_release/52/simulation/new_04.json",
         "object": "risk_mvp/assets/phone_capture_dataset_v1/kiwifruit/object.json",
-        "native_check": "risk_mvp/assets/phone_capture_dataset_v1/kiwifruit/native_check.json"
+        "native_check": "risk_mvp/assets/phone_capture_dataset_v1/kiwifruit/native_check.json",
+        "source_genesis": "risk_mvp/assets/phone_capture_dataset_v1/kiwifruit/genesis.json"
       },
       "visual_preview_path": "risk_mvp/assets/phone_capture_dataset_v1/kiwifruit/kiwifruit.glb",
       "tetrahedral_candidate_path": null,
@@ -2464,6 +2729,13 @@
           "criterion": "明显压伤",
           "enabled": false,
           "transfer_status": "legacy_range_transferred_unvalidated_for_new_instance"
+        },
+        "simulation_friction": {
+          "value": 0.62,
+          "kind": "reference",
+          "source": "dataset_release/52/simulation/new_04.json",
+          "unit": "1",
+          "note": "用于手指滑动的仿真输入，依据见 identification.contact_index。"
         }
       },
       "source_package": "risk_mvp/assets/phone_capture_dataset_v1/kiwifruit",
@@ -2497,15 +2769,9 @@
       },
       "integration_status": "offline_selected_not_integrated_or_grasp_validated",
       "notes": [
-        "项目按刚体仿真。原始配置和采集备注中的弹性参数与四面体仅供追溯。",
-        "等效密度超过 1300 kg/m³，请复核称重与网格定标。",
-        "临界滑移标定不足，接触摩擦沿用先验。单指横移和疑似滑移需要复核。",
-        "未标定横向应变，泊松比沿用先验。",
-        "逐组交叉验证未通过，未采用拟合 E。",
-        "按压斜率只表示腕部力随 TCP 下移的变化，包含手与支撑的影响，未折算为 E。",
-        "尺寸由 object.json 标注并约束重建；部分尺寸在原文件中注明为估计，轴向信息见 info.json。",
-        "来源包 native_check 仅为无接触短时重力检查，不是抓取验证。",
-        "损伤阈值未由本次实物测得；新物体留空，替换物体的历史区间需重新验证。"
+        "两批滑动冲突，保留参考摩擦。",
+        "按同类平均密度推算，线性尺寸约为当前的 1.18 倍。仅提示复测，未自动缩放。",
+        "食指滑动选用值见 simulation_friction。未验证静摩擦与桌面摩擦。"
       ],
       "selection_status": "手机重建实物；用户指示替换",
       "replaced_baseline": {
@@ -2643,7 +2909,19 @@
             "repeat_max_near_collapse": 0
           }
         }
-      }
+      },
+      "source_notes": [
+        "项目按刚体仿真。原始配置和采集备注中的弹性参数与四面体仅供追溯。",
+        "等效密度超过 1300 kg/m³，请复核称重与网格定标。",
+        "临界滑移标定不足，接触摩擦沿用先验。单指横移和疑似滑移需要复核。",
+        "未标定横向应变，泊松比沿用先验。",
+        "逐组交叉验证未通过，未采用拟合 E。",
+        "按压斜率只表示腕部力随 TCP 下移的变化，包含手与支撑的影响，未折算为 E。",
+        "尺寸由 object.json 标注并约束重建；部分尺寸在原文件中注明为估计，轴向信息见 info.json。",
+        "来源包 native_check 仅为无接触短时重力检查，不是抓取验证。",
+        "损伤阈值未由本次实物测得；新物体留空，替换物体的历史区间需重新验证。"
+      ],
+      "simulation_sha256": "f7cd49fb384b903040f321a18428fff94534e833e3f16b465071bb397e3dd629"
     },
     {
       "id": "new_05",
@@ -2681,9 +2959,10 @@
         "material": "dataset_release/52/phone_mesh/pear/pear.mtl",
         "texture": "dataset_release/52/phone_mesh/pear/skin.png",
         "physics": "dataset_release/52/phone_mesh/pear/physics.json",
-        "genesis": "dataset_release/52/phone_mesh/pear/genesis.json",
+        "genesis": "dataset_release/52/simulation/new_05.json",
         "object": "dataset_release/52/phone_mesh/pear/object.json",
-        "info": "dataset_release/52/phone_mesh/pear/info.json"
+        "info": "dataset_release/52/phone_mesh/pear/info.json",
+        "source_genesis": "dataset_release/52/phone_mesh/pear/genesis.json"
       },
       "visual_preview_path": "dataset_release/52/phone_mesh/pear/pear.glb",
       "tetrahedral_candidate_path": null,
@@ -2745,6 +3024,13 @@
           "criterion": "明显压伤",
           "enabled": false,
           "transfer_status": "legacy_range_transferred_unvalidated_for_new_instance"
+        },
+        "simulation_friction": {
+          "value": 0.29639989132125016,
+          "kind": "paired_candidate",
+          "source": "dataset_release/52/simulation/new_05.json",
+          "unit": "1",
+          "note": "用于手指滑动的仿真输入，依据见 identification.contact_index。"
         }
       },
       "source_package": "dataset_release/52/phone_mesh/pear",
@@ -2766,10 +3052,10 @@
       "integration_status": "unsplit_static_mesh_checks_only",
       "selection_status": "手机重建实物，替换同一 ID 的历史资产",
       "notes": [
-        "",
+        "梨的质量与尺量明显不匹配，复核称重和三轴尺寸。",
+        "按同类平均密度推算，线性尺寸约为当前的 1.30 倍。仅提示复测，未自动缩放。",
         "等效密度偏高，请核对称重与外形尺寸",
-        "仅完成静态网格校验，未验证接触与损伤。",
-        "按用户要求沿用旧版单接触区域经验范围；不是对应实物实测，几何改变后需要复核。 新实物沿用该候选值，尚未针对本件实物验证。"
+        "食指滑动选用值见 simulation_friction。未验证静摩擦与桌面摩擦。"
       ],
       "replaced_baseline": {
         "id": "new_05",
@@ -2886,7 +3172,14 @@
           ],
           "selection_status": "已纳入当前离线清单"
         }
-      }
+      },
+      "source_notes": [
+        "",
+        "等效密度偏高，请核对称重与外形尺寸",
+        "仅完成静态网格校验，未验证接触与损伤。",
+        "按用户要求沿用旧版单接触区域经验范围；不是对应实物实测，几何改变后需要复核。 新实物沿用该候选值，尚未针对本件实物验证。"
+      ],
+      "simulation_sha256": "644298516b71e35bf54a154541d97cb3b043d005b98d2a1ad973ac08864ee55f"
     },
     {
       "id": "new_06",
@@ -2930,7 +3223,8 @@
         "original_glb": "risk_mvp/assets/expansion_48/squash_v1/models/tomato-5.glb",
         "tetrahedra_npz": "risk_mvp/assets/dataset_43_genesis_repaired_v1/new_06/proxy_tets.npz",
         "original_uncorrected_visual_glb": "risk_mvp/assets/expansion_48/squash_v1/prepared/tomato-5_decoded.glb",
-        "visual_texture_correction_manifest": "risk_mvp/assets/expansion_48/squash_uv_corrected_v1/manifest.json"
+        "visual_texture_correction_manifest": "risk_mvp/assets/expansion_48/squash_uv_corrected_v1/manifest.json",
+        "genesis": "dataset_release/52/simulation/new_06.json"
       },
       "visual_preview_path": null,
       "tetrahedral_candidate_path": "risk_mvp/assets/dataset_43_genesis_repaired_v1/new_06/proxy_tets.npz",
@@ -2978,12 +3272,11 @@
           "note": "论文仿真统一假设 ν=0.48，并非测量值；需核实发布的 E 表与该假设一致。"
         },
         "density_kg_m3": {
-          "value": 963.08,
-          "kind": "class_summary",
-          "source": "https://cave.cs.columbia.edu/repository/Squash/downloads",
-          "note": "类别表观密度；与该扫描实例的质量、体积不是同一实例配对值。",
-          "p05": 935.884,
-          "p95": 972.297
+          "value": 957.4237496973395,
+          "kind": "mass_over_model_volume",
+          "unit": "kg/m3",
+          "source": "dataset_release/52/mass_properties.json",
+          "note": "质量除以所选几何体积。用于当前模型，非基材密度。"
         },
         "damage_force_N": {
           "value": [
@@ -2995,6 +3288,13 @@
           "note": "按用户要求沿用旧版单接触区域经验范围；不是对应实物实测，几何改变后需要复核。",
           "criterion": "明显压烂或破皮",
           "enabled": false
+        },
+        "simulation_friction": {
+          "value": 0.7739622150072156,
+          "kind": "surface_analogy",
+          "source": "dataset_release/52/simulation/new_06.json",
+          "unit": "1",
+          "note": "用于手指滑动的仿真输入，依据见 identification.contact_index。"
         }
       },
       "notes": [
@@ -3035,7 +3335,18 @@
           "status": "pass",
           "min_volume_ratio": 0.7509025648911593
         }
-      }
+      },
+      "previous_parameters": {
+        "density_kg_m3": {
+          "value": 963.08,
+          "kind": "class_summary",
+          "source": "https://cave.cs.columbia.edu/repository/Squash/downloads",
+          "note": "类别表观密度；与该扫描实例的质量、体积不是同一实例配对值。",
+          "p05": 935.884,
+          "p95": 972.297
+        }
+      },
+      "simulation_sha256": "2affa9201bb6433c5c5750d9c595b32ef19f2a2bd058ab97c0cd9354906f2072"
     },
     {
       "id": "new_07",
@@ -3079,7 +3390,8 @@
         "original_glb": "risk_mvp/assets/expansion_48/squash_v1/models/eggplant-5.glb",
         "tetrahedra_npz": "risk_mvp/assets/dataset_44_genesis_adapted_v1/new_07/proxy_tets.npz",
         "original_uncorrected_visual_glb": "risk_mvp/assets/expansion_48/squash_v1/prepared/eggplant-5_decoded.glb",
-        "visual_texture_correction_manifest": "risk_mvp/assets/expansion_48/squash_uv_corrected_v1/manifest.json"
+        "visual_texture_correction_manifest": "risk_mvp/assets/expansion_48/squash_uv_corrected_v1/manifest.json",
+        "genesis": "dataset_release/52/simulation/new_07.json"
       },
       "visual_preview_path": null,
       "tetrahedral_candidate_path": "risk_mvp/assets/dataset_44_genesis_adapted_v1/new_07/proxy_tets.npz",
@@ -3127,12 +3439,11 @@
           "note": "论文仿真统一假设 ν=0.48，并非测量值；需核实发布的 E 表与该假设一致。"
         },
         "density_kg_m3": {
-          "value": 564.789,
-          "kind": "class_summary",
-          "source": "https://cave.cs.columbia.edu/repository/Squash/downloads",
-          "note": "类别表观密度；与该扫描实例的质量、体积不是同一实例配对值。",
-          "p05": 470.254,
-          "p95": 604.835
+          "value": 580.4769392898125,
+          "kind": "mass_over_model_volume",
+          "unit": "kg/m3",
+          "source": "dataset_release/52/mass_properties.json",
+          "note": "质量除以所选几何体积。用于当前模型，非基材密度。"
         },
         "damage_force_N": {
           "value": [
@@ -3144,6 +3455,13 @@
           "note": "按用户要求沿用旧版单接触区域经验范围；不是对应实物实测，几何改变后需要复核。",
           "criterion": "明显不可恢复压痕",
           "enabled": false
+        },
+        "simulation_friction": {
+          "value": 0.7739622150072156,
+          "kind": "surface_analogy",
+          "source": "dataset_release/52/simulation/new_07.json",
+          "unit": "1",
+          "note": "用于手指滑动的仿真输入，依据见 identification.contact_index。"
         }
       },
       "notes": [
@@ -3166,7 +3484,18 @@
         "repeat_test": "outputs/risk_mvp/dataset44_genesis_adopted_v1/new_07/result.json",
         "repeat_status": "pass",
         "repeat_max_near_collapse": 0
-      }
+      },
+      "previous_parameters": {
+        "density_kg_m3": {
+          "value": 564.789,
+          "kind": "class_summary",
+          "source": "https://cave.cs.columbia.edu/repository/Squash/downloads",
+          "note": "类别表观密度；与该扫描实例的质量、体积不是同一实例配对值。",
+          "p05": 470.254,
+          "p95": 604.835
+        }
+      },
+      "simulation_sha256": "96fb6a0d21f984b1bd25aa479836d377893677ed91027fccf095d5c0a715e7e4"
     },
     {
       "id": "new_08",
@@ -3210,7 +3539,8 @@
         "original_glb": "risk_mvp/assets/expansion_48/squash_v1/models/pepper-4.glb",
         "tetrahedra_npz": "risk_mvp/assets/dataset_44_genesis_adapted_v1/new_08/proxy_tets.npz",
         "original_uncorrected_visual_glb": "risk_mvp/assets/expansion_48/squash_v1/prepared/pepper-4_decoded.glb",
-        "visual_texture_correction_manifest": "risk_mvp/assets/expansion_48/squash_uv_corrected_v1/manifest.json"
+        "visual_texture_correction_manifest": "risk_mvp/assets/expansion_48/squash_uv_corrected_v1/manifest.json",
+        "genesis": "dataset_release/52/simulation/new_08.json"
       },
       "visual_preview_path": null,
       "tetrahedral_candidate_path": "risk_mvp/assets/dataset_44_genesis_adapted_v1/new_08/proxy_tets.npz",
@@ -3258,12 +3588,11 @@
           "note": "论文仿真统一假设 ν=0.48，并非测量值；需核实发布的 E 表与该假设一致。"
         },
         "density_kg_m3": {
-          "value": 518.002,
-          "kind": "class_summary",
-          "source": "https://cave.cs.columbia.edu/repository/Squash/downloads",
-          "note": "类别表观密度；与该扫描实例的质量、体积不是同一实例配对值。",
-          "p05": 493.886,
-          "p95": 529.333
+          "value": 493.6076179774737,
+          "kind": "mass_over_model_volume",
+          "unit": "kg/m3",
+          "source": "dataset_release/52/mass_properties.json",
+          "note": "质量除以所选几何体积。用于当前模型，非基材密度。"
         },
         "damage_force_N": {
           "value": [
@@ -3275,6 +3604,13 @@
           "note": "按用户要求沿用旧版单接触区域经验范围；不是对应实物实测，几何改变后需要复核。",
           "criterion": "裂开或不可恢复压瘪",
           "enabled": false
+        },
+        "simulation_friction": {
+          "value": 0.7739622150072156,
+          "kind": "surface_analogy",
+          "source": "dataset_release/52/simulation/new_08.json",
+          "unit": "1",
+          "note": "用于手指滑动的仿真输入，依据见 identification.contact_index。"
         }
       },
       "notes": [
@@ -3297,7 +3633,18 @@
         "repeat_test": "outputs/risk_mvp/dataset44_genesis_adopted_v1/new_08/result.json",
         "repeat_status": "pass",
         "repeat_max_near_collapse": 0
-      }
+      },
+      "previous_parameters": {
+        "density_kg_m3": {
+          "value": 518.002,
+          "kind": "class_summary",
+          "source": "https://cave.cs.columbia.edu/repository/Squash/downloads",
+          "note": "类别表观密度；与该扫描实例的质量、体积不是同一实例配对值。",
+          "p05": 493.886,
+          "p95": 529.333
+        }
+      },
+      "simulation_sha256": "2ace4263f740c02c4f2421d8192f13d12cbfdd7e8db8e47ac8076d1ebcbb9f48"
     },
     {
       "id": "new_09",
@@ -3335,9 +3682,10 @@
         "material": "dataset_release/52/phone_mesh/Biscuit_carton/Biscuit_carton.mtl",
         "texture": "dataset_release/52/phone_mesh/Biscuit_carton/skin.png",
         "physics": "dataset_release/52/phone_mesh/Biscuit_carton/physics.json",
-        "genesis": "dataset_release/52/phone_mesh/Biscuit_carton/genesis.json",
+        "genesis": "dataset_release/52/simulation/new_09.json",
         "object": "dataset_release/52/phone_mesh/Biscuit_carton/object.json",
-        "info": "dataset_release/52/phone_mesh/Biscuit_carton/info.json"
+        "info": "dataset_release/52/phone_mesh/Biscuit_carton/info.json",
+        "source_genesis": "dataset_release/52/phone_mesh/Biscuit_carton/genesis.json"
       },
       "visual_preview_path": "dataset_release/52/phone_mesh/Biscuit_carton/Biscuit_carton.glb",
       "tetrahedral_candidate_path": null,
@@ -3400,6 +3748,13 @@
           "criterion": "不可恢复折痕",
           "enabled": false,
           "transfer_status": "legacy_range_transferred_unvalidated_for_new_instance"
+        },
+        "simulation_friction": {
+          "value": 0.43477043831061274,
+          "kind": "paired_candidate",
+          "source": "dataset_release/52/simulation/new_09.json",
+          "unit": "1",
+          "note": "用于手指滑动的仿真输入，依据见 identification.contact_index。"
         }
       },
       "source_package": "dataset_release/52/phone_mesh/Biscuit_carton",
@@ -3421,9 +3776,7 @@
       "integration_status": "unsplit_static_mesh_checks_only",
       "selection_status": "手机重建实物，替换同一 ID 的历史资产",
       "notes": [
-        "按三轴尺寸和包装折边约束，六面图案用实拍四角透视校正。背面短边来自斜视照片，清晰度有限。",
-        "仅完成静态网格校验，未验证接触与损伤。",
-        "按用户要求沿用旧版单接触区域经验范围；不是对应实物实测，几何改变后需要复核。 新实物沿用该候选值，尚未针对本件实物验证。"
+        "食指滑动选用值见 simulation_friction。未验证静摩擦与桌面摩擦。"
       ],
       "replaced_baseline": {
         "id": "new_09",
@@ -3503,7 +3856,13 @@
           ],
           "selection_status": "已纳入当前离线清单"
         }
-      }
+      },
+      "source_notes": [
+        "按三轴尺寸和包装折边约束，六面图案用实拍四角透视校正。背面短边来自斜视照片，清晰度有限。",
+        "仅完成静态网格校验，未验证接触与损伤。",
+        "按用户要求沿用旧版单接触区域经验范围；不是对应实物实测，几何改变后需要复核。 新实物沿用该候选值，尚未针对本件实物验证。"
+      ],
+      "simulation_sha256": "a0b5c856655824ba16a864c73c79291795caff42b20b092a1c0ab5608ad341b4"
     },
     {
       "id": "new_12",
@@ -3523,7 +3882,8 @@
       },
       "asset_paths": {
         "path": "risk_mvp/assets/expansion_48/projectsim/clamshell_food_container/simready_usd/clamshell_food_container.usd",
-        "legacy_resized_visual_path": "risk_mvp/assets/expansion_48/preflight_v1/meshes/new_12/nonconvex_surface_candidate.obj"
+        "legacy_resized_visual_path": "risk_mvp/assets/expansion_48/preflight_v1/meshes/new_12/nonconvex_surface_candidate.obj",
+        "genesis": "dataset_release/52/simulation/new_12.json"
       },
       "visual_preview_path": null,
       "tetrahedral_candidate_path": null,
@@ -3558,7 +3918,13 @@
         "xhand_contact_friction": null,
         "young_modulus_kPa": null,
         "poisson_ratio": null,
-        "density_kg_m3": null,
+        "density_kg_m3": {
+          "value": 19.414874027420083,
+          "kind": "mass_over_model_volume",
+          "unit": "kg/m3",
+          "source": "dataset_release/52/mass_properties.json",
+          "note": "质量除以所选几何体积。用于当前模型，非基材密度。"
+        },
         "damage_force_N": {
           "value": [
             3,
@@ -3569,13 +3935,24 @@
           "note": "按用户要求沿用旧版单接触区域经验范围；不是对应实物实测，几何改变后需要复核。",
           "criterion": "不可恢复折痕",
           "enabled": false
+        },
+        "simulation_friction": {
+          "value": 0.38079574579559006,
+          "kind": "surface_analogy",
+          "source": "dataset_release/52/simulation/new_12.json",
+          "unit": "1",
+          "note": "用于手指滑动的仿真输入，依据见 identification.contact_index。"
         }
       },
       "notes": [
         "除用户要求沿用的损伤力候选外，未列入此版本的旧参数不自动沿用。",
         "源 USD 约 24 cm；XHand 可抓性尚未确认。原约 15 cm 缩小版不能直接使用 72.3 g。"
       ],
-      "selection_status": "已纳入当前离线清单"
+      "selection_status": "已纳入当前离线清单",
+      "previous_parameters": {
+        "density_kg_m3": null
+      },
+      "simulation_sha256": "db451f7b20597c99a5f9c843fe11f7a1b93d92824b829c5856f93c01244e0df6"
     },
     {
       "id": "new_13",
@@ -3616,11 +3993,12 @@
         "material": "dataset_release/52/phone_mesh/thin_plastic_cup/thin_plastic_cup.mtl",
         "texture": "dataset_release/52/phone_mesh/thin_plastic_cup/skin.png",
         "physics": "dataset_release/52/phone_mesh/thin_plastic_cup/physics.json",
-        "genesis": "dataset_release/52/phone_mesh/thin_plastic_cup/genesis.json",
+        "genesis": "dataset_release/52/simulation/new_13.json",
         "object": "dataset_release/52/phone_mesh/thin_plastic_cup/object.json",
         "info": "dataset_release/52/phone_mesh/thin_plastic_cup/info.json",
         "tetrahedra_npz": "dataset_release/52/phone_mesh/thin_plastic_cup/candidate_tets.npz",
-        "tetrahedra_audit": "dataset_release/52/phone_mesh/thin_plastic_cup/candidate_tets_audit.json"
+        "tetrahedra_audit": "dataset_release/52/phone_mesh/thin_plastic_cup/candidate_tets_audit.json",
+        "source_genesis": "dataset_release/52/phone_mesh/thin_plastic_cup/genesis.json"
       },
       "visual_preview_path": "dataset_release/52/phone_mesh/thin_plastic_cup/thin_plastic_cup.glb",
       "tetrahedral_candidate_path": "dataset_release/52/phone_mesh/thin_plastic_cup/candidate_tets.npz",
@@ -3696,6 +4074,13 @@
           "criterion": "不可恢复折痕",
           "enabled": false,
           "transfer_status": "legacy_range_transferred_unvalidated_for_new_instance"
+        },
+        "simulation_friction": {
+          "value": 0.6915528033083179,
+          "kind": "paired_candidate",
+          "source": "dataset_release/52/simulation/new_13.json",
+          "unit": "1",
+          "note": "用于手指滑动的仿真输入，依据见 identification.contact_index。"
         }
       },
       "source_package": "dataset_release/52/phone_mesh/thin_plastic_cup",
@@ -3739,12 +4124,12 @@
       "integration_status": "unsplit_static_mesh_checks_only",
       "selection_status": "手机重建实物，替换同一 ID 的历史资产",
       "notes": [
-        "按杯口、杯底椭圆拟合锥度，保留卷边、环筋和内腔。壁厚约 0.53 mm 和透明度为建模假设。",
+        "侧压等效模量对壁厚敏感，换厚度须重估。",
         "轻载及邻近接触对照 0.578，结果随筛选变化",
         "整段方向法为 0.592，此处采用接触位置匹配的局部值",
         "杯壁等效 E 对厚度和压点敏感",
-        "仅完成静态网格校验，未验证接触与损伤。",
-        "按用户要求沿用旧版单接触区域经验范围；不是对应实物实测，几何改变后需要复核。 新实物沿用该候选值，尚未针对本件实物验证。"
+        "E 取按压筛选结果或复核后保留的初值。泊松比取假设值。",
+        "食指滑动选用值见 simulation_friction。未验证静摩擦与桌面摩擦。"
       ],
       "replaced_baseline": {
         "id": "new_13",
@@ -3818,7 +4203,16 @@
           ],
           "selection_status": "已纳入当前离线清单"
         }
-      }
+      },
+      "source_notes": [
+        "按杯口、杯底椭圆拟合锥度，保留卷边、环筋和内腔。壁厚约 0.53 mm 和透明度为建模假设。",
+        "轻载及邻近接触对照 0.578，结果随筛选变化",
+        "整段方向法为 0.592，此处采用接触位置匹配的局部值",
+        "杯壁等效 E 对厚度和压点敏感",
+        "仅完成静态网格校验，未验证接触与损伤。",
+        "按用户要求沿用旧版单接触区域经验范围；不是对应实物实测，几何改变后需要复核。 新实物沿用该候选值，尚未针对本件实物验证。"
+      ],
+      "simulation_sha256": "5f1d1287eba3f919b370e8c7c07324c225841adf4e1826af320f293f0c12d2ec"
     },
     {
       "id": "new_14",
@@ -3836,7 +4230,8 @@
         "status": "legacy_geometry_unvalidated"
       },
       "asset_paths": {
-        "path": "risk_mvp/assets/expansion_48/preflight_v1/meshes/new_14/nonconvex_surface_candidate.obj"
+        "path": "risk_mvp/assets/expansion_48/preflight_v1/meshes/new_14/nonconvex_surface_candidate.obj",
+        "genesis": "dataset_release/52/simulation/new_14.json"
       },
       "visual_preview_path": "risk_mvp/assets/expansion_48/visual_v1/14/visual.glb",
       "tetrahedral_candidate_path": null,
@@ -3880,7 +4275,13 @@
         "xhand_contact_friction": null,
         "young_modulus_kPa": null,
         "poisson_ratio": null,
-        "density_kg_m3": null,
+        "density_kg_m3": {
+          "value": 481.7085633631573,
+          "kind": "mass_over_model_volume",
+          "unit": "kg/m3",
+          "source": "dataset_release/52/mass_properties.json",
+          "note": "质量除以所选几何体积。用于当前模型，非基材密度。"
+        },
         "damage_force_N": {
           "value": [
             0.5,
@@ -3891,12 +4292,23 @@
           "note": "按用户要求沿用旧版单接触区域经验范围；不是对应实物实测，几何改变后需要复核。",
           "criterion": "蛋卷首次断裂",
           "enabled": false
+        },
+        "simulation_friction": {
+          "value": 0.87,
+          "kind": "reference",
+          "source": "dataset_release/52/simulation/new_14.json",
+          "unit": "1",
+          "note": "用于手指滑动的仿真输入，依据见 identification.contact_index。"
         }
       },
       "notes": [
         "除用户要求沿用的损伤力候选外，未列入此版本的旧参数不自动沿用。"
       ],
-      "selection_status": "已纳入当前离线清单"
+      "selection_status": "已纳入当前离线清单",
+      "previous_parameters": {
+        "density_kg_m3": null
+      },
+      "simulation_sha256": "7942b03d0e4d12c403d6f2459dcac8db7673c8cf7e0198efdf85e54153ba0bc4"
     },
     {
       "id": "new_15",
@@ -3934,9 +4346,10 @@
         "material": "dataset_release/51/phone_mesh/icecream_cone/icecream_cone.mtl",
         "texture": "dataset_release/51/phone_mesh/icecream_cone/skin.png",
         "physics": "dataset_release/51/phone_mesh/icecream_cone/physics.json",
-        "genesis": "dataset_release/51/phone_mesh/icecream_cone/genesis.json",
+        "genesis": "dataset_release/52/simulation/new_15.json",
         "object": "dataset_release/51/phone_mesh/icecream_cone/object.json",
-        "info": "dataset_release/51/phone_mesh/icecream_cone/info.json"
+        "info": "dataset_release/51/phone_mesh/icecream_cone/info.json",
+        "source_genesis": "dataset_release/51/phone_mesh/icecream_cone/genesis.json"
       },
       "visual_preview_path": "dataset_release/51/phone_mesh/icecream_cone/icecream_cone.glb",
       "tetrahedral_candidate_path": null,
@@ -4009,6 +4422,13 @@
           "criterion": "脆筒首次开裂",
           "enabled": false,
           "transfer_status": "legacy_range_transferred_unvalidated_for_new_instance"
+        },
+        "simulation_friction": {
+          "value": 0.8695598570945016,
+          "kind": "paired_candidate",
+          "source": "dataset_release/52/simulation/new_15.json",
+          "unit": "1",
+          "note": "用于手指滑动的仿真输入，依据见 identification.contact_index。"
         }
       },
       "source_package": "dataset_release/51/phone_mesh/icecream_cone",
@@ -4030,9 +4450,7 @@
       "integration_status": "unsplit_static_mesh_checks_only",
       "selection_status": "手机重建实物，替换同一 ID 的历史资产",
       "notes": [
-        "以杯口直径和高度定标。双层口沿、六根连接筋和内腔按实拍估算。菱格、字样以贴图表达，局部缺口未逐一建模。",
-        "参考摩擦沿用旧对象的候选值，未做新实物与指腹的配对标定。",
-        "仅完成静态网格校验，未验证接触与损伤。"
+        "食指滑动选用值见 simulation_friction。未验证静摩擦与桌面摩擦。"
       ],
       "replaced_baseline": {
         "id": "new_15",
@@ -4116,7 +4534,13 @@
           ],
           "selection_status": "已纳入当前离线清单"
         }
-      }
+      },
+      "source_notes": [
+        "以杯口直径和高度定标。双层口沿、六根连接筋和内腔按实拍估算。菱格、字样以贴图表达，局部缺口未逐一建模。",
+        "参考摩擦沿用旧对象的候选值，未做新实物与指腹的配对标定。",
+        "仅完成静态网格校验，未验证接触与损伤。"
+      ],
+      "simulation_sha256": "45ffc9296b0e67f2874c4a88e3659a9644fd8be49f4279ba4d69e95e1016ca17"
     },
     {
       "id": "new_17",
@@ -4143,7 +4567,8 @@
       },
       "asset_paths": {
         "path": "risk_mvp/assets/expansion_48/prl_assets_v1/tuna_fish_can/tuna_fish_can.xml",
-        "visual_obj": "risk_mvp/assets/expansion_48/prl_assets_v1/tuna_fish_can/tuna_fish_can_visual.obj"
+        "visual_obj": "risk_mvp/assets/expansion_48/prl_assets_v1/tuna_fish_can/tuna_fish_can_visual.obj",
+        "genesis": "dataset_release/52/simulation/new_17.json"
       },
       "visual_preview_path": null,
       "tetrahedral_candidate_path": null,
@@ -4177,7 +4602,13 @@
         "xhand_contact_friction": null,
         "young_modulus_kPa": null,
         "poisson_ratio": null,
-        "density_kg_m3": null,
+        "density_kg_m3": {
+          "value": 1121.3013366372393,
+          "kind": "mass_over_model_volume",
+          "unit": "kg/m3",
+          "source": "dataset_release/52/mass_properties.json",
+          "note": "质量除以所选几何体积。用于当前模型，非基材密度。"
+        },
         "damage_force_N": {
           "value": [
             40,
@@ -4188,12 +4619,23 @@
           "note": "按用户要求沿用旧版单接触区域经验范围；不是对应实物实测，几何改变后需要复核。",
           "criterion": "罐体明显凹陷",
           "enabled": false
+        },
+        "simulation_friction": {
+          "value": 0.37358339336369806,
+          "kind": "surface_analogy",
+          "source": "dataset_release/52/simulation/new_17.json",
+          "unit": "1",
+          "note": "用于手指滑动的仿真输入，依据见 identification.contact_index。"
         }
       },
       "notes": [
         "除用户要求沿用的损伤力候选外，未列入此版本的旧参数不自动沿用。"
       ],
-      "selection_status": "已纳入当前离线清单"
+      "selection_status": "已纳入当前离线清单",
+      "previous_parameters": {
+        "density_kg_m3": null
+      },
+      "simulation_sha256": "57f742101cb31c45776a8ceac815b1db521209fbd9827f378eb35446f196a4de"
     },
     {
       "id": "new_18",
@@ -4216,7 +4658,8 @@
       },
       "asset_paths": {
         "path": "risk_mvp/assets/expansion_48/prl_assets_v1/gelatin_box/gelatin_box.xml",
-        "visual_obj": "risk_mvp/assets/expansion_48/prl_assets_v1/gelatin_box/gelatin_box_visual.obj"
+        "visual_obj": "risk_mvp/assets/expansion_48/prl_assets_v1/gelatin_box/gelatin_box_visual.obj",
+        "genesis": "dataset_release/52/simulation/new_18.json"
       },
       "visual_preview_path": null,
       "tetrahedral_candidate_path": null,
@@ -4250,7 +4693,13 @@
         "xhand_contact_friction": null,
         "young_modulus_kPa": null,
         "poisson_ratio": null,
-        "density_kg_m3": null,
+        "density_kg_m3": {
+          "value": 508.26409256682933,
+          "kind": "mass_over_model_volume",
+          "unit": "kg/m3",
+          "source": "dataset_release/52/mass_properties.json",
+          "note": "质量除以所选几何体积。用于当前模型，非基材密度。"
+        },
         "damage_force_N": {
           "value": [
             8,
@@ -4261,13 +4710,24 @@
           "note": "按用户要求沿用旧版单接触区域经验范围；不是对应实物实测，几何改变后需要复核。",
           "criterion": "显著压坏",
           "enabled": false
+        },
+        "simulation_friction": {
+          "value": 0.4523316153026558,
+          "kind": "surface_analogy",
+          "source": "dataset_release/52/simulation/new_18.json",
+          "unit": "1",
+          "note": "用于手指滑动的仿真输入，依据见 identification.contact_index。"
         }
       },
       "notes": [
         "除用户要求沿用的损伤力候选外，未列入此版本的旧参数不自动沿用。",
         "YCB 表内食品盒尺寸与当前扫描包围盒存在差异，质量和几何对应关系待核。"
       ],
-      "selection_status": "已纳入当前离线清单"
+      "selection_status": "已纳入当前离线清单",
+      "previous_parameters": {
+        "density_kg_m3": null
+      },
+      "simulation_sha256": "774085ded70c5aa401e34328d69bef44f817fcf40c5f5c6a40d546c8ae1742b6"
     },
     {
       "id": "new_19",
@@ -4288,7 +4748,8 @@
         "scale": 0.704259558161377
       },
       "asset_paths": {
-        "path": "risk_mvp/assets/expansion_48/prl_wood_scaled_v3/wood_block_scaled.xml"
+        "path": "risk_mvp/assets/expansion_48/prl_wood_scaled_v3/wood_block_scaled.xml",
+        "genesis": "dataset_release/52/simulation/new_19.json"
       },
       "visual_preview_path": null,
       "tetrahedral_candidate_path": null,
@@ -4317,7 +4778,13 @@
         "xhand_contact_friction": null,
         "young_modulus_kPa": null,
         "poisson_ratio": null,
-        "density_kg_m3": null,
+        "density_kg_m3": {
+          "value": 434.9818373856715,
+          "kind": "mass_over_model_volume",
+          "unit": "kg/m3",
+          "source": "dataset_release/52/mass_properties.json",
+          "note": "质量除以所选几何体积。用于当前模型，非基材密度。"
+        },
         "damage_force_N": {
           "value": [
             40,
@@ -4328,12 +4795,23 @@
           "note": "按用户要求沿用旧版单接触区域经验范围；不是对应实物实测，几何改变后需要复核。",
           "criterion": "明显永久压痕或破坏",
           "enabled": false
+        },
+        "simulation_friction": {
+          "value": 0.6,
+          "kind": "reference",
+          "source": "dataset_release/52/simulation/new_19.json",
+          "unit": "1",
+          "note": "用于手指滑动的仿真输入，依据见 identification.contact_index。"
         }
       },
       "notes": [
         "除用户要求沿用的损伤力候选外，未列入此版本的旧参数不自动沿用。"
       ],
-      "selection_status": "已纳入当前离线清单"
+      "selection_status": "已纳入当前离线清单",
+      "previous_parameters": {
+        "density_kg_m3": null
+      },
+      "simulation_sha256": "8da7785ac76eb58f9c1c0003745729ac61756669238b40ceb04eb41b081f0ebc"
     },
     {
       "id": "new_21",
@@ -4371,9 +4849,10 @@
         "material": "dataset_release/51/phone_mesh/Shampoo_bottle/Shampoo_bottle.mtl",
         "texture": "dataset_release/51/phone_mesh/Shampoo_bottle/skin.png",
         "physics": "dataset_release/51/phone_mesh/Shampoo_bottle/physics.json",
-        "genesis": "dataset_release/51/phone_mesh/Shampoo_bottle/genesis.json",
+        "genesis": "dataset_release/52/simulation/new_21.json",
         "object": "dataset_release/51/phone_mesh/Shampoo_bottle/object.json",
-        "info": "dataset_release/51/phone_mesh/Shampoo_bottle/info.json"
+        "info": "dataset_release/51/phone_mesh/Shampoo_bottle/info.json",
+        "source_genesis": "dataset_release/51/phone_mesh/Shampoo_bottle/genesis.json"
       },
       "visual_preview_path": "dataset_release/51/phone_mesh/Shampoo_bottle/Shampoo_bottle.glb",
       "tetrahedral_candidate_path": null,
@@ -4433,6 +4912,13 @@
           "criterion": "明显压坏",
           "enabled": false,
           "transfer_status": "legacy_range_transferred_unvalidated_for_new_instance"
+        },
+        "simulation_friction": {
+          "value": 0.3586901170487292,
+          "kind": "paired_candidate",
+          "source": "dataset_release/52/simulation/new_21.json",
+          "unit": "1",
+          "note": "用于手指滑动的仿真输入，依据见 identification.contact_index。"
         }
       },
       "source_package": "dataset_release/51/phone_mesh/Shampoo_bottle",
@@ -4454,9 +4940,7 @@
       "integration_status": "unsplit_static_mesh_checks_only",
       "selection_status": "手机重建实物，替换同一 ID 的历史资产",
       "notes": [
-        "宽高为尺量约值。深度按侧面估算，含泵嘴。椭圆瓶身与泵头为一体静态模型，背标仅有视频观测。",
-        "参考摩擦沿用旧对象的候选值，未做新实物与指腹的配对标定。",
-        "仅完成静态网格校验，未验证接触与损伤。"
+        "食指滑动选用值见 simulation_friction。未验证静摩擦与桌面摩擦。"
       ],
       "replaced_baseline": {
         "id": "new_21",
@@ -4533,7 +5017,13 @@
           ],
           "selection_status": "已纳入当前离线清单"
         }
-      }
+      },
+      "source_notes": [
+        "宽高为尺量约值。深度按侧面估算，含泵嘴。椭圆瓶身与泵头为一体静态模型，背标仅有视频观测。",
+        "参考摩擦沿用旧对象的候选值，未做新实物与指腹的配对标定。",
+        "仅完成静态网格校验，未验证接触与损伤。"
+      ],
+      "simulation_sha256": "b48d2fefcb855064de2b0d3add5c4ce8bac35f8bab48f5f17e72cc3df8a18f77"
     },
     {
       "id": "new_22",
@@ -4565,9 +5055,10 @@
         "surface_obj": "risk_mvp/assets/phone_capture_dataset_v1/pencil_case/smoke.obj",
         "closed_surface_ply": "risk_mvp/assets/phone_capture_dataset_v1/pencil_case/pencil_case_surface.ply",
         "physics": "risk_mvp/assets/phone_capture_dataset_v1/pencil_case/physics.json",
-        "genesis": "risk_mvp/assets/phone_capture_dataset_v1/pencil_case/genesis.json",
+        "genesis": "dataset_release/52/simulation/new_22.json",
         "object": "risk_mvp/assets/phone_capture_dataset_v1/pencil_case/object.json",
-        "native_check": "risk_mvp/assets/phone_capture_dataset_v1/pencil_case/native_check.json"
+        "native_check": "risk_mvp/assets/phone_capture_dataset_v1/pencil_case/native_check.json",
+        "source_genesis": "risk_mvp/assets/phone_capture_dataset_v1/pencil_case/genesis.json"
       },
       "visual_preview_path": "risk_mvp/assets/phone_capture_dataset_v1/pencil_case/pencil_case.glb",
       "tetrahedral_candidate_path": null,
@@ -4625,6 +5116,13 @@
           "criterion": "薄金属壁明显凹陷",
           "enabled": false,
           "transfer_status": "legacy_range_transferred_unvalidated_for_new_instance"
+        },
+        "simulation_friction": {
+          "value": 0.42079786651042594,
+          "kind": "paired_candidate",
+          "source": "dataset_release/52/simulation/new_22.json",
+          "unit": "1",
+          "note": "用于手指滑动的仿真输入，依据见 identification.contact_index。"
         }
       },
       "source_package": "risk_mvp/assets/phone_capture_dataset_v1/pencil_case",
@@ -4645,12 +5143,7 @@
       },
       "integration_status": "offline_selected_not_integrated_or_grasp_validated",
       "notes": [
-        "临界滑移标定不足，接触摩擦沿用先验。单指横移和疑似滑移需要复核。",
-        "有触觉饱和帧，已标记并从相关拟合样本中排除。",
-        "尺寸由 object.json 标注并约束重建；部分尺寸在原文件中注明为估计，轴向信息见 info.json。",
-        "来源包 native_check 仅为无接触短时重力检查，不是抓取验证。",
-        "损伤阈值未由本次实物测得；新物体留空，替换物体的历史区间需重新验证。",
-        "用户明确确认实物是金属文具盒，并指示替换旧金属文具盒。"
+        "食指滑动选用值见 simulation_friction。未验证静摩擦与桌面摩擦。"
       ],
       "selection_status": "手机重建实物；用户指示替换",
       "replaced_baseline": {
@@ -4729,7 +5222,16 @@
           ],
           "selection_status": "已纳入当前离线清单"
         }
-      }
+      },
+      "source_notes": [
+        "临界滑移标定不足，接触摩擦沿用先验。单指横移和疑似滑移需要复核。",
+        "有触觉饱和帧，已标记并从相关拟合样本中排除。",
+        "尺寸由 object.json 标注并约束重建；部分尺寸在原文件中注明为估计，轴向信息见 info.json。",
+        "来源包 native_check 仅为无接触短时重力检查，不是抓取验证。",
+        "损伤阈值未由本次实物测得；新物体留空，替换物体的历史区间需重新验证。",
+        "用户明确确认实物是金属文具盒，并指示替换旧金属文具盒。"
+      ],
+      "simulation_sha256": "13541385bdeca1e0eb00d3877034c7a7224a8a40d6804c2068fbb8eb114fc31f"
     },
     {
       "id": "new_23",
@@ -4752,7 +5254,8 @@
       },
       "asset_paths": {
         "path": "risk_mvp/assets/expansion_48/prl_assets_v1/mug/mug.xml",
-        "visual_obj": "risk_mvp/assets/expansion_48/prl_assets_v1/mug/mug_visual.obj"
+        "visual_obj": "risk_mvp/assets/expansion_48/prl_assets_v1/mug/mug_visual.obj",
+        "genesis": "dataset_release/52/simulation/new_23.json"
       },
       "visual_preview_path": null,
       "tetrahedral_candidate_path": null,
@@ -4786,7 +5289,13 @@
         "xhand_contact_friction": null,
         "young_modulus_kPa": null,
         "poisson_ratio": null,
-        "density_kg_m3": null,
+        "density_kg_m3": {
+          "value": 857.3175115180445,
+          "kind": "mass_over_model_volume",
+          "unit": "kg/m3",
+          "source": "dataset_release/52/mass_properties.json",
+          "note": "质量除以所选几何体积。用于当前模型，非基材密度。"
+        },
         "damage_force_N": {
           "value": [
             40,
@@ -4797,12 +5306,23 @@
           "note": "按用户要求沿用旧版单接触区域经验范围；不是对应实物实测，几何改变后需要复核。",
           "criterion": "金属杯体明显凹陷",
           "enabled": false
+        },
+        "simulation_friction": {
+          "value": 0.6,
+          "kind": "reference",
+          "source": "dataset_release/52/simulation/new_23.json",
+          "unit": "1",
+          "note": "用于手指滑动的仿真输入，依据见 identification.contact_index。"
         }
       },
       "notes": [
         "除用户要求沿用的损伤力候选外，未列入此版本的旧参数不自动沿用。"
       ],
-      "selection_status": "已纳入当前离线清单"
+      "selection_status": "已纳入当前离线清单",
+      "previous_parameters": {
+        "density_kg_m3": null
+      },
+      "simulation_sha256": "aa9b7018e945a41f7e4b345c02a767b7982cd8d5fbaa6d5d8d1663ba80ae4148"
     },
     {
       "id": "new_25",
@@ -4836,10 +5356,11 @@
         "surface_obj": "risk_mvp/assets/phone_capture_dataset_v1/Sponge/smoke.obj",
         "closed_surface_ply": "risk_mvp/assets/phone_capture_dataset_v1/Sponge/Sponge_surface.ply",
         "physics": "risk_mvp/assets/phone_capture_dataset_v1/Sponge/physics.json",
-        "genesis": "risk_mvp/assets/phone_capture_dataset_v1/Sponge/genesis.json",
+        "genesis": "dataset_release/52/simulation/new_25.json",
         "object": "risk_mvp/assets/phone_capture_dataset_v1/Sponge/object.json",
         "native_check": "risk_mvp/assets/phone_capture_dataset_v1/Sponge/native_check.json",
-        "tetrahedra_npz": "risk_mvp/assets/phone_capture_dataset_v1/Sponge/candidate_tets.npz"
+        "tetrahedra_npz": "risk_mvp/assets/phone_capture_dataset_v1/Sponge/candidate_tets.npz",
+        "source_genesis": "risk_mvp/assets/phone_capture_dataset_v1/Sponge/genesis.json"
       },
       "visual_preview_path": "risk_mvp/assets/phone_capture_dataset_v1/Sponge/Sponge.glb",
       "tetrahedral_candidate_path": "risk_mvp/assets/phone_capture_dataset_v1/Sponge/candidate_tets.npz",
@@ -4878,13 +5399,11 @@
           "note": "XHand 食指滑动候选，未标定静摩擦、桌面和其他手指。"
         },
         "young_modulus_kPa": {
-          "value": 18.0,
-          "kind": "visual_prior_estimate",
-          "source": "risk_mvp/assets/phone_capture_dataset_v1/Sponge/physics.json",
-          "note": "astra_visual 先验估计；不是物体材料实测。",
+          "value": 13.646773882833395,
+          "kind": "low_load_press",
+          "source": "dataset_release/52/interaction_candidates.json",
           "unit": "kPa",
-          "original_source": "astra_visual",
-          "original_value_Pa": 18000
+          "note": "低载按压等效模量，按留出轮误差选择。"
         },
         "poisson_ratio": {
           "value": 0.22,
@@ -4911,6 +5430,13 @@
           "criterion": "撕裂或显著不可恢复压痕",
           "enabled": false,
           "transfer_status": "legacy_range_transferred_unvalidated_for_new_instance"
+        },
+        "simulation_friction": {
+          "value": 0.9556226377593804,
+          "kind": "paired_candidate",
+          "source": "dataset_release/52/simulation/new_25.json",
+          "unit": "1",
+          "note": "用于手指滑动的仿真输入，依据见 identification.contact_index。"
         }
       },
       "source_package": "risk_mvp/assets/phone_capture_dataset_v1/Sponge",
@@ -4944,14 +5470,8 @@
       },
       "integration_status": "offline_selected_not_integrated_or_grasp_validated",
       "notes": [
-        "物体自重不足 0.1 N，腕力难以分辨。",
-        "临界滑移标定不足，接触摩擦沿用先验。单指横移和疑似滑移需要复核。",
-        "未标定横向应变，泊松比沿用先验。",
-        "网格静力夹压使用最接近指距的轴向与 7 mm 载荷尺度，未测实际接触方向。",
-        "可用独立加载组不足两组，未采用拟合 E。",
-        "尺寸由 object.json 标注并约束重建；部分尺寸在原文件中注明为估计，轴向信息见 info.json。",
-        "来源包 native_check 仅为无接触短时重力检查，不是抓取验证。",
-        "损伤阈值未由本次实物测得；新物体留空，替换物体的历史区间需重新验证。"
+        "E 取按压筛选结果或复核后保留的初值。泊松比取假设值。",
+        "食指滑动选用值见 simulation_friction。未验证静摩擦与桌面摩擦。"
       ],
       "selection_status": "手机重建实物；用户指示替换",
       "replaced_baseline": {
@@ -5039,7 +5559,29 @@
           ],
           "selection_status": "已纳入当前离线清单"
         }
-      }
+      },
+      "source_notes": [
+        "物体自重不足 0.1 N，腕力难以分辨。",
+        "临界滑移标定不足，接触摩擦沿用先验。单指横移和疑似滑移需要复核。",
+        "未标定横向应变，泊松比沿用先验。",
+        "网格静力夹压使用最接近指距的轴向与 7 mm 载荷尺度，未测实际接触方向。",
+        "可用独立加载组不足两组，未采用拟合 E。",
+        "尺寸由 object.json 标注并约束重建；部分尺寸在原文件中注明为估计，轴向信息见 info.json。",
+        "来源包 native_check 仅为无接触短时重力检查，不是抓取验证。",
+        "损伤阈值未由本次实物测得；新物体留空，替换物体的历史区间需重新验证。"
+      ],
+      "previous_parameters": {
+        "young_modulus_kPa": {
+          "value": 18.0,
+          "kind": "visual_prior_estimate",
+          "source": "risk_mvp/assets/phone_capture_dataset_v1/Sponge/physics.json",
+          "note": "astra_visual 先验估计；不是物体材料实测。",
+          "unit": "kPa",
+          "original_source": "astra_visual",
+          "original_value_Pa": 18000
+        }
+      },
+      "simulation_sha256": "e7f8e071f0c3e9ea4f6cb79d4c818782ce10af21b1a2b7e54fbc5340b08daa60"
     },
     {
       "id": "new_27",
@@ -5080,13 +5622,14 @@
         "material": "dataset_release/52/phone_mesh/Cupcake/Cupcake.mtl",
         "texture": "dataset_release/52/phone_mesh/Cupcake/skin.png",
         "physics": "dataset_release/52/phone_mesh/Cupcake/physics.json",
-        "genesis": "dataset_release/52/phone_mesh/Cupcake/genesis.json",
+        "genesis": "dataset_release/52/simulation/new_27.json",
         "object": "dataset_release/52/phone_mesh/Cupcake/object.json",
         "info": "dataset_release/52/phone_mesh/Cupcake/info.json",
         "tetrahedra_npz": "dataset_release/52/phone_mesh/Cupcake/candidate_tets.npz",
         "tetrahedra_audit": "dataset_release/52/phone_mesh/Cupcake/candidate_tets_audit.json",
         "press_proxy": "dataset_release/52/phone_mesh/Cupcake/press_proxy.ply",
-        "proxy_genesis": "dataset_release/52/phone_mesh/Cupcake/proxy_genesis.json"
+        "proxy_genesis": "dataset_release/52/phone_mesh/Cupcake/proxy_genesis.json",
+        "source_genesis": "dataset_release/52/phone_mesh/Cupcake/genesis.json"
       },
       "visual_preview_path": "dataset_release/52/phone_mesh/Cupcake/Cupcake.glb",
       "tetrahedral_candidate_path": "dataset_release/52/phone_mesh/Cupcake/candidate_tets.npz",
@@ -5160,6 +5703,13 @@
           "criterion": "明显压坏",
           "enabled": false,
           "transfer_status": "legacy_range_transferred_unvalidated_for_new_instance"
+        },
+        "simulation_friction": {
+          "value": 0.9135713948258626,
+          "kind": "paired_candidate",
+          "source": "dataset_release/52/simulation/new_27.json",
+          "unit": "1",
+          "note": "用于手指滑动的仿真输入，依据见 identification.contact_index。"
         }
       },
       "source_package": "dataset_release/52/phone_mesh/Cupcake",
@@ -5194,14 +5744,13 @@
       "integration_status": "unsplit_static_mesh_checks_only",
       "selection_status": "手机重建实物，替换同一 ID 的历史资产",
       "notes": [
-        "底托褶皱和上层折纸用周期截面近似，连同蛋糕组成一个封闭网格。折纸内侧和褶皱间隙没有独立测量。",
+        "连包装按压，模量对参考物和接触位置敏感。四面体为简化实体。",
         "局部配对 2 组，中位数 0.668，与整段方向法有分歧",
         "轻载及邻近接触对照 0.731，结果随筛选变化",
         "E 对手指参考敏感，优先参考实测力程曲线",
         "行程误差未优于重复轮均值",
-        "仅完成静态网格校验，未验证接触与损伤。",
-        "按用户要求沿用旧版单接触区域经验范围；不是对应实物实测，几何改变后需要复核。 新实物沿用该候选值，尚未针对本件实物验证。",
-        "四面体来自实体代理，配套 proxy_genesis.json 的密度与原网格不同。"
+        "E 取按压筛选结果或复核后保留的初值。泊松比取假设值。",
+        "食指滑动选用值见 simulation_friction。未验证静摩擦与桌面摩擦。"
       ],
       "replaced_baseline": {
         "id": "new_27",
@@ -5288,7 +5837,18 @@
           ],
           "selection_status": "已纳入当前离线清单"
         }
-      }
+      },
+      "source_notes": [
+        "底托褶皱和上层折纸用周期截面近似，连同蛋糕组成一个封闭网格。折纸内侧和褶皱间隙没有独立测量。",
+        "局部配对 2 组，中位数 0.668，与整段方向法有分歧",
+        "轻载及邻近接触对照 0.731，结果随筛选变化",
+        "E 对手指参考敏感，优先参考实测力程曲线",
+        "行程误差未优于重复轮均值",
+        "仅完成静态网格校验，未验证接触与损伤。",
+        "按用户要求沿用旧版单接触区域经验范围；不是对应实物实测，几何改变后需要复核。 新实物沿用该候选值，尚未针对本件实物验证。",
+        "四面体来自实体代理，配套 proxy_genesis.json 的密度与原网格不同。"
+      ],
+      "simulation_sha256": "3da0564c6a8cee45d452923aba8036ca6eb3c03f65fd9ff0a3878943c8d31609"
     },
     {
       "id": "new_28",
@@ -5329,14 +5889,15 @@
         "material": "dataset_release/52/phone_mesh/Stuffed_toy/Stuffed_toy.mtl",
         "texture": "dataset_release/52/phone_mesh/Stuffed_toy/skin.png",
         "physics": "dataset_release/52/phone_mesh/Stuffed_toy/physics.json",
-        "genesis": "dataset_release/52/phone_mesh/Stuffed_toy/genesis.json",
+        "genesis": "dataset_release/52/simulation/new_28.json",
         "object": "dataset_release/52/phone_mesh/Stuffed_toy/object.json",
         "info": "dataset_release/52/phone_mesh/Stuffed_toy/info.json",
         "tetrahedra_npz": "dataset_release/52/phone_mesh/Stuffed_toy/candidate_tets.npz",
         "tetrahedra_audit": "dataset_release/52/phone_mesh/Stuffed_toy/candidate_tets_audit.json",
         "normal": "dataset_release/52/phone_mesh/Stuffed_toy/normal.png",
         "press_proxy": "dataset_release/52/phone_mesh/Stuffed_toy/press_proxy.ply",
-        "proxy_genesis": "dataset_release/52/phone_mesh/Stuffed_toy/proxy_genesis.json"
+        "proxy_genesis": "dataset_release/52/phone_mesh/Stuffed_toy/proxy_genesis.json",
+        "source_genesis": "dataset_release/52/phone_mesh/Stuffed_toy/genesis.json"
       },
       "visual_preview_path": "dataset_release/52/phone_mesh/Stuffed_toy/Stuffed_toy.glb",
       "tetrahedral_candidate_path": "dataset_release/52/phone_mesh/Stuffed_toy/candidate_tets.npz",
@@ -5412,6 +5973,13 @@
           "criterion": "撕裂或明显永久变形",
           "enabled": false,
           "transfer_status": "legacy_range_transferred_unvalidated_for_new_instance"
+        },
+        "simulation_friction": {
+          "value": 0.9070344266984015,
+          "kind": "single_trial",
+          "source": "dataset_release/52/simulation/new_28.json",
+          "unit": "1",
+          "note": "用于手指滑动的仿真输入，依据见 identification.contact_index。"
         }
       },
       "source_package": "dataset_release/52/phone_mesh/Stuffed_toy",
@@ -5446,12 +6014,11 @@
       "integration_status": "unsplit_static_mesh_checks_only",
       "selection_status": "手机重建实物，替换同一 ID 的历史资产",
       "notes": [
-        "笑脸、标签取自正反照片，绒面和脚掌用各自实拍的局部毛纹补全。绒毛为表面细节，标签未单独建模，前后跨度含双脚。",
+        "仅一组往返，摩擦暂用。四面体为简化实体。",
         "仅一组有效往返，无法逐组留出，仅供试用",
         "往返压力中心距离中位数 12.3 mm，接触法向可能变化",
-        "仅完成静态网格校验，未验证接触与损伤。",
-        "按用户要求沿用旧版单接触区域经验范围；不是对应实物实测，几何改变后需要复核。 新实物沿用该候选值，尚未针对本件实物验证。",
-        "四面体来自实体代理，配套 proxy_genesis.json 的密度与原网格不同。"
+        "E 取按压筛选结果或复核后保留的初值。泊松比取假设值。",
+        "食指滑动选用值见 simulation_friction。未验证静摩擦与桌面摩擦。"
       ],
       "replaced_baseline": {
         "id": "new_28",
@@ -5541,7 +6108,16 @@
           ],
           "selection_status": "已纳入当前离线清单"
         }
-      }
+      },
+      "source_notes": [
+        "笑脸、标签取自正反照片，绒面和脚掌用各自实拍的局部毛纹补全。绒毛为表面细节，标签未单独建模，前后跨度含双脚。",
+        "仅一组有效往返，无法逐组留出，仅供试用",
+        "往返压力中心距离中位数 12.3 mm，接触法向可能变化",
+        "仅完成静态网格校验，未验证接触与损伤。",
+        "按用户要求沿用旧版单接触区域经验范围；不是对应实物实测，几何改变后需要复核。 新实物沿用该候选值，尚未针对本件实物验证。",
+        "四面体来自实体代理，配套 proxy_genesis.json 的密度与原网格不同。"
+      ],
+      "simulation_sha256": "65edf2d48c2dc81b459ab7109064893c757856c9d292856eb86f53f40f6b1045"
     },
     {
       "id": "new_30",
@@ -5561,7 +6137,8 @@
       },
       "asset_paths": {
         "path": "risk_mvp/assets/expansion_48/jelly_solid_v3/solid_surface.obj",
-        "tetrahedra_npz": "risk_mvp/assets/expansion_48/jelly_solid_v3/solid_tets.npz"
+        "tetrahedra_npz": "risk_mvp/assets/expansion_48/jelly_solid_v3/solid_tets.npz",
+        "genesis": "dataset_release/52/simulation/new_30.json"
       },
       "visual_preview_path": "risk_mvp/assets/expansion_48/visual_v1/30/visual.glb",
       "tetrahedral_candidate_path": "risk_mvp/assets/expansion_48/jelly_solid_v3/solid_tets.npz",
@@ -5617,13 +6194,21 @@
           "note": "按用户要求沿用旧版单接触区域经验范围；不是对应实物实测，几何改变后需要复核。",
           "criterion": "明显破裂",
           "enabled": false
+        },
+        "simulation_friction": {
+          "value": 0.5,
+          "kind": "reference",
+          "source": "dataset_release/52/simulation/new_30.json",
+          "unit": "1",
+          "note": "用于手指滑动的仿真输入，依据见 identification.contact_index。"
         }
       },
       "notes": [
         "除用户要求沿用的损伤力候选外，未列入此版本的旧参数不自动沿用。",
         "旧 66.17 cm³ 壳状候选已在本清单替换为实心表面；旧文件未改。"
       ],
-      "selection_status": "已纳入当前离线清单"
+      "selection_status": "已纳入当前离线清单",
+      "simulation_sha256": "4736a94e6a236384b2a57f36dc85ae3da3fe1152b10add062d713871c8367826"
     },
     {
       "id": "new_31",
@@ -5663,11 +6248,12 @@
         "material": "dataset_release/51/phone_mesh/tofu/tofu.mtl",
         "texture": "dataset_release/51/phone_mesh/tofu/skin.png",
         "physics": "dataset_release/51/phone_mesh/tofu/physics.json",
-        "genesis": "dataset_release/51/phone_mesh/tofu/genesis.json",
+        "genesis": "dataset_release/52/simulation/new_31.json",
         "object": "dataset_release/51/phone_mesh/tofu/object.json",
         "info": "dataset_release/51/phone_mesh/tofu/info.json",
         "tetrahedra_npz": "dataset_release/51/phone_mesh/tofu/candidate_tets.npz",
-        "tetrahedra_audit": "dataset_release/51/phone_mesh/tofu/candidate_tets_audit.json"
+        "tetrahedra_audit": "dataset_release/51/phone_mesh/tofu/candidate_tets_audit.json",
+        "source_genesis": "dataset_release/51/phone_mesh/tofu/genesis.json"
       },
       "visual_preview_path": "dataset_release/51/phone_mesh/tofu/tofu.glb",
       "tetrahedral_candidate_path": "dataset_release/51/phone_mesh/tofu/candidate_tets.npz",
@@ -5737,6 +6323,13 @@
           "criterion": "明显碎裂",
           "enabled": false,
           "transfer_status": "legacy_range_transferred_unvalidated_for_new_instance"
+        },
+        "simulation_friction": {
+          "value": 0.3162791947275622,
+          "kind": "paired_candidate",
+          "source": "dataset_release/52/simulation/new_31.json",
+          "unit": "1",
+          "note": "用于手指滑动的仿真输入，依据见 identification.contact_index。"
         }
       },
       "source_package": "dataset_release/51/phone_mesh/tofu",
@@ -5771,11 +6364,9 @@
       "integration_status": "unsplit_static_mesh_checks_only",
       "selection_status": "手机重建实物，替换同一 ID 的历史资产",
       "notes": [
-        "尺寸为尺量约值。顶面布纹、切面孔隙来自实拍，底面和边缘起伏为近似。",
-        "参考摩擦沿用旧对象的候选值，未做新实物与指腹的配对标定。",
-        "称重与近似尺寸推算的等效密度偏高，需复核尺寸及封闭体积。",
-        "E 为 1–3 N 条件拟合，逐轮结果差异较大。泊松比沿用假设。",
-        "仅完成静态网格校验，未验证接触与损伤。"
+        "尺量体积小于称重提示的体积，复核三轴和含水状态。",
+        "E 取按压筛选结果或复核后保留的初值。泊松比取假设值。",
+        "食指滑动选用值见 simulation_friction。未验证静摩擦与桌面摩擦。"
       ],
       "replaced_baseline": {
         "id": "new_31",
@@ -5862,7 +6453,15 @@
           ],
           "selection_status": "已纳入当前离线清单"
         }
-      }
+      },
+      "source_notes": [
+        "尺寸为尺量约值。顶面布纹、切面孔隙来自实拍，底面和边缘起伏为近似。",
+        "参考摩擦沿用旧对象的候选值，未做新实物与指腹的配对标定。",
+        "称重与近似尺寸推算的等效密度偏高，需复核尺寸及封闭体积。",
+        "E 为 1–3 N 条件拟合，逐轮结果差异较大。泊松比沿用假设。",
+        "仅完成静态网格校验，未验证接触与损伤。"
+      ],
+      "simulation_sha256": "0c2acb741b26352d457df4622552e8178cad718986e117ff9f1f623db9817560"
     },
     {
       "id": "ext_001_mushroom",
@@ -5899,7 +6498,8 @@
         "surface_obj": "risk_mvp/assets/dataset_44_genesis_adapted_v1/ext_001_mushroom/proxy_surface.obj",
         "tetrahedra_npz": "risk_mvp/assets/dataset_44_genesis_adapted_v1/ext_001_mushroom/proxy_tets.npz",
         "original_uncorrected_visual_glb": "risk_mvp/assets/expansion_48/squash_mushroom_v1/mushroom-1/preview_decoded.glb",
-        "visual_texture_correction_manifest": "risk_mvp/assets/expansion_48/squash_uv_corrected_v1/manifest.json"
+        "visual_texture_correction_manifest": "risk_mvp/assets/expansion_48/squash_uv_corrected_v1/manifest.json",
+        "genesis": "dataset_release/52/simulation/ext_001_mushroom.json"
       },
       "visual_preview_path": null,
       "tetrahedral_candidate_path": "risk_mvp/assets/dataset_44_genesis_adapted_v1/ext_001_mushroom/proxy_tets.npz",
@@ -5961,6 +6561,13 @@
           "note": "白蘑菇约 60.33 mm 菌盖，11 N 样本未压伤、12 N 有 66.7% 压伤、13 N 为 100%；不同来源和个体，测量接触方式、作用点未证明与 XHand 单指相同；不是该实例的实测阈值或置信区间。",
           "criterion": "菌盖可见压伤",
           "enabled": false
+        },
+        "simulation_friction": {
+          "value": 0.214942,
+          "kind": "reference",
+          "source": "dataset_release/52/simulation/ext_001_mushroom.json",
+          "unit": "1",
+          "note": "用于手指滑动的仿真输入，依据见 identification.contact_index。"
         }
       },
       "notes": [
@@ -5983,7 +6590,8 @@
         "repeat_status": "dynamic_warning",
         "repeat_max_near_collapse": 1,
         "warning": "重复测试出现异常，需继续排查；不能视为已稳定。"
-      }
+      },
+      "simulation_sha256": "45b4e3692e31e86e0bfa221a639716ce910cb238eac9b1d36a7530f27d5ad6c5"
     },
     {
       "id": "ext_002_carrot",
@@ -6012,7 +6620,8 @@
         "surface_obj": "risk_mvp/assets/expansion_48/squash_extra_final_v1/carrot-1/mesh.obj",
         "tetrahedra_npz": "risk_mvp/assets/expansion_48/squash_extra_final_v1/carrot-1/candidate_tets.npz",
         "original_uncorrected_visual_glb": "risk_mvp/assets/expansion_48/squash_extra_final_v1/carrot-1/preview_decoded.glb",
-        "visual_texture_correction_manifest": "risk_mvp/assets/expansion_48/squash_uv_corrected_v1/manifest.json"
+        "visual_texture_correction_manifest": "risk_mvp/assets/expansion_48/squash_uv_corrected_v1/manifest.json",
+        "genesis": "dataset_release/52/simulation/ext_002_carrot.json"
       },
       "visual_preview_path": null,
       "tetrahedral_candidate_path": "risk_mvp/assets/expansion_48/squash_extra_final_v1/carrot-1/candidate_tets.npz",
@@ -6072,10 +6681,18 @@
           "criterion": "明显不可恢复压伤或表皮破损",
           "enabled": false,
           "review_status": "用户已认可新增物体的整体损伤排序；原 kind 中 unreviewed 为历史标记，区间仍是跨物体经验值。"
+        },
+        "simulation_friction": {
+          "value": 0.7739622150072156,
+          "kind": "surface_analogy",
+          "source": "dataset_release/52/simulation/ext_002_carrot.json",
+          "unit": "1",
+          "note": "用于手指滑动的仿真输入，依据见 identification.contact_index。"
         }
       },
       "notes": [],
-      "selection_status": "已纳入当前离线清单"
+      "selection_status": "已纳入当前离线清单",
+      "simulation_sha256": "6ce3feb89c4d237403ebf501750ec9718ee0201f26776e6f16eb93ba695f3924"
     },
     {
       "id": "ext_003_corn",
@@ -6111,7 +6728,8 @@
         "surface_obj": "risk_mvp/assets/dataset_44_genesis_adapted_v1/ext_003_corn/proxy_surface.obj",
         "tetrahedra_npz": "risk_mvp/assets/dataset_44_genesis_adapted_v1/ext_003_corn/proxy_tets.npz",
         "original_uncorrected_visual_glb": "risk_mvp/assets/expansion_48/squash_extra_final_v1/corn-1/preview_decoded.glb",
-        "visual_texture_correction_manifest": "risk_mvp/assets/expansion_48/squash_uv_corrected_v1/manifest.json"
+        "visual_texture_correction_manifest": "risk_mvp/assets/expansion_48/squash_uv_corrected_v1/manifest.json",
+        "genesis": "dataset_release/52/simulation/ext_003_corn.json"
       },
       "visual_preview_path": null,
       "tetrahedral_candidate_path": "risk_mvp/assets/dataset_44_genesis_adapted_v1/ext_003_corn/proxy_tets.npz",
@@ -6171,6 +6789,13 @@
           "criterion": "明显不可恢复压伤或表皮破损",
           "enabled": false,
           "review_status": "用户已认可新增物体的整体损伤排序；原 kind 中 unreviewed 为历史标记，区间仍是跨物体经验值。"
+        },
+        "simulation_friction": {
+          "value": 1.34062,
+          "kind": "reference",
+          "source": "dataset_release/52/simulation/ext_003_corn.json",
+          "unit": "1",
+          "note": "用于手指滑动的仿真输入，依据见 identification.contact_index。"
         }
       },
       "notes": [],
@@ -6188,7 +6813,8 @@
         "repeat_test": "outputs/risk_mvp/dataset44_genesis_adopted_v1/ext_003_corn/result.json",
         "repeat_status": "pass",
         "repeat_max_near_collapse": 0
-      }
+      },
+      "simulation_sha256": "f2e30cdffc8ea05e40a03ea2d8e4f2adbb6de52113e47bc1a6c40a3e82d71701"
     },
     {
       "id": "ext_007_empty_can",
@@ -6201,8 +6827,8 @@
         "surface_obj": "dataset_release/52/phone_mesh/Aluminum_beverage_can/surface.obj",
         "closed_surface_ply": "dataset_release/52/phone_mesh/Aluminum_beverage_can/Aluminum_beverage_can_surface.ply",
         "bbox_mm": [
-          57.0,
-          57.0,
+          66.0,
+          66.0,
           116.0
         ],
         "source": "dataset_release/52/phone_mesh/Aluminum_beverage_can/object.json",
@@ -6210,7 +6836,7 @@
         "visual_frame": "GLB +Y up",
         "physics_frame": "OBJ/PLY +Z up",
         "unit": "m",
-        "volume_cm3": 253.49654113088442,
+        "volume_cm3": 339.86793849015714,
         "watertight": true,
         "winding_consistent": true,
         "euler": 2,
@@ -6226,23 +6852,24 @@
         "material": "dataset_release/52/phone_mesh/Aluminum_beverage_can/Aluminum_beverage_can.mtl",
         "texture": "dataset_release/52/phone_mesh/Aluminum_beverage_can/skin.png",
         "physics": "dataset_release/52/phone_mesh/Aluminum_beverage_can/physics.json",
-        "genesis": "dataset_release/52/phone_mesh/Aluminum_beverage_can/genesis.json",
+        "genesis": "dataset_release/52/simulation/ext_007_empty_can.json",
         "object": "dataset_release/52/phone_mesh/Aluminum_beverage_can/object.json",
-        "info": "dataset_release/52/phone_mesh/Aluminum_beverage_can/info.json"
+        "info": "dataset_release/52/phone_mesh/Aluminum_beverage_can/info.json",
+        "source_genesis": "dataset_release/52/phone_mesh/Aluminum_beverage_can/genesis.json"
       },
       "visual_preview_path": "dataset_release/52/phone_mesh/Aluminum_beverage_can/Aluminum_beverage_can.glb",
       "tetrahedral_candidate_path": null,
       "parameters": {
         "bbox_mm": {
           "value": [
-            57.0,
-            57.0,
+            66.0,
+            66.0,
             116.0
           ],
           "kind": "reconstructed_bbox_from_partly_estimated_annotation",
           "source": "dataset_release/52/phone_mesh/Aluminum_beverage_can/info.json",
           "unit": "mm",
-          "note": "沿视频环绕顺序还原两处品牌字样、两侧蜂巢和背面条码。卷边按截面单独着色，拉环和罐底取自端面实拍。反射与拉环高度未实测。"
+          "note": "沿视频环绕顺序还原两处品牌字样、两侧蜂巢和背面条码。卷边按截面单独着色，拉环和罐底取自端面实拍。反射与拉环高度未实测。 照片 p5 标注 330 mL。沿用估计高度 116 mm，直径取同容量近等高标准罐的 66 mm，未实测。逐视角对照和 IoU 保留原 57 mm 拟合记录。"
         },
         "mass_g": {
           "value": 347.25,
@@ -6252,7 +6879,7 @@
           "note": "用户提供的本件实物称重。"
         },
         "density_kg_m3": {
-          "value": 1369.8411759421567,
+          "value": 1021.7203821656059,
           "kind": "measured_mass_over_reconstructed_volume",
           "source": "dataset_release/52/phone_mesh/Aluminum_beverage_can/physics.json",
           "unit": "kg/m3",
@@ -6290,20 +6917,27 @@
             8
           ],
           "transfer_status": "legacy_range_transferred_unvalidated_for_new_instance"
+        },
+        "simulation_friction": {
+          "value": 0.3263689202169701,
+          "kind": "paired_candidate",
+          "source": "dataset_release/52/simulation/ext_007_empty_can.json",
+          "unit": "1",
+          "note": "用于手指滑动的仿真输入，依据见 identification.contact_index。"
         }
       },
       "source_package": "dataset_release/52/phone_mesh/Aluminum_beverage_can",
       "genesis_source_settings": {
         "model": "rigid",
         "mass_kg": 0.34725,
-        "density_kg_m3": 1369.8411759421567,
+        "density_kg_m3": 1021.7203821656059,
         "environment_kwargs": {
           "cube_mass_kg": 0.34725,
           "cube_friction": 0.3263689202169701,
           "robot_friction": 0.3263689202169701
         },
         "rigid_material": {
-          "rho": 1369.8411759421567,
+          "rho": 1021.7203821656059,
           "friction": 0.3263689202169701
         },
         "rigid_hand_friction": 0.3263689202169701
@@ -6311,11 +6945,11 @@
       "integration_status": "unsplit_static_mesh_checks_only",
       "selection_status": "手机重建实物，替换同一 ID 的历史资产",
       "notes": [
-        "沿视频环绕顺序还原两处品牌字样、两侧蜂巢和背面条码。卷边按截面单独着色，拉环和罐底取自端面实拍。反射与拉环高度未实测。",
+        "照片标注 330 mL，罐径采用同规格估计。旧空罐损伤区间未对含液罐标定。",
         "局部配对 2 组，中位数 0.619，与整段方向法有分歧",
         "往返组间范围较宽",
-        "仅完成静态网格校验，未验证接触与损伤。",
-        "按区间中点在苹果 12–50 与灯泡 10–60 之间放置，选 12–55 N；数值为经验占位，用户确认的是相对排序，非材料实测。外部另一只 12 g 空罐约 2.4 N/指的实验为可恢复屈曲，不直接作为不可恢复损伤阈值。 新实物沿用该候选值，尚未针对本件实物验证。"
+        "照片 p5 标注 330 mL。沿用估计高度 116 mm，直径取同容量近等高标准罐的 66 mm，未实测。逐视角对照和 IoU 保留原 57 mm 拟合记录。",
+        "食指滑动选用值见 simulation_friction。未验证静摩擦与桌面摩擦。"
       ],
       "replaced_baseline": {
         "id": "ext_007_empty_can",
@@ -6400,7 +7034,16 @@
             "repeat_max_near_collapse": null
           }
         }
-      }
+      },
+      "source_notes": [
+        "沿视频环绕顺序还原两处品牌字样、两侧蜂巢和背面条码。卷边按截面单独着色，拉环和罐底取自端面实拍。反射与拉环高度未实测。 照片 p5 标注 330 mL。沿用估计高度 116 mm，直径取同容量近等高标准罐的 66 mm，未实测。逐视角对照和 IoU 保留原 57 mm 拟合记录。",
+        "局部配对 2 组，中位数 0.619，与整段方向法有分歧",
+        "往返组间范围较宽",
+        "照片 p5 标注 330 mL。沿用估计高度 116 mm，直径取同容量近等高标准罐的 66 mm，未实测。逐视角对照和 IoU 保留原 57 mm 拟合记录。",
+        "仅完成静态网格校验，未验证接触与损伤。",
+        "按区间中点在苹果 12–50 与灯泡 10–60 之间放置，选 12–55 N；数值为经验占位，用户确认的是相对排序，非材料实测。外部另一只 12 g 空罐约 2.4 N/指的实验为可恢复屈曲，不直接作为不可恢复损伤阈值。 新实物沿用该候选值，尚未针对本件实物验证。"
+      ],
+      "simulation_sha256": "5650ec8c3a0e7925e56dbfeedf2d1ab58e9bdd682852239851f8a40e4415ff3e"
     },
     {
       "id": "ext_008_plastic_bowl",
@@ -6409,8 +7052,8 @@
       "representation": "rigid_candidate",
       "geometry_source": "https://github.com/personalrobotics/prl_assets/tree/5838b06bcb287633d86326920bf3647e90ba4b38/src/prl_assets/objects/plastic_bowl",
       "geometry_source_record": {
-        "path": "risk_mvp/assets/expansion_48/prl_bowl_softvt_screen_v1/plastic_bowl.xml",
-        "visual_obj": "risk_mvp/assets/expansion_48/prl_bowl_softvt_screen_v1/plastic_bowl_visual.obj",
+        "path": "dataset_release/52/bowl/plastic_bowl.xml",
+        "visual_obj": "dataset_release/52/bowl/plastic_bowl_visual.obj",
         "bbox_mm": [
           172.0,
           172.0,
@@ -6426,15 +7069,24 @@
             0.74,
             1.0
           ],
-          "description": "源 MuJoCo XML 指定均匀浅灰色，非彩色贴图。",
-          "source": "https://github.com/personalrobotics/prl_assets/tree/5838b06bcb287633d86326920bf3647e90ba4b38/src/prl_assets/objects/plastic_bowl"
+          "description": "青绿色塑料为展示选色。保留源模型几何、质量和碰撞形状。",
+          "source": "https://github.com/personalrobotics/prl_assets/tree/5838b06bcb287633d86326920bf3647e90ba4b38/src/prl_assets/objects/plastic_bowl",
+          "rgba": [
+            0.12,
+            0.62,
+            0.63,
+            1
+          ]
         }
       },
       "asset_paths": {
-        "path": "risk_mvp/assets/expansion_48/prl_bowl_softvt_screen_v1/plastic_bowl.xml",
-        "visual_obj": "risk_mvp/assets/expansion_48/prl_bowl_softvt_screen_v1/plastic_bowl_visual.obj"
+        "path": "dataset_release/52/bowl/plastic_bowl.xml",
+        "visual_obj": "dataset_release/52/bowl/plastic_bowl_visual.obj",
+        "material": "dataset_release/52/bowl/material.mtl",
+        "license": "dataset_release/52/bowl/LICENSE",
+        "genesis": "dataset_release/52/simulation/ext_008_plastic_bowl.json"
       },
-      "visual_preview_path": null,
+      "visual_preview_path": "dataset_release/52/bowl/plastic_bowl_visual.obj",
       "tetrahedral_candidate_path": null,
       "parameters": {
         "bbox_mm": {
@@ -6463,7 +7115,13 @@
         "xhand_contact_friction": null,
         "young_modulus_kPa": null,
         "poisson_ratio": null,
-        "density_kg_m3": null,
+        "density_kg_m3": {
+          "value": 1045.2145549434044,
+          "kind": "mass_over_model_volume",
+          "unit": "kg/m3",
+          "source": "dataset_release/52/mass_properties.json",
+          "note": "质量除以所选几何体积。用于当前模型，非基材密度。"
+        },
         "damage_force_N": {
           "value": [
             16,
@@ -6474,6 +7132,13 @@
           "note": "用户确认的经验候选；非塑料碗实测，接入和实体标定前需复核。",
           "criterion": "明显不可恢复压痕或开裂（虚拟判定）",
           "enabled": false
+        },
+        "simulation_friction": {
+          "value": 0.38079574579559006,
+          "kind": "surface_analogy",
+          "source": "dataset_release/52/simulation/ext_008_plastic_bowl.json",
+          "unit": "1",
+          "note": "用于手指滑动的仿真输入，依据见 identification.contact_index。"
         }
       },
       "notes": [
@@ -6482,7 +7147,15 @@
         "源模型是刚体，靠虚拟阈值判定损伤，不能物理模拟塑料弯曲或开裂。",
         "现有测量与摩擦是源仿真模型设定，不是同一实物或 XHand 标定；Genesis 导入未验证。"
       ],
-      "selection_status": "用户确认加入离线数据集"
+      "selection_status": "用户确认加入离线数据集",
+      "original_asset_paths": {
+        "path": "risk_mvp/assets/expansion_48/prl_bowl_softvt_screen_v1/plastic_bowl.xml",
+        "visual_obj": "risk_mvp/assets/expansion_48/prl_bowl_softvt_screen_v1/plastic_bowl_visual.obj"
+      },
+      "previous_parameters": {
+        "density_kg_m3": null
+      },
+      "simulation_sha256": "13b139b55d7b984874d8744b652b0ab7c29b9aba063609479ecae7229b9e9cd1"
     },
     {
       "id": "phone_chip_tube",
@@ -6514,9 +7187,10 @@
         "surface_obj": "risk_mvp/assets/phone_capture_dataset_v1/chip_tube/smoke.obj",
         "closed_surface_ply": "risk_mvp/assets/phone_capture_dataset_v1/chip_tube/chip_tube_surface.ply",
         "physics": "risk_mvp/assets/phone_capture_dataset_v1/chip_tube/physics.json",
-        "genesis": "risk_mvp/assets/phone_capture_dataset_v1/chip_tube/genesis.json",
+        "genesis": "dataset_release/52/simulation/phone_chip_tube.json",
         "object": "risk_mvp/assets/phone_capture_dataset_v1/chip_tube/object.json",
-        "native_check": "risk_mvp/assets/phone_capture_dataset_v1/chip_tube/native_check.json"
+        "native_check": "risk_mvp/assets/phone_capture_dataset_v1/chip_tube/native_check.json",
+        "source_genesis": "risk_mvp/assets/phone_capture_dataset_v1/chip_tube/genesis.json"
       },
       "visual_preview_path": "risk_mvp/assets/phone_capture_dataset_v1/chip_tube/chip_tube.glb",
       "tetrahedral_candidate_path": null,
@@ -6574,6 +7248,13 @@
           "note": "类比小食品盒；按筒壁损伤判断，内部是否有薯片未知。 用户确认排在胡萝卜后、空铝罐前；为满足中点排序将 8–35 调整为 10–55 N，区间本身为经验设定。",
           "enabled": false,
           "review_status": "用户认可此顺序，非实测；尚未接入仿真损伤判定。"
+        },
+        "simulation_friction": {
+          "value": 0.4523316153026558,
+          "kind": "paired_candidate",
+          "source": "dataset_release/52/simulation/phone_chip_tube.json",
+          "unit": "1",
+          "note": "用于手指滑动的仿真输入，依据见 identification.contact_index。"
         }
       },
       "source_package": "risk_mvp/assets/phone_capture_dataset_v1/chip_tube",
@@ -6594,13 +7275,17 @@
       },
       "integration_status": "offline_selected_not_integrated_or_grasp_validated",
       "notes": [
+        "食指滑动选用值见 simulation_friction。未验证静摩擦与桌面摩擦。"
+      ],
+      "selection_status": "手机重建实物；用户指示新增",
+      "source_notes": [
         "临界滑移标定不足，接触摩擦沿用先验。单指横移和疑似滑移需要复核。",
         "有触觉饱和帧，已标记并从相关拟合样本中排除。",
         "尺寸由 object.json 标注并约束重建；部分尺寸在原文件中注明为估计，轴向信息见 info.json。",
         "来源包 native_check 仅为无接触短时重力检查，不是抓取验证。",
         "损伤阈值未由本次实物测得；新物体留空，替换物体的历史区间需重新验证。"
       ],
-      "selection_status": "手机重建实物；用户指示新增"
+      "simulation_sha256": "2efdba78ebf6a3480db3d8eb5cbc314f8ff77d2189b4cf8ec0912f98418a3e1e"
     },
     {
       "id": "phone_mouthwash",
@@ -6632,9 +7317,10 @@
         "surface_obj": "risk_mvp/assets/phone_capture_dataset_v1/Mouthwash/smoke.obj",
         "closed_surface_ply": "risk_mvp/assets/phone_capture_dataset_v1/Mouthwash/Mouthwash_surface.ply",
         "physics": "risk_mvp/assets/phone_capture_dataset_v1/Mouthwash/physics.json",
-        "genesis": "risk_mvp/assets/phone_capture_dataset_v1/Mouthwash/genesis.json",
+        "genesis": "dataset_release/52/simulation/phone_mouthwash.json",
         "object": "risk_mvp/assets/phone_capture_dataset_v1/Mouthwash/object.json",
-        "native_check": "risk_mvp/assets/phone_capture_dataset_v1/Mouthwash/native_check.json"
+        "native_check": "risk_mvp/assets/phone_capture_dataset_v1/Mouthwash/native_check.json",
+        "source_genesis": "risk_mvp/assets/phone_capture_dataset_v1/Mouthwash/genesis.json"
       },
       "visual_preview_path": "risk_mvp/assets/phone_capture_dataset_v1/Mouthwash/Mouthwash.glb",
       "tetrahedral_candidate_path": null,
@@ -6692,6 +7378,13 @@
           "note": "类比洗护瓶；不是液体泄漏实测。",
           "enabled": false,
           "review_status": "用户认可此顺序，非实测；尚未接入仿真损伤判定。"
+        },
+        "simulation_friction": {
+          "value": 0.35757536670662643,
+          "kind": "paired_candidate",
+          "source": "dataset_release/52/simulation/phone_mouthwash.json",
+          "unit": "1",
+          "note": "用于手指滑动的仿真输入，依据见 identification.contact_index。"
         }
       },
       "source_package": "risk_mvp/assets/phone_capture_dataset_v1/Mouthwash",
@@ -6712,13 +7405,17 @@
       },
       "integration_status": "offline_selected_not_integrated_or_grasp_validated",
       "notes": [
+        "食指滑动选用值见 simulation_friction。未验证静摩擦与桌面摩擦。"
+      ],
+      "selection_status": "手机重建实物；用户指示新增",
+      "source_notes": [
         "临界滑移标定不足，接触摩擦沿用先验。单指横移和疑似滑移需要复核。",
         "有触觉饱和帧，已标记并从相关拟合样本中排除。",
         "尺寸由 object.json 标注并约束重建；部分尺寸在原文件中注明为估计，轴向信息见 info.json。",
         "来源包 native_check 仅为无接触短时重力检查，不是抓取验证。",
         "损伤阈值未由本次实物测得；新物体留空，替换物体的历史区间需重新验证。"
       ],
-      "selection_status": "手机重建实物；用户指示新增"
+      "simulation_sha256": "acc2766994576a59d34e8ed245b3e7351304d24b8c00b2a7fba1bdeb23155498"
     },
     {
       "id": "phone_cookie_pack",
@@ -6750,9 +7447,10 @@
         "surface_obj": "risk_mvp/assets/phone_capture_dataset_v1/Cookie/smoke.obj",
         "closed_surface_ply": "risk_mvp/assets/phone_capture_dataset_v1/Cookie/Cookie_surface.ply",
         "physics": "risk_mvp/assets/phone_capture_dataset_v1/Cookie/physics.json",
-        "genesis": "risk_mvp/assets/phone_capture_dataset_v1/Cookie/genesis.json",
+        "genesis": "dataset_release/52/simulation/phone_cookie_pack.json",
         "object": "risk_mvp/assets/phone_capture_dataset_v1/Cookie/object.json",
-        "native_check": "risk_mvp/assets/phone_capture_dataset_v1/Cookie/native_check.json"
+        "native_check": "risk_mvp/assets/phone_capture_dataset_v1/Cookie/native_check.json",
+        "source_genesis": "risk_mvp/assets/phone_capture_dataset_v1/Cookie/genesis.json"
       },
       "visual_preview_path": "risk_mvp/assets/phone_capture_dataset_v1/Cookie/Cookie.glb",
       "tetrahedral_candidate_path": null,
@@ -6810,6 +7508,13 @@
           "note": "类比食品纸盒及易碎食品；包装正常起皱不算损伤。",
           "enabled": false,
           "review_status": "用户认可此顺序，非实测；尚未接入仿真损伤判定。"
+        },
+        "simulation_friction": {
+          "value": 1.0455053362183442,
+          "kind": "paired_candidate",
+          "source": "dataset_release/52/simulation/phone_cookie_pack.json",
+          "unit": "1",
+          "note": "用于手指滑动的仿真输入，依据见 identification.contact_index。"
         }
       },
       "source_package": "risk_mvp/assets/phone_capture_dataset_v1/Cookie",
@@ -6843,6 +7548,10 @@
       },
       "integration_status": "offline_selected_not_integrated_or_grasp_validated",
       "notes": [
+        "食指滑动选用值见 simulation_friction。未验证静摩擦与桌面摩擦。"
+      ],
+      "selection_status": "手机重建实物；用户指示新增",
+      "source_notes": [
         "项目按刚体仿真。原始配置和采集备注中的弹性参数与四面体仅供追溯。",
         "临界滑移标定不足，接触摩擦沿用先验。单指横移和疑似滑移需要复核。",
         "未标定横向应变，泊松比沿用先验。",
@@ -6853,7 +7562,7 @@
         "来源包 native_check 仅为无接触短时重力检查，不是抓取验证。",
         "损伤阈值未由本次实物测得；新物体留空，替换物体的历史区间需重新验证。"
       ],
-      "selection_status": "手机重建实物；用户指示新增"
+      "simulation_sha256": "c5dbec82c7d024e97d188ebd7ad0dd2231446cb60513d8c3e762889c12089b96"
     },
     {
       "id": "phone_coffee_box",
@@ -6885,9 +7594,10 @@
         "surface_obj": "risk_mvp/assets/phone_capture_dataset_v1/Coffee_Box/smoke.obj",
         "closed_surface_ply": "risk_mvp/assets/phone_capture_dataset_v1/Coffee_Box/Coffee_Box_surface.ply",
         "physics": "risk_mvp/assets/phone_capture_dataset_v1/Coffee_Box/physics.json",
-        "genesis": "risk_mvp/assets/phone_capture_dataset_v1/Coffee_Box/genesis.json",
+        "genesis": "dataset_release/52/simulation/phone_coffee_box.json",
         "object": "risk_mvp/assets/phone_capture_dataset_v1/Coffee_Box/object.json",
-        "native_check": "risk_mvp/assets/phone_capture_dataset_v1/Coffee_Box/native_check.json"
+        "native_check": "risk_mvp/assets/phone_capture_dataset_v1/Coffee_Box/native_check.json",
+        "source_genesis": "risk_mvp/assets/phone_capture_dataset_v1/Coffee_Box/genesis.json"
       },
       "visual_preview_path": "risk_mvp/assets/phone_capture_dataset_v1/Coffee_Box/Coffee_Box.glb",
       "tetrahedral_candidate_path": null,
@@ -6945,6 +7655,13 @@
           "note": "类比食品纸盒和薄塑料餐盒；按纸盒本身判断。",
           "enabled": false,
           "review_status": "用户认可此顺序，非实测；尚未接入仿真损伤判定。"
+        },
+        "simulation_friction": {
+          "value": 0.500983422209343,
+          "kind": "paired_candidate",
+          "source": "dataset_release/52/simulation/phone_coffee_box.json",
+          "unit": "1",
+          "note": "用于手指滑动的仿真输入，依据见 identification.contact_index。"
         }
       },
       "source_package": "risk_mvp/assets/phone_capture_dataset_v1/Coffee_Box",
@@ -6978,6 +7695,10 @@
       },
       "integration_status": "offline_selected_not_integrated_or_grasp_validated",
       "notes": [
+        "食指滑动选用值见 simulation_friction。未验证静摩擦与桌面摩擦。"
+      ],
+      "selection_status": "手机重建实物；用户指示新增",
+      "source_notes": [
         "项目按刚体仿真。原始配置和采集备注中的弹性参数与四面体仅供追溯。",
         "临界滑移标定不足，接触摩擦沿用先验。单指横移和疑似滑移需要复核。",
         "未标定横向应变，泊松比沿用先验。",
@@ -6987,7 +7708,7 @@
         "来源包 native_check 仅为无接触短时重力检查，不是抓取验证。",
         "损伤阈值未由本次实物测得；新物体留空，替换物体的历史区间需重新验证。"
       ],
-      "selection_status": "手机重建实物；用户指示新增"
+      "simulation_sha256": "01554c855870373180a063db0c941b2c568f947c0f54689d39bd71627516c94f"
     },
     {
       "id": "phone_cupcake_liner",
@@ -7019,9 +7740,10 @@
         "surface_obj": "risk_mvp/assets/phone_capture_dataset_v1/Cupcake_Box/smoke.obj",
         "closed_surface_ply": "risk_mvp/assets/phone_capture_dataset_v1/Cupcake_Box/Cupcake_Box_surface.ply",
         "physics": "risk_mvp/assets/phone_capture_dataset_v1/Cupcake_Box/physics.json",
-        "genesis": "risk_mvp/assets/phone_capture_dataset_v1/Cupcake_Box/genesis.json",
+        "genesis": "dataset_release/52/simulation/phone_cupcake_liner.json",
         "object": "risk_mvp/assets/phone_capture_dataset_v1/Cupcake_Box/object.json",
-        "native_check": "risk_mvp/assets/phone_capture_dataset_v1/Cupcake_Box/native_check.json"
+        "native_check": "risk_mvp/assets/phone_capture_dataset_v1/Cupcake_Box/native_check.json",
+        "source_genesis": "risk_mvp/assets/phone_capture_dataset_v1/Cupcake_Box/genesis.json"
       },
       "visual_preview_path": "risk_mvp/assets/phone_capture_dataset_v1/Cupcake_Box/Cupcake_Box.glb",
       "tetrahedral_candidate_path": null,
@@ -7079,6 +7801,13 @@
           "note": "第 291–292 帧杯口明显折弯，松手后第 343 帧已回弹。不能确认永久折痕或撕裂。 依抓取反馈下调仿真范围，未实测永久损伤力。",
           "enabled": true,
           "scope": "phone15 --damage"
+        },
+        "simulation_friction": {
+          "value": 0.1738699124537215,
+          "kind": "paired_candidate",
+          "source": "dataset_release/52/simulation/phone_cupcake_liner.json",
+          "unit": "1",
+          "note": "用于手指滑动的仿真输入，依据见 identification.contact_index。"
         }
       },
       "source_package": "risk_mvp/assets/phone_capture_dataset_v1/Cupcake_Box",
@@ -7121,6 +7850,10 @@
       },
       "integration_status": "offline_selected_not_integrated_or_grasp_validated",
       "notes": [
+        "食指滑动选用值见 simulation_friction。未验证静摩擦与桌面摩擦。"
+      ],
+      "selection_status": "手机重建实物；用户指示新增",
+      "source_notes": [
         "项目按刚体仿真。原始配置和采集备注中的弹性参数与四面体仅供追溯。",
         "物体自重不足 0.1 N，腕力难以分辨。",
         "临界滑移标定不足，接触摩擦沿用先验。单指横移和疑似滑移需要复核。",
@@ -7131,7 +7864,7 @@
         "损伤阈值未由本次实物测得；新物体留空，替换物体的历史区间需重新验证。",
         "这是空蛋糕纸托，不是杯子蛋糕；薄壳 FEM 与来源 dt=0.0001 s 设置需单独检查。"
       ],
-      "selection_status": "手机重建实物；用户指示新增"
+      "simulation_sha256": "0e9b788b76136f914e506f918b94e8bd7a9288ad6dfb53f0b43d1ffaea738ae2"
     },
     {
       "id": "phone_squeeze_toy",
@@ -7165,10 +7898,11 @@
         "surface_obj": "risk_mvp/assets/phone_capture_dataset_v1/Squeeze_toy/smoke.obj",
         "closed_surface_ply": "risk_mvp/assets/phone_capture_dataset_v1/Squeeze_toy/Squeeze_toy_surface.ply",
         "physics": "risk_mvp/assets/phone_capture_dataset_v1/Squeeze_toy/physics.json",
-        "genesis": "risk_mvp/assets/phone_capture_dataset_v1/Squeeze_toy/genesis.json",
+        "genesis": "dataset_release/52/simulation/phone_squeeze_toy.json",
         "object": "risk_mvp/assets/phone_capture_dataset_v1/Squeeze_toy/object.json",
         "native_check": "risk_mvp/assets/phone_capture_dataset_v1/Squeeze_toy/native_check.json",
-        "tetrahedra_npz": "risk_mvp/assets/phone_capture_dataset_v1/Squeeze_toy/candidate_tets.npz"
+        "tetrahedra_npz": "risk_mvp/assets/phone_capture_dataset_v1/Squeeze_toy/candidate_tets.npz",
+        "source_genesis": "risk_mvp/assets/phone_capture_dataset_v1/Squeeze_toy/genesis.json"
       },
       "visual_preview_path": "risk_mvp/assets/phone_capture_dataset_v1/Squeeze_toy/Squeeze_toy.glb",
       "tetrahedral_candidate_path": "risk_mvp/assets/phone_capture_dataset_v1/Squeeze_toy/candidate_tets.npz",
@@ -7207,13 +7941,11 @@
           "note": "XHand 食指滑动候选，未标定静摩擦、桌面和其他手指。"
         },
         "young_modulus_kPa": {
-          "value": 20.0,
-          "kind": "visual_prior_estimate",
-          "source": "risk_mvp/assets/phone_capture_dataset_v1/Squeeze_toy/physics.json",
-          "note": "astra_visual 先验估计；不是物体材料实测。",
+          "value": 11.403285445614953,
+          "kind": "low_load_press",
+          "source": "dataset_release/52/interaction_candidates.json",
           "unit": "kPa",
-          "original_source": "astra_visual",
-          "original_value_Pa": 20000
+          "note": "低载按压等效模量，按留出轮误差选择。"
         },
         "poisson_ratio": {
           "value": 0.3,
@@ -7240,6 +7972,13 @@
           "note": "类比海绵耐反复压缩；真实材质、壁厚和破坏方式未知，不把可恢复形变算损伤。",
           "enabled": false,
           "review_status": "用户认可此顺序，非实测；尚未接入仿真损伤判定。"
+        },
+        "simulation_friction": {
+          "value": 0.9502416852329124,
+          "kind": "paired_candidate",
+          "source": "dataset_release/52/simulation/phone_squeeze_toy.json",
+          "unit": "1",
+          "note": "用于手指滑动的仿真输入，依据见 identification.contact_index。"
         }
       },
       "source_package": "risk_mvp/assets/phone_capture_dataset_v1/Squeeze_toy",
@@ -7273,6 +8012,11 @@
       },
       "integration_status": "offline_selected_not_integrated_or_grasp_validated",
       "notes": [
+        "E 取按压筛选结果或复核后保留的初值。泊松比取假设值。",
+        "食指滑动选用值见 simulation_friction。未验证静摩擦与桌面摩擦。"
+      ],
+      "selection_status": "手机重建实物；用户指示新增",
+      "source_notes": [
         "临界滑移标定不足，接触摩擦沿用先验。单指横移和疑似滑移需要复核。",
         "未标定横向应变，泊松比沿用先验。",
         "网格静力夹压使用最接近指距的轴向与 7 mm 载荷尺度，未测实际接触方向。",
@@ -7282,7 +8026,18 @@
         "来源包 native_check 仅为无接触短时重力检查，不是抓取验证。",
         "损伤阈值未由本次实物测得；新物体留空，替换物体的历史区间需重新验证。"
       ],
-      "selection_status": "手机重建实物；用户指示新增"
+      "previous_parameters": {
+        "young_modulus_kPa": {
+          "value": 20.0,
+          "kind": "visual_prior_estimate",
+          "source": "risk_mvp/assets/phone_capture_dataset_v1/Squeeze_toy/physics.json",
+          "note": "astra_visual 先验估计；不是物体材料实测。",
+          "unit": "kPa",
+          "original_source": "astra_visual",
+          "original_value_Pa": 20000
+        }
+      },
+      "simulation_sha256": "f87e6489cdbc37e2d4e1e56e2e0f9b5986ba8c882f4229ff9f366cd34efacf53"
     },
     {
       "id": "phone_crisps",
@@ -7314,9 +8069,10 @@
         "surface_obj": "risk_mvp/assets/phone_capture_dataset_v1/Crisps/smoke.obj",
         "closed_surface_ply": "risk_mvp/assets/phone_capture_dataset_v1/Crisps/Crisps_surface.ply",
         "physics": "risk_mvp/assets/phone_capture_dataset_v1/Crisps/physics.json",
-        "genesis": "risk_mvp/assets/phone_capture_dataset_v1/Crisps/genesis.json",
+        "genesis": "dataset_release/52/simulation/phone_crisps.json",
         "object": "risk_mvp/assets/phone_capture_dataset_v1/Crisps/object.json",
-        "native_check": "risk_mvp/assets/phone_capture_dataset_v1/Crisps/native_check.json"
+        "native_check": "risk_mvp/assets/phone_capture_dataset_v1/Crisps/native_check.json",
+        "source_genesis": "risk_mvp/assets/phone_capture_dataset_v1/Crisps/genesis.json"
       },
       "visual_preview_path": "risk_mvp/assets/phone_capture_dataset_v1/Crisps/Crisps.glb",
       "tetrahedral_candidate_path": null,
@@ -7374,6 +8130,13 @@
           "note": "正面第 371 帧外形仍完整，372 帧分离，右侧第 374 帧可见两片。早先承受过更大的持续力。 依抓取反馈下调仿真范围，未实测永久损伤力。",
           "enabled": true,
           "scope": "phone15 --damage"
+        },
+        "simulation_friction": {
+          "value": 0.6379375018179859,
+          "kind": "paired_candidate",
+          "source": "dataset_release/52/simulation/phone_crisps.json",
+          "unit": "1",
+          "note": "用于手指滑动的仿真输入，依据见 identification.contact_index。"
         }
       },
       "source_package": "risk_mvp/assets/phone_capture_dataset_v1/Crisps",
@@ -7394,6 +8157,10 @@
       },
       "integration_status": "offline_selected_not_integrated_or_grasp_validated",
       "notes": [
+        "食指滑动选用值见 simulation_friction。未验证静摩擦与桌面摩擦。"
+      ],
+      "selection_status": "手机重建实物；用户指示新增",
+      "source_notes": [
         "前视视频中薯片断裂，仅保留第 360 帧之前的完整阶段。",
         "物体自重不足 0.1 N，腕力难以分辨。",
         "没有可分离的接触检查段。",
@@ -7403,7 +8170,7 @@
         "损伤阈值未由本次实物测得；新物体留空，替换物体的历史区间需重新验证。",
         "实物为单片薯片；尺寸和脆裂可能使 XHand 抓取困难，刚体仿真不会物理破裂。"
       ],
-      "selection_status": "手机重建实物；用户指示新增"
+      "simulation_sha256": "388eb4338797d7ad3a0be0dad5b7204ef5baa25ca17679d1762119dd230e78f8"
     },
     {
       "id": "phone_mini_bread",
@@ -7437,10 +8204,11 @@
         "surface_obj": "risk_mvp/assets/phone_capture_dataset_v1/Mini_bread/smoke.obj",
         "closed_surface_ply": "risk_mvp/assets/phone_capture_dataset_v1/Mini_bread/Mini_bread_surface.ply",
         "physics": "risk_mvp/assets/phone_capture_dataset_v1/Mini_bread/physics.json",
-        "genesis": "risk_mvp/assets/phone_capture_dataset_v1/Mini_bread/genesis.json",
+        "genesis": "dataset_release/52/simulation/phone_mini_bread.json",
         "object": "risk_mvp/assets/phone_capture_dataset_v1/Mini_bread/object.json",
         "native_check": "risk_mvp/assets/phone_capture_dataset_v1/Mini_bread/native_check.json",
-        "tetrahedra_npz": "risk_mvp/assets/phone_capture_dataset_v1/Mini_bread/candidate_tets.npz"
+        "tetrahedra_npz": "risk_mvp/assets/phone_capture_dataset_v1/Mini_bread/candidate_tets.npz",
+        "source_genesis": "risk_mvp/assets/phone_capture_dataset_v1/Mini_bread/genesis.json"
       },
       "visual_preview_path": "risk_mvp/assets/phone_capture_dataset_v1/Mini_bread/Mini_bread.glb",
       "tetrahedral_candidate_path": "risk_mvp/assets/phone_capture_dataset_v1/Mini_bread/candidate_tets.npz",
@@ -7505,6 +8273,13 @@
           "note": "类比现有四种面包；尺寸和接触位置差异尚未标定。",
           "enabled": false,
           "review_status": "用户认可此顺序，非实测；尚未接入仿真损伤判定。"
+        },
+        "simulation_friction": {
+          "value": 0.65,
+          "kind": "reference",
+          "source": "dataset_release/52/simulation/phone_mini_bread.json",
+          "unit": "1",
+          "note": "用于手指滑动的仿真输入，依据见 identification.contact_index。"
         }
       },
       "source_package": "risk_mvp/assets/phone_capture_dataset_v1/Mini_bread",
@@ -7538,6 +8313,12 @@
       },
       "integration_status": "offline_selected_not_integrated_or_grasp_validated",
       "notes": [
+        "可能有不可恢复形变，保留历史等效模量与参考摩擦。",
+        "E 取按压筛选结果或复核后保留的初值。泊松比取假设值。",
+        "食指滑动选用值见 simulation_friction。未验证静摩擦与桌面摩擦。"
+      ],
+      "selection_status": "手机重建实物；用户指示新增",
+      "source_notes": [
         "临界滑移标定不足，接触摩擦沿用先验。单指横移和疑似滑移需要复核。",
         "未标定横向应变，泊松比沿用先验。",
         "网格静力夹压使用最接近指距的轴向与 7 mm 载荷尺度，未测实际接触方向。",
@@ -7546,7 +8327,7 @@
         "来源包 native_check 仅为无接触短时重力检查，不是抓取验证。",
         "损伤阈值未由本次实物测得；新物体留空，替换物体的历史区间需重新验证。"
       ],
-      "selection_status": "手机重建实物；用户指示新增"
+      "simulation_sha256": "8c4fa948ac277db8bc0e50aec6bf9d0aeb5d3277e341b7b9bc0433ebe029aebe"
     },
     {
       "id": "phone_spray_bottle",
@@ -7584,9 +8365,10 @@
         "material": "dataset_release/52/phone_mesh/Spray_bottle/Spray_bottle.mtl",
         "texture": "dataset_release/52/phone_mesh/Spray_bottle/skin.png",
         "physics": "dataset_release/52/phone_mesh/Spray_bottle/physics.json",
-        "genesis": "dataset_release/52/phone_mesh/Spray_bottle/genesis.json",
+        "genesis": "dataset_release/52/simulation/phone_spray_bottle.json",
         "object": "dataset_release/52/phone_mesh/Spray_bottle/object.json",
-        "info": "dataset_release/52/phone_mesh/Spray_bottle/info.json"
+        "info": "dataset_release/52/phone_mesh/Spray_bottle/info.json",
+        "source_genesis": "dataset_release/52/phone_mesh/Spray_bottle/genesis.json"
       },
       "visual_preview_path": "dataset_release/52/phone_mesh/Spray_bottle/Spray_bottle.glb",
       "tetrahedral_candidate_path": null,
@@ -7641,6 +8423,13 @@
           "source": "risk_mvp/objects.py#CATEGORIES.sturdy",
           "note": "沿用坚固物体类别的仿真区间，未实测。",
           "criterion": "仿真占位"
+        },
+        "simulation_friction": {
+          "value": 0.38079574579559006,
+          "kind": "paired_candidate",
+          "source": "dataset_release/52/simulation/phone_spray_bottle.json",
+          "unit": "1",
+          "note": "用于手指滑动的仿真输入，依据见 identification.contact_index。"
         }
       },
       "source_package": "dataset_release/52/phone_mesh/Spray_bottle",
@@ -7662,11 +8451,17 @@
       "integration_status": "unsplit_static_mesh_checks_only",
       "selection_status": "新增手机实物，未分配训练或测试",
       "notes": [
+        "损伤力为坚固类仿真占位。",
+        "轻载及邻近接触对照 0.442，结果随筛选变化",
+        "食指滑动选用值见 simulation_friction。未验证静摩擦与桌面摩擦。"
+      ],
+      "source_notes": [
         "外形按瓶身、肩部、旋盖和罩壳分段拟合。正面、说明和条码分区展开。透明罩内喷头保留照片外观。",
         "轻载及邻近接触对照 0.442，结果随筛选变化",
         "仅完成静态网格校验，未验证接触与损伤。",
         "沿用坚固物体类别的仿真区间，未实测。"
-      ]
+      ],
+      "simulation_sha256": "7c38a10553b2e06367a73837bf4e90fb9c95e37b776d8b17c17ad3d882211fae"
     }
   ],
   "baseline_manifest": "dataset_release/51/manifest.json",
@@ -13413,7 +14208,7 @@
       {
         "path": "dataset_release/52/phone_mesh/Aluminum_beverage_can/Aluminum_beverage_can.glb",
         "size_bytes": 3107684,
-        "sha256": "a119d0f2f564b5b64e3e14a5051499483dbd130035b51f37c2c2c9b096c1b24a"
+        "sha256": "08887da3d376cf13d7e49f2e701049de506323b148fd4f63e483a6095b93275d"
       },
       {
         "path": "dataset_release/52/phone_mesh/Aluminum_beverage_can/Aluminum_beverage_can.mtl",
@@ -13422,23 +14217,23 @@
       },
       {
         "path": "dataset_release/52/phone_mesh/Aluminum_beverage_can/Aluminum_beverage_can.obj",
-        "size_bytes": 936971,
-        "sha256": "b05ae4b9cf1a3214e9de822cabc5542f04f029df779118f4531f3c3e69545d16"
+        "size_bytes": 965207,
+        "sha256": "dd68b477533ecc3b54ac9dfb785f8619e6c6c795a3dcd6d04eb75ae38a15fd35"
       },
       {
         "path": "dataset_release/52/phone_mesh/Aluminum_beverage_can/Aluminum_beverage_can_surface.ply",
         "size_bytes": 178993,
-        "sha256": "2cdb5b411d4617bffa2cbb08db6f54ffb50691b60bffcc254c84cdb438fecd16"
+        "sha256": "4b1f4f03c1a62100f9e0f5ff363ed21be09ba3553db264816bbd890a8eb77d9f"
       },
       {
         "path": "dataset_release/52/phone_mesh/Aluminum_beverage_can/genesis.json",
         "size_bytes": 364,
-        "sha256": "fb29481506b2b67cf919128184ec75de537d446172e57f4e69deeebf2272f38a"
+        "sha256": "8500baa1f17fb60c7e1e1c40940ea32f4def88d9fc454e4d29c4ae30bb7d8c33"
       },
       {
         "path": "dataset_release/52/phone_mesh/Aluminum_beverage_can/info.json",
-        "size_bytes": 1205,
-        "sha256": "21d31755ff2c269614ebec4d9ece99323b3a4ad0911dc03b26d6981e97da45ff"
+        "size_bytes": 1845,
+        "sha256": "22b3941bdd4b45f3d11603b76af6795d0de5eb5176822d4d48004ddcee83bc87"
       },
       {
         "path": "dataset_release/52/phone_mesh/Aluminum_beverage_can/object.json",
@@ -13447,8 +14242,8 @@
       },
       {
         "path": "dataset_release/52/phone_mesh/Aluminum_beverage_can/physics.json",
-        "size_bytes": 9538,
-        "sha256": "8462f280e0c877fde7ea1ffffa645c4969ac7ef373a603c15972952d2e7078a3"
+        "size_bytes": 9900,
+        "sha256": "603a6ba0ca4329bc83beeebb4da6f3b6efbd76a94152d84c50420429e24212bf"
       },
       {
         "path": "dataset_release/52/phone_mesh/Aluminum_beverage_can/skin.png",
@@ -13458,7 +14253,7 @@
       {
         "path": "dataset_release/52/phone_mesh/Aluminum_beverage_can/surface.obj",
         "size_bytes": 367115,
-        "sha256": "7858ff48ef3e0ba8f4f9f029becf6f7223fcdde67bbea3b1d76366f7384b6ef6"
+        "sha256": "ef8e7620befdc1d218038a4efba926c5c0ee0541bc3e47f5e9715c476adace2d"
       },
       {
         "path": "dataset_release/52/phone_mesh/Spray_bottle/Spray_bottle.glb",
@@ -13557,5 +14352,11 @@
   "damage_review": {
     "source": "dataset_release/52/damage-ranking.json",
     "note": "损伤区间仅供仿真。替换件继承旧范围，喷雾瓶用坚固物体类别默认值。"
+  },
+  "simulation_review": {
+    "settings": "asset_paths.genesis",
+    "geometry": "dataset_release/52/mass_properties.json",
+    "table": "dataset_release/52/simulation.csv",
+    "notes": "原始导出保留在 source_genesis。使用已有四面体时读 tetrahedral_genesis。惯量与质心在物理输入坐标系内。形变材料和损伤仍待验证。"
   }
 }

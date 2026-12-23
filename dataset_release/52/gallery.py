@@ -5,10 +5,11 @@ import base64
 import math
 import shutil
 import sys
+from collections import Counter
 from html import escape
 from pathlib import Path
 
-from build import DOC, HERE, ROOT, ROWS, read, write
+from build import BOWL, DOC, HERE, ROOT, ROWS, read, write
 
 sys.path.insert(0, str(ROOT))
 PROGRESS = ROOT / "docs_progress"
@@ -16,7 +17,54 @@ GALLERY = PROGRESS / "img/dataset_52"
 OLD = PROGRESS / "img/dataset_51"
 
 
+FRONT = {"new_09": -90, "new_28": 0}
+
+
+def bowl_card(o, scale):
+    """Interpolate lighting on the original bowl using the active MJCF tint."""
+    import xml.etree.ElementTree as ET
+
+    import numpy as np
+    import trimesh
+    from PIL import Image
+    from scipy.spatial.transform import Rotation
+
+    sys.path.insert(0, str(ROOT / "scripts/phone_mesh"))
+    from mesh import raster
+
+    sys.path.pop(0)
+    mat = ET.parse(ROOT / o["asset_paths"]["path"]).find("asset/material")
+    tint = np.fromstring(mat.get("rgba"), sep=" ")[:3]
+    mesh = trimesh.load(ROOT / o["asset_paths"]["visual_obj"], force="mesh")
+    mesh.merge_vertices(merge_tex=True, merge_norm=True)
+    rot = Rotation.from_euler("x", -60, degrees=True).as_matrix()
+    xyz = mesh.vertices @ rot.T
+    xy = xyz[:, :2] * [scale, -scale]
+    xy = xy - xy.min(0) + 3
+    w, h = np.ceil(xy.max(0)).astype(int) + 4
+    normal = mesh.vertex_normals @ rot.T
+    light = np.array([-0.52, 0.65, 0.55])
+    half = light + [0, 0, 1]
+    surface = np.stack([normal @ light, normal @ (half / np.linalg.norm(half))], axis=1)
+    z, attr = raster(
+        np.c_[xy * 4, 1 - xyz[:, 2]],
+        mesh.faces,
+        mesh.faces,
+        surface,
+        h * 4,
+        w * 4,
+        True,
+        True,
+    )
+    diffuse = 0.78 + 0.36 * attr[:, :, 0]
+    highlight = np.maximum(attr[:, :, 1], 0) ** 24 * float(mat.get("specular"))
+    rgb = 255 * np.clip(diffuse[:, :, None] * tint + highlight[:, :, None], 0, 1)
+    rgba = np.dstack([rgb, 255 * (z < 1e5)]).astype("uint8")
+    return Image.fromarray(rgba).resize((w, h), Image.Resampling.LANCZOS)
+
+
 def render(objects):
+    import numpy as np
     from PIL import Image
     from scipy.spatial.transform import Rotation
 
@@ -28,14 +76,23 @@ def render(objects):
     axis = Rotation.from_euler("x", 90, degrees=True).as_matrix()
     for o in objects:
         ident = o["id"]
-        if ident not in ROWS:
+        if ident not in ROWS and ident != BOWL:
             continue
         x, y, _ = o["parameters"]["bbox_mm"]["value"]
         theta = math.atan2(base.RIGHT[1], base.RIGHT[0]) - (
             0 if x >= y else math.pi / 2
         )
         rot = Rotation.from_euler("z", theta).as_matrix()
-        card = textured_card(ROOT / o["asset_paths"]["path"], rot @ axis)
+        if ident == BOWL:
+            card = bowl_card(o, base.PXM)
+        else:
+            if ident in FRONT:
+                # Print reads upright and the embroidered face faces the camera.
+                rot = (
+                    np.array([base.RIGHT, base.UP, base.DEPTH]).T
+                    @ Rotation.from_euler("z", FRONT[ident], degrees=True).as_matrix()
+                )
+            card = textured_card(ROOT / o["asset_paths"]["path"], rot @ axis)
         image = Image.new("RGB", ref.size, "#f4f7f8")
         image.paste(ref.crop((0, 0, 310, ref.height)), (0, 0))
         ox = 466 - card.width // 2
@@ -87,19 +144,24 @@ def val(o, key, precision=2):
 
 
 def progress(objects):
+    counts = Counter(o["parameters"]["simulation_friction"]["kind"] for o in objects)
     old = read(OLD / "manifest.json")
     prev = {x["id"]: x for x in old["objects"]}
     records = []
     for o in objects:
         i = o["id"]
-        if i in ROWS:
+        if i in ROWS or i == BOWL:
             row = {
                 "id": i,
                 "name": o["name"],
                 "group": o["group"],
                 "image": f"{i}.webp",
                 "visual_source": o["asset_paths"]["path"],
-                "method": "手机重建 GLB，Y 轴朝上转换为 Z 轴朝上",
+                "method": "原始碗体与青绿色材质"
+                if i == BOWL
+                else "正面正交投影"
+                if i in FRONT
+                else "手机重建 GLB，Y 轴朝上转换为 Z 轴朝上",
                 "bbox_mm": o["parameters"]["bbox_mm"]["value"],
             }
         else:
@@ -119,10 +181,10 @@ def progress(objects):
     css = next(l for l in html.splitlines() if "<style>.gallery51{" in l)
     out = [
         start,
-        """  <div class="sub-h" id="dataset-52"><span class="tag ms">当前数据</span><h3>52 件物体的外观与参数</h3></div>
+        f"""  <div class="sub-h" id="dataset-52"><span class="tag ms">当前数据</span><h3>52 件物体的外观与参数</h3></div>
   <p><b>27 件手机重建，25 件保留原仿真资产。</b>本次替换 7 件，新增喷雾瓶。含内容物饮料罐、香蕉毛绒玩具沿用空罐、毛绒兔的编号。原 12 训、3 测不变，其余 12 件实物暂未划分。</p>
-  <p><a href="../dataset_release/52/index.html">8 件实物 · 三维模型与逐视角对照</a>　<a href="../dataset_release/52/textures.html">3 件贴图修订前后</a>　<a href="../dataset_release/52/manifest.json">52 件清单</a>　<a href="../dataset_release/52/interaction_candidates.json">27 件实物参数</a>　<a href="../dataset_release/52/damage-ranking.json">损伤区间</a></p>
-  <p class="note">食指 μ 只对应实物和食指间的滑动，空项表示没有采用配对估计。软体 E 是等效值，泊松比为假设。损伤力为仿真区间。新毛绒玩具摩擦仅一组，梨的等效密度偏高。新资产尚未验证整手抓取。</p>
+  <p><a href="../dataset_release/52/index.html">8 件实物 · 三维模型与逐视角对照</a>　<a href="../dataset_release/52/textures.html">3 件贴图修订前后</a>　<a href="../dataset_release/52/simulation.csv">52 件仿真参数 CSV</a>　<a href="../dataset_release/52/manifest.json">完整清单</a>　<a href="../dataset_release/52/interaction_candidates.json">27 件实物参数</a>　<a href="../dataset_release/52/damage-ranking.json">损伤区间</a></p>
+  <p class="note">食指滑动 μ 有 {counts["paired_candidate"]} 件配对估计、{counts["single_trial"]} 件单组试用。另 {counts["surface_analogy"]} 件按相近表面推算，{counts["reference"]} 件沿用参考。密度按所用几何体积换算。软体 E 是等效值，泊松比为假设，损伤力为仿真区间。点击参数表中的来源可查看质心、惯量、四面体配置和待复核项。</p>
   <!-- dataset-51-gallery-start -->
   <div class="sub-h" id="dataset-51-gallery"><span class="tag ms">当前外观</span><h3>52 件物体与 XHand 尺寸对照</h3></div>
   <p>所有卡片使用相同正交比例，左侧为零位姿机械手。点击本轮 8 件物体可旋转查看模型，其他卡片可查看大图。</p>""",
@@ -144,7 +206,7 @@ def progress(objects):
         out.append("</div>")
     out.append("""  <!-- dataset-51-gallery-end -->
   <div class="sub-h"><span class="tag ms">参数</span><h3>52 件物体的仿真设置</h3></div>
-  <div class="tw" style="overflow-x:auto"><table><thead><tr><th>物体</th><th>资产</th><th>尺寸 mm</th><th>质量 g</th><th>参考摩擦</th><th>食指 μ</th><th>E kPa</th><th>泊松比</th><th>密度 kg/m³</th><th>损伤力 N</th></tr></thead><tbody>""")
+  <div class="tw" style="overflow-x:auto"><table><thead><tr><th>物体</th><th>资产</th><th>尺寸 mm</th><th>质量 g</th><th>参考摩擦</th><th>采用 μ</th><th>摩擦依据</th><th>E kPa</th><th>泊松比</th><th>密度 kg/m³</th><th>损伤力 N</th><th>复核提示</th></tr></thead><tbody>""")
     for o in sorted(
         objects, key=lambda o: sum(o["parameters"]["damage_force_N"]["value"])
     ):
@@ -154,6 +216,15 @@ def progress(objects):
         name = escape(o["name"])
         if o["id"] in ROWS:
             name = f"""<a href="../dataset_release/52/index.html#{ROWS[o["id"]][0]}">{name}</a>"""
+        path = o["asset_paths"]["genesis"]
+        cfg = read(ROOT / path)["identification"]
+        slide = cfg["contact_index"]
+        kind = {
+            "paired_candidate": "配对",
+            "surface_analogy": "类比",
+            "single_trial": "单组",
+            "reference": "参考",
+        }[slide["kind"]]
         cells = [
             name,
             ("手机" if o.get("source_package") else "原版")
@@ -161,11 +232,15 @@ def progress(objects):
             val(o, "bbox_mm", 1),
             val(o, "mass_g"),
             "—" if o["id"] == "phone_spray_bottle" else val(o, "reference_friction", 3),
-            val(o, "xhand_contact_friction", 3),
+            f"{slide['value']:.3f}",
+            f'<a href="../{path}">{kind}</a>',
             val(o, "young_modulus_kPa"),
             val(o, "poisson_ratio"),
             val(o, "density_kg_m3", 1),
             val(o, "damage_force_N"),
+            '<div style="white-space:normal;min-width:225px">'
+            + escape(" ".join(cfg["review"]) or "—")
+            + "</div>",
         ]
         out.append(
             f'<tr title="{escape(note)}"><td>' + "</td><td>".join(cells) + "</td></tr>"

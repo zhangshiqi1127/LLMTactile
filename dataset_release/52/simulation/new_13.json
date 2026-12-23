@@ -1,0 +1,144 @@
+{
+  "model": "fem",
+  "mass_kg": 0.011439999999999999,
+  "density_kg_m3": 573.2299949699881,
+  "environment_kwargs": {
+    "cube_mass_kg": 0.011439999999999999,
+    "cube_friction": 0.6915528033083179,
+    "robot_friction": 0.6915528033083179
+  },
+  "rigid_material": {
+    "rho": 573.2299949699881,
+    "friction": 0.6915528033083179
+  },
+  "rigid_hand_friction": 0.6915528033083179,
+  "fem_material": {
+    "E": 144174667.1150119,
+    "nu": 0.36,
+    "rho": 573.2299949699881,
+    "model": "linear_corotated",
+    "friction_mu": 0.5978065997044912
+  },
+  "hand_coup_friction": 0.8,
+  "fem_options": {
+    "use_implicit_solver": true,
+    "damping_alpha": 0.0,
+    "damping_beta": 0.0,
+    "pcg_threshold": 1e-11,
+    "n_pcg_iterations": 1200
+  },
+  "sim_options": {
+    "dt": 0.0001
+  },
+  "fem_mesh_options": {
+    "quality": false,
+    "nobisect": false
+  },
+  "tetrahedral_genesis": {
+    "model": "fem",
+    "mass_kg": 0.011439999999999999,
+    "density_kg_m3": 573.2296827647951,
+    "environment_kwargs": {
+      "cube_mass_kg": 0.011439999999999999,
+      "cube_friction": 0.6915528033083179,
+      "robot_friction": 0.6915528033083179
+    },
+    "rigid_material": {
+      "rho": 573.2296827647951,
+      "friction": 0.6915528033083179
+    },
+    "rigid_hand_friction": 0.6915528033083179,
+    "fem_material": {
+      "E": 144174667.1150119,
+      "nu": 0.36,
+      "rho": 573.2296827647951,
+      "model": "linear_corotated",
+      "friction_mu": 0.5978065997044912
+    },
+    "hand_coup_friction": 0.8,
+    "fem_options": {
+      "use_implicit_solver": true,
+      "damping_alpha": 0.0,
+      "damping_beta": 0.0,
+      "pcg_threshold": 1e-11,
+      "n_pcg_iterations": 1200
+    },
+    "sim_options": {
+      "dt": 0.0001
+    },
+    "fem_mesh_options": {
+      "quality": false,
+      "nobisect": false
+    }
+  },
+  "identification": {
+    "id": "new_13",
+    "body_geometry": "dataset_release/52/phone_mesh/thin_plastic_cup/thin_plastic_cup_surface.ply",
+    "volume_m3": 1.9957085463748192e-05,
+    "volume_basis": "closed_mesh",
+    "distribution": "uniform_volume",
+    "center_of_mass_m": [
+      -5.4561004463436255e-05,
+      -6.388299482760141e-05,
+      0.004511293460642652
+    ],
+    "inertia_at_com_kg_m2": [
+      [
+        2.7797862526118513e-05,
+        -4.717874391927536e-09,
+        -2.443438101176057e-08
+      ],
+      [
+        -4.717874391927536e-09,
+        2.788922171006766e-05,
+        2.4168230362703623e-08
+      ],
+      [
+        -2.443438101176057e-08,
+        2.4168230362703623e-08,
+        1.6940652737252724e-05
+      ]
+    ],
+    "tetrahedra": "dataset_release/52/phone_mesh/thin_plastic_cup/candidate_tets.npz",
+    "contact_index": {
+      "value": 0.6915528033083179,
+      "kind": "paired_candidate",
+      "evidence": "repeated",
+      "observed_range": [
+        0.4794251051715427,
+        0.8414169806375137
+      ],
+      "groups": 7,
+      "source": "dataset_release/52/interaction_candidates.json"
+    },
+    "static_friction": null,
+    "table_friction": null,
+    "elastic": {
+      "E_Pa": 144174667.1150119,
+      "nu": 0.36,
+      "E_kind": "low_load_press",
+      "nu_kind": "assumed",
+      "nu_interval": [
+        0.3,
+        0.42
+      ],
+      "load_N": [
+        1.75,
+        3.0
+      ],
+      "selected_by_press": true,
+      "fit_holdout_mae_mm": 0.2919057860947686,
+      "baseline_holdout_mae_mm": null
+    },
+    "damage_N": [
+      1,
+      8
+    ],
+    "damage_kind": "legacy_scenario_candidate",
+    "damage_measured": false,
+    "check": null,
+    "review": [
+      "侧压等效模量对壁厚敏感，换厚度须重估。"
+    ]
+  }
+}

@@ -11,7 +11,7 @@ import tempfile
 import zipfile
 from pathlib import Path
 
-from build import BASE, DOC, HERE, NEW, ROOT, ROWS, digest, read
+from build import BASE, BOWL, DOC, HERE, NEW, ROOT, ROWS, digest, read
 
 GALLERY = ROOT / "docs_progress/img/dataset_52"
 LEGACY = BASE / "dataset_51_assets_parameters_v1.zip"
@@ -27,7 +27,9 @@ def check_mesh(obj):
     assert digest(paths["object"]) == p["metadata_sha256"]
     assert digest(paths["path"]) == p["visual_sha256"]
     assert digest(paths["closed_surface_ply"]) == p["mesh"]["sha256"]
-    assert read(paths["genesis"]) == p["genesis"] == obj["genesis_source_settings"]
+    assert (
+        read(paths["source_genesis"]) == p["genesis"] == obj["genesis_source_settings"]
+    )
     mass = p["measured_mass_kg"]
     m = trimesh.load(paths["closed_surface_ply"], process=False)
     assert m.is_volume and math.isclose(
@@ -77,12 +79,122 @@ def check_paths(m, archive):
         for v in x["asset_paths"].values():
             if isinstance(v, str):
                 assert v in files or m["root_path"] + "/" + v in files, (x["id"], v)
+    for item in read(HERE / "mass_properties.json").values():
+        for key, sha in [("input", "sha256"), ("tet_input", "tet_sha256")]:
+            if key not in item:
+                continue
+            raw = item[key]
+            snapshot = m["root_path"] + "/" + raw
+            assert (
+                hashlib.sha256(
+                    archive.read(snapshot if snapshot in files else raw)
+                ).hexdigest()
+                == item[sha]
+            ), raw
     for entry in m["phone_integration"]["asset_files"]:
         value = archive.read(entry["path"])
         assert (
             len(value) == entry["size_bytes"]
             and hashlib.sha256(value).hexdigest() == entry["sha256"]
         ), entry["path"]
+
+
+def check_profiles(data, contacts):
+    import copy
+    import csv
+
+    import mujoco
+    import numpy as np
+
+    geometry = read(HERE / "mass_properties.json")
+    heldout = {r["id"] for r in read(ROOT / "docs/dataset_phone15_split.json")["test"]}
+    by_id = {r["dataset_id"]: r for r in contacts["objects"].values()}
+    with (HERE / "simulation.csv").open(encoding="utf-8-sig") as f:
+        rows = {r["id"]: r for r in csv.DictReader(f)}
+    assert len(rows) == len(geometry) == 52
+    restored = {}
+    for o in data["objects"]:
+        i = o["id"]
+        paths = o["asset_paths"]
+        file = ROOT / paths["genesis"]
+        assert digest(file) == o["simulation_sha256"]
+        cfg = read(file)
+        p = o["parameters"]
+        g = geometry[i]
+        info = cfg["identification"]
+        assert i == info["id"] and g["input"] in paths.values()
+        assert (
+            info["body_geometry"] == g["input"]
+            and info["center_of_mass_m"] == g["com_m"]
+        )
+        assert rows[i]["settings"] == paths["genesis"]
+        assert np.linalg.eigvalsh(info["inertia_at_com_kg_m2"]).min() > 0
+        mass = p["mass_g"]["value"] * 0.001
+        np.testing.assert_allclose(
+            info["inertia_at_com_kg_m2"],
+            np.array(g["inertia_per_kg_m2"]) * mass,
+            atol=1e-14,
+        )
+        assert math.isclose(cfg["mass_kg"], mass)
+        assert math.isclose(
+            float(rows[i]["density_kg_m3"]), cfg["density_kg_m3"], rel_tol=1e-8
+        )
+        assert math.isclose(cfg["density_kg_m3"] * g["volume_m3"], mass, rel_tol=1e-7)
+        assert math.isclose(
+            p["density_kg_m3"]["value"], cfg["density_kg_m3"], rel_tol=1e-5
+        )
+        mu = info["contact_index"]["value"]
+        assert math.isclose(float(rows[i]["mu_used"]), mu, rel_tol=1e-8)
+        assert (
+            p["simulation_friction"]["value"]
+            == cfg["rigid_hand_friction"]
+            == cfg["rigid_material"]["friction"]
+            == mu
+        )
+        assert info["table_friction"] is None and info["static_friction"] is None
+        assert info["damage_N"] == p["damage_force_N"]["value"]
+        if i in by_id:
+            r = by_id[i]
+            assert r["selected"]["friction"] == mu
+            assert r["package_paths"]["genesis"] == paths["genesis"]
+        for donor, val in info["contact_index"].get("donors", {}).items():
+            assert donor not in heldout
+            assert contacts["objects"][donor]["selected"]["friction"] == val
+        if "tet_input" in g:
+            tet = cfg["tetrahedral_genesis"]
+            fem = tet["fem_material"]
+            assert math.isclose(fem["rho"] * g["tet_volume_m3"], mass)
+            assert math.isclose(fem["E"] * 0.001, p["young_modulus_kPa"]["value"])
+            assert fem["nu"] == p["poisson_ratio"]["value"] and 0 <= fem["nu"] < 0.5
+            assert math.isclose(
+                (fem["friction_mu"] * tet["hand_coup_friction"]) ** 0.5, mu
+            )
+            if i in by_id:
+                assert (
+                    by_id[i]["package_paths"]["tetrahedra_settings"] == paths["genesis"]
+                )
+                assert by_id[i]["tetrahedra_settings_key"] == "tetrahedral_genesis"
+                assert math.isclose(fem["E"], by_id[i]["selected"]["E_Pa"])
+        else:
+            assert (
+                cfg["model"] == "rigid"
+                and not p["young_modulus_kPa"]
+                and not p["poisson_ratio"]
+            )
+        item = copy.deepcopy(o)
+        item.pop("simulation_sha256")
+        item["parameters"].pop("simulation_friction")
+        if "source_notes" in item:
+            item["notes"] = item.pop("source_notes")
+        item["asset_paths"].pop("genesis")
+        if "source_genesis" in item["asset_paths"]:
+            item["asset_paths"]["genesis"] = item["asset_paths"].pop("source_genesis")
+        item["parameters"].update(item.pop("previous_parameters", {}))
+        restored[i] = item
+    model = mujoco.MjModel.from_xml_path(str(HERE / "bowl/plastic_bowl.xml"))
+    assert np.isclose(model.body_mass[1], 0.15, rtol=1e-4)
+    assert np.allclose(model.mat_rgba[0], [0.12, 0.62, 0.63, 1])
+    return restored
 
 
 def validate():
@@ -95,7 +207,10 @@ def validate():
     assert len(current) == len(data["objects"]) == data[
         "object_count"
     ] == 52 and current.keys() == previous.keys() | {NEW}
-    assert {i for i in previous if previous[i] != current[i]} == ROWS.keys() - {NEW}
+    restored = check_profiles(data, read(HERE / "interaction_candidates.json"))
+    assert {i for i in previous if previous[i] != restored[i]} == (
+        ROWS.keys() - {NEW}
+    ) | {BOWL}
     assert (
         sum(o["representation"] == "deformable_candidate" for o in current.values())
         == data["deformable_count"]
@@ -153,7 +268,7 @@ def validate():
         if f.is_relative_to(HERE):
             assert f.is_file() and digest(f) == entry["sha256"], f
     print(
-        "PASS 52 件，27 件手机重建，7 替换、1 新增，原始划分不变。8 个 GLB、网格、质量、3 份四面体和 52 个预览均通过校验。",
+        "PASS 52 件，27 件手机重建，7 替换、1 新增，原始划分不变。52 份物理配置、21 套四面体质量、彩色碗和 52 个预览均通过校验。",
         flush=True,
     )
     return data
@@ -173,6 +288,9 @@ def export(data, target):
         )
         files = {
             ROOT / DOC,
+            ROOT / "docs/squash_class_properties_v1.csv",
+            HERE / "simulation.csv",
+            HERE / "mass_properties.json",
             ROOT / "docs_progress/index.html",
             GALLERY / "manifest.json",
             ROOT / "docs/dataset_phone15_split.json",
@@ -184,9 +302,10 @@ def export(data, target):
         files.update(
             ROOT / k
             for o in data["objects"]
-            if o["id"] in ROWS
+            if o["id"] in ROWS or o["id"] == BOWL
             for k in o["asset_paths"].values()
         )
+        files.update(ROOT / o["asset_paths"]["genesis"] for o in data["objects"])
         for file in (
             "README.md",
             "manifest.json",

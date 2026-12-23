@@ -1,0 +1,123 @@
+{
+  "model": "fem",
+  "mass_kg": 0.066,
+  "density_kg_m3": 1475.3792407336512,
+  "environment_kwargs": {
+    "cube_mass_kg": 0.066,
+    "cube_friction": 0.3162791947275622,
+    "robot_friction": 0.3162791947275622
+  },
+  "rigid_material": {
+    "rho": 1475.3792407336512,
+    "friction": 0.3162791947275622
+  },
+  "rigid_hand_friction": 0.3162791947275622,
+  "fem_material": {
+    "E": 29176.285205506967,
+    "nu": 0.4,
+    "rho": 1475.3792407336512,
+    "model": "linear_corotated",
+    "friction_mu": 0.125040661271894
+  },
+  "hand_coup_friction": 0.8,
+  "fem_options": {
+    "use_implicit_solver": true,
+    "damping_alpha": 0.0,
+    "damping_beta": 0.01
+  },
+  "tetrahedral_genesis": {
+    "model": "fem",
+    "mass_kg": 0.066,
+    "density_kg_m3": 1475.3792407336514,
+    "environment_kwargs": {
+      "cube_mass_kg": 0.066,
+      "cube_friction": 0.3162791947275622,
+      "robot_friction": 0.3162791947275622
+    },
+    "rigid_material": {
+      "rho": 1475.3792407336514,
+      "friction": 0.3162791947275622
+    },
+    "rigid_hand_friction": 0.3162791947275622,
+    "fem_material": {
+      "E": 29176.285205506967,
+      "nu": 0.4,
+      "rho": 1475.3792407336514,
+      "model": "linear_corotated",
+      "friction_mu": 0.125040661271894
+    },
+    "hand_coup_friction": 0.8,
+    "fem_options": {
+      "use_implicit_solver": true,
+      "damping_alpha": 0.0,
+      "damping_beta": 0.01
+    }
+  },
+  "identification": {
+    "id": "new_31",
+    "body_geometry": "dataset_release/51/phone_mesh/tofu/tofu_surface.ply",
+    "volume_m3": 4.473426098037048e-05,
+    "volume_basis": "closed_mesh",
+    "distribution": "uniform_volume",
+    "center_of_mass_m": [
+      -1.1053022670446938e-05,
+      0.00019081195207105547,
+      -2.3914055618116563e-05
+    ],
+    "inertia_at_com_kg_m2": [
+      [
+        8.361738304373318e-06,
+        1.6008352467374013e-08,
+        1.905725104698678e-08
+      ],
+      [
+        1.6008352467374013e-08,
+        2.5465615970077774e-05,
+        -2.623585766279226e-09
+      ],
+      [
+        1.905725104698678e-08,
+        -2.623585766279226e-09,
+        2.892595420180746e-05
+      ]
+    ],
+    "tetrahedra": "dataset_release/51/phone_mesh/tofu/candidate_tets.npz",
+    "contact_index": {
+      "value": 0.3162791947275622,
+      "kind": "paired_candidate",
+      "evidence": "two",
+      "observed_range": [
+        0.3092390006742185,
+        0.32331938878090594
+      ],
+      "groups": 2,
+      "source": "dataset_release/52/interaction_candidates.json"
+    },
+    "static_friction": null,
+    "table_friction": null,
+    "elastic": {
+      "E_Pa": 29176.285205506967,
+      "nu": 0.4,
+      "E_kind": "low_load_press",
+      "nu_kind": "assumed",
+      "nu_interval": null,
+      "load_N": [
+        1.0,
+        3.0
+      ],
+      "selected_by_press": true,
+      "fit_holdout_mae_mm": 0.6779367309683642,
+      "baseline_holdout_mae_mm": 2.3929990476194134
+    },
+    "damage_N": [
+      0.5,
+      8
+    ],
+    "damage_kind": "legacy_scenario_candidate",
+    "damage_measured": false,
+    "check": null,
+    "review": [
+      "尺量体积小于称重提示的体积，复核三轴和含水状态。"
+    ]
+  }
+}

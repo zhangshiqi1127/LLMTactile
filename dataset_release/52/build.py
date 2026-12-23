@@ -25,6 +25,7 @@ ROWS = {
     "phone_spray_bottle": ("Spray_bottle", "喷雾瓶"),
 }
 NEW = "phone_spray_bottle"
+BOWL = "ext_008_plastic_bowl"
 read, write = legacy.read, legacy.write
 
 
@@ -163,6 +164,10 @@ def collect(batch, physical):
     for f in ("textures.html", "texture_review.json", "summary.json"):
         shutil.copyfile(batch / f, HERE / f)
 
+    from size_review import calibrate
+
+    calibrate(HERE)
+
 
 def assemble():
     # Reuse the released schema, with the earlier manifest kept as provenance.
@@ -285,10 +290,30 @@ def assemble():
             "selected": s,
             "review": p["review"],
         }
+    bowl = origin[BOWL]
+    bowl["original_asset_paths"] = bowl["asset_paths"]
+    bowl["asset_paths"] = {
+        k: str(REL / "bowl" / f)
+        for k, f in {
+            "path": "plastic_bowl.xml",
+            "visual_obj": "plastic_bowl_visual.obj",
+            "material": "material.mtl",
+            "license": "LICENSE",
+        }.items()
+    }
+    record = bowl["geometry_source_record"]
+    record.update(
+        path=bowl["asset_paths"]["path"], visual_obj=bowl["asset_paths"]["visual_obj"]
+    )
+    record["appearance"].update(
+        rgba=[0.12, 0.62, 0.63, 1],
+        description="青绿色塑料为展示选色。保留源模型几何、质量和碰撞形状。",
+    )
+    bowl["visual_preview_path"] = bowl["asset_paths"]["visual_obj"]
     data["objects"] = list(origin.values())
     data.update(
         version=DOC.stem,
-        created_local_date="2026-12-22",
+        created_local_date="2026-12-23",
         status="52 件候选，27 件手机实物。12 训、3 测固定。新增批次未验证整手回放。",
         object_count=len(origin),
         deformable_count=sum(
@@ -326,9 +351,7 @@ def assemble():
         Stuffed_toy="香蕉毛绒玩具替换毛绒兔",
         Spray_bottle="仅喷雾瓶新增 ID",
     )
-    write(HERE / "manifest.json", data)
-    shutil.copyfile(HERE / "manifest.json", ROOT / DOC)
-    interactions.update(version=5, manifest_sha256=digest(HERE / "manifest.json"))
+
     interactions["press_batches"].append("1222_press_index")
     interactions["press_episodes"] += 3
     interactions["slide_episodes"] += 8
@@ -344,6 +367,12 @@ def assemble():
                 "tetrahedra": paths.get("tetrahedra_npz"),
                 "genesis": paths.get("genesis"),
             }
+    from profiles import adapt
+
+    adapt(data, interactions)
+    write(HERE / "manifest.json", data)
+    shutil.copyfile(HERE / "manifest.json", ROOT / DOC)
+    interactions.update(version=6, manifest_sha256=digest(HERE / "manifest.json"))
     write(HERE / "interaction_candidates.json", interactions)
     rank = read(BASE / "damage-ranking.json")
     entries = []

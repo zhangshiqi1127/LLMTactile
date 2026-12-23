@@ -306,7 +306,7 @@ def asset_layouts(original, objs, manifest):
     values = {}
     for sid, item in objs.items():
         params = records[item['dataset_id']]
-        contact = params.get('xhand_contact_friction')
+        contact = params.get('simulation_friction') or params.get('xhand_contact_friction')
         mu = float((contact or params['reference_friction'])['value'])
         if not np.isfinite(mu) or mu <= 0:
             raise ValueError(f'{sid} 食指摩擦值无效')

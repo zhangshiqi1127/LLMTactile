@@ -1,6 +1,6 @@
 # Tactile Genesis
 
-[当前物体库 · 52 件资产与参数](dataset_release/52/README.md) · [27 件实物交互参数](dataset_release/52/interaction_candidates.json) · [实物重建可视化](dataset_release/52/index.html)
+[当前物体库 · 52 件资产与参数](dataset_release/52/README.md) · [52 件仿真参数 CSV](dataset_release/52/simulation.csv) · [27 件实物交互参数](dataset_release/52/interaction_candidates.json) · [实物重建可视化](dataset_release/52/index.html)
 
 > Note: this is not the final version of the paper. We plan to update all experiments with the latest version of Genesis World.
 

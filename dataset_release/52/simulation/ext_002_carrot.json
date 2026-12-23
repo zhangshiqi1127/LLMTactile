@@ -1,0 +1,132 @@
+{
+  "model": "fem",
+  "mass_kg": 0.174702,
+  "density_kg_m3": 870.3442848076351,
+  "environment_kwargs": {
+    "cube_mass_kg": 0.174702,
+    "cube_friction": 0.7739622150072156,
+    "robot_friction": 0.7739622150072156
+  },
+  "rigid_material": {
+    "rho": 870.3442848076351,
+    "friction": 0.7739622150072156
+  },
+  "rigid_hand_friction": 0.7739622150072156,
+  "fem_material": {
+    "E": 488866.0,
+    "nu": 0.48,
+    "rho": 870.3442848076351,
+    "model": "linear_corotated",
+    "friction_mu": 0.7487718878235944
+  },
+  "hand_coup_friction": 0.8,
+  "fem_options": {
+    "use_implicit_solver": true,
+    "damping_alpha": 0.0,
+    "damping_beta": 0.01
+  },
+  "tetrahedral_genesis": {
+    "model": "fem",
+    "mass_kg": 0.174702,
+    "density_kg_m3": 870.3442838313392,
+    "environment_kwargs": {
+      "cube_mass_kg": 0.174702,
+      "cube_friction": 0.7739622150072156,
+      "robot_friction": 0.7739622150072156
+    },
+    "rigid_material": {
+      "rho": 870.3442838313392,
+      "friction": 0.7739622150072156
+    },
+    "rigid_hand_friction": 0.7739622150072156,
+    "fem_material": {
+      "E": 488866.0,
+      "nu": 0.48,
+      "rho": 870.3442838313392,
+      "model": "linear_corotated",
+      "friction_mu": 0.7487718878235944
+    },
+    "hand_coup_friction": 0.8,
+    "fem_options": {
+      "use_implicit_solver": true,
+      "damping_alpha": 0.0,
+      "damping_beta": 0.01
+    }
+  },
+  "identification": {
+    "id": "ext_002_carrot",
+    "body_geometry": "risk_mvp/assets/expansion_48/squash_extra_final_v1/carrot-1/mesh.obj",
+    "volume_m3": 0.0002007274627403487,
+    "volume_basis": "closed_mesh",
+    "distribution": "uniform_volume",
+    "center_of_mass_m": [
+      0.0003158845830250496,
+      0.009001195741908602,
+      0.0017478846622680745
+    ],
+    "inertia_at_com_kg_m2": [
+      [
+        0.00030410933205262395,
+        -1.4411167389814201e-05,
+        5.544854411260132e-07
+      ],
+      [
+        -1.4411167389814201e-05,
+        4.138074299009299e-05,
+        1.3534326928904741e-05
+      ],
+      [
+        5.544854411260132e-07,
+        1.3534326928904741e-05,
+        0.000304765670589862
+      ]
+    ],
+    "tetrahedra": "risk_mvp/assets/expansion_48/squash_extra_final_v1/carrot-1/candidate_tets.npz",
+    "contact_index": {
+      "value": 0.7739622150072156,
+      "kind": "surface_analogy",
+      "family": "果蔬表皮",
+      "donors": {
+        "ph_apple": 0.7557831366693976,
+        "ph_banana": 0.9025096463506825,
+        "ph_strawberry": 0.7921412933450337,
+        "ph_pear": 0.29639989132125016
+      },
+      "donor_span": [
+        0.29639989132125016,
+        0.9025096463506825
+      ],
+      "source": "dataset_release/52/interaction_candidates.json"
+    },
+    "static_friction": null,
+    "table_friction": null,
+    "elastic": {
+      "E_Pa": 488866.0,
+      "nu": 0.48,
+      "E_kind": "class_estimate_from_measurement",
+      "nu_kind": "assumed",
+      "nu_interval": null,
+      "E_class_p05_p95_Pa": [
+        358122.0,
+        523640.0
+      ]
+    },
+    "damage_N": [
+      12,
+      50
+    ],
+    "damage_kind": "cross_object_experience_prior_unreviewed",
+    "damage_measured": false,
+    "check": {
+      "source": "docs/squash_class_properties_v1.csv",
+      "category": "carrot",
+      "density_p05_mean_p95": [
+        818.505,
+        870.346,
+        895.49
+      ],
+      "size_ratio_if_mean_density": 0.999999343098993
+    },
+    "review": []
+  }
+}

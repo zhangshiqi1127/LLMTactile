@@ -1,0 +1,126 @@
+{
+  "model": "fem",
+  "mass_kg": 0.03853,
+  "density_kg_m3": 59.8681332265306,
+  "environment_kwargs": {
+    "cube_mass_kg": 0.03853,
+    "cube_friction": 0.9070344266984015,
+    "robot_friction": 0.9070344266984015
+  },
+  "rigid_material": {
+    "rho": 59.8681332265306,
+    "friction": 0.9070344266984015
+  },
+  "rigid_hand_friction": 0.9070344266984015,
+  "fem_material": {
+    "E": 14224.270273066579,
+    "nu": 0.22,
+    "rho": 59.8681332265306,
+    "model": "linear_corotated",
+    "friction_mu": 1.0283893140201223
+  },
+  "hand_coup_friction": 0.8,
+  "fem_options": {
+    "use_implicit_solver": true,
+    "damping_alpha": 0.0,
+    "damping_beta": 0.01
+  },
+  "tetrahedral_genesis": {
+    "model": "fem",
+    "mass_kg": 0.03853,
+    "density_kg_m3": 59.86813285965393,
+    "environment_kwargs": {
+      "cube_mass_kg": 0.03853,
+      "cube_friction": 0.9070344266984015,
+      "robot_friction": 0.9070344266984015
+    },
+    "rigid_material": {
+      "rho": 59.86813285965393,
+      "friction": 0.9070344266984015
+    },
+    "rigid_hand_friction": 0.9070344266984015,
+    "fem_material": {
+      "E": 14224.270273066579,
+      "nu": 0.22,
+      "rho": 59.86813285965393,
+      "model": "linear_corotated",
+      "friction_mu": 1.0283893140201223
+    },
+    "hand_coup_friction": 0.8,
+    "fem_options": {
+      "use_implicit_solver": true,
+      "damping_alpha": 0.0,
+      "damping_beta": 0.01
+    }
+  },
+  "identification": {
+    "id": "new_28",
+    "body_geometry": "dataset_release/52/phone_mesh/Stuffed_toy/Stuffed_toy_surface.ply",
+    "volume_m3": 0.0006435811160874047,
+    "volume_basis": "closed_mesh",
+    "distribution": "uniform_volume",
+    "center_of_mass_m": [
+      0.00037079677590909024,
+      0.011562699559026035,
+      -0.00037449076495792236
+    ],
+    "inertia_at_com_kg_m2": [
+      [
+        3.380552533370123e-05,
+        -4.571059753497719e-07,
+        -3.5473436526135853e-07
+      ],
+      [
+        -4.571059753497719e-07,
+        7.598455649828498e-05,
+        3.166942807548378e-06
+      ],
+      [
+        -3.5473436526135853e-07,
+        3.166942807548378e-06,
+        8.199711720863137e-05
+      ]
+    ],
+    "tetrahedra": "dataset_release/52/phone_mesh/Stuffed_toy/candidate_tets.npz",
+    "contact_index": {
+      "value": 0.9070344266984015,
+      "kind": "single_trial",
+      "evidence": "single_trial",
+      "observed_range": [
+        0.9070344266984015,
+        0.9070344266984015
+      ],
+      "groups": 1,
+      "source": "dataset_release/52/interaction_candidates.json"
+    },
+    "static_friction": null,
+    "table_friction": null,
+    "elastic": {
+      "E_Pa": 14224.270273066579,
+      "nu": 0.22,
+      "E_kind": "low_load_press",
+      "nu_kind": "assumed",
+      "nu_interval": [
+        0.1,
+        0.34
+      ],
+      "load_N": [
+        1.0,
+        3.0
+      ],
+      "selected_by_press": true,
+      "fit_holdout_mae_mm": 0.31615002923233737,
+      "baseline_holdout_mae_mm": null
+    },
+    "damage_N": [
+      60,
+      180
+    ],
+    "damage_kind": "legacy_scenario_candidate",
+    "damage_measured": false,
+    "check": null,
+    "review": [
+      "仅一组往返，摩擦暂用。四面体为简化实体。"
+    ]
+  }
+}
