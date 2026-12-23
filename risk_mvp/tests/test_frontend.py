@@ -1540,15 +1540,28 @@ def test_phone15_manifest_and_frame():
 
 def test_phone_replacements_outside_existing_split():
     from risk_mvp.frontend import phone15 as P
-    expected = {'ph_mug': ('teacup', 367.6), 'ph_shampoo_bottle': ('new_21', 96.3),
-                'ph_icecream_cone': ('new_15', 6.), 'ph_tofu': ('new_31', 66.)}
+    # The 52-object release has 27 phone meshes. Keep the original 15-object split frozen.
+    expected = {
+        'ph_strawberry': ('012_strawberry', 15.66, False),
+        'ph_mug': ('teacup', 367.6, False),
+        'ph_pear': ('new_05', 299.39, False),
+        'ph_biscuit_carton': ('new_09', 80.09, False),
+        'ph_thin_plastic_cup': ('new_13', 11.44, True),
+        'ph_icecream_cone': ('new_15', 6., False),
+        'ph_shampoo_bottle': ('new_21', 96.3, False),
+        'ph_cupcake': ('new_27', 64.85, True),
+        'ph_stuffed_toy': ('new_28', 38.53, True),
+        'ph_tofu': ('new_31', 66., True),
+        'ph_aluminum_beverage_can': ('ext_007_empty_can', 347.25, False),
+        'ph_spray_bottle': ('phone_spray_bottle', 52.5, False),
+    }
     objs = P.install(include_unsplit=True)
     assigned = set(H.SPLITS['phone_train'] + H.SPLITS['phone_test'])
     assert assigned == set(P.phone_objects())
     assert len(assigned) == 15 and set(objs) - assigned == set(expected)
-    for sid, (dataset_id, mass) in expected.items():
+    for sid, (dataset_id, mass, deformable) in expected.items():
         e = objs[sid]
-        assert e['dataset_id'] == dataset_id and not e['deformable']
+        assert e['dataset_id'] == dataset_id and e['deformable'] == deformable
         assert e['mass_g'] == pytest.approx(mass)
         assert P.resolve(e['glb']).read_bytes()[:4] == b'glTF'
 

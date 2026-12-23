@@ -43,9 +43,12 @@ def _fake_runs(tmp_path, rng):
         recs = []
         for (o, i), t in thr.items():
             broke = level > t
+            # Stop both fingers at the first break. Otherwise the index reports
+            # survival above the same object's already observed breaking force.
+            peak = min(level, t*1.1)
             att = dict(outcome='broke' if broke else 'held', threshold_N=t, broke=broke,
-                       max_finger_N=dict(thumb=min(level, t*1.2), index=level/2),
-                       damage_event=dict(region=0, lower_N=t*.9, sustained_N=t*1.1) if broke else None)
+                       max_finger_N=dict(thumb=peak, index=peak/2),
+                       damage_event=dict(region=0, lower_N=t*.9, sustained_N=peak) if broke else None)
             recs.append(dict(object=o, layout=i, attempts=[att]))
         d = tmp_path/f'L{level}'
         d.mkdir()
