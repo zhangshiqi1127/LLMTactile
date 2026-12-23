@@ -1,0 +1,120 @@
+dataset-52-B 正式单次评价  |  每件物体 24 个布局，训练种子 5000，测试种子 6000。
+统一使用 sufficient，k=8，不判碎，软物体按刚体模拟。拿住率不代表无损抓取率。
+开发集两个种子合计，候选 D20 的薯片拿住率较 AO 下降 41.67 个百分点，超过允许的 15 个百分点。只作对照，不替换 AO。
+编码阶段误推的策略已在 6ca5c53 撤回，默认策略已恢复。AO 旧目录失效的链接已备份，按任务指定版本恢复资料。
+掉落按官方口径，包含合拢失去接触、未提起、提升及保持时失去接触。下列原因是最终失败阶段，不能单独确定物理根因。
+
+训练集
+来源  策略  回合  拿住  掉落  没抓到
+全部  AO  792  514 (64.9%)  166 (21.0%)  112 (14.1%)
+全部  候选  792  624 (78.8%)  109 (13.8%)  59 (7.4%)
+手机重建  AO  432  309 (71.5%)  65 (15.0%)  58 (13.4%)
+手机重建  候选  432  351 (81.2%)  62 (14.4%)  19 (4.4%)
+phone12  AO  120  31 (25.8%)  34 (28.3%)  55 (45.8%)
+phone12  候选  120  93 (77.5%)  9 (7.5%)  18 (15.0%)
+phone15  AO  312  278 (89.1%)  31 (9.9%)  3 (1.0%)
+phone15  候选  312  258 (82.7%)  53 (17.0%)  1 (0.3%)
+仿真资产  AO  360  205 (56.9%)  101 (28.1%)  54 (15.0%)
+仿真资产  候选  360  273 (75.8%)  47 (13.1%)  40 (11.1%)
+AO 低于 50% 共 9 件
+草莓 (phone12, ph_strawberry)  1/24  未接触 20、合拢失去接触 3
+肉桂卷 (sim, ds_bread_cinnamon_roll)  0/24  提升失去接触 20、保持失去接触 4
+凯撒面包 (sim, ds_bread_kaiser)  0/24  提升失去接触 24
+番茄 (sim, ds_new_06)  0/24  提升失去接触 23、保持失去接触 1
+薄塑料餐盒 (sim, ds_new_12)  0/24  提前接触 24
+粗蛋卷 (sim, ds_new_14)  0/24  未接触 24
+洗护瓶 (phone12, ph_shampoo_bottle)  6/24  提升失去接触 11、保持失去接触 5、合拢失去接触 1、未接触 1
+香蕉毛绒玩具 (phone12, ph_stuffed_toy)  0/24  提前接触 10、提升失去接触 8、合拢失去接触 6
+豆腐块 (phone12, ph_tofu)  0/24  碰桌 24
+候选 低于 50% 共 3 件
+编织面包 (sim, ds_bread_braid)  10/24  未接触 5、碰桌 4、提升失去接触 4、合拢失去接触 1
+薄塑料餐盒 (sim, ds_new_12)  0/24  提前接触 24
+单片薯片 (phone15, ph_crisps)  2/24  提升失去接触 9、保持失去接触 8、合拢失去接触 4、未接触 1
+
+测试集
+来源  策略  回合  拿住  掉落  没抓到
+全部  AO  456  199 (43.6%)  185 (40.6%)  72 (15.8%)
+全部  候选  456  250 (54.8%)  166 (36.4%)  40 (8.8%)
+手机重建  AO  216  108 (50.0%)  84 (38.9%)  24 (11.1%)
+手机重建  候选  216  134 (62.0%)  82 (38.0%)  0 (0.0%)
+phone12  AO  168  78 (46.4%)  66 (39.3%)  24 (14.3%)
+phone12  候选  168  104 (61.9%)  64 (38.1%)  0 (0.0%)
+phone15  AO  48  30 (62.5%)  18 (37.5%)  0 (0.0%)
+phone15  候选  48  30 (62.5%)  18 (37.5%)  0 (0.0%)
+仿真资产  AO  240  91 (37.9%)  101 (42.1%)  48 (20.0%)
+仿真资产  候选  240  116 (48.3%)  84 (35.0%)  40 (16.7%)
+AO 低于 50% 共 11 件
+灯泡 (phone15, ph_bulb)  10/24  保持失去接触 9、提升失去接触 5
+芝麻面包圈 (sim, ds_bread_sesame_ring)  0/24  提升失去接触 17、碰桌 5、未接触 2
+梨 (phone12, ph_pear)  1/24  提升失去接触 12、保持失去接触 8、未提起 3
+茄子 (sim, ds_new_07)  4/24  未提起 12、提升失去接触 6、保持失去接触 2
+彩椒 (sim, ds_new_08)  11/24  未提起 12、保持失去接触 1
+饼干纸盒 (phone12, ph_biscuit_carton)  2/24  提升失去接触 22
+薄塑料杯 (phone12, ph_thin_plastic_cup)  0/24  提前接触 24
+马克杯 (sim, ds_new_23)  0/24  提前接触 22、合拢失去接触 2
+纸杯蛋糕 (phone12, ph_cupcake)  6/24  合拢失去接触 16、保持失去接触 2
+蘑菇 (sim, ds_ext_001_mushroom)  4/24  提升失去接触 16、保持失去接触 4
+塑料碗 (sim, ds_ext_008_plastic_bowl)  0/24  未接触 13、提前接触 6、合拢失去接触 5
+候选 低于 50% 共 8 件
+灯泡 (phone15, ph_bulb)  10/24  保持失去接触 9、提升失去接触 5
+芝麻面包圈 (sim, ds_bread_sesame_ring)  0/24  碰桌 20、提升失去接触 4
+梨 (phone12, ph_pear)  2/24  提升失去接触 12、保持失去接触 8、未提起 2
+茄子 (sim, ds_new_07)  4/24  未提起 12、提升失去接触 6、保持失去接触 2
+饼干纸盒 (phone12, ph_biscuit_carton)  1/24  提升失去接触 22、保持失去接触 1
+纸杯蛋糕 (phone12, ph_cupcake)  6/24  合拢失去接触 16、提升失去接触 1、保持失去接触 1
+蘑菇 (sim, ds_ext_001_mushroom)  4/24  提升失去接触 14、保持失去接触 5、合拢失去接触 1
+塑料碗 (sim, ds_ext_008_plastic_bowl)  0/24  未接触 14、提前接触 6、合拢失去接触 4
+
+全部物体逐项拿住次数（每项 24 回合）
+train phone12 草莓 ph_strawberry  AO 1  候选 13
+train phone12 陶瓷马克杯（替代陶瓷茶杯） ph_mug  AO 24  候选 23
+train phone12 洗护瓶 ph_shampoo_bottle  AO 6  候选 18
+train phone12 香蕉毛绒玩具 ph_stuffed_toy  AO 0  候选 20
+train phone12 豆腐块 ph_tofu  AO 0  候选 19
+train phone15 香蕉 ph_banana  AO 21  候选 20
+train phone15 苹果 ph_apple  AO 17  候选 17
+train phone15 橘子 ph_orange  AO 24  候选 24
+train phone15 猕猴桃 ph_kiwifruit  AO 17  候选 17
+train phone15 金属文具盒 ph_pencil_case  AO 16  候选 17
+train phone15 厨房海绵 ph_sponge  AO 24  候选 23
+train phone15 薯片筒 ph_chip_tube  AO 24  候选 24
+train phone15 袋装饼干 ph_cookie  AO 20  候选 19
+train phone15 咖啡纸盒 ph_coffee_box  AO 24  候选 24
+train phone15 空蛋糕纸托 ph_cupcake_box  AO 24  候选 23
+train phone15 软捏捏玩具 ph_squeeze_toy  AO 24  候选 24
+train phone15 单片薯片 ph_crisps  AO 19  候选 2
+train phone15 小面包 ph_mini_bread  AO 24  候选 24
+train sim 桃子 ds_015_peach  AO 23  候选 23
+train sim 柠檬 ds_014_lemon  AO 23  候选 22
+train sim 纸杯 ds_paper_cup  AO 24  候选 24
+train sim 玻璃杯 ds_glass_cup  AO 24  候选 24
+train sim 网球 ds_056_tennis_ball  AO 23  候选 23
+train sim 番茄汤罐头 ds_005_tomato_soup_can  AO 24  候选 24
+train sim 肉桂卷 ds_bread_cinnamon_roll  AO 0  候选 19
+train sim 编织面包 ds_bread_braid  AO 12  候选 10
+train sim 凯撒面包 ds_bread_kaiser  AO 0  候选 13
+train sim 番茄 ds_new_06  AO 0  候选 20
+train sim 薄塑料餐盒 ds_new_12  AO 0  候选 0
+train sim 粗蛋卷 ds_new_14  AO 0  候选 15
+train sim 金枪鱼罐头 ds_new_17  AO 12  候选 13
+train sim 木块 ds_new_19  AO 19  候选 23
+train sim 大果冻 ds_new_30  AO 21  候选 20
+test phone12 梨 ph_pear  AO 1  候选 2
+test phone12 饼干纸盒 ph_biscuit_carton  AO 2  候选 1
+test phone12 薄塑料杯 ph_thin_plastic_cup  AO 0  候选 24
+test phone12 空冰淇淋脆筒 ph_icecream_cone  AO 23  候选 23
+test phone12 纸杯蛋糕 ph_cupcake  AO 6  候选 6
+test phone12 铝饮料罐（含内容物） ph_aluminum_beverage_can  AO 24  候选 24
+test phone12 喷雾瓶 ph_spray_bottle  AO 22  候选 24
+test phone15 灯泡 ph_bulb  AO 10  候选 10
+test phone15 漱口水瓶 ph_mouthwash  AO 20  候选 20
+test sim 李子 ds_018_plum  AO 24  候选 24
+test sim 芝麻面包圈 ds_bread_sesame_ring  AO 0  候选 0
+test sim 茄子 ds_new_07  AO 4  候选 4
+test sim 彩椒 ds_new_08  AO 11  候选 22
+test sim 小食品盒 ds_new_18  AO 13  候选 13
+test sim 马克杯 ds_new_23  AO 0  候选 13
+test sim 蘑菇 ds_ext_001_mushroom  AO 4  候选 4
+test sim 胡萝卜 ds_ext_002_carrot  AO 16  候选 17
+test sim 玉米 ds_ext_003_corn  AO 19  候选 19
+test sim 塑料碗 ds_ext_008_plastic_bowl  AO 0  候选 0

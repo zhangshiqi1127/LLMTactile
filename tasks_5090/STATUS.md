@@ -95,3 +95,4 @@ git commit -m "status: grasp-AO 完成" && git pull --no-rebase --no-edit github
 2026-12-23 13:22 | 5090 | dataset-52-A | 完成 | tmp-grasp-results/dataset52_A | 90 项测试通过，52 件全部通过尺寸与放置检查，拼图复核通过，餐盒使用原始 USD，未改容差
 2026-12-23 14:01 | Claude 会话 | - | 改代码 | (本提交) | 按用户要求：新增 need_force.py，用训练物体的拿住 / 掉落记录定"至少要多大力"，作分力器的下限，上限不变；censor_c props 的 --astra-numbers 改为可选；锁定文件未动；代码和测试都还没运行过，任务另发
 2026-12-23 18:30 | 5090 | dataset-52-B | 改代码 | 6ca5c53 | 编码进程将候选提前推到 main（adb8cb2），已恢复默认 policy.py，候选副本冻结，未改其他文件
+2026-12-23 18:56 | 5090 | dataset-52-B | 完成 | tmp-grasp-results/dataset52_B | AO→候选拿住率训练 64.9%→78.8%，测试 43.6%→54.8%，薯片 19→2/24，开发集未过薯片保留条件，未替换 AO
