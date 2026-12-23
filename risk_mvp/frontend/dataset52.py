@@ -13,16 +13,21 @@ Objects:
   soft   simulated rigid, as in phone15, and marked in the tables.
 Physics uses the convex hull, as for every object of this line.
 
-Split (docs/dataset_52_split.json, 32 train / 20 test): the 15 keep their phone15 split. Of the other 37, an object
-whose dataset id was a training object of the 48-object split is a training object here (PoseCoder was developed on
-those); the others are test objects. Splits 'd52_train' (seed 5000) and 'd52_test' (seed 6000, only with
+Split (docs/dataset_52_split.json, 33 train / 19 test): an object whose dataset id was a training object of phone15 or
+of the 48-object split is a training object here (PoseCoder was developed on those); the others are test objects.
+Phone15's split differs in one object: its test object orange was a training object of the 48. Splits 'd52_train' (seed 5000) and 'd52_test' (seed 6000, only with
 FRONTEND_HOLDOUT=1).
 
   python risk_mvp/frontend/dataset52.py prepare --out $P/prepare          # the 37 new ones; --all: all 52
   python risk_mvp/frontend/dataset52.py eval -- run --policy $POL --split d52_train --hold sufficient ... --out ...
   python risk_mvp/frontend/dataset52.py astra -- render --objects ... --out $P/astra
   python risk_mvp/frontend/dataset52.py table --runs k8=$P/train k8=$P/test --out $P/table
+  python risk_mvp/frontend/dataset52.py objects                         # the training objects, after prepare
+  python risk_mvp/frontend/dataset52.py dev -- run --policy risk_mvp/frontend/policy.py --split train --out ...
+  python risk_mvp/frontend/dataset52.py diag -- run --policy ... --seed 0 --out ...
   python risk_mvp/frontend/dataset52.py censor run --level 2 -- run --policy $POL --split d52_train --damage ...
+dev, diag and objects are the coding agent's view: 'train' is the 33 training objects at seed 0 (or 1), and without
+FRONTEND_HOLDOUT=1 every other split is removed.
 """
 from __future__ import annotations
 
@@ -75,7 +80,7 @@ def split() -> dict:
 
 
 def install(manifest: Path = P.MANIFEST, **_) -> dict:
-    """phone15.install for the 27 phone objects, then the 25 simulation assets and the 32 / 20 split (this process
+    """phone15.install for the 27 phone objects, then the 25 simulation assets and the 33 / 19 split (this process
     only). The damage ranges are always the manifest's current ones."""
     from risk_mvp import objects as O
     from risk_mvp.frontend import harness as H
@@ -92,6 +97,19 @@ def install(manifest: Path = P.MANIFEST, **_) -> dict:
     for name, ids in sp.items():
         H.SPLITS[name], H.SPLIT_SEED[name] = ids, SPLIT_SEEDS[name]
     H.SCORED_BY_TASK = tuple(dict.fromkeys((*H.SCORED_BY_TASK, 'd52_test')))
+    return objs
+
+
+def dev_view(manifest: Path = P.MANIFEST) -> dict:
+    """phone15.dev_view for the 52: split 'train' = the training objects at seed 0; without FRONTEND_HOLDOUT=1 the
+    other splits are dropped."""
+    import os
+    from risk_mvp.frontend import harness as H
+    objs = install(manifest)
+    H.SPLITS['train'], H.SPLIT_SEED['train'] = H.SPLITS['d52_train'], P.AGENT_SEEDS[0]
+    if os.environ.get('FRONTEND_HOLDOUT') != '1':
+        for k in [k for k in H.SPLITS if k != 'train']:
+            del H.SPLITS[k]
     return objs
 
 
@@ -177,17 +195,30 @@ def soft_ids(objs: dict = None) -> set:
     return {s for s, e in (objs or all_objects()).items() if e['deformable']}
 
 
+def cmd_objects():
+    """The training objects only: id, name, size as prepared (resting pose), mass."""
+    from risk_mvp import objects as O
+    objs = install()
+    for sid in split()['d52_train']:
+        e, ext = objs[sid], np.asarray(O.load(sid)['extent_m'])*1000
+        print(f"{sid:28s} {e['name']}  {' x '.join(f'{x:.0f}' for x in ext)} mm  {e['mass_g']:.0f} g"
+              + ('  deformable (simulated rigid)' if e['deformable'] else '')
+              + ('  on a 5 cm cube' if sid in P.SUPPORTS else ''))
+
+
 def main(argv=None):
     argv = list(sys.argv[1:] if argv is None else argv)
     cmd, rest = (argv[0], argv[1:]) if argv else ('', [])
     if cmd == 'prepare':
         return cmd_prepare(rest)
-    if cmd not in ('eval', 'astra', 'table', 'signals', 'censor'):
+    if cmd == 'objects':
+        return cmd_objects()
+    if cmd not in ('eval', 'astra', 'table', 'signals', 'censor', 'dev', 'diag'):
         sys.exit(__doc__)
     if cmd == 'table':                                  # only here: phone15.install reads phone_objects itself
         with patch.object(P, 'phone_objects', all_objects), patch.object(P, 'deformable_ids', soft_ids):
             return P.main(argv)
-    with patch.object(P, 'install', install):
+    with patch.object(P, 'install', install), patch.object(P, 'dev_view', dev_view):
         if cmd == 'censor':
             from risk_mvp.frontend import censor_c
             return censor_c.main(rest)

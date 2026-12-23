@@ -22,30 +22,40 @@ def clean():
     H.SCORED_BY_TASK = scored
 
 
-def test_split_covers_52_and_keeps_phone15():
+def test_split_covers_52():
     sp, objs = D.split(), D.all_objects()
     train, test = set(sp['d52_train']), set(sp['d52_test'])
-    assert (len(sp['d52_train']), len(sp['d52_test'])) == (32, 20) and not train & test
+    assert (len(sp['d52_train']), len(sp['d52_test'])) == (33, 19) and not train & test
     assert train | test == set(objs) and len(objs) == 52
-    old = json.loads(P.SPLIT_FILE.read_text())
-    assert {e['id'] for e in old['train']} <= train and {e['id'] for e in old['test']} <= test
 
 
-def test_no_training_object_of_the_48_among_the_new_test_objects():
+def test_no_earlier_training_object_is_a_test_object():
     groups = json.loads((D.ROOT/'docs/dataset_48_split.json').read_text())['groups'].values()
     seen = {e['id'] for g in groups for e in g['train']}
-    objs, done = D.all_objects(), P.phone_objects()
+    seen |= {e['dataset_id'] for e in json.loads(P.SPLIT_FILE.read_text())['train']}
+    objs = D.all_objects()
     for name, want in (('d52_train', True), ('d52_test', False)):
         for sid in D.split()[name]:
-            if sid not in done:
-                assert (objs[sid]['dataset_id'] in seen) is want, sid
+            assert (objs[sid]['dataset_id'] in seen) is want, sid
+
+
+def test_dev_view_hides_the_test_objects(clean, monkeypatch):
+    from risk_mvp.frontend import eval_stages
+    monkeypatch.delenv('FRONTEND_HOLDOUT', raising=False)
+    monkeypatch.setattr(sys, 'argv', list(sys.argv))
+    seen = []
+    with patch.object(eval_stages, 'main', lambda: seen.append(({k: len(v) for k, v in H.SPLITS.items()},
+                                                                H.SPLIT_SEED['train'], sys.argv[1:]))):
+        D.main(['dev', '--', 'run', '--split', 'train'])
+    assert seen == [(dict(train=33), 0, ['run', '--split', 'train'])]
+    assert not set(H.SPLITS['train']) & set(D.split()['d52_test'])
 
 
 def test_install(clean):
     from risk_mvp import objects as O
     objs = D.install()
     assert len(objs) == 52 and 'd52_test' in H.SCORED_BY_TASK
-    assert len(H.SPLITS['phone_train']) == 12 and len(H.SPLITS['d52_train']) == 32
+    assert len(H.SPLITS['phone_train']) == 12 and len(H.SPLITS['d52_train']) == 33
     for sid, e in objs.items():
         assert O.CATEGORIES[O.CATALOG[sid]['category']] == pytest.approx(tuple(sorted(e['damage_N'])))
         assert O.CATALOG[sid]['mass_kg'] == pytest.approx(e['mass_g']/1000)
@@ -67,7 +77,7 @@ def test_commands_see_all_52(clean):
             D.main(['censor', 'run', '--level', '2', '--', 'run'])
     finally:
         sys.argv = argv
-    assert seen == [(32, ['run', '--split', 'd52_train']), (52, ['run', '--level', '2', '--', 'run'])]
+    assert seen == [(33, ['run', '--split', 'd52_train']), (52, ['run', '--level', '2', '--', 'run'])]
     assert P.install is D.PHONE_INSTALL and P.phone_objects is D.PHONE_OBJECTS
 
 
