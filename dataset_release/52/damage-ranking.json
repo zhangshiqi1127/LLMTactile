@@ -1,5 +1,5 @@
 {
-  "status": "experience_candidates_with_phone_simulation_settings",
+  "status": "simulation_scenarios_with_contact_evidence",
   "dataset": "docs/dataset_52_confirmed_v1.json",
   "count": 52,
   "sort_rule": "区间中点由小到大，区间重叠不代表严格顺序",
@@ -31,12 +31,13 @@
           0.4,
           1.5
         ],
-        "criterion": "明显不可恢复折痕、塌陷或撕裂",
+        "criterion": "杯口暂时折弯，永久损伤未证实",
         "kind": "simulation_sensitivity_setting",
         "source": "dataset_release/51/phone_damage.json",
-        "note": "第 291–292 帧杯口明显折弯，松手后第 343 帧已回弹。不能确认永久折痕或撕裂。 依抓取反馈下调仿真范围，未实测永久损伤力。",
+        "note": "杯口折弯后回弹，只能证明暂时失稳。原范围用于折弯敏感性，不能当作永久损伤真值。",
         "enabled": true,
-        "scope": "phone15 --damage"
+        "scope": "phone15 --damage",
+        "review_source": "dataset_release/52/damage_evidence.json"
       },
       "new_candidate": true,
       "midpoint_N": 0.95,
@@ -154,6 +155,24 @@
       "baseline_index": 36
     },
     {
+      "id": "012_strawberry",
+      "name": "草莓",
+      "damage_force_N": {
+        "value": [
+          2,
+          10
+        ],
+        "source": "dataset_release/52/damage_evidence.json",
+        "kind": "literature_scenario",
+        "note": "以延迟可见压伤为目标。取长时平压试验的过渡载荷和另一试验的压伤观察载荷作为两种情景，不代表同一批样本的分位数。",
+        "criterion": "延迟可见压伤",
+        "enabled": false
+      },
+      "new_candidate": true,
+      "midpoint_N": 6.0,
+      "baseline_index": 0
+    },
+    {
       "id": "new_27",
       "name": "纸杯蛋糕",
       "damage_force_N": {
@@ -209,25 +228,6 @@
       "new_candidate": true,
       "midpoint_N": 7.0,
       "baseline_index": 45
-    },
-    {
-      "id": "012_strawberry",
-      "name": "草莓",
-      "damage_force_N": {
-        "value": [
-          3,
-          12
-        ],
-        "kind": "legacy_scenario_candidate",
-        "source": "docs/dataset_48_nominal_parameter_review_v9.json",
-        "note": "按用户要求沿用旧版单接触区域经验范围；不是对应实物实测，几何改变后需要复核。 新实物沿用该候选值，尚未针对本件实物验证。",
-        "criterion": "表皮明显压伤",
-        "enabled": false,
-        "transfer_status": "legacy_range_transferred_unvalidated_for_new_instance"
-      },
-      "new_candidate": true,
-      "midpoint_N": 7.5,
-      "baseline_index": 0
     },
     {
       "id": "bread_cinnamon_roll",
@@ -376,6 +376,24 @@
       "baseline_index": 3
     },
     {
+      "id": "new_01",
+      "name": "香蕉",
+      "damage_force_N": {
+        "value": [
+          3,
+          20
+        ],
+        "source": "dataset_release/52/damage_evidence.json",
+        "kind": "literature_scenario",
+        "note": "小接触区压伤可能早于旧下限。扩大低力端覆盖，20 N 上限沿用旧经验，未推断大指腹阈值。",
+        "criterion": "明显压伤",
+        "enabled": false
+      },
+      "new_candidate": true,
+      "midpoint_N": 11.5,
+      "baseline_index": 14
+    },
+    {
       "id": "015_peach",
       "name": "桃子",
       "damage_force_N": {
@@ -410,25 +428,6 @@
       "new_candidate": false,
       "midpoint_N": 12.0,
       "baseline_index": 38
-    },
-    {
-      "id": "new_01",
-      "name": "香蕉",
-      "damage_force_N": {
-        "value": [
-          5,
-          20
-        ],
-        "kind": "legacy_scenario_candidate",
-        "source": "docs/dataset_48_nominal_parameter_review_v9.json",
-        "note": "按用户要求沿用旧版单接触区域经验范围；不是对应实物实测，几何改变后需要复核。 此区间来自替换前对象，换为真实重建对象后仅作历史经验候选，须重新验证。",
-        "criterion": "明显压伤",
-        "enabled": false,
-        "transfer_status": "legacy_range_transferred_unvalidated_for_new_instance"
-      },
-      "new_candidate": true,
-      "midpoint_N": 12.5,
-      "baseline_index": 14
     },
     {
       "id": "new_04",
@@ -484,6 +483,24 @@
       "new_candidate": false,
       "midpoint_N": 15.5,
       "baseline_index": 21
+    },
+    {
+      "id": "new_02",
+      "name": "苹果",
+      "damage_force_N": {
+        "value": [
+          11,
+          25
+        ],
+        "source": "dataset_release/52/damage_evidence.json",
+        "kind": "literature_scenario",
+        "note": "按两种苹果的局部压伤载荷向外取整。接触面积、品种和观察时长不同，作为敏感性范围。",
+        "criterion": "局部压伤",
+        "enabled": false
+      },
+      "new_candidate": true,
+      "midpoint_N": 18.0,
+      "baseline_index": 15
     },
     {
       "id": "new_03",
@@ -609,31 +626,13 @@
         ],
         "kind": "simulation_category_prior",
         "source": "risk_mvp/objects.py#CATEGORIES.sturdy",
-        "note": "沿用坚固物体类别的仿真区间，未实测。",
-        "criterion": "仿真占位"
+        "note": "瓶壁与喷头受力方式不同，此范围仅作瓶身占位。",
+        "criterion": "瓶身永久压瘪或破裂",
+        "review_source": "dataset_release/52/damage_evidence.json"
       },
       "new_candidate": true,
       "midpoint_N": 27.5,
       "baseline_index": 51
-    },
-    {
-      "id": "new_02",
-      "name": "苹果",
-      "damage_force_N": {
-        "value": [
-          12,
-          50
-        ],
-        "kind": "legacy_scenario_candidate",
-        "source": "docs/dataset_48_nominal_parameter_review_v9.json",
-        "note": "按用户要求沿用旧版单接触区域经验范围；不是对应实物实测，几何改变后需要复核。 此区间来自替换前对象，换为真实重建对象后仅作历史经验候选，须重新验证。",
-        "criterion": "明显压伤或破皮",
-        "enabled": false,
-        "transfer_status": "legacy_range_transferred_unvalidated_for_new_instance"
-      },
-      "new_candidate": true,
-      "midpoint_N": 31.0,
-      "baseline_index": 15
     },
     {
       "id": "ext_002_carrot",
@@ -947,9 +946,10 @@
         ],
         "kind": "legacy_scenario_candidate",
         "source": "docs/dataset_48_nominal_parameter_review_v9.json",
-        "note": "按用户要求沿用旧版单接触区域经验范围；不是对应实物实测，几何改变后需要复核。",
-        "criterion": "金属杯体明显凹陷",
-        "enabled": false
+        "note": "杯身材质未确认，损伤按杯壁不可逆损坏理解。",
+        "criterion": "杯壁不可逆损坏",
+        "enabled": false,
+        "review_source": "dataset_release/52/damage_evidence.json"
       },
       "new_candidate": false,
       "midpoint_N": 80.0,

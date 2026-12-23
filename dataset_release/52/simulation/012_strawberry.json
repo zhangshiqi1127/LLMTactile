@@ -50,16 +50,80 @@
         0.9180021074107498
       ],
       "groups": 7,
-      "source": "dataset_release/52/interaction_candidates.json"
+      "source": "dataset_release/52/interaction_candidates.json",
+      "trials": {
+        "source": "dataset_release/52/observations.json",
+        "per_record": {
+          "1222_friction_1": {
+            "n": 7,
+            "median": 0.7921412933450337,
+            "span": [
+              0.19290524049091118,
+              0.9180021074107498
+            ],
+            "mad": 0.12586081406571614,
+            "drop_one_span": [
+              0.7245486701500015,
+              0.8208712000611988
+            ],
+            "group_loo_mae": 0.23016550973267544
+          }
+        },
+        "resultant_span_N": [
+          1.9243379578752924,
+          4.499229471366923
+        ],
+        "selected": {
+          "n": 7,
+          "median": 0.7921412933450337,
+          "span": [
+            0.19290524049091118,
+            0.9180021074107498
+          ],
+          "mad": 0.12586081406571614,
+          "drop_one_span": [
+            0.7245486701500015,
+            0.8208712000611988
+          ],
+          "group_loo_mae": 0.23016550973267544,
+          "reference_mae": 0.5266797996950641
+        }
+      }
     },
     "static_friction": null,
     "table_friction": null,
     "elastic": null,
+    "press_trace": null,
+    "damage_review": {
+      "criterion": "延迟可见压伤",
+      "source": "dataset_release/52/damage_evidence.json",
+      "basis": "literature_scenario",
+      "measured": false,
+      "original_N": [
+        3,
+        12
+      ],
+      "notes": "以延迟可见压伤为目标。取长时平压试验的过渡载荷和另一试验的压伤观察载荷作为两种情景，不代表同一批样本的分位数。",
+      "literature": [
+        {
+          "url": "https://www.jstage.jst.go.jp/article/jshita1991/13/2/13_2_115/_pdf#page=2",
+          "condition": "平头半径 30 mm，20 mm/min，保压 5 s。2 N 处于过渡区，更高载荷在 48 h 后出现可见压伤。"
+        },
+        {
+          "url": "https://www.jstage.jst.go.jp/article/ecb/60/2/60_137/_pdf/-char/ja#page=2",
+          "condition": "直径 15 mm 柱头，赤道位置。预试验 7 N 及以下未见压碎或变色，约 10 N 以压伤为主。"
+        }
+      ],
+      "range_N": [
+        2,
+        10
+      ]
+    },
     "damage_N": [
-      3,
-      12
+      2,
+      10
     ],
-    "damage_kind": "legacy_scenario_candidate",
+    "damage_kind": "literature_scenario",
     "damage_measured": false,
     "check": {
       "source": "docs/squash_class_properties_v1.csv",
@@ -71,6 +135,8 @@
       ],
       "size_ratio_if_mean_density": 1.0491558241105199
     },
-    "review": []
+    "review": [
+      "以延迟可见压伤为目标。取长时平压试验的过渡载荷和另一试验的压伤观察载荷作为两种情景，不代表同一批样本的分位数。"
+    ]
   }
 }

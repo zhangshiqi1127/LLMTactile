@@ -8,6 +8,8 @@ import statistics
 import sys
 from pathlib import Path
 
+import evidence as ev
+
 HERE = Path(__file__).resolve().parent
 ROOT = HERE.parents[1]
 REL = HERE.relative_to(ROOT)
@@ -154,6 +156,18 @@ def adapt(data, interactions):
         classes = {r["class_name"]: r for r in csv.DictReader(f)}
     heldout = {r["id"] for r in read(ROOT / "docs/dataset_phone15_split.json")["test"]}
     observations = interactions["objects"]
+    obs = ev.read(ev.OBS)
+    reviews = ev.read(ev.REVIEW_FILE)
+    events = ev.read("dataset_release/51/phone_damage.json")["objects"]
+    hand_map = {x["id"]: x["effective_mu"] for x in ev.read(ev.MAPPING)["objects"]}
+    sid_by_id = {r["dataset_id"]: s for s, r in observations.items()}
+    mapping = data["phone_integration"]["simulation_policy"]
+    mapping["benchmark_damage_N"] = {}
+    interactions["notes"].append(
+        "以 selected 和逐件仿真配置为当前值。press 保留原始拟合。press_selection 记录指端参考敏感性与第三轮筛选。"
+    )
+    if set(obs["sliding"]) != set(observations):
+        raise ValueError("采集记录与交互清单不匹配")
     by_id = {r["dataset_id"]: r for r in observations.values()}
     table = []
     for o in data["objects"]:
@@ -195,6 +209,76 @@ def adapt(data, interactions):
                 "note": "质量除以所选几何体积。用于当前模型，非基材密度。",
             }
         slide = contact(i, p, observations, phone, heldout)
+        sid = sid_by_id.get(i)
+        if i.startswith("bread_") or i == "new_30":
+            slide = {
+                "value": hand_map[i],
+                "kind": "hand_prior",
+                "source": ev.MAPPING,
+                "previous": slide["value"],
+                "note": "按项目手指接触先验替代异源引擎预设。未实测。",
+            }
+        if i == "new_14":
+            donor = observations["ph_icecream_cone"]
+            if (
+                donor["friction_source"] != "paired_candidate"
+                or "ph_icecream_cone" in heldout
+            ):
+                raise ValueError("脆筒来源不足")
+            mu = donor["selected"]["friction"]
+            slide = {
+                "value": mu,
+                "kind": "surface_analogy",
+                "source": CONTACTS,
+                "family": "干脆烘焙表面",
+                "donors": {"ph_icecream_cone": mu},
+                "note": "仅一个相近物，保留低可信度。",
+            }
+        if phone:
+            slide["trials"] = ev.friction_trials(slide, obs["sliding"][sid])
+            stats = slide["trials"].get("selected") or {}
+            if "group_loo_mae" in stats and phone["reference_friction"] is not None:
+                stats["reference_mae"] = statistics.mean(
+                    abs(t["mu"] - phone["reference_friction"])
+                    for t in obs["sliding"][sid]
+                )
+            # A one-pass sample or a proxy is not a repeatability interval.
+            if slide["kind"] != "paired_candidate":
+                slide["observed_range"] = None
+        if slide.get("donors"):
+            slide["donor_groups_span"] = ev.span(
+                [x["mu"] for source in slide["donors"] for x in obs["sliding"][source]]
+            )
+        record = obs["press"].get(sid)
+        trace = ev.press_trace(record) if record else None
+        damage = ev.damage_review(i, p, reviews, events, trace)
+        if phone and i not in data["phone_integration"]["unsplit_ids"]:
+            mapping["benchmark_damage_N"][sid] = damage["original_N"]
+        if damage["range_N"] != damage["original_N"]:
+            changed["damage_force_N"] = p["damage_force_N"]
+            p["damage_force_N"] = {
+                "value": damage["range_N"],
+                "source": ev.REVIEW_FILE,
+                "kind": "literature_scenario",
+                "note": damage["notes"],
+                "criterion": damage["criterion"],
+                "enabled": False,
+            }
+            if phone:
+                phone.update(
+                    damage_force_N=damage["range_N"],
+                    damage_source="literature_scenario",
+                )
+            notes.append(damage["notes"])
+        elif damage["criterion"] != p["damage_force_N"]["criterion"]:
+            changed["damage_force_N"] = p["damage_force_N"]
+            p["damage_force_N"] = {
+                **changed["damage_force_N"],
+                "criterion": damage["criterion"],
+                "note": damage["notes"],
+                "review_source": ev.REVIEW_FILE,
+            }
+        robust = None
         if phone and phone["press"]:
             press = phone["press"]
             E = phone["selected"]["E_Pa"] / 1000
@@ -212,6 +296,29 @@ def adapt(data, interactions):
                     "unit": "kPa",
                     "note": "低载按压等效模量，按留出轮误差选择。",
                 }
+            f = record["fit"]
+            if f["nu_assumed"] != phone["selected"]["nu"] or not math.isclose(
+                f["source_E_Pa"],
+                press.get("fitted_Pa") or press["summary"]["E_candidate_Pa"],
+            ):
+                raise ValueError(i)
+            robust = ev.material_analysis(
+                f,
+                phone["selected"]["E_Pa"],
+                press.get("fit_status") == "history_dependent",
+            )
+            if robust["adopt"]:
+                changed.setdefault("young_modulus_kPa", p["young_modulus_kPa"])
+                p["young_modulus_kPa"] = {
+                    "value": robust["candidate_Pa"] / 1000,
+                    "source": ev.OBS,
+                    "unit": "kPa",
+                    "kind": "bounded_press",
+                    "note": "两种指端行程假设下，第三轮预测误差均降低。",
+                }
+                phone["selected"]["E_Pa"] = robust["candidate_Pa"]
+                notes.append(p["young_modulus_kPa"]["note"])
+            phone["press_selection"] = robust
         options = {"mass_kg": mass, "friction": slide["value"], "model": "rigid"}
         elastic = None
         if o["representation"] == "deformable_candidate":
@@ -234,15 +341,19 @@ def adapt(data, interactions):
                 pr = phone["press"]
                 summary = pr.get("summary", {})
                 elastic.update(
+                    reference_check=robust,
                     load_N=pr.get("load_N", summary.get("E_load_range_N")),
                     selected_by_press=pr.get("use_fit", True),
-                    fit_holdout_mae_mm=pr.get(
-                        "fit_mae_mm", summary.get("E_test_mae_mm")
-                    ),
                     baseline_holdout_mae_mm=pr.get(
                         "previous_mae_mm", summary.get("prior_test_mae_mm")
                     ),
                 )
+                elastic["selected_check_mae_mm"] = robust[
+                    "candidate_check_mae_mm"
+                    if robust["adopt"]
+                    else "original_check_mae_mm"
+                ][1]
+                elastic["fit_holdout_mae_mm"] = elastic["selected_check_mae_mm"]
         check = None
         if i in PRODUCE:
             c = classes[PRODUCE[i]]
@@ -297,6 +408,8 @@ def adapt(data, interactions):
             "static_friction": None,
             "table_friction": None,
             "elastic": elastic,
+            "press_trace": trace,
+            "damage_review": damage,
             "damage_N": value(p, "damage_force_N"),
             "damage_kind": p["damage_force_N"]["kind"],
             "damage_measured": False,
@@ -352,15 +465,32 @@ def adapt(data, interactions):
                 "tet_density_kg_m3": settings.get("tetrahedral_genesis", {}).get(
                     "density_kg_m3"
                 ),
-                "mu_reference": value(p, "reference_friction"),
+                "mu_reference": phone["reference_friction"]
+                if phone
+                else value(p, "reference_friction"),
                 "mu_used": slide["value"],
                 "mu_kind": slide["kind"],
+                "mu_group_count": slide.get("trials", {}).get("selected", {}).get("n"),
+                "mu_group_loo_mae": slide.get("trials", {})
+                .get("selected", {})
+                .get("group_loo_mae"),
+                "mu_reference_mae": slide.get("trials", {})
+                .get("selected", {})
+                .get("reference_mae"),
+                "press_1_to_3_N_per_mm": (trace or {}).get("secant_1_to_3_N_mm"),
                 "E_Pa": options.get("E_Pa"),
                 "E_kind": (elastic or {}).get("E_kind"),
+                "E_sensitivity_low_Pa": robust["sensitivity_Pa"][0] if robust else None,
+                "E_sensitivity_high_Pa": robust["sensitivity_Pa"][1]
+                if robust
+                else None,
+                "E_selected_check_mae_mm": (elastic or {}).get("selected_check_mae_mm"),
                 "nu_assumed": options.get("nu"),
                 "damage_low_N": value(p, "damage_force_N")[0],
                 "damage_high_N": value(p, "damage_force_N")[1],
                 "damage_kind": p["damage_force_N"]["kind"],
+                "damage_basis": damage["basis"],
+                "damage_criterion": damage["criterion"],
                 "review": " ".join(notes),
                 "settings": path,
             }
@@ -376,8 +506,37 @@ def adapt(data, interactions):
             for row in table
         )
     data["simulation_review"] = {
+        "observations": ev.OBS,
+        "damage": ev.REVIEW_FILE,
         "settings": "asset_paths.genesis",
         "geometry": str(REL / "mass_properties.json"),
         "table": str(REL / "simulation.csv"),
         "notes": "原始导出保留在 source_genesis。使用已有四面体时读 tetrahedral_genesis。惯量与质心在物理输入坐标系内。形变材料和损伤仍待验证。",
     }
+    sync_batch(interactions)
+
+
+def sync_batch(interactions):
+    """Refresh the current summary, keeping phone_mesh/*/physics.json as the raw fit."""
+    summary = read(HERE / "parameters.json")
+    for row in summary["objects"]:
+        phone = interactions["objects"]["ph_" + row["name"].lower()]
+        selection = phone.get("press_selection")
+        if not selection:
+            continue
+        row["E_Pa"] = phone["selected"]["E_Pa"]
+        row["E_test_mae_mm"] = selection[
+            "candidate_check_mae_mm" if selection["adopt"] else "original_check_mae_mm"
+        ][1]
+        if selection["adopt"]:
+            row["E_status"] = "bounded_press"
+            row["review"] = "。".join(
+                phone["review"] + ["已采用双情景拟合。参考物剔除范围对应原始拟合。"]
+            )
+    save(HERE / "parameters.json", summary)
+    with (HERE / "parameters.csv").open("w", encoding="utf-8-sig", newline="") as f:
+        writer = csv.DictWriter(
+            f, fieldnames=summary["objects"][0], lineterminator="\n"
+        )
+        writer.writeheader()
+        writer.writerows(summary["objects"])

@@ -1,0 +1,84 @@
+<!doctype html><html lang="zh-CN"><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1">
+<title>52 件物体 · 物理参数依据</title>
+<style>
+*{box-sizing:border-box}body{margin:0;background:#f5f6f5;color:#152d35;font:15px/1.65 system-ui,sans-serif;font-variant-numeric:tabular-nums}main{max-width:1200px;margin:auto;padding:25px 28px 55px}a{color:#126960;text-underline-offset:4px}header,.line{display:flex;align-items:center;justify-content:space-between;gap:15px;flex-wrap:wrap}header{border-bottom:1px solid #ccd9d6;padding-bottom:15px}header strong{font-size:20px}section,aside{background:white;border:1px solid #dce4e1;border-radius:15px;padding:20px 22px;min-width:0}aside{padding:0;overflow:hidden}aside .details{padding:17px 22px}.layout{display:grid;grid-template-columns:330px 1fr;gap:18px;align-items:start}.stack{display:grid;gap:16px;min-width:0}h1,h2,p{margin:0}h1{font-size:23px;line-height:1.4;margin:6px 0}h2{font-size:18px}small,p{color:#526672;font-size:14px}p{margin-top:8px}b{color:#125e57}nav{margin:20px 0;display:flex;gap:8px}select,button{font:inherit;color:inherit;background:white;border:1px solid #c8d4d2;border-radius:9px;padding:8px 12px;cursor:pointer;min-width:0}button:hover,select:hover{border-color:#27847b}#pick{flex:1}img{width:100%;display:block}dl{display:grid;grid-template-columns:auto 1fr;font-size:14px;gap:5px}dd{margin:0;text-align:right}dt{color:#617582}.tag{font-size:12px;font-weight:600;letter-spacing:.05em;color:#1f665d;background:#e6f3ef;padding:2px 7px;border-radius:5px}.warm{color:#904514;background:#fff0dc}.value{font-size:25px;font-weight:650;line-height:1.35}.metrics{display:flex;gap:20px 35px;flex-wrap:wrap;margin:13px 0 8px}.metrics small{display:block;font-size:13px}.bar{height:52px;position:relative;margin:10px 8px 0;background:linear-gradient(#d9e4e2,#d9e4e2) center/100% 2px no-repeat}.bar i{position:absolute;width:10px;height:10px;border-radius:100%;background:#166c65;opacity:.8;transform:translate(-50%,-50%)}.bar em{position:absolute;top:3px;height:44px;border-left:2px dashed #c25d22}.bar span{position:absolute;bottom:-6px;font-size:12px;color:#697d83}svg{display:block;max-width:620px;width:100%;margin:auto}svg text{font:13px system-ui;fill:#546871}.foot{padding:14px 2px}summary{color:#126960;cursor:pointer;margin-top:8px}details{overflow-wrap:anywhere}article{border-top:1px solid #e7ebe9;margin-top:14px;padding-top:11px}.dot{display:inline-block;width:9px;height:9px;border-radius:100%;margin-right:6px}.warning{color:#964b20}
+@media(max-width:850px){main{padding:14px}.layout{grid-template-columns:1fr}img{max-width:320px;margin:auto}section{padding:15px}nav{flex-wrap:wrap}#pick{flex-basis:65%}.value{font-size:21px}header strong{font-size:18px}.metrics{gap:12px 21px}}
+</style>
+<main>
+<header><strong>物理参数依据　/　52 件物体</strong><div><a href="../../docs_progress/index.html#dataset-52">等比例图库</a>　<a href="simulation.csv">下载总表</a></div></header>
+<nav><select id="filter" aria-label="筛选"><option>全部物体</option><option>手机重建</option><option>仿真来源</option><option>可变形候选</option><option>有按压记录</option><option>有损伤事件或文献</option></select><select id="pick" aria-label="选择物体"></select><button id="prev">上一件</button><button id="next">下一件</button></nav>
+<div class="layout"><aside id="asset"></aside><div class="stack"><section id="contact"></section><section id="press"></section><section id="failure"></section></div></div>
+<p class="foot">这里展示单件资产的证据。静摩擦、桌面接触和真实永久损伤阈值尚未独立标定。训练时的随机化和原 15 件基准设置另行保留。</p></main>
+<script>
+const rows=__DATA__;
+const $=id=>document.getElementById(id), fmt=(v,n=3)=>v==null?'—':Number(v).toFixed(n), range=(v,n=2)=>v.map(x=>fmt(x,n)).join(' – '),
+esc=s=>String(s).replaceAll('&','&amp;').replaceAll('<','&lt;').replaceAll('>','&gt;').replaceAll('"','&quot;'),
+metric=(k,v)=>'<div><small>'+k+'</small><div class="value">'+v+'</div></div>',
+heading=(title,kind,warm=true)=>'<div class="line"><h2>'+title+'</h2><span class="tag '+(warm?'warm':'')+'">'+kind+'</span></div>',
+dot=(color,label)=>'<span class="dot" style="background:'+color+'"></span>'+label;
+const filters=[()=>true,r=>r.sid,r=>!r.sid,r=>r.material,r=>r.trace,r=>r.damage.basis!=='scenario'];
+let current=[];
+function list(id){
+ current=rows.filter(filters[$('filter').selectedIndex]);
+ $('pick').innerHTML=current.map(r=>'<option value="'+r.id+'">'+esc(r.name)+' · '+r.id+'</option>').join('');
+ if(current.some(r=>r.id===id))$('pick').value=id;
+ render()
+}
+function move(n){$('pick').selectedIndex=($('pick').selectedIndex+n+current.length)%current.length;render()}
+function friction(r){
+ const a=r.slide,m=a.trials?.selected, labels={paired_candidate:'多组往返',single_trial:'单组试用',reference:'原参考值',surface_analogy:'相似表面推算',hand_prior:'手指接触先验'};
+ let s=heading('01　食指滑动摩擦',labels[a.kind],a.kind!=='paired_candidate')+'<div class="metrics">'+metric('采用 μ',fmt(a.value))+metric('原参考',fmt(r.ref))+(m?metric('组数',m.n):'')+'</div>';
+ if(r.pairs.length){
+ const hi=Math.ceil(Math.max(a.value,...r.pairs.map(x=>x.mu))*4)/4+.25;
+ s+='<div class="bar"><span>0</span><span style="right:0">'+hi+'</span><em style="left:'+100*a.value/hi+'%"></em>'+r.pairs.map((p,k)=>'<i style="top:'+(25+11*((k%3)-1))+'px;left:'+100*p.mu/hi+'%" title="'+p.dataset+' · μ '+fmt(p.mu)+'"></i>').join('')+'</div><p>'+dot('#166c65','每点一组往返')+'　<span class="warning">虚线为采用值</span></p>';
+ for(const [k,g] of Object.entries(a.trials.per_record))s+='<p>'+esc(k)+'　'+g.n+' 组 · 中位数 '+fmt(g.median)+(g.n>1?' · 范围 '+range(g.span,3):'')+'</p>';
+ if(m?.group_loo_mae!=null)s+='<p>每次留出一组，用其余组的中位数预测。平均绝对误差 <b>'+fmt(m.group_loo_mae)+'</b>'+(m.reference_mae==null?'':'，旧参考 '+fmt(m.reference_mae))+'。仅衡量筛选后各组的一致性。</p>';
+ if(!m)s+='<p class="warning">两批结果冲突，未合并成单个实测值。</p>'
+ }else if(a.donors){
+ s+='<p>'+a.family+'。对每件参考物只计一次，取中位数。仅作初值。</p><p>'+Object.entries(a.donors).map(([id,v])=>'<a href="#'+rows.find(x=>x.sid===id).id+'">'+esc(rows.find(x=>x.sid===id).name)+'</a> '+fmt(v)).join('　')+'</p>';
+ }else s+='<p>缺少可直接采用的食指往返证据，保留来源和假设供复核。</p>';
+ return s
+}
+function plot(grid,series){
+ const top=Math.ceil(Math.max(...series.flatMap(s=>s[0]))*2)/2||1;
+ const x=i=>45+491*i/(grid.length-1), y=v=>158-129*v/top;
+ let h='<svg viewBox="0 0 570 191" role="img" aria-label="不同载荷下指端相对位移曲线"><text x="5" y="14">mm</text>';
+ for(let j=0;j<=4;j++){
+ const v=top*j/4;
+ h+='<path stroke="#dee6e3" d="M45 '+y(v)+'H536"/><text text-anchor="end" x="38" y="'+(y(v)+4)+'">'+(+v.toFixed(2))+'</text>'}
+ grid.forEach((v,i)=>{if(i===grid.length-1||i%(Math.ceil(grid.length/5))===0&&i<grid.length-2)h+='<text text-anchor="middle" x="'+x(i)+'" y="182">'+v+' N</text>'});
+ for(const [a,color] of series) h+='<polyline fill="none" stroke="'+color+'" stroke-width="2.6" points="'+a.map((v,i)=>x(i)+','+y(v)).join(' ')+'"/>'+a.map((v,i)=>'<circle fill="'+color+'" r="3.4" cx="'+x(i)+'" cy="'+y(v)+'"><title>'+grid[i]+' N · '+fmt(v)+' mm</title></circle>').join('');
+ return h+'</svg><p>'+series.map(([,c,t])=>dot(c,t)).join('　')+'</p>'
+}
+function material(r){
+ const m=r.material, c=m?.reference_check,t=r.trace;
+ const scale=m?.E_Pa>=1e6?1e6:1000,unit=scale===1e6?' MPa':' kPa';
+ let s=heading('02　按压与形变',!m?'刚体':c?'低载按压':'材料参考',!!m&&!c);
+ if(m)s+='<div class="metrics">'+metric('等效 E ·'+unit,fmt(m.E_Pa/scale,2))+metric('假设 ν',fmt(m.nu,2))+'</div>';
+ if(c){
+ const y=c.adopt?c.candidate_mm:c.original_mm;
+ s+=plot(c.load_N,[[c.check_mm,'#14675f','第三轮记录'],[y,'#cb6225','采用模型 · 扣共享参考']]);
+ s+='<p>'+ (c.adopt?'更新':'保留原值')+'。原 E '+fmt(c.original_Pa/scale,2)+unit+'，候选 '+fmt(c.candidate_Pa/scale,2)+unit+'。第三轮两种假设的平均绝对误差如下。</p><p>不扣参考　'+fmt(c.original_check_mae_mm[0])+' → '+fmt(c.candidate_check_mae_mm[0])+' mm<br>扣共享参考　'+fmt(c.original_check_mae_mm[1])+' → '+fmt(c.candidate_check_mae_mm[1])+' mm</p>';
+ s+='<details><summary>筛选规则与敏感性</summary><p>'+esc(c.note)+'</p><p>E 变化跨度 '+range(c.sensitivity_Pa.map(v=>v/scale))+unit+'。'+(c.history_dependent?'重复按压状态变化，禁止自动替换。':'')+'</p></details>'
+ }else if(m?.E_class_p05_p95_Pa)s+='<p>同类果蔬的 E 第 5 至 95 百分位为 '+range(m.E_class_p05_p95_Pa.map(v=>v/1000))+' kPa。未对这个实例按压。</p>';
+ else if(m)s+='<p>沿用材料预设，缺少本件按压记录。</p>';
+ else s+='<p>当前按刚体建模，未赋予 E 和 ν。</p>';
+ if(t){
+ if(!c&&t.load_N)s+=plot(t.load_N,[[t.fit_mean_travel_mm,'#14675f','前两轮平均指端行程']]);
+ s+='<p>记录峰值 '+t.cycle_peak_N.map(x=>fmt(x,2)).join(' / ')+' N。'+esc(t.note)+'</p>'
+ }
+ return s
+}
+function render(){
+ let r=current[$('pick').selectedIndex],d=r.damage;
+ if(!r)return;
+ if(location.hash.slice(1)!==r.id)history.replaceState(null,'','#'+r.id);
+ $('asset').innerHTML='<img alt="与机械手等比例对照" src="../../docs_progress/img/dataset_52/'+r.img+'"><div class="details"><small>'+(r.sid?'手机重建':'仿真来源')+'　/　'+r.id+'</small><h1>'+esc(r.name)+'</h1><dl><dt>尺寸</dt><dd>'+r.bbox+' mm</dd><dt>质量</dt><dd>'+r.mass+' g</dd><dt>等效密度</dt><dd>'+r.rho+' kg/m³</dd></dl><a href="simulation/'+r.id+'.json">逐件配置 JSON</a>'+r.review.map(x=>'<p>'+esc(x)+'</p>').join('')+'</div>';
+ $('contact').innerHTML=friction(r);$('press').innerHTML=material(r);
+ const tag={scenario:'仿真假设',visible_fracture:'已见断裂',buckling_recovered:'折弯后回弹',suspected_set:'疑似残余形变',class_test:'同类实验',literature_scenario:'文献情景'};
+ $('failure').innerHTML=heading('03　损伤力',tag[d.basis])+'<div class="metrics">'+metric('仿真范围 · N',d.range_N.join(' – '))+(String(d.range_N)!==String(d.original_N)?metric('原范围 · N',d.original_N.join(' – ')):'')+'</div><b>'+esc(d.criterion)+'</b><p>'+esc(d.notes)+'</p>'+(d.event_frame?'<p>首个可见变化在第 '+d.event_frame+' 帧。先前、临近和变化窗口的单指三帧持续力分别为 '+Object.values(d.three_frame_single_digit_N).join(' / ')+' N。真机采样率 '+d.fps+' Hz。</p>':'')+d.literature.map((x,j)=>'<article><a href="'+esc(x.url)+'">查阅研究 '+(j+1)+'</a><p>'+esc(x.condition)+'</p></article>').join('')
+}
+$('pick').onchange=render;$('filter').onchange=()=>list(location.hash.slice(1));$('next').onclick=()=>move(1);$('prev').onclick=()=>move(-1);
+window.onhashchange=()=>{$('filter').selectedIndex=0;list(location.hash.slice(1))};
+list(location.hash.slice(1)||'new_13')
+</script></html>

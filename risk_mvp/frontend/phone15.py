@@ -80,12 +80,13 @@ def resolve(rel: str) -> Path:
     return snap if snap.exists() else ROOT/p
 
 
-def phone_objects(manifest: Path = MANIFEST, *, include_unsplit=False) -> dict:
+def phone_objects(manifest: Path = MANIFEST, *, include_unsplit=False, asset_damage=False) -> dict:
     """The fixed phone15 benchmark by default. Optionally include the new, unassigned phone meshes.
     {sim id: entry}, entry = dict(dataset_id, name, group, deformable, glb, mass_g, bbox_mm,
     damage_N)."""
     out = {}
     data = json.loads(Path(manifest).read_text())
+    frozen = data.get('phone_integration', {}).get('simulation_policy', {}).get('benchmark_damage_N', {})
     unsplit = set(data.get('phone_integration', {}).get('unsplit_ids', ()))
     for o in data['objects']:
         path = (o.get('asset_paths') or {}).get('path') or ''
@@ -99,6 +100,8 @@ def phone_objects(manifest: Path = MANIFEST, *, include_unsplit=False) -> dict:
         p = o['parameters']
         dmg = (p.get('damage_force_N') or {}).get('value')
         sid = 'ph_'+Path(path).parent.name.lower()
+        if not asset_damage and sid in frozen:
+            dmg = frozen[sid]
         if sid in out:
             raise ValueError(f'Duplicate phone asset: {sid}')
         out[sid] = dict(dataset_id=o['id'], name=o['name'], group=o['group'],
@@ -121,13 +124,13 @@ def deformable_ids(objs: dict = None) -> set:
     return {s for s in objs if s in PHONE27_SOFT_IDS}
 
 
-def install(manifest: Path = MANIFEST, *, include_unsplit=False) -> dict:
+def install(manifest: Path = MANIFEST, *, include_unsplit=False, asset_damage=False) -> dict:
     """objects.CATALOG entries, damage categories and split 'phone' (this process only), and the slip-reflex hold
     modes. Raises if an object has no damage range."""
     from risk_mvp import objects as O
     from risk_mvp.frontend import harness as H, slip_reflex
     import risk_mvp.grasp  # noqa: F401
-    objs = phone_objects(manifest, include_unsplit=include_unsplit)
+    objs = phone_objects(manifest, include_unsplit=include_unsplit, asset_damage=asset_damage)
     missing = [s for s, e in objs.items() if not e['damage_N']]
     if missing:
         raise SystemExit(f'no damage_force_N in the manifest for {missing}')
@@ -322,7 +325,9 @@ def asset_layouts(original, objs, manifest):
 
 def cmd_eval(a):
     from unittest.mock import patch
-    objs = install(a.manifest)
+    objs = install(a.manifest, asset_damage=a.asset_damage)
+    if a.asset_damage:
+        print('采用当前资产的损伤情景区间。此开关只设置区间，不启用损伤判定。')
     from risk_mvp.frontend import eval_stages, harness as H
     sys.argv = ['eval_stages.py']+a.rest
     if a.asset_friction:
@@ -520,6 +525,7 @@ def main(argv=None):
     for name in ('eval', 'astra', 'dev', 'diag'):
         s = sub.add_parser(name)
         if name == 'eval':
+            s.add_argument('--asset-damage', action='store_true', help='使用发布资产的损伤区间，默认保留原 15 件基准设置')
             s.add_argument('--asset-friction', action='store_true', help='按实物配置使用固定摩擦，保留原随机布局')
         s.add_argument('rest', nargs=argparse.REMAINDER)
     g = sub.add_parser('signals', help='pack --trace output with outcomes into <run>/signals.npz')

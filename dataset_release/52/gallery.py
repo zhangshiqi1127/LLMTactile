@@ -2,6 +2,7 @@
 
 import argparse
 import base64
+import json
 import math
 import shutil
 import sys
@@ -184,7 +185,8 @@ def progress(objects):
         f"""  <div class="sub-h" id="dataset-52"><span class="tag ms">当前数据</span><h3>52 件物体的外观与参数</h3></div>
   <p><b>27 件手机重建，25 件保留原仿真资产。</b>本次替换 7 件，新增喷雾瓶。含内容物饮料罐、香蕉毛绒玩具沿用空罐、毛绒兔的编号。原 12 训、3 测不变，其余 12 件实物暂未划分。</p>
   <p><a href="../dataset_release/52/index.html">8 件实物 · 三维模型与逐视角对照</a>　<a href="../dataset_release/52/textures.html">3 件贴图修订前后</a>　<a href="../dataset_release/52/simulation.csv">52 件仿真参数 CSV</a>　<a href="../dataset_release/52/manifest.json">完整清单</a>　<a href="../dataset_release/52/interaction_candidates.json">27 件实物参数</a>　<a href="../dataset_release/52/damage-ranking.json">损伤区间</a></p>
-  <p class="note">食指滑动 μ 有 {counts["paired_candidate"]} 件配对估计、{counts["single_trial"]} 件单组试用。另 {counts["surface_analogy"]} 件按相近表面推算，{counts["reference"]} 件沿用参考。密度按所用几何体积换算。软体 E 是等效值，泊松比为假设，损伤力为仿真区间。点击参数表中的来源可查看质心、惯量、四面体配置和待复核项。</p>
+  <p><a href="../dataset_release/52/evidence.html">查看 52 件参数依据 · 摩擦往返组、按压曲线、损伤证据</a></p>
+  <p class="note">食指滑动 μ 有 {counts["paired_candidate"]} 件配对估计、{counts["single_trial"]} 件单组试用。另 {counts["surface_analogy"]} 件按相近表面推算，{counts["hand_prior"]} 件用手指接触先验，{counts["reference"]} 件沿用参考。密度按所用几何体积换算。软体 E 是等效值，泊松比为假设，损伤力为仿真区间。点击摩擦依据查看逐件记录。</p>
   <!-- dataset-51-gallery-start -->
   <div class="sub-h" id="dataset-51-gallery"><span class="tag ms">当前外观</span><h3>52 件物体与 XHand 尺寸对照</h3></div>
   <p>所有卡片使用相同正交比例，左侧为零位姿机械手。点击本轮 8 件物体可旋转查看模型，其他卡片可查看大图。</p>""",
@@ -222,6 +224,7 @@ def progress(objects):
         kind = {
             "paired_candidate": "配对",
             "surface_analogy": "类比",
+            "hand_prior": "手指先验",
             "single_trial": "单组",
             "reference": "参考",
         }[slide["kind"]]
@@ -233,7 +236,7 @@ def progress(objects):
             val(o, "mass_g"),
             "—" if o["id"] == "phone_spray_bottle" else val(o, "reference_friction", 3),
             f"{slide['value']:.3f}",
-            f'<a href="../{path}">{kind}</a>',
+            f'<a href="../dataset_release/52/evidence.html#{o["id"]}">{kind}</a>',
             val(o, "young_modulus_kPa"),
             val(o, "poisson_ratio"),
             val(o, "density_kg_m3", 1),
@@ -252,8 +255,6 @@ def progress(objects):
 
 
 def page(objects):
-    import json
-
     rows = []
     summaries = {row["name"]: row for row in read(HERE / "summary.json")["results"]}
     for o in objects:
@@ -263,6 +264,8 @@ def page(objects):
         p = read(ROOT / o["asset_paths"]["physics"])
         q = summaries[n]
         indent = p["press"]["indentation"] if p["press"] else None
+        cfg = read(ROOT / o["asset_paths"]["genesis"])["identification"]
+        select = cfg["elastic"]["reference_check"] if indent else None
         rows.append(
             {
                 "id": o["id"],
@@ -276,7 +279,12 @@ def page(objects):
                 "E": val(o, "young_modulus_kPa"),
                 "nu": val(o, "poisson_ratio"),
                 "groups": p["sliding"]["groups"],
-                "review": p["review"],
+                "review": p["review"]
+                + (
+                    [cfg["damage_review"]["notes"]]
+                    if cfg["damage_kind"] == "literature_scenario"
+                    else []
+                ),
                 "prior": o.get("replaced_baseline", {}).get("name"),
                 "version": q["id"],
                 "iou": q["fitted"]["iou"],
@@ -286,8 +294,10 @@ def page(objects):
                 "curve": {
                     "load": indent["load_N"],
                     "test": indent["test_mm"],
-                    "pred": indent["predicted_mm"],
-                    "err": p["press"]["summary"]["E_test_mae_mm"],
+                    "pred": select["candidate_mm"]
+                    if select["adopt"]
+                    else select["original_mm"],
+                    "err": cfg["elastic"]["selected_check_mae_mm"],
                     "nu": p["press"]["nu_range"],
                 }
                 if indent
@@ -303,6 +313,46 @@ def page(objects):
     )
 
 
+def evidence_page(objects):
+    obs = read(HERE / "observations.json")
+    phone = {
+        r["dataset_id"]: sid
+        for sid, r in read(HERE / "interaction_candidates.json")["objects"].items()
+    }
+    cards = {r["id"]: r["image"] for r in read(GALLERY / "manifest.json")["objects"]}
+    rows = []
+    for o in objects:
+        i = o["id"]
+        sid = phone.get(i)
+        cfg = read(ROOT / o["asset_paths"]["genesis"])["identification"]
+        rows.append(
+            {
+                "id": i,
+                "name": o["name"],
+                "mass": val(o, "mass_g"),
+                "bbox": val(o, "bbox_mm", 1),
+                "rho": val(o, "density_kg_m3", 1),
+                "img": cards[i],
+                "sid": sid,
+                "slide": cfg["contact_index"],
+                "ref": None
+                if i == "phone_spray_bottle"
+                else o["parameters"]["reference_friction"]["value"],
+                "pairs": obs["sliding"].get(sid, []),
+                "material": cfg["elastic"],
+                "damage": cfg["damage_review"],
+                "trace": cfg["press_trace"],
+                "review": cfg["review"],
+            }
+        )
+    text = json.dumps(
+        rows, ensure_ascii=False, separators=(",", ":"), allow_nan=False
+    ).replace("<", "\\u003c")
+    (HERE / "evidence.html").write_text(
+        (HERE / "evidence_template.html").read_text().replace("__DATA__", text)
+    )
+
+
 if __name__ == "__main__":
     ap = argparse.ArgumentParser()
     ap.add_argument("--mesh", type=Path)
@@ -315,3 +365,4 @@ if __name__ == "__main__":
         render(objects)
     progress(objects)
     page(objects)
+    evidence_page(objects)

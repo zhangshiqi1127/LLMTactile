@@ -4,20 +4,20 @@
   "density_kg_m3": 999.9994848210239,
   "environment_kwargs": {
     "cube_mass_kg": 0.212279,
-    "cube_friction": 0.5,
-    "robot_friction": 0.5
+    "cube_friction": 0.35,
+    "robot_friction": 0.35
   },
   "rigid_material": {
     "rho": 999.9994848210239,
-    "friction": 0.5
+    "friction": 0.35
   },
-  "rigid_hand_friction": 0.5,
+  "rigid_hand_friction": 0.35,
   "fem_material": {
     "E": 30000.0,
     "nu": 0.44,
     "rho": 999.9994848210239,
     "model": "linear_corotated",
-    "friction_mu": 0.3125
+    "friction_mu": 0.15312499999999998
   },
   "hand_coup_friction": 0.8,
   "fem_options": {
@@ -31,20 +31,20 @@
     "density_kg_m3": 999.9980701433956,
     "environment_kwargs": {
       "cube_mass_kg": 0.212279,
-      "cube_friction": 0.5,
-      "robot_friction": 0.5
+      "cube_friction": 0.35,
+      "robot_friction": 0.35
     },
     "rigid_material": {
       "rho": 999.9980701433956,
-      "friction": 0.5
+      "friction": 0.35
     },
-    "rigid_hand_friction": 0.5,
+    "rigid_hand_friction": 0.35,
     "fem_material": {
       "E": 30000.0,
       "nu": 0.44,
       "rho": 999.9980701433956,
       "model": "linear_corotated",
-      "friction_mu": 0.3125
+      "friction_mu": 0.15312499999999998
     },
     "hand_coup_friction": 0.8,
     "fem_options": {
@@ -83,9 +83,11 @@
     ],
     "tetrahedra": "risk_mvp/assets/expansion_48/jelly_solid_v3/solid_tets.npz",
     "contact_index": {
-      "value": 0.5,
-      "kind": "reference",
-      "source": "https://github.com/scottstts/NeDO-Web-Sim/blob/574f9d99c3f1283480f7e383a054dbe2345ba957/src/core/types.ts"
+      "value": 0.35,
+      "kind": "hand_prior",
+      "source": "docs/dataset_48_contact_friction_mapping_v1.json",
+      "previous": 0.5,
+      "note": "按项目手指接触先验替代异源引擎预设。未实测。"
     },
     "static_friction": null,
     "table_friction": null,
@@ -95,6 +97,23 @@
       "E_kind": "generic_simulator_preset",
       "nu_kind": "assumed",
       "nu_interval": null
+    },
+    "press_trace": null,
+    "damage_review": {
+      "criterion": "明显破裂",
+      "source": "docs/dataset_48_nominal_parameter_review_v9.json",
+      "basis": "scenario",
+      "measured": false,
+      "original_N": [
+        1,
+        8
+      ],
+      "notes": "沿用旧版单接触区域经验范围。不是对应实物实测，几何改变后需要复核。",
+      "literature": [],
+      "range_N": [
+        1,
+        8
+      ]
     },
     "damage_N": [
       1,

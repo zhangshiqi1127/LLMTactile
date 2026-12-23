@@ -86,12 +86,14 @@
       "value": 0.65,
       "kind": "reference",
       "evidence": "proxy",
-      "observed_range": [
-        0.4769805742572101,
-        0.4769805742572101
-      ],
+      "observed_range": null,
       "groups": 0,
-      "source": "dataset_release/52/interaction_candidates.json"
+      "source": "dataset_release/52/interaction_candidates.json",
+      "trials": {
+        "source": "dataset_release/52/observations.json",
+        "per_record": {},
+        "resultant_span_N": null
+      }
     },
     "static_friction": null,
     "table_friction": null,
@@ -101,13 +103,180 @@
       "E_kind": "interaction_estimate_includes_finger_compliance",
       "nu_kind": "assumed",
       "nu_interval": null,
+      "reference_check": {
+        "original_Pa": 13059.267944849738,
+        "candidate_Pa": 8414.532567688884,
+        "at_limit": false,
+        "train_worst_rmse_mm": [
+          2.3172514853161914,
+          1.291876921259093
+        ],
+        "original_check_mae_mm": [
+          0.34657498998074177,
+          1.234519297316171
+        ],
+        "candidate_check_mae_mm": [
+          1.436354032482198,
+          2.524185008873687
+        ],
+        "original_mm": [
+          0.0,
+          1.1923808401232527,
+          2.291927629722304,
+          3.2886161234914892,
+          4.259858324415277,
+          5.140801475846431,
+          6.063693193306493,
+          6.88947458422078,
+          7.814145531711201
+        ],
+        "candidate_mm": [
+          0.0,
+          1.520341230271491,
+          2.912601529394455,
+          4.189683741765274,
+          5.429827105553209,
+          6.578098352361066,
+          7.761750499035699,
+          8.84059470032431,
+          10.025326236591853
+        ],
+        "correction_order": [
+          "none",
+          "shared"
+        ],
+        "load_N": [
+          1.0,
+          1.25,
+          1.5,
+          1.75,
+          2.0,
+          2.25,
+          2.5,
+          2.75,
+          3.0
+        ],
+        "check_mm": [
+          0.0,
+          0.7071745976520916,
+          1.177161061944659,
+          2.5573141245533506,
+          3.0463187188354865,
+          3.58617551885974,
+          4.092505012225672,
+          5.171612774260915,
+          6.726481515975948
+        ],
+        "adopt": false,
+        "history_dependent": true,
+        "sensitivity_Pa": [
+          7129.022668524886,
+          13646.773882833395
+        ],
+        "nu_checks": [
+          {
+            "nu": 0.2,
+            "E_candidate_Pa": 9528.619736108314,
+            "fit_mae_mm": 0.9522390424161755,
+            "at_limit": false
+          }
+        ],
+        "failed_nu_checks": [
+          {
+            "nu": 0.36000000000000004,
+            "reason": "有限元反力非单调"
+          }
+        ],
+        "note": "先用两轮拟合，比较不扣除与扣除共享参考的最坏均方误差。第三轮两端均改善且最坏 MAE 至少降低 10% 才采用。跨度是敏感性，非置信区间。"
+      },
       "load_N": [
         1.0,
         3.0
       ],
       "selected_by_press": false,
-      "fit_holdout_mae_mm": 2.074631115583954,
-      "baseline_holdout_mae_mm": 1.234519297316171
+      "baseline_holdout_mae_mm": 1.234519297316171,
+      "selected_check_mae_mm": 1.234519297316171,
+      "fit_holdout_mae_mm": 1.234519297316171
+    },
+    "press_trace": {
+      "source": "dataset_release/52/observations.json",
+      "rate_mm_s": 8.0,
+      "cycle_peak_N": [
+        4.198842593125607,
+        5.074836206436157,
+        3.2143081575632095
+      ],
+      "note": "腕力与指端的加载支路，含机械手及支撑行程。峰值未标注损伤。",
+      "load_N": [
+        1.0,
+        1.25,
+        1.5,
+        1.75,
+        2.0,
+        2.25,
+        2.5,
+        2.75,
+        3.0,
+        3.25,
+        3.5,
+        3.75,
+        4.0
+      ],
+      "fit_mean_travel_mm": [
+        0.0,
+        1.391585,
+        3.57911,
+        3.725725,
+        5.5778,
+        6.233325,
+        7.093565,
+        7.863365,
+        8.45399,
+        9.514785,
+        10.57772,
+        11.67129,
+        11.95829
+      ],
+      "fit_span_travel_mm": [
+        0.0,
+        0.12605,
+        1.81014,
+        1.95349,
+        3.01386,
+        2.47769,
+        1.64779,
+        2.58335,
+        1.62348,
+        3.25021,
+        4.76014,
+        3.95352,
+        4.04762
+      ],
+      "secant_1_to_3_N_mm": 0.23657468248720423,
+      "repeat_mae_mm": 2.106719374999999,
+      "repeat_n": 8,
+      "repeat_max_N": 3.0
+    },
+    "damage_review": {
+      "criterion": "明显不可恢复压坏",
+      "source": "现有损伤区间的跨物体经验类比；非本物体实测",
+      "basis": "suspected_set",
+      "measured": false,
+      "original_N": [
+        3,
+        12
+      ],
+      "notes": "重复加载疑似留下永久变形。首轮之后物体状态可能不同，无法确定首次损伤时刻。",
+      "literature": [],
+      "press_peak_N": [
+        4.198842593125607,
+        5.074836206436157,
+        3.2143081575632095
+      ],
+      "range_N": [
+        3,
+        12
+      ]
     },
     "damage_N": [
       3,

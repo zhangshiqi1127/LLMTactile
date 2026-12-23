@@ -106,7 +106,7 @@ function chart(c){
   values.forEach((v,i)=>s+='<circle r="3" fill="'+col+'" cx="'+x(i)+'" cy="'+y(v)+'"/>')
  }
  el('#press svg').innerHTML=s+'</g>';
- el('#pressNote').textContent='相对 '+c.load[0]+' N 起点的压入量，留出轮平均绝对误差 '+c.err.toFixed(3)+' mm。泊松比假设区间为 '+c.nu.join('–')+'。';
+ el('#pressNote').textContent='相对 '+c.load[0]+' N 起点的压入量，第三轮平均绝对误差 '+c.err.toFixed(3)+' mm。该轮参与筛选。泊松比假设区间为 '+c.nu.join('–')+'。';
 }
 function render(){
  row=data.find(d=>d.name===location.hash.slice(1))||data[0];
@@ -126,6 +126,7 @@ function render(){
  }
  el('#note').textContent=d.review.join('。');el('#note').hidden=!d.review.length;
  el('#links').replaceChildren();
+ const evidence=document.createElement('a');evidence.href='evidence.html#'+d.id;evidence.textContent='参数依据';el('#links').append(evidence);
  for(const [file,title] of [['physics.json','辨识明细'],['../../simulation/'+d.id+'.json','仿真配置'],[d.name+'_surface.ply','物理网格'],['skin.png','贴图'],...(d.curve?[['candidate_tets.npz','四面体']]:[]),...(d.curve&&d.name!=='thin_plastic_cup'?[['proxy_genesis.json','代理配置']]:[])]){
   const a=document.createElement('a');a.href=path+file;a.textContent=title;el('#links').append(a)
  }

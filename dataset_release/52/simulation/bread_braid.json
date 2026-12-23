@@ -4,20 +4,20 @@
   "density_kg_m3": 280.01096427191794,
   "environment_kwargs": {
     "cube_mass_kg": 0.022397200000000003,
-    "cube_friction": 1.5,
-    "robot_friction": 1.5
+    "cube_friction": 0.88,
+    "robot_friction": 0.88
   },
   "rigid_material": {
     "rho": 280.01096427191794,
-    "friction": 1.5
+    "friction": 0.88
   },
-  "rigid_hand_friction": 1.5,
+  "rigid_hand_friction": 0.88,
   "fem_material": {
     "E": 75000.0,
     "nu": 0.36,
     "rho": 280.01096427191794,
     "model": "linear_corotated",
-    "friction_mu": 2.8125
+    "friction_mu": 0.968
   },
   "hand_coup_friction": 0.8,
   "fem_options": {
@@ -31,20 +31,20 @@
     "density_kg_m3": 280.01096100304255,
     "environment_kwargs": {
       "cube_mass_kg": 0.022397200000000003,
-      "cube_friction": 1.5,
-      "robot_friction": 1.5
+      "cube_friction": 0.88,
+      "robot_friction": 0.88
     },
     "rigid_material": {
       "rho": 280.01096100304255,
-      "friction": 1.5
+      "friction": 0.88
     },
-    "rigid_hand_friction": 1.5,
+    "rigid_hand_friction": 0.88,
     "fem_material": {
       "E": 75000.0,
       "nu": 0.36,
       "rho": 280.01096100304255,
       "model": "linear_corotated",
-      "friction_mu": 2.8125
+      "friction_mu": 0.968
     },
     "hand_coup_friction": 0.8,
     "fem_options": {
@@ -83,9 +83,11 @@
     ],
     "tetrahedra": "risk_mvp/assets/expansion_48/preflight_v1/meshes/bread_braid/fem_candidate_tets.npz",
     "contact_index": {
-      "value": 1.5,
-      "kind": "reference",
-      "source": "https://github.com/TuojingAI/SoftVTBench/blob/main/tools/bake_eval_asset_materials.py"
+      "value": 0.88,
+      "kind": "hand_prior",
+      "source": "docs/dataset_48_contact_friction_mapping_v1.json",
+      "previous": 1.5,
+      "note": "按项目手指接触先验替代异源引擎预设。未实测。"
     },
     "static_friction": null,
     "table_friction": null,
@@ -95,6 +97,23 @@
       "E_kind": "simulation_parameter_borrowed",
       "nu_kind": "assumed",
       "nu_interval": null
+    },
+    "press_trace": null,
+    "damage_review": {
+      "criterion": "明显不可恢复压坏",
+      "source": "docs/dataset_48_nominal_parameter_review_v9.json",
+      "basis": "scenario",
+      "measured": false,
+      "original_N": [
+        3,
+        12
+      ],
+      "notes": "沿用旧版单接触区域经验范围。不是对应实物实测，几何改变后需要复核。",
+      "literature": [],
+      "range_N": [
+        3,
+        12
+      ]
     },
     "damage_N": [
       3,

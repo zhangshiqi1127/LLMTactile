@@ -329,7 +329,7 @@ def assemble():
         ]
     data["damage_review"] = {
         "source": str(REL / "damage-ranking.json"),
-        "note": "损伤区间仅供仿真。替换件继承旧范围，喷雾瓶用坚固物体类别默认值。",
+        "note": "均为仿真情景。按物体查看 damage_evidence.json 及逐件配置的 damage_review。原 15 件基准默认使用历史范围。",
     }
     meta.update(
         phone_count=27,
@@ -372,7 +372,7 @@ def assemble():
     adapt(data, interactions)
     write(HERE / "manifest.json", data)
     shutil.copyfile(HERE / "manifest.json", ROOT / DOC)
-    interactions.update(version=6, manifest_sha256=digest(HERE / "manifest.json"))
+    interactions.update(version=7, manifest_sha256=digest(HERE / "manifest.json"))
     write(HERE / "interaction_candidates.json", interactions)
     rank = read(BASE / "damage-ranking.json")
     entries = []
@@ -389,6 +389,7 @@ def assemble():
             }
         )
     rank.update(
+        status="simulation_scenarios_with_contact_evidence",
         count=len(entries),
         dataset=str(DOC),
         objects=sorted(entries, key=lambda row: row["midpoint_N"]),

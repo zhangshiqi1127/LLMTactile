@@ -103,12 +103,17 @@ def check_profiles(data, contacts):
     import copy
     import csv
 
+    import evidence as ev
     import mujoco
     import numpy as np
 
+    obs = ev.read(ev.OBS)
     geometry = read(HERE / "mass_properties.json")
     heldout = {r["id"] for r in read(ROOT / "docs/dataset_phone15_split.json")["test"]}
     by_id = {r["dataset_id"]: r for r in contacts["objects"].values()}
+    sid_by_id = {r["dataset_id"]: sid for sid, r in contacts["objects"].items()}
+    assert obs["sliding"].keys() == contacts["objects"].keys()
+    assert len(obs["press"]) == 14
     with (HERE / "simulation.csv").open(encoding="utf-8-sig") as f:
         rows = {r["id"]: r for r in csv.DictReader(f)}
     assert len(rows) == len(geometry) == 52
@@ -153,9 +158,52 @@ def check_profiles(data, contacts):
         )
         assert info["table_friction"] is None and info["static_friction"] is None
         assert info["damage_N"] == p["damage_force_N"]["value"]
+        review = info["damage_review"]
+        assert (
+            review["range_N"]
+            == info["damage_N"]
+            == [float(rows[i]["damage_low_N"]), float(rows[i]["damage_high_N"])]
+        )
+        assert (
+            not review["measured"] and 0 < review["range_N"][0] < review["range_N"][1]
+        )
+        assert (
+            review["criterion"]
+            == rows[i]["damage_criterion"]
+            == p["damage_force_N"]["criterion"]
+        )
         if i in by_id:
             r = by_id[i]
+            sid = sid_by_id[i]
             assert r["selected"]["friction"] == mu
+            assert bool(rows[i]["mu_reference"]) == (
+                r["reference_friction"] is not None
+            )
+            trial = ev.friction_trials(info["contact_index"], obs["sliding"][sid])
+            stored = info["contact_index"]["trials"]
+            assert trial["per_record"] == stored["per_record"]
+            if "selected" in trial:
+                for k, v in trial["selected"].items():
+                    assert v == stored["selected"][k]
+            if sid in obs["press"]:
+                assert info["press_trace"] == ev.press_trace(obs["press"][sid])
+            if info["elastic"]:
+                selected = r["press_selection"]
+                result = ev.material_analysis(
+                    obs["press"][sid]["fit"],
+                    selected["original_Pa"],
+                    r["press"].get("fit_status") == "history_dependent",
+                )
+                assert result["adopt"] == selected["adopt"]
+                assert np.allclose(
+                    result["candidate_check_mae_mm"], selected["candidate_check_mae_mm"]
+                )
+                assert math.isclose(
+                    r["selected"]["E_Pa"],
+                    result["candidate_Pa"]
+                    if result["adopt"]
+                    else result["original_Pa"],
+                )
             assert r["package_paths"]["genesis"] == paths["genesis"]
         for donor, val in info["contact_index"].get("donors", {}).items():
             assert donor not in heldout
@@ -241,6 +289,12 @@ def validate():
 
     original = phone15.phone_objects(phone15.PHONE19_MANIFEST)
     all_rows = phone15.phone_objects(HERE / "manifest.json", include_unsplit=True)
+    active = phone15.phone_objects(
+        HERE / "manifest.json", include_unsplit=True, asset_damage=True
+    )
+    assert {k: v["damage_N"] for k, v in active.items()} == {
+        k: v["damage_force_N"] for k, v in contacts["objects"].items()
+    }
     assert len(original) == 15 and original == phone15.phone_objects(
         HERE / "manifest.json"
     )
@@ -290,6 +344,11 @@ def export(data, target):
             ROOT / DOC,
             ROOT / "docs/squash_class_properties_v1.csv",
             HERE / "simulation.csv",
+            ROOT / "docs/dataset_48_contact_friction_mapping_v1.json",
+            BASE / "phone_damage.json",
+            HERE / "observations.json",
+            HERE / "damage_evidence.json",
+            HERE / "evidence.html",
             HERE / "mass_properties.json",
             ROOT / "docs_progress/index.html",
             GALLERY / "manifest.json",
@@ -333,7 +392,7 @@ def export(data, target):
                     z.write(f, s)
             z.writestr(
                 "START_HERE.txt",
-                "请从 dataset_release/52/index.html 浏览本轮重建。当前清单为 dataset_release/52/manifest.json。根目录旧说明仅用于追溯原资产。\n",
+                "从 dataset_release/52/evidence.html 查看 52 件参数依据，从 dataset_release/52/index.html 浏览本轮重建。当前清单为 dataset_release/52/manifest.json。根目录旧说明仅用于追溯原资产。\n",
             )
         with zipfile.ZipFile(result) as z:
             assert z.testzip() is None
