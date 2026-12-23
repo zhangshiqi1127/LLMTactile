@@ -249,7 +249,7 @@ def damage_review(i, p, records, events, trace):
     if trace:
         out["press_peak_N"] = trace["cycle_peak_N"]
     if "range_N" in evidence:
-        out["basis"] = "literature_scenario"
+        out["basis"] = evidence.get("basis", "literature_scenario")
         out["source"] = REVIEW_FILE
     out["range_N"] = evidence.get("range_N", src["value"])
     return out

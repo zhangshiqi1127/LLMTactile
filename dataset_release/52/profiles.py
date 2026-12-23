@@ -303,12 +303,14 @@ def adapt(data, interactions):
         damage = ev.damage_review(i, p, reviews, events, trace)
         if phone and i not in data["phone_integration"]["unsplit_ids"]:
             mapping["benchmark_damage_N"][sid] = damage["original_N"]
-        if damage["range_N"] != damage["original_N"]:
+        final = damage["basis"] == "user_final"
+        if final or damage["range_N"] != damage["original_N"]:
+            kind = "user_final" if final else "literature_scenario"
             changed["damage_force_N"] = p["damage_force_N"]
             p["damage_force_N"] = {
                 "value": damage["range_N"],
                 "source": ev.REVIEW_FILE,
-                "kind": "literature_scenario",
+                "kind": kind,
                 "note": damage["notes"],
                 "criterion": damage["criterion"],
                 "enabled": False,
@@ -316,7 +318,7 @@ def adapt(data, interactions):
             if phone:
                 phone.update(
                     damage_force_N=damage["range_N"],
-                    damage_source="literature_scenario",
+                    damage_source=kind,
                 )
             notes.append(damage["notes"])
         elif damage["criterion"] != p["damage_force_N"]["criterion"]:

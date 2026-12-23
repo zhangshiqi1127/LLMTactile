@@ -8,6 +8,23 @@
 
 ## 当前任务
 
+### 2026-12-23-dataset-52-final：按用户定的最终损伤区间重新生成 52 件清单（先做这个，再跑 censor-I）
+
+用户定了 5 件的最终区间：草莓 2–10、苹果 12–25、香蕉 5–20、猕猴桃 5–20、纸杯 1–6 N。源头 `damage_evidence.json` 已改，清单、CSV 和网页还是旧的，要重新生成。不跑抓取实验。
+
+```bash
+cd ~/Documents/ChatGPT/Shiqi/tactile-genesis
+git pull --no-rebase --no-edit github main
+L=outputs/risk_mvp/task_logs_dataset; mkdir -p $L
+for s in build gallery verify_package; do .venv/bin/python dataset_release/52/$s.py > $L/$s.log 2>&1 || { echo "$s 失败"; break; }; done
+tail -n 5 $L/*.log
+git status --short | head -40
+```
+
+- 核对 `simulation.csv`：只有这 5 件的 `damage_*` 列和说明应该变化。其他物体有变化就停下。
+- 三步都通过、核对也没问题，再提交并 push `dataset_release/52`、`docs`、`docs_progress` 里生成的改动，并在 `STATUS.md` 追加一行。
+- 任何一步失败就停下，不要改代码，不要提交生成的文件，把日志末尾写给用户。
+
 ### 2026-12-23-censor-I：先验只用成败记录来学，重训翻译器，和 censor-G 比
 
 - 发布者：Claude 会话（ForceBelief 线）

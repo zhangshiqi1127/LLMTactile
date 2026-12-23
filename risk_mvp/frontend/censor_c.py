@@ -272,7 +272,7 @@ def install_slip(caps: dict, mm: float):
 
 def cmd_run(a):
     from risk_mvp.frontend import phone15, eval_stages
-    phone15.install()
+    phone15.install(asset_damage=a.asset_damage)
     install_sustained()
     if sum(x is not None for x in (a.level, a.grades, a.belief)) > 1:
         sys.exit('one of --level, --grades, --belief')
@@ -425,7 +425,7 @@ def cmd_train(a):
     import torch
     from risk_mvp import censor_bayes as CB
     from risk_mvp.frontend import phone15
-    phone15.install()
+    phone15.install(asset_damage=a.asset_damage)
     dirs = sorted(p for p in a.data.iterdir() if (p/'results.json').exists())
     inst = load_data(dirs)
     grades = json.loads(a.grades.read_text())
@@ -504,6 +504,9 @@ def main(argv=None):
     t.add_argument('--seed', type=int, default=0)
     t.add_argument('--prior', choices=('outcomes', 'thresholds'), default='outcomes',
                    help='thresholds: a reference that reads the hidden thresholds')
+    for q in (r, t):
+        q.add_argument('--asset-damage', action='store_true',
+                       help='the current damage ranges of the dataset (default: the frozen phone15 benchmark ranges)')
     p = sub.add_parser('props')
     p.add_argument('--grades', type=Path, required=True)
     p.add_argument('--belief', type=Path, required=True)

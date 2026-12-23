@@ -98,7 +98,7 @@ function render(){
  if(location.hash.slice(1)!==r.id)history.replaceState(null,'','#'+r.id);
  $('asset').innerHTML='<img alt="与机械手等比例对照" src="../../docs_progress/img/dataset_52/'+r.img+'"><div class="details"><small>'+(r.sid?'手机重建':'仿真来源')+'　/　'+r.id+'</small><h1>'+esc(r.name)+'</h1><dl><dt>尺寸</dt><dd>'+r.bbox+' mm</dd><dt>质量</dt><dd>'+r.mass+' g</dd><dt>等效密度</dt><dd>'+r.rho+' kg/m³</dd></dl><a href="simulation/'+r.id+'.json">逐件配置 JSON</a>'+r.review.map(x=>'<p>'+esc(x)+'</p>').join('')+'</div>';
  $('contact').innerHTML=friction(r);$('press').innerHTML=material(r);
- const tag={context_only:'相关研究',scenario:'仿真假设',visible_fracture:'已见断裂',buckling_recovered:'折弯后回弹',suspected_set:'疑似残余形变',class_test:'同类实验',literature_scenario:'文献情景'};
+ const tag={context_only:'相关研究',scenario:'仿真假设',visible_fracture:'已见断裂',buckling_recovered:'折弯后回弹',suspected_set:'疑似残余形变',class_test:'同类实验',literature_scenario:'文献情景',user_final:'用户定值'};
  $('failure').innerHTML=heading('03　损伤力',tag[d.basis])+'<div class="metrics">'+metric('仿真范围 · N',d.range_N.join(' – '))+(String(d.range_N)!==String(d.original_N)?metric('原范围 · N',d.original_N.join(' – ')):'')+'</div><b>'+esc(d.criterion)+'</b><p>'+esc(d.notes)+'</p>'+(d.event_frame?'<p>首个可见变化在第 '+d.event_frame+' 帧。先前、临近和变化窗口的单指三帧持续力分别为 '+Object.values(d.three_frame_single_digit_N).join(' / ')+' N。真机采样率 '+d.fps+' Hz。</p>':'')+d.literature.map((x,j)=>'<article><a href="'+esc(x.url)+'">查阅研究 '+(j+1)+'</a><p>'+esc(x.condition)+'</p></article>').join('')
 }
 $('pick').onchange=render;$('filter').onchange=()=>list(location.hash.slice(1));$('next').onclick=()=>move(1);$('prev').onclick=()=>move(-1);
