@@ -11,6 +11,40 @@
 
 ## 当前任务
 
+### 2026-12-23-dataset-52-A：接入 52 件物体，冻结的 PoseCoder 直接评测（做完 dataset-52-final 再做，用户同意后才执行）
+
+新文件 `risk_mvp/frontend/dataset52.py`，锁定文件都没改。划分在 `docs/dataset_52_split.json`：32 训练、20 测试，原来的 12 / 3 不变。PoseCoder 用 `agent_AO.py`，**不改程序，不训练**。设置同 grasp-AP：k = 8，每件 24 个摆放，不判压坏。软体按刚体仿真，表里有标记。
+
+```bash
+cd ~/Documents/ChatGPT/Shiqi/tactile-genesis
+git pull --no-rebase --no-edit github main
+L=outputs/risk_mvp/task_logs_dataset; O=outputs/risk_mvp/dataset52_A; mkdir -p $L $O
+D52=risk_mvp/frontend/dataset52.py; POL=risk_mvp/frontend/policies/agent_AO.py
+# 1. 测试，任何一项失败就停
+.venv/bin/python -m pytest -q risk_mvp/tests/test_dataset52.py risk_mvp/tests/test_frontend.py risk_mvp/tests/test_censor_c.py 2>&1 | tee $L/A1_tests.log | tail -n 3
+# 2. 转换另外 37 件，检查尺寸，找放稳姿态
+.venv/bin/python $D52 prepare --out $O/prepare > $L/A2_prepare.log 2>&1; tail -n 45 $O/prepare/prepare.txt
+```
+
+第 2 步之后先检查，再往下走：
+- `not usable` 不是 none：列出物体和原因，停下，写给用户。不要自己换模型，不要改容差。
+- 缺文件：先按 `dataset_release/52/README.md` 恢复资产包，再重跑第 2 步。
+- 出一张 37 件的照片拼图放到 `$O/prepare/`，看有没有上下颠倒或躺倒的。有就停下。
+
+```bash
+# 3. 评测（训练、测试各一次）
+A="--hold sufficient --hold-k 8 --layouts 24"
+FRONTEND_HOLDOUT=0 .venv/bin/python $D52 eval -- run --policy $POL --split d52_train $A --out $O/train > $L/A3_train.log 2>&1 &
+FRONTEND_HOLDOUT=1 .venv/bin/python $D52 eval -- run --policy $POL --split d52_test $A --out $O/test > $L/A3_test.log 2>&1 &
+wait
+# 4. 表
+.venv/bin/python $D52 table --runs k8=$O/train k8=$O/test --out $O/table
+```
+
+- 上传 `prepare/`、`table/`、两份 `results.json` 和 `summary.txt`，在 `STATUS.md` 追加一行。
+- 按来源分开写成绩（划分文件的 `source` 和 `split48`）：原 15 件、12 件新重建、25 件仿真资产。测试里再单列从没进过 48 件划分的那几件（`split48` 为 none）。
+- 不要根据测试成绩改 PoseCoder。
+
 无（等用户确认下一步；真机任务在 `TASK_real.md`）
 
 ---
