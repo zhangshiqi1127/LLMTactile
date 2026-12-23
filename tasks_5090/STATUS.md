@@ -90,3 +90,4 @@ git commit -m "status: grasp-AO 完成" && git pull --no-rebase --no-edit github
 2026-12-23 12:29 | Claude 会话 | dataset-52-A | 改代码 | (本提交) | 按用户要求：新增 dataset52.py，把 52 件接入抓取评测；划分 32 训练 / 20 测试（docs/dataset_52_split.json），原 15 件划分不变；新增 PoseCoder 评测任务。测试未跑
 2026-12-23 12:37 | Claude 会话 | dataset-52-B | 改代码 | (本提交) | 按用户要求：PoseCoder 从 agent_AO 出发在 52 件的训练集上重训；橘子移到训练集，划分改为 33 训练 / 19 测试；dataset52.py 加 dev、diag、objects；dataset-52-A 改为只检查物体。测试未跑
 2026-12-23 13:05 | 5090 | dataset-52-final | 完成 | dataset_release/52 | 生成清单和网页并验证资产包，CSV 仅指定五件的损伤字段及说明变化
+2026-12-23 13:07 | 5090 | dataset-52-A | 改代码 | 472448c | 首测两项失败，校验全部 27 件手机模型及豆腐分类，合成抓取样本在首次压坏时同步停止两指加力，89 项通过，未改仿真与训练
