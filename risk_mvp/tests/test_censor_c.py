@@ -117,3 +117,22 @@ def test_belief_force_and_slip_tighten():
     st.update(c, 'hold')
     s = st.summary(0)
     assert s['tightens'] == 3 and abs(s['slip_max_mm']-13.) < 1e-6 and s['mode'] == 'belief_slip'
+
+
+def test_prior_from_outcomes_only():
+    """The default prior never reads the hidden thresholds, and still lands near their centre and spread."""
+    from risk_mvp.frontend import censor_c as C
+    thr = np.exp(np.random.default_rng(1).normal(np.log(6.), .9, 200))
+    inst = {}
+    for i, t in enumerate(thr):
+        gr = [dict(rows=[dict(region=0, broke=lv > t, lower=(t*.9 if lv > t else lv),
+                              upper=(t*1.1 if lv > t else None))]) for lv in C.LEVELS]
+        inst['o', i] = dict(threshold_N=float(t), grasps=gr)
+    g = C.group_prior(inst)['all']
+    assert g['source'] == 'outcomes'
+    assert abs(np.log(g['median_N'])-np.log(thr).mean()) < .15 and abs(g['sigma_obj']-np.log(thr).std()) < .15
+    for e in inst.values():
+        del e['threshold_N']
+    assert C.group_prior(inst)['all'] == g
+    with pytest.raises(ValueError):
+        C.group_prior(inst, 'other')

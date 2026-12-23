@@ -12,7 +12,8 @@ threshold, on the 15 phone objects (user's decisions, 2026-12-20):
              sustained force in this process, so the rows are exact).
   translator CensorBayes (risk_mvp/censor_bayes.py, unchanged) with ONE region: the object. Card = grade one-hot,
              confidence, log mass (measured on the robot: the catalogue mass), log of the three sizes. Group prior =
-             the training instances' thresholds. 5 networks, bootstrap of the training objects, familiarity fallback.
+             fitted to the training grasps' outcomes only (--prior outcomes; tasks up to censor-H read the hidden
+             thresholds: --prior thresholds). 5 networks, bootstrap of the training objects, familiarity fallback.
              Trained on (current grasp | 0-10 other grasps of the same threshold), so it also serves the update.
   compared   in the grasp episode, all with the same grasp program and damage judged, one grasp per layout:
                grade_table   the grasp program, thumb force by Astra's grade from GRADE_TABLE_N (fixed, not learned)
@@ -369,10 +370,42 @@ def samples_from(inst: dict, grades: dict, info: dict) -> list:
     return out
 
 
-def group_prior(inst: dict) -> dict:
-    t = np.log([e['threshold_N'] for e in inst.values()])
-    return {'all': dict(median_N=float(np.exp(np.median(t))), sigma_obj=float(max(t.std(), .1)),
-                        sigma_region=SIGMA_REGION)}
+def group_prior(inst: dict, source: str = 'outcomes') -> dict:
+    """The prior before any grasp: log threshold ~ N(log median_N, sigma_obj) over the training instances.
+    'outcomes'    maximum likelihood from the censored grasp rows only (survived / broke), as the translator itself;
+                  the hidden thresholds are never read.
+    'thresholds'  median and spread of the hidden thresholds: a privileged reference, not the method."""
+    if source == 'thresholds':
+        t = np.log([e['threshold_N'] for e in inst.values()])
+        m, sd = float(np.median(t)), float(t.std())
+    elif source == 'outcomes':
+        m, sd = fit_outcomes([[r for g in e['grasps'] for r in g['rows']] for e in inst.values()])
+    else:
+        raise ValueError(f'prior source {source!r}')
+    return {'all': dict(median_N=float(np.exp(m)), sigma_obj=max(sd, .1), sigma_region=SIGMA_REGION, source=source)}
+
+
+def fit_outcomes(rows_list, steps=500, tol=1e-6) -> tuple:
+    """(mean, sd) of the log thresholds by EM, from each instance's censored rows (all its grasps share one hidden
+    threshold); the same row likelihood and grid as CensorBayes."""
+    from risk_mvp import censor_bayes as CB
+    rows_list = [r for r in rows_list if r]
+    if not rows_list:
+        raise ValueError('no censored rows to fit the prior')
+    logL = CB.rows_loglik(rows_list, 1)[:, 0].numpy().astype(float)                    # (instances, grid)
+    x = CB.X.numpy().astype(float)
+    m, sd = float(np.log(3.)), 1.
+    for _ in range(steps):
+        lw = logL-.5*((x-m)/sd)**2
+        w = np.exp(lw-lw.max(1, keepdims=True))
+        w /= w.sum(1, keepdims=True)
+        m_new = float((w@x).mean())
+        sd_new = max(float((w@(x-m_new)**2).mean())**.5, .1)
+        done = abs(m_new-m)+abs(sd_new-sd) < tol
+        m, sd = m_new, sd_new
+        if done:
+            break
+    return m, sd
 
 
 def belief(ens, grades: dict, info: dict) -> dict:
@@ -398,7 +431,7 @@ def cmd_train(a):
     grades = json.loads(a.grades.read_text())
     info = object_info(sorted(grades))
     train = samples_from(inst, grades, info)
-    gp = group_prior(inst)
+    gp = group_prior(inst, a.prior)
     objs = sorted({k[0] for k in inst})
     print(f'{len(inst)} thresholds of {len(objs)} objects, {len(train)} grasp samples; group prior {gp["all"]}')
     dev = 'cuda' if torch.cuda.is_available() else 'cpu'
@@ -469,6 +502,8 @@ def main(argv=None):
     t.add_argument('--members', type=int, default=5)
     t.add_argument('--steps', type=int, default=3000)
     t.add_argument('--seed', type=int, default=0)
+    t.add_argument('--prior', choices=('outcomes', 'thresholds'), default='outcomes',
+                   help='thresholds: a reference that reads the hidden thresholds')
     p = sub.add_parser('props')
     p.add_argument('--grades', type=Path, required=True)
     p.add_argument('--belief', type=Path, required=True)

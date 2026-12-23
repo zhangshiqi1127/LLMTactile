@@ -8,6 +8,71 @@
 
 ## 当前任务
 
+### 2026-12-23-censor-I：先验只用成败记录来学，重训翻译器，和 censor-G 比
+
+- 发布者：Claude 会话（ForceBelief 线）
+- 执行者：5090 上的 agent（或你本人）
+
+#### 目的（不用编码 agent，不问 Astra，不重采数据）
+
+以前翻译器的起点（所有训练物体阈值的中位数和宽度）直接读了仿真里的隐藏阈值。现在改成只用"用了多大力、坏没坏"来估计（`censor_c.py train --prior outcomes`，默认）。用 censor-D 的 8 档数据重训一次，再用 censor-G 的设置跑一遍，看结果有没有变。
+
+离线算过 censor-D 的 288 个阈值：真实中位数 10.7 N、宽度 1.48；只用成败记录算出 9.9 N、1.45。
+
+- 数据、等级、抓取程序、分力器都和 censor-G 一样，只换先验。
+- 阈值区间仍是 censor-D 当时的版本，这样才能和 censor-G 直接比。
+- 3 个软物体不跑。训练 9 个刚体 + 测试 3 个。
+
+#### 规则
+
+1. 先 `git pull`，严格按顺序执行，输出用 `tee` 写进 `outputs/risk_mvp/task_logs_censor`。某一步失败时**不要修改代码**：记下来，继续其他步骤，最后照常上传。
+2. 第 0 步的测试没有全部通过，就停下，上传日志。
+3. 不要设置 `FRONTEND_HOLD_K`。
+4. 跑完按 `AGENTS.md` 在 `tasks_5090/STATUS.md` 末尾追加一行，再上传。
+
+#### 步骤
+
+```bash
+cd ~/Documents/ChatGPT/Shiqi/tactile-genesis
+git pull --no-rebase --no-edit github main
+git ls-files --error-unmatch configs/v1/objaverse_assets >/dev/null 2>&1 || [ -f configs/v1/objaverse_assets/bread_braid/textured.obj ] || { git checkout f3f3b696ed^ -- configs/v1/objaverse_assets && git reset -q -- configs/v1/objaverse_assets; }
+unset FRONTEND_HOLD_K
+L=outputs/risk_mvp/task_logs_censor; D=outputs/risk_mvp/censor_D; G=outputs/risk_mvp/censor_G; I=outputs/risk_mvp/censor_I; POL=risk_mvp/frontend/policies/agent_AO.py
+mkdir -p $L && rm -f $L/* && rm -rf $I && mkdir -p $I
+ls $D/data/L*/results.json $D/astra/grades.json $D/astra_numbers.json $G/q_train/results.json $G/q_test/results.json | tee $L/0_inputs.txt   # 12 个都要在
+md5sum $POL | tee -a $L/0_inputs.txt                                                                  # a976d4b7...
+.venv/bin/python -m pytest -q risk_mvp/tests/test_frontend.py risk_mvp/tests/test_censor_c.py 2>&1 | tail -n 5 | tee $L/0_tests.log
+
+CC="risk_mvp/frontend/censor_c.py"
+.venv/bin/python $CC train --data $D/data --grades $D/astra/grades.json --out $I/translator 2>&1 | tee $L/1_train.log
+.venv/bin/python $CC props --grades $D/astra/grades.json --belief $I/translator/belief.json --astra-numbers $D/astra_numbers.json --out $I/props 2>&1 | tee $L/2_props.log
+
+RIGID="ph_apple ph_banana ph_chip_tube ph_coffee_box ph_cookie ph_crisps ph_cupcake_box ph_kiwifruit ph_pencil_case"
+A="--damage --astra $I/props/translator.json --hold moduleB_fb_q"
+FRONTEND_HOLDOUT=0 .venv/bin/python $CC run -- run --policy $POL --split phone_train --objects $RIGID $A --out $I/q_train > $L/3_q_train.log 2>&1 &
+FRONTEND_HOLDOUT=1 .venv/bin/python $CC run -- run --policy $POL --split phone_test $A --out $I/q_test > $L/3_q_test.log 2>&1 &
+wait
+tail -n 2 $L/3_*.log
+.venv/bin/python risk_mvp/frontend/phone15.py table --rigid-only --runs old_test=$G/q_test new_test=$I/q_test old_train=$G/q_train new_train=$I/q_train --out $I/table 2>&1 | tee $L/4_table.log
+```
+
+某一路报错（比如读 URDF 失败）就用原命令重跑那一路，再重新生成表。
+
+#### 上传
+
+`tmp-censor-results/` 会整个替换，之前的结果一起传：
+
+```bash
+echo "$(date -u '+%F %H:%M') | 5090 | censor-I | 完成 | tmp-censor-results/censor_I | <一句话>" >> tasks_5090/STATUS.md
+git add tasks_5090/STATUS.md
+DEST=tmp-censor-results bash risk_mvp/share.sh outputs/risk_mvp/censor_I outputs/risk_mvp/censor_H outputs/risk_mvp/censor_G outputs/risk_mvp/censor_F outputs/risk_mvp/censor_E outputs/risk_mvp/censor_D outputs/risk_mvp/task_logs_censor
+```
+
+#### 我会看什么
+
+1. 每个物体的阈值估计和 censor-D 的 `belief.json` 差多少，特别是 3 个测试物体。
+2. 拿住、压坏、掉落和 censor-G 比有没有变。
+
 ## 暂停的任务（不要执行）
 
 ### 2026-12-13-censor-B：把 24 个新的刚性物体加进 CensorBayes 的训练（**已暂停**，不要执行）
