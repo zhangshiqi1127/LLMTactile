@@ -1,0 +1,64 @@
+[Quadrants] version 1.3.0, llvm 22.1.0, commit ab9a58ab, linux, python 3.12.3
+........................................................................ [ 80%]
+...F..........F..                                                        [100%]
+=================================== FAILURES ===================================
+________________ test_phone_replacements_outside_existing_split ________________
+
+    def test_phone_replacements_outside_existing_split():
+        from risk_mvp.frontend import phone15 as P
+        expected = {'ph_mug': ('teacup', 367.6), 'ph_shampoo_bottle': ('new_21', 96.3),
+                    'ph_icecream_cone': ('new_15', 6.), 'ph_tofu': ('new_31', 66.)}
+        objs = P.install(include_unsplit=True)
+        assigned = set(H.SPLITS['phone_train'] + H.SPLITS['phone_test'])
+        assert assigned == set(P.phone_objects())
+>       assert len(assigned) == 15 and set(objs) - assigned == set(expected)
+E       AssertionError: assert (15 == 15 and {'ph_aluminum...ph_pear', ...} == {'ph_icecream...e', 'ph_tofu'}
+E        +  where 15 = len({'ph_apple', 'ph_banana', 'ph_bulb', 'ph_chip_tube', 'ph_coffee_box', 'ph_cookie', ...})
+E         
+E         Extra items in the left set:
+E         'ph_stuffed_toy'
+E         'ph_pear'
+E         'ph_cupcake'
+E         'ph_aluminum_beverage_can'
+E         'ph_biscuit_carton'...
+E         
+E         ...Full output truncated (4 lines hidden), use '-vv' to show)
+
+risk_mvp/tests/test_frontend.py:1548: AssertionError
+_______________________ test_translator_learns_the_grade _______________________
+
+tmp_path = PosixPath('/tmp/pytest-of-sai/pytest-0/test_translator_learns_the_gra0')
+
+    def test_translator_learns_the_grade(tmp_path):
+        from risk_mvp.frontend import censor_c as C
+        from risk_mvp import censor_bayes as CB
+        rng = np.random.default_rng(0)
+        thr = _fake_runs(tmp_path, rng)
+        inst = C.load_data(sorted(tmp_path.iterdir()))
+        assert len(inst) == len(thr) and all(len(e['grasps']) == 4 for e in inst.values())
+        grades = dict(ph_a=dict(grade='fragile', confidence=.9), ph_b=dict(grade='strong', confidence=.9))
+        info = dict(ph_a=dict(mass_kg=.01, extent_m=[.05, .04, .01]), ph_b=dict(mass_kg=.1, extent_m=[.2, .05, .03]))
+        s = C.samples_from(inst, grades, info)
+        assert s and s[0]['cards'].shape[0] == 1 and s[0]['pool_rows']
+        gp = C.group_prior(inst)
+        ens = CB.train(s, gp, members=1, steps=300, seed=0)
+        b = C.belief(ens, grades, info)
+>       assert b['ph_a']['median_N'] < b['ph_b']['median_N']
+E       assert 23.9027 < 23.7786
+
+risk_mvp/tests/test_censor_c.py:71: AssertionError
+=============================== warnings summary ===============================
+risk_mvp/tests/test_frontend.py::test_e2e_censorbayes_cards_and_hazard
+risk_mvp/tests/test_frontend.py::test_e2e_censorbayes_handwritten_base
+risk_mvp/tests/test_frontend.py::test_e2e_dump_cards
+risk_mvp/tests/test_frontend.py::test_e2e_censorbayes_hazard_is_convex_for_the_allocator
+risk_mvp/tests/test_frontend.py::test_soft_e2e_w2_forcebelief_card_runs_through_censorbayes
+risk_mvp/tests/test_censor_c.py::test_translator_learns_the_grade
+  risk_mvp/censor_bayes.py:99: UserWarning: enable_nested_tensor is True, but self.use_nested_tensor is False because encoder_layer.norm_first was True
+    self.enc = nn.TransformerEncoder(layer, layers)
+
+-- Docs: https://docs.pytest.org/en/stable/how-to/capture-warnings.html
+=========================== short test summary info ============================
+FAILED risk_mvp/tests/test_frontend.py::test_phone_replacements_outside_existing_split
+FAILED risk_mvp/tests/test_censor_c.py::test_translator_learns_the_grade - as...
+2 failed, 87 passed, 6 warnings in 14.85s
