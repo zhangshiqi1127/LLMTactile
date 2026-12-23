@@ -469,10 +469,12 @@ def cmd_props(a):
     b = json.loads(a.belief.read_text())
     tr = {o: dict(mass_kg=info[o]['mass_kg'], safe_force_N=[b[o]['median_N']]*2, sigma_log=b[o]['sigma_log'],
                   source='translator', trust=b[o]['trust']) for o in grades}
-    nums = json.loads(a.astra_numbers.read_text())
-    ax = {o: dict(mass_kg=info[o]['mass_kg'], safe_force_N=[ASTRA_SCALE*float(x) for x in nums[o]['safe_force_N']],
+    out = dict(translator=tr)
+    if a.astra_numbers is not None:
+        nums = json.loads(a.astra_numbers.read_text())
+        out['astra_x4'] = {o: dict(mass_kg=info[o]['mass_kg'], safe_force_N=[ASTRA_SCALE*float(x) for x in nums[o]['safe_force_N']],
                   source=f'astra_numbers x{ASTRA_SCALE:g}') for o in grades}
-    for name, d in (('translator', tr), ('astra_x4', ax)):
+    for name, d in out.items():
         (a.out/f'{name}.json').write_text(json.dumps(d, indent=1)+'\n')
         print('WROTE', a.out/f'{name}.json')
 
@@ -510,7 +512,7 @@ def main(argv=None):
     p = sub.add_parser('props')
     p.add_argument('--grades', type=Path, required=True)
     p.add_argument('--belief', type=Path, required=True)
-    p.add_argument('--astra-numbers', type=Path, required=True)
+    p.add_argument('--astra-numbers', type=Path, default=None, help='also write astra_x4.json')
     p.add_argument('--out', type=Path, required=True)
     a = ap.parse_args(argv)
     dict(ask=cmd_ask, run=cmd_run, train=cmd_train, props=cmd_props)[a.cmd](a)
