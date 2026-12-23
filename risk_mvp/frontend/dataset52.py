@@ -48,7 +48,7 @@ SPLIT_SEEDS = dict(d52_train=5000, d52_test=6000)
 SOURCES = ROOT/'outputs/risk_mvp/dataset52_sources'
 PRIMITIVES = {'056_tennis_ball': ('sphere', (200, 215, 60)), 'new_19': ('box', (185, 145, 95))}
 PLAIN_RGB = (200, 200, 200)
-MESH_SUFFIXES = ('.glb', '.obj')
+MESH_SUFFIXES = ('.glb', '.obj', '.usd')
 PHONE_INSTALL, PHONE_OBJECTS = P.install, P.phone_objects
 
 
@@ -125,6 +125,35 @@ def source_candidates(o: dict) -> list:
     return [f for f in dict.fromkeys(files) if f.is_file()]
 
 
+def usd_visual(path: Path):
+    """Read the release's rigid USD shells in world coordinates, as in mass_properties.usd_parts."""
+    import trimesh
+    from pxr import Usd, UsdGeom
+
+    stage = Usd.Stage.Open(str(path.resolve()))
+    if UsdGeom.GetStageMetersPerUnit(stage) != 1 or UsdGeom.GetStageUpAxis(stage) != 'Z':
+        raise ValueError(f'Expected Z-up USD in metres: {path}')
+    cache = UsdGeom.XformCache()
+    parts = []
+    for body in stage.GetDefaultPrim().GetChildren():
+        mass = body.GetAttribute('physics:mass')
+        if not mass or not mass.Get():
+            continue
+        for prim in Usd.PrimRange(body):
+            if not prim.IsA(UsdGeom.Mesh) or '/Collisions/' in str(prim.GetPath()):
+                continue
+            mesh = UsdGeom.Mesh(prim)
+            if np.any(np.asarray(mesh.GetFaceVertexCountsAttr().Get()) != 3):
+                raise ValueError(f'Expected triangles at {prim.GetPath()}')
+            faces = np.asarray(mesh.GetFaceVertexIndicesAttr().Get()).reshape(-1, 3)
+            part = trimesh.Trimesh(np.asarray(mesh.GetPointsAttr().Get()), faces, process=False)
+            part.apply_transform(np.array(cache.GetLocalToWorldTransform(prim)).T)
+            parts.append(part)
+    if not parts:
+        raise ValueError(f'No visual meshes in {path}')
+    return trimesh.util.concatenate(parts)
+
+
 def has_texture(m) -> bool:
     mat = getattr(m.visual, 'material', None)
     return any(getattr(mat, k, None) is not None for k in ('image', 'baseColorTexture'))
@@ -143,7 +172,7 @@ def select_source(sid: str, e: dict, out: Path = None) -> dict:
     import trimesh
     found, tried = [], []
     for f in source_candidates(e['record']):
-        m = trimesh.load(str(f), force='mesh')
+        m = usd_visual(f) if f.suffix.lower() == '.usd' else trimesh.load(str(f), force='mesh')
         *_, err, ok = P.choose_frame(m, e['bbox_mm'])
         tried.append(dict(path=str(f), size_err_mm=round(float(err), 2), textured=has_texture(m)))
         if ok:

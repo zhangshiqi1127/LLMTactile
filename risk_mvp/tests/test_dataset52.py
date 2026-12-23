@@ -111,3 +111,15 @@ def test_select_source_primitives(tmp_path):
             r = D.select_source('ds_'+oid, _entry(oid, bbox), tmp_path)
             m = trimesh.load(str(tmp_path/f'ds_{oid}.glb'), force='mesh')
             assert 'error' not in r and np.allclose(m.extents*1000, bbox, atol=.5)
+
+
+def test_clamshell_uses_release_usd(tmp_path):
+    import trimesh
+    e = D.sim_objects()['ds_new_12']
+    path = D.P.resolve(e['record']['asset_paths']['path'])
+    if not path.is_file():
+        pytest.skip('requires the release asset bundle')
+    result = D.select_source('ds_new_12', e, tmp_path)
+    assert result['source'] == str(path)
+    mesh = trimesh.load(tmp_path/'ds_new_12.glb', force='mesh')
+    assert np.allclose(mesh.extents*1000, e['bbox_mm'], atol=.1)
