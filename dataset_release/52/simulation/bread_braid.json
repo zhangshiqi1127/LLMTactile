@@ -14,7 +14,7 @@
   "rigid_hand_friction": 0.88,
   "fem_material": {
     "E": 75000.0,
-    "nu": 0.36,
+    "nu": 0.235,
     "rho": 280.01096427191794,
     "model": "linear_corotated",
     "friction_mu": 0.968
@@ -41,7 +41,7 @@
     "rigid_hand_friction": 0.88,
     "fem_material": {
       "E": 75000.0,
-      "nu": 0.36,
+      "nu": 0.235,
       "rho": 280.01096100304255,
       "model": "linear_corotated",
       "friction_mu": 0.968
@@ -93,10 +93,33 @@
     "table_friction": null,
     "elastic": {
       "E_Pa": 75000.0,
-      "nu": 0.36,
+      "nu": 0.235,
       "E_kind": "simulation_parameter_borrowed",
-      "nu_kind": "assumed",
-      "nu_interval": null
+      "nu_transfer": {
+        "ids": [
+          "bread_cinnamon_roll",
+          "bread_braid",
+          "bread_kaiser",
+          "bread_sesame_ring"
+        ],
+        "nu_span": [
+          0.17,
+          0.3
+        ],
+        "hold_reduced": false,
+        "url": "https://bpb-us-e1.wpmucdn.com/blogs.cornell.edu/dist/9/3336/files/2013/06/RheologyOfSolidFoods-FinalVersion-2hm8tx3.pdf#page=6",
+        "note": "取表 9.1 中白面包和两种黑麦面包在约 0.05 对数应变下表观横向响应的最小和最大值，中点 0.235。保留各自的轴向刚度先验。较深压缩或外壳破裂不适用。",
+        "original_nu": 0.36,
+        "original_E_Pa": 75000.0,
+        "E_scale": 1.0
+      },
+      "nu_kind": "class_compression_proxy",
+      "bulk_Pa": 47169.811320754714,
+      "shear_Pa": 30364.37246963563,
+      "nu_interval": [
+        0.17,
+        0.3
+      ]
     },
     "press_trace": null,
     "damage_review": {
@@ -122,6 +145,8 @@
     "damage_kind": "legacy_scenario_candidate",
     "damage_measured": false,
     "check": null,
-    "review": []
+    "review": [
+      "取表 9.1 中白面包和两种黑麦面包在约 0.05 对数应变下表观横向响应的最小和最大值，中点 0.235。保留各自的轴向刚度先验。较深压缩或外壳破裂不适用。"
+    ]
   }
 }

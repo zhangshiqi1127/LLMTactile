@@ -70,3 +70,116 @@ def test_shell_gate_requires_both_assumptions_and_reversible_loading():
     f["test_mm"] = []
     with pytest.raises(ValueError):
         ev.bounded_fit(f, base)
+
+
+cal = import_module("dataset_release.52.calibration")
+
+
+def test_contact_requires_both_methods_and_paired_positions():
+    samples = deepcopy(OBS["sliding"]["ph_icecream_cone"])
+    result = cal.slide_review(samples)
+    assert result["adopt"] and result["common_groups"] == 8
+    assert np.all(np.less(result["new_mae"], result["old_mae"]))
+    assert result["paired_median_mu"] == pytest.approx(
+        CONTACTS["ph_icecream_cone"]["selected"]["friction"]
+    )
+    assert not cal.slide_review(samples[:4])["adopt"]
+    for x in samples:
+        x["cop_gap_mm"] = 6
+    assert not cal.slide_review(samples)["adopt"]
+    samples[0]["lag_mu"][0] = np.nan
+    with pytest.raises(ValueError):
+        cal.slide_review(samples)
+
+
+def test_plane_check_keeps_cycle_order_and_excludes_mismatched_datum():
+    row = deepcopy(OBS["press"]["ph_apple"])
+    assert cal.height_record(row)["range_mm"] > 0
+    row["cycles"][0]["datum"]["xy_gap_mm"] = 6
+    row["cycles"][1]["datum"]["pose_gap_deg"] = 6
+    check = cal.height_record(row)
+    assert check["heights_mm"][:2] == [None, None] and check["range_mm"] is None
+    row["cycles"][2].pop("datum")
+    assert cal.height_record(row) is None
+
+
+def test_implicit_elastic_energy_gradient_and_rigid_motion():
+    from scripts.phone_physics.press_fem import energy
+
+    def evaluate(x):
+        return energy(
+            x,
+            np.array([[0, 1, 2, 3]], np.int32),
+            np.eye(3)[None],
+            np.array([1 / 6]),
+            0.4,
+            0.7,
+            np.empty((0, 3), np.int64),
+            np.ones((1, 3)) / 3,
+            np.empty((0, 1)),
+            1.0,
+            np.zeros(3),
+            3.0,
+            True,
+        )
+
+    F = np.array([[0.9, 0.3, 0.11], [0.1, 1.05, -0.2], [-0.15, 0.05, 0.8]])
+    x = np.vstack([np.zeros(3), F.T])
+    a, g, *_ = evaluate(x)
+    s = np.linalg.svd(F, compute_uv=False)
+    assert a == pytest.approx(
+        (0.4 * ((s - 1) ** 2).sum() + 0.35 * (s.sum() - 3) ** 2) / 6, abs=1e-12
+    )
+    rotation = np.array([[0.0, -1, 0], [1, 0, 0], [0, 0, 1]])
+    b, h, *_ = evaluate(x @ rotation + np.array([0.4, 0.2, -0.3]))
+    assert b == pytest.approx(a, abs=1e-12)
+    np.testing.assert_allclose(h, g @ rotation, atol=1e-11)
+    for index in np.ndindex(x.shape):
+        dx = np.zeros_like(x)
+        dx[index] = 1.0e-6
+        assert g[index] == pytest.approx(
+            (evaluate(x + dx)[0] - evaluate(x - dx)[0]) / 2.0e-6, abs=1.0e-8
+        )
+    assert np.isinf(evaluate(x[[0, 2, 1, 3]])[0])
+
+
+def test_corotated_prefix_does_not_extrapolate():
+    laws = ev.read("dataset_release/52/corotated.json")
+    full = []
+    for sid, curve in laws.items():
+        obj = CONTACTS[sid]["dataset_id"]
+        m = ev.read(f"dataset_release/52/simulation/{obj}.json")["identification"][
+            "elastic"
+        ]
+        f = OBS["press"][sid]["fit"]
+        review = cal.law_review(f, curve, m["E_Pa"])
+        assert review == m["corotated_check"]
+        if review["full"]:
+            full.append(sid)
+        if review["points"] < 3:
+            assert "mae_mm" not in review
+        else:
+            assert max(review["load_N"]) <= review["max_solved_N"]
+        for j, value in [(1, 0.0), (2, 1e8), (3, -0.1)]:
+            broken = deepcopy(curve)
+            broken["curve"][-1][j] = value
+            with pytest.raises(ValueError):
+                cal.law_review(f, broken, m["E_Pa"])
+    assert sorted(full) == ["ph_cupcake", "ph_tofu"]
+
+
+def test_transfer_preserves_reduced_or_axial_modulus():
+    for src in ev.read("dataset_release/52/compression_sources.json").values():
+        m = {
+            "poisson_ratio": {"value": 0.45},
+            "young_modulus_kPa": {"value": 30, "p05": 20, "p95": 40},
+        }
+        original = {}
+        cal.transfer_material(m, original, src, {})
+        nu = m["poisson_ratio"]["value"]
+        for key, old in [("value", 30), ("p05", 20), ("p95", 40)]:
+            new = m["young_modulus_kPa"][key]
+            if src["hold_reduced"]:
+                assert new / (1 - nu**2) == pytest.approx(old / (1 - 0.45**2))
+            else:
+                assert new == old

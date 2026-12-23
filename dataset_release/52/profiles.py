@@ -8,6 +8,7 @@ import statistics
 import sys
 from pathlib import Path
 
+import calibration as cal
 import evidence as ev
 
 HERE = Path(__file__).resolve().parent
@@ -157,6 +158,12 @@ def adapt(data, interactions):
     heldout = {r["id"] for r in read(ROOT / "docs/dataset_phone15_split.json")["test"]}
     observations = interactions["objects"]
     obs = ev.read(ev.OBS)
+    laws = read(HERE / "corotated.json")
+    priors = {
+        i: row
+        for row in read(HERE / "compression_sources.json").values()
+        for i in row["ids"]
+    }
     reviews = ev.read(ev.REVIEW_FILE)
     events = ev.read("dataset_release/51/phone_damage.json")["objects"]
     hand_map = {x["id"]: x["effective_mu"] for x in ev.read(ev.MAPPING)["objects"]}
@@ -168,6 +175,21 @@ def adapt(data, interactions):
     )
     if set(obs["sliding"]) != set(observations):
         raise ValueError("采集记录与交互清单不匹配")
+    # Settle measured sources before any analogous material. Order must not affect transfer.
+    for key, record in observations.items():
+        if record["friction_source"] not in ("paired_candidate", "single_trial"):
+            continue
+        check = cal.slide_review(obs["sliding"][key])
+        if not check or not math.isclose(
+            check["raw_mu"], record["selected"]["friction"], rel_tol=1e-6
+        ):
+            raise ValueError(f"{key} 原始摩擦与滑动记录不匹配")
+        if check["adopt"]:
+            record["selected"]["friction"] = check["paired_median_mu"]
+        record["contact_review"] = check
+    interactions["notes"].append(
+        "sliding 保留原始读数。contact_review 交叉检查方向和行程，采用值见 selected。两种估计来自同组数据。"
+    )
     by_id = {r["dataset_id"]: r for r in observations.values()}
     table = []
     for o in data["objects"]:
@@ -235,6 +257,25 @@ def adapt(data, interactions):
                 "note": "仅一个相近物，保留低可信度。",
             }
         if phone:
+            if check := phone.get("contact_review"):
+                slide["contact_review"] = check
+                if check["adopt"]:
+                    changed["xhand_contact_friction"] = p["xhand_contact_friction"]
+                    p["xhand_contact_friction"] = {
+                        **p["xhand_contact_friction"],
+                        "kind": "paired_direction_travel",
+                        "value": slide["value"],
+                        "source": CONTACTS,
+                        "note": "方向与行程双方法逐组复核。仅限同种食指滑动。",
+                    }
+                    notes.append("采用两种配对方法的组中位数，单组留出只检查重复性。")
+                elif (
+                    check["xy_checked"] > 0
+                    and check["opposing_xy_count"] * 2 < check["xy_checked"]
+                ):
+                    notes.append(
+                        "多数往返在传感器平面上没有清晰反向。斜向受力可能影响估计。"
+                    )
             slide["trials"] = ev.friction_trials(slide, obs["sliding"][sid])
             stats = slide["trials"].get("selected") or {}
             if "group_loo_mae" in stats and phone["reference_friction"] is not None:
@@ -251,6 +292,14 @@ def adapt(data, interactions):
             )
         record = obs["press"].get(sid)
         trace = ev.press_trace(record) if record else None
+        if trace:
+            height = cal.height_record(record)
+            if height:
+                trace["plane_check"] = height
+                if (height["range_mm"] or 0) > 5:
+                    notes.append(
+                        "同一载荷下接触高度变化超过 5 mm。检查滚动、落点与残余形变。"
+                    )
         damage = ev.damage_review(i, p, reviews, events, trace)
         if phone and i not in data["phone_integration"]["unsplit_ids"]:
             mapping["benchmark_damage_N"][sid] = damage["original_N"]
@@ -322,6 +371,12 @@ def adapt(data, interactions):
         options = {"mass_kg": mass, "friction": slide["value"], "model": "rigid"}
         elastic = None
         if o["representation"] == "deformable_candidate":
+            transfer = {}
+            if i in priors:
+                if phone:
+                    raise ValueError("同类先验不能替换手机实物标定")
+                cal.transfer_material(p, changed, priors[i], transfer)
+                notes.append(priors[i]["note"])
             E = value(p, "young_modulus_kPa") * 1000
             nu = value(p, "poisson_ratio")
             if phone and (
@@ -334,10 +389,22 @@ def adapt(data, interactions):
                 "E_Pa": E,
                 "nu": nu,
                 "E_kind": p["young_modulus_kPa"]["kind"],
-                "nu_kind": "assumed",
+                **transfer,
+                "nu_kind": "class_compression_proxy" if transfer else "assumed",
+                "bulk_Pa": E / (3 * (1 - 2 * nu)),
+                "shear_Pa": E / (2 * (1 + nu)),
                 "nu_interval": p["poisson_ratio"].get("assumed_range"),
             }
             if phone:
+                if "unit_curve_mm_N_per_MPa" in f:
+                    if laws[sid]["mesh_sha256"] != g["sha256"]:
+                        raise ValueError("按压网格已变更，需要重新计算压入模板")
+                    law = cal.law_review(f, laws[sid], E)
+                    elastic["corotated_check"] = law
+                    if not law["full"]:
+                        notes.append(
+                            f"共旋压入模板仅解到约 {law['max_solved_N']:.2f} N，未覆盖完整拟合段。"
+                        )
                 pr = phone["press"]
                 summary = pr.get("summary", {})
                 elastic.update(
@@ -379,7 +446,10 @@ def adapt(data, interactions):
             if not phone:
                 elastic.update(
                     E_class_p05_p95_Pa=[
-                        1000 * float(c[k]) for k in ["E_p05_kPa", "E_p95_kPa"]
+                        1000
+                        * float(c[k])
+                        * transfer.get("nu_transfer", {}).get("E_scale", 1.0)
+                        for k in ["E_p05_kPa", "E_p95_kPa"]
                     ]
                 )
         if i == "056_tennis_ball":
@@ -449,6 +519,9 @@ def adapt(data, interactions):
                 phone["package_paths"]["tetrahedra_settings"] = path
                 phone["tetrahedra_settings_key"] = "tetrahedral_genesis"
         o["simulation_sha256"] = hashlib.sha256(source.read_bytes()).hexdigest()
+        contact_check = slide.get("contact_review", {})
+        law = (elastic or {}).get("corotated_check", {})
+        pressure = (trace or {}).get("plane_check", {})
         table.append(
             {
                 "id": i,
@@ -470,6 +543,11 @@ def adapt(data, interactions):
                 else value(p, "reference_friction"),
                 "mu_used": slide["value"],
                 "mu_kind": slide["kind"],
+                "mu_group_median": contact_check.get("raw_mu"),
+                "mu_crosscheck_groups": contact_check.get("common_groups"),
+                "mu_crosscheck_adopt": contact_check.get("adopt"),
+                "mu_lag_minus1": contact_check.get("lag_medians", [None, None])[0],
+                "mu_lag_plus1": contact_check.get("lag_medians", [None, None])[1],
                 "mu_group_count": slide.get("trials", {}).get("selected", {}).get("n"),
                 "mu_group_loo_mae": slide.get("trials", {})
                 .get("selected", {})
@@ -486,6 +564,14 @@ def adapt(data, interactions):
                 else None,
                 "E_selected_check_mae_mm": (elastic or {}).get("selected_check_mae_mm"),
                 "nu_assumed": options.get("nu"),
+                "nu_kind": (elastic or {}).get("nu_kind"),
+                "bulk_Pa": (elastic or {}).get("bulk_Pa"),
+                "shear_Pa": (elastic or {}).get("shear_Pa"),
+                "height_span_at_1p5N_mm": pressure.get("range_mm"),
+                "corotated_max_solved_N": law.get("max_solved_N"),
+                "corotated_full_support": law.get("full"),
+                "corotated_check_max_N": law.get("load_N", [None])[-1],
+                "corotated_mae_mm": law.get("mae_mm"),
                 "damage_low_N": value(p, "damage_force_N")[0],
                 "damage_high_N": value(p, "damage_force_N")[1],
                 "damage_kind": p["damage_force_N"]["kind"],
@@ -506,6 +592,9 @@ def adapt(data, interactions):
             for row in table
         )
     data["simulation_review"] = {
+        "profile_version": 4,
+        "compression_sources": str(REL / "compression_sources.json"),
+        "corotated_templates": str(REL / "corotated.json"),
         "observations": ev.OBS,
         "damage": ev.REVIEW_FILE,
         "settings": "asset_paths.genesis",
@@ -521,6 +610,7 @@ def sync_batch(interactions):
     summary = read(HERE / "parameters.json")
     for row in summary["objects"]:
         phone = interactions["objects"]["ph_" + row["name"].lower()]
+        row["mu_index"] = phone["selected"]["friction"]
         selection = phone.get("press_selection")
         if not selection:
             continue

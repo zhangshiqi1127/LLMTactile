@@ -13,8 +13,8 @@
   },
   "rigid_hand_friction": 0.7739622150072156,
   "fem_material": {
-    "E": 95701.7,
-    "nu": 0.48,
+    "E": 110810.53127598751,
+    "nu": 0.33,
     "rho": 957.4237496973395,
     "model": "linear_corotated",
     "friction_mu": 0.7487718878235944
@@ -40,8 +40,8 @@
     },
     "rigid_hand_friction": 0.7739622150072156,
     "fem_material": {
-      "E": 95701.7,
-      "nu": 0.48,
+      "E": 110810.53127598751,
+      "nu": 0.33,
       "rho": 957.5424373889327,
       "model": "linear_corotated",
       "friction_mu": 0.7487718878235944
@@ -105,28 +105,53 @@
     "static_friction": null,
     "table_friction": null,
     "elastic": {
-      "E_Pa": 95701.7,
-      "nu": 0.48,
-      "E_kind": "class_estimate_from_measurement",
-      "nu_kind": "assumed",
-      "nu_interval": null,
+      "E_Pa": 110810.53127598751,
+      "nu": 0.33,
+      "E_kind": "constant_contact_compliance",
+      "nu_transfer": {
+        "ids": [
+          "new_06"
+        ],
+        "nu_span": [
+          0.26,
+          0.4
+        ],
+        "hold_reduced": true,
+        "url": "https://jurnal.fp.unila.ac.id/index.php/JTP/article/view/12670",
+        "note": "取 36 颗完整番茄初期横向与轴向应变比范围的中点。它包含果皮和腔体的贡献，仅供等效实体模型使用。",
+        "original_nu": 0.48,
+        "original_E_Pa": 95701.7,
+        "E_scale": 1.1578742203742203
+      },
+      "nu_kind": "class_compression_proxy",
+      "bulk_Pa": 108637.77576077207,
+      "shear_Pa": 41658.094464656955,
+      "nu_interval": [
+        0.26,
+        0.4
+      ],
       "E_class_p05_p95_Pa": [
-        65798.1,
-        132312.0
+        76185.92373960499,
+        153200.65384615384
       ]
     },
     "press_trace": null,
     "damage_review": {
       "criterion": "明显压烂或破皮",
       "source": "docs/dataset_48_nominal_parameter_review_v9.json",
-      "basis": "scenario",
+      "basis": "context_only",
       "measured": false,
       "original_N": [
         5,
         20
       ],
-      "notes": "沿用旧版单接触区域经验范围。不是对应实物实测，几何改变后需要复核。",
-      "literature": [],
+      "notes": "整果大面积压缩载荷不能替代指端局部压伤力。维持原单接触范围。",
+      "literature": [
+        {
+          "url": "https://www.mdpi.com/2077-0472/13/9/1831",
+          "condition": "整果临界压缩约 42–45 N，临界压强约 138–146 kPa。未按未知接触面积折算。"
+        }
+      ],
       "range_N": [
         5,
         20
@@ -148,6 +173,8 @@
       ],
       "size_ratio_if_mean_density": 0.9980384600147993
     },
-    "review": []
+    "review": [
+      "取 36 颗完整番茄初期横向与轴向应变比范围的中点。它包含果皮和腔体的贡献，仅供等效实体模型使用。"
+    ]
   }
 }

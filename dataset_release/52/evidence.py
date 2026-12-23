@@ -61,10 +61,17 @@ def friction_trials(slide, batches):
         m = contact_stats([x["mu"] for x in batches])
         if (
             not m
-            or not np.isclose(m["median"], slide["value"])
+            or not np.isclose(
+                m["median"],
+                slide.get("contact_review", {}).get("raw_mu", slide["value"]),
+            )
             or m["n"] != slide["groups"]
         ):
             raise ValueError("摩擦统计与原始记录不一致")
+        check = slide.get("contact_review") or {}
+        expected = check.get("paired_median_mu") if check.get("adopt") else m["median"]
+        if not np.isclose(slide["value"], expected):
+            raise ValueError("采用值与摩擦筛选不一致")
         out["selected"] = m
     return out
 
@@ -222,6 +229,8 @@ def damage_review(i, p, records, events, trace):
         .replace("；", "。"),
         "literature": evidence.get("literature", []),
     }
+    if out["literature"]:
+        out["basis"] = "context_only"
     if i in events:
         event = events[i]
         out.update(

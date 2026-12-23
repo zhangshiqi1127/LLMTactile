@@ -6,7 +6,7 @@
 </style>
 <main>
 <header><strong>物理参数依据　/　52 件物体</strong><div><a href="../../docs_progress/index.html#dataset-52">等比例图库</a>　<a href="simulation.csv">下载总表</a></div></header>
-<nav><select id="filter" aria-label="筛选"><option>全部物体</option><option>手机重建</option><option>仿真来源</option><option>可变形候选</option><option>有按压记录</option><option>有损伤事件或文献</option></select><select id="pick" aria-label="选择物体"></select><button id="prev">上一件</button><button id="next">下一件</button></nav>
+<nav><select id="filter" aria-label="筛选"><option>全部物体</option><option>手机重建</option><option>仿真来源</option><option>可变形候选</option><option>有按压记录</option><option>有损伤事件或文献</option><option>摩擦复核后采用</option><option>同类压缩参考</option><option>共旋模型覆盖不足</option></select><select id="pick" aria-label="选择物体"></select><button id="prev">上一件</button><button id="next">下一件</button></nav>
 <div class="layout"><aside id="asset"></aside><div class="stack"><section id="contact"></section><section id="press"></section><section id="failure"></section></div></div>
 <p class="foot">这里展示单件资产的证据。静摩擦、桌面接触和真实永久损伤阈值尚未独立标定。训练时的随机化和原 15 件基准设置另行保留。</p></main>
 <script>
@@ -16,7 +16,7 @@ esc=s=>String(s).replaceAll('&','&amp;').replaceAll('<','&lt;').replaceAll('>','
 metric=(k,v)=>'<div><small>'+k+'</small><div class="value">'+v+'</div></div>',
 heading=(title,kind,warm=true)=>'<div class="line"><h2>'+title+'</h2><span class="tag '+(warm?'warm':'')+'">'+kind+'</span></div>',
 dot=(color,label)=>'<span class="dot" style="background:'+color+'"></span>'+label;
-const filters=[()=>true,r=>r.sid,r=>!r.sid,r=>r.material,r=>r.trace,r=>r.damage.basis!=='scenario'];
+const filters=[()=>true,r=>r.sid,r=>!r.sid,r=>r.material,r=>r.trace,r=>r.damage.basis!=='scenario',r=>r.slide.contact_review?.adopt,r=>r.material?.nu_transfer,r=>r.material?.corotated_check?.full===false];
 let current=[];
 function list(id){
  current=rows.filter(filters[$('filter').selectedIndex]);
@@ -32,8 +32,18 @@ function friction(r){
  const hi=Math.ceil(Math.max(a.value,...r.pairs.map(x=>x.mu))*4)/4+.25;
  s+='<div class="bar"><span>0</span><span style="right:0">'+hi+'</span><em style="left:'+100*a.value/hi+'%"></em>'+r.pairs.map((p,k)=>'<i style="top:'+(25+11*((k%3)-1))+'px;left:'+100*p.mu/hi+'%" title="'+p.dataset+' · μ '+fmt(p.mu)+'"></i>').join('')+'</div><p>'+dot('#166c65','每点一组往返')+'　<span class="warning">虚线为采用值</span></p>';
  for(const [k,g] of Object.entries(a.trials.per_record))s+='<p>'+esc(k)+'　'+g.n+' 组 · 中位数 '+fmt(g.median)+(g.n>1?' · 范围 '+range(g.span,3):'')+'</p>';
- if(m?.group_loo_mae!=null)s+='<p>每次留出一组，用其余组的中位数预测。平均绝对误差 <b>'+fmt(m.group_loo_mae)+'</b>'+(m.reference_mae==null?'':'，旧参考 '+fmt(m.reference_mae))+'。仅衡量筛选后各组的一致性。</p>';
+ if(m?.group_loo_mae!=null)s+='<p>原始分组每次留出一组，用其余组的中位数预测。平均绝对误差 <b>'+fmt(m.group_loo_mae)+'</b>'+(m.reference_mae==null?'':'，旧参考 '+fmt(m.reference_mae))+'。仅衡量筛选后各组的一致性。</p>';
  if(!m)s+='<p class="warning">两批结果冲突，未合并成单个实测值。</p>'
+ const v=a.contact_review;
+ if(v){
+ if(v.adopt)s+='<p><b>采用双方法估计</b>　原 μ '+fmt(v.raw_mu)+' → '+fmt(a.value)+'。方向和行程来自同一批记录。</p>';
+ s+='<details'+(v.adopt?' open':'')+'><summary>接触位置与时间偏移复核</summary><p>时间偏移 −1 / +1 帧时，原估计方法的中位数为 '+v.lag_medians.map(x=>fmt(x)).join(' / ')+'。往返压力中心间距中位数 '+fmt(v.cop_gap_median_mm,2)+' mm，平面反向 '+v.opposing_xy_count+' / '+v.xy_checked+' 组。</p>';
+ if(v.apparent_normal_N)s+='<p>表观法向力最小、中位、最大值为 '+v.apparent_normal_N.map(x=>fmt(x,2)).join(' / ')+' N。</p>';
+ s+='<p>两种方法共同覆盖 '+v.common_groups+' 组。';
+ if(v.old_mae)s+='其中压力中心相距不超过 3 mm 的有 '+v.close_groups+' 组。逐组留出的平均绝对误差如下。<br>方向法　'+fmt(v.old_mae[0])+' → '+fmt(v.new_mae[0])+'<br>行程法　'+fmt(v.old_mae[1])+' → '+fmt(v.new_mae[1]);
+ else s+='数量或占比不足，保留原值。';
+ s+='</p></details>'
+ }
  }else if(a.donors){
  s+='<p>'+a.family+'。对每件参考物只计一次，取中位数。仅作初值。</p><p>'+Object.entries(a.donors).map(([id,v])=>'<a href="#'+rows.find(x=>x.sid===id).id+'">'+esc(rows.find(x=>x.sid===id).name)+'</a> '+fmt(v)).join('　')+'</p>';
  }else s+='<p>缺少可直接采用的食指往返证据，保留来源和假设供复核。</p>';
@@ -54,28 +64,41 @@ function material(r){
  const m=r.material, c=m?.reference_check,t=r.trace;
  const scale=m?.E_Pa>=1e6?1e6:1000,unit=scale===1e6?' MPa':' kPa';
  let s=heading('02　按压与形变',!m?'刚体':c?'低载按压':'材料参考',!!m&&!c);
- if(m)s+='<div class="metrics">'+metric('等效 E ·'+unit,fmt(m.E_Pa/scale,2))+metric('假设 ν',fmt(m.nu,2))+'</div>';
+ if(m)s+='<div class="metrics">'+metric('等效 E ·'+unit,fmt(m.E_Pa/scale,2))+metric(m.nu_transfer?'同类参考 ν':'假设 ν',fmt(m.nu,3))+'</div>';
  if(c){
  const y=c.adopt?c.candidate_mm:c.original_mm;
- s+=plot(c.load_N,[[c.check_mm,'#14675f','第三轮记录'],[y,'#cb6225','采用模型 · 扣共享参考']]);
+ s+=plot(c.load_N,[[c.check_mm,'#14675f','第三轮记录'],[y,'#cb6225','原压入拟合 · 扣共享参考']]);
  s+='<p>'+ (c.adopt?'更新':'保留原值')+'。原 E '+fmt(c.original_Pa/scale,2)+unit+'，候选 '+fmt(c.candidate_Pa/scale,2)+unit+'。第三轮两种假设的平均绝对误差如下。</p><p>不扣参考　'+fmt(c.original_check_mae_mm[0])+' → '+fmt(c.candidate_check_mae_mm[0])+' mm<br>扣共享参考　'+fmt(c.original_check_mae_mm[1])+' → '+fmt(c.candidate_check_mae_mm[1])+' mm</p>';
  s+='<details><summary>筛选规则与敏感性</summary><p>'+esc(c.note)+'</p><p>E 变化跨度 '+range(c.sensitivity_Pa.map(v=>v/scale))+unit+'。'+(c.history_dependent?'重复按压状态变化，禁止自动替换。':'')+'</p></details>'
  }else if(m?.E_class_p05_p95_Pa)s+='<p>同类果蔬的 E 第 5 至 95 百分位为 '+range(m.E_class_p05_p95_Pa.map(v=>v/1000))+' kPa。未对这个实例按压。</p>';
- else if(m)s+='<p>沿用材料预设，缺少本件按压记录。</p>';
+ else if(m)s+='<p>缺少本件按压记录，保留轴向刚度预设。</p>';
  else s+='<p>当前按刚体建模，未赋予 E 和 ν。</p>';
+ const u=m?.nu_transfer,l=m?.corotated_check;
+ if(u){
+ s+='<p><a href="'+esc(u.url)+'">查阅同类压缩研究</a>　ν 从 '+fmt(u.original_nu)+' 调至 '+fmt(m.nu)+'。'+esc(u.note)+'</p>';
+ if(u.hold_reduced)s+='<p>保持 E/(1−ν²) 不变，E 从 '+fmt(u.original_E_Pa/scale,2)+' 调至 '+fmt(m.E_Pa/scale,2)+unit+'。此处为模型换算。</p>'
+ }
+ if(l){
+ s+='<p><b>共旋压入复核</b>　1–3 N 内覆盖 '+l.points+' / '+l.required+' 个载荷点。模板最高解到 '+fmt(l.max_solved_N,2)+' N，不能据此推断损伤力。</p>';
+ if(l.load_N)s+='<details open><summary>在 '+range([l.load_N[0],l.load_N.at(-1)])+' N 内对比第三轮</summary>'+plot(l.load_N,[[l.check_mm,'#14675f','第三轮记录'],[l.predicted_mm,'#4467b0','共旋模型']])+'<p>相同载荷点下，原模型与共旋模型的平均绝对误差分别为 '+fmt(l.original_law_mae_mm)+' 和 '+fmt(l.mae_mm)+' mm。基准点不计入误差。</p></details>';
+ else s+='<p>有效载荷点不足，未计算误差。</p>'
+ }
  if(t){
+ const h=t.plane_check;
+ if(h)s+='<p>以硬桌面为参照，1.5 N 下各轮相对高度为 '+h.heights_mm.map(x=>fmt(x,2)).join(' / ')+' mm。'+(h.range_mm==null?'':'跨度 '+fmt(h.range_mm,2)+' mm。')+'落点、滚动和残余形变都可能影响读数。</p>';
  if(!c&&t.load_N)s+=plot(t.load_N,[[t.fit_mean_travel_mm,'#14675f','前两轮平均指端行程']]);
  s+='<p>记录峰值 '+t.cycle_peak_N.map(x=>fmt(x,2)).join(' / ')+' N。'+esc(t.note)+'</p>'
  }
  return s
 }
 function render(){
- let r=current[$('pick').selectedIndex],d=r.damage;
+ const r=current[$('pick').selectedIndex];
  if(!r)return;
+ const d=r.damage;
  if(location.hash.slice(1)!==r.id)history.replaceState(null,'','#'+r.id);
  $('asset').innerHTML='<img alt="与机械手等比例对照" src="../../docs_progress/img/dataset_52/'+r.img+'"><div class="details"><small>'+(r.sid?'手机重建':'仿真来源')+'　/　'+r.id+'</small><h1>'+esc(r.name)+'</h1><dl><dt>尺寸</dt><dd>'+r.bbox+' mm</dd><dt>质量</dt><dd>'+r.mass+' g</dd><dt>等效密度</dt><dd>'+r.rho+' kg/m³</dd></dl><a href="simulation/'+r.id+'.json">逐件配置 JSON</a>'+r.review.map(x=>'<p>'+esc(x)+'</p>').join('')+'</div>';
  $('contact').innerHTML=friction(r);$('press').innerHTML=material(r);
- const tag={scenario:'仿真假设',visible_fracture:'已见断裂',buckling_recovered:'折弯后回弹',suspected_set:'疑似残余形变',class_test:'同类实验',literature_scenario:'文献情景'};
+ const tag={context_only:'相关研究',scenario:'仿真假设',visible_fracture:'已见断裂',buckling_recovered:'折弯后回弹',suspected_set:'疑似残余形变',class_test:'同类实验',literature_scenario:'文献情景'};
  $('failure').innerHTML=heading('03　损伤力',tag[d.basis])+'<div class="metrics">'+metric('仿真范围 · N',d.range_N.join(' – '))+(String(d.range_N)!==String(d.original_N)?metric('原范围 · N',d.original_N.join(' – ')):'')+'</div><b>'+esc(d.criterion)+'</b><p>'+esc(d.notes)+'</p>'+(d.event_frame?'<p>首个可见变化在第 '+d.event_frame+' 帧。先前、临近和变化窗口的单指三帧持续力分别为 '+Object.values(d.three_frame_single_digit_N).join(' / ')+' N。真机采样率 '+d.fps+' Hz。</p>':'')+d.literature.map((x,j)=>'<article><a href="'+esc(x.url)+'">查阅研究 '+(j+1)+'</a><p>'+esc(x.condition)+'</p></article>').join('')
 }
 $('pick').onchange=render;$('filter').onchange=()=>list(location.hash.slice(1));$('next').onclick=()=>move(1);$('prev').onclick=()=>move(-1);

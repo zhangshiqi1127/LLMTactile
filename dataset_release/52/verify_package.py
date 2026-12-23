@@ -103,11 +103,18 @@ def check_profiles(data, contacts):
     import copy
     import csv
 
+    import calibration as cal
     import evidence as ev
     import mujoco
     import numpy as np
 
     obs = ev.read(ev.OBS)
+    laws = read(HERE / "corotated.json")
+    assert set(laws) == {
+        s
+        for s, v in obs["press"].items()
+        if "unit_curve_mm_N_per_MPa" in v.get("fit", {})
+    }
     geometry = read(HERE / "mass_properties.json")
     heldout = {r["id"] for r in read(ROOT / "docs/dataset_phone15_split.json")["test"]}
     by_id = {r["dataset_id"]: r for r in contacts["objects"].values()}
@@ -186,8 +193,24 @@ def check_profiles(data, contacts):
                 for k, v in trial["selected"].items():
                     assert v == stored["selected"][k]
             if sid in obs["press"]:
-                assert info["press_trace"] == ev.press_trace(obs["press"][sid])
+                record = obs["press"][sid]
+                trace = ev.press_trace(record)
+                if height := cal.height_record(record):
+                    trace["plane_check"] = height
+                assert info["press_trace"] == trace
+            if "contact_review" in r:
+                assert (
+                    r["contact_review"]
+                    == cal.slide_review(obs["sliding"][sid])
+                    == info["contact_index"]["contact_review"]
+                )
             if info["elastic"]:
+                if "unit_curve_mm_N_per_MPa" in record["fit"]:
+                    assert laws[sid]["mesh_sha256"] == g["sha256"]
+                    check = cal.law_review(
+                        record["fit"], laws[sid], r["selected"]["E_Pa"]
+                    )
+                    assert check == info["elastic"]["corotated_check"]
                 selected = r["press_selection"]
                 result = ev.material_analysis(
                     obs["press"][sid]["fit"],
@@ -213,6 +236,15 @@ def check_profiles(data, contacts):
             fem = tet["fem_material"]
             assert math.isclose(fem["rho"] * g["tet_volume_m3"], mass)
             assert math.isclose(fem["E"] * 0.001, p["young_modulus_kPa"]["value"])
+            mat = info["elastic"]
+            assert mat["nu"] == fem["nu"] and mat["E_Pa"] == fem["E"]
+            assert math.isclose(mat["shear_Pa"] * 2 * (1 + mat["nu"]), fem["E"])
+            assert math.isclose(mat["bulk_Pa"] * 3 * (1 - 2 * mat["nu"]), fem["E"])
+            if (source := mat.get("nu_transfer")) and source["hold_reduced"]:
+                assert math.isclose(
+                    mat["E_Pa"] / (1 - mat["nu"] ** 2),
+                    source["original_E_Pa"] / (1 - source["original_nu"] ** 2),
+                )
             assert fem["nu"] == p["poisson_ratio"]["value"] and 0 <= fem["nu"] < 0.5
             assert math.isclose(
                 (fem["friction_mu"] * tet["hand_coup_friction"]) ** 0.5, mu
@@ -348,6 +380,8 @@ def export(data, target):
             BASE / "phone_damage.json",
             HERE / "observations.json",
             HERE / "damage_evidence.json",
+            HERE / "compression_sources.json",
+            HERE / "corotated.json",
             HERE / "evidence.html",
             HERE / "mass_properties.json",
             ROOT / "docs_progress/index.html",

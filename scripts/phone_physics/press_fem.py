@@ -14,11 +14,43 @@ from .elastic import proxy, stiffness
 
 
 @njit(cache=True)
-def energy(x, t, inv, vol, mu, lam, tri, bary, weight, radius, center, penalty):
-    """Compressible neo-Hookean solid, frictionless plane and spherical probe."""
+def rotation_in_place(F, R, cof):
+    """Polar factor for positive det F. Scaled Newton iteration on 3x3 matrices."""
+    for i in range(3):
+        for j in range(3):
+            R[i, j] = F[i, j]
+    for _ in range(10):
+        norm2 = inv2 = 0.0
+        for i in range(3):
+            for j in range(3):
+                a, b, c, d = (i + 1) % 3, (i + 2) % 3, (j + 1) % 3, (j + 2) % 3
+                cof[i, j] = R[a, c] * R[b, d] - R[a, d] * R[b, c]
+                norm2 += R[i, j] ** 2
+                inv2 += cof[i, j] ** 2
+        det = R[0, 0] * cof[0, 0] + R[0, 1] * cof[0, 1] + R[0, 2] * cof[0, 2]
+        if not det > 0:
+            return False
+        gamma = np.sqrt(np.sqrt(inv2 / norm2) / det)
+        delta = 0.0
+        for i in range(3):
+            for j in range(3):
+                r = 0.5 * (gamma * R[i, j] + cof[i, j] / (gamma * det))
+                delta += (r - R[i, j]) ** 2
+                R[i, j] = r
+        if delta < 1e-22:
+            return True
+    return False
+
+
+@njit(cache=True)
+def energy(
+    x, t, inv, vol, mu, lam, tri, bary, weight, radius, center, penalty, corotated=False
+):
+    """Neo-Hookean or corotated solid, frictionless plane and spherical probe."""
     grad = np.zeros_like(x)
     F = np.empty((3, 3))
     C = np.empty((3, 3))
+    R = np.empty((3, 3))
     value = 0.0
     min_j = 1.0
     for k in range(len(t)):
@@ -38,12 +70,30 @@ def energy(x, t, inv, vol, mu, lam, tri, bary, weight, radius, center, penalty):
         if J <= 0.01:
             return np.inf, grad, 0.0, 0.0, J
         min_j = min(min_j, J)
-        logj = np.log(J)
-        value += vol[k] * (-mu * logj + 0.5 * lam * logj**2 - 1.5 * mu)
+        if corotated:
+            # R.T @ F is symmetric. Exactly the minimized linear_corotated
+            # energy in Genesis, for a current (not lagged) polar rotation.
+            if not rotation_in_place(F, R, C):
+                return np.inf, grad, 0.0, 0.0, J
+            tr = -3.0
+            diff = 0.0
+            for i in range(3):
+                for j in range(3):
+                    tr += R[i, j] * F[i, j]
+                    diff += (F[i, j] - R[i, j]) ** 2
+            value += vol[k] * (mu * diff + 0.5 * lam * tr * tr)
+        else:
+            logj = np.log(J)
+            value += vol[k] * (-mu * logj + 0.5 * lam * logj**2 - 1.5 * mu)
         for i in range(3):
             for j in range(3):
-                value += 0.5 * mu * vol[k] * F[i, j] ** 2
-                stress = vol[k] * (mu * F[i, j] + (lam * logj - mu) * C[i, j] / J)
+                if corotated:
+                    stress = vol[k] * (
+                        2 * mu * (F[i, j] - R[i, j]) + lam * tr * R[i, j]
+                    )
+                else:
+                    value += 0.5 * mu * vol[k] * F[i, j] ** 2
+                    stress = vol[k] * (mu * F[i, j] + (lam * logj - mu) * C[i, j] / J)
                 for p in range(3):
                     h = stress * inv[k, p, j]
                     grad[t[k, p + 1], i] += h
@@ -123,7 +173,17 @@ def _equilibrium(u, objective, precondition):
     )
 
 
-def template(mesh, nu, radius_mm, offset_mm=(0.0, 0.0), penalty=3.0, depths=None):
+def template(
+    mesh,
+    nu,
+    radius_mm,
+    offset_mm=(0.0, 0.0),
+    penalty=3.0,
+    depths=None,
+    *,
+    corotated=False,
+    valid_prefix=False,
+):
     """Constrain mean transverse translation and mean rotation, allow vertical motion."""
     import tetgen
 
@@ -182,6 +242,7 @@ def template(mesh, nu, radius_mm, offset_mm=(0.0, 0.0), penalty=3.0, depths=None
     rows = []
     if depths is None:
         depths = np.r_[0.25, 0.5, 1.0, np.arange(1.5, 16.1, 0.5)]
+    stop = None
     for depth in depths:
         center = np.r_[offset_mm, start - depth]
 
@@ -199,6 +260,7 @@ def template(mesh, nu, radius_mm, offset_mm=(0.0, 0.0), penalty=3.0, depths=None
                 radius_mm,
                 center,
                 penalty,
+                corotated,
             )
             return e, project(g.ravel()), top, bottom, j
 
@@ -213,11 +275,21 @@ def template(mesh, nu, radius_mm, offset_mm=(0.0, 0.0), penalty=3.0, depths=None
         def precondition(g, M=M):
             return project(M.solve(g))
 
-        u, top, base, j, steps = _equilibrium(u, objective, precondition)
+        try:
+            u, top, base, j, steps = _equilibrium(u, objective, precondition)
+            if rows and top <= rows[-1][1]:
+                raise ValueError("有限元反力非单调")
+        except ValueError as err:
+            if not valid_prefix or not rows:
+                raise
+            stop = {"depth_mm": float(depth), "reason": str(err)}
+            break
         rows.append([float(depth), float(top), float(base), float(j), int(steps)])
     if np.any(np.diff(np.asarray(rows)[:, 1]) <= 0):
         raise ValueError("有限元反力非单调")
     return {
+        **({"stop": stop} if valid_prefix else {}),
+        **({"law": "linear_corotated"} if corotated else {}),
         "nu": nu,
         "radius_mm": float(radius_mm),
         "offset_mm": list(offset_mm),

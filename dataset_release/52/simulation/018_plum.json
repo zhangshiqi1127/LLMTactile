@@ -13,8 +13,8 @@
   },
   "rigid_hand_friction": 0.7739622150072156,
   "fem_material": {
-    "E": 87780.7,
-    "nu": 0.48,
+    "E": 107269.47537006236,
+    "nu": 0.244,
     "rho": 1055.0452191664222,
     "model": "linear_corotated",
     "friction_mu": 0.7487718878235944
@@ -40,8 +40,8 @@
     },
     "rigid_hand_friction": 0.7739622150072156,
     "fem_material": {
-      "E": 87780.7,
-      "nu": 0.48,
+      "E": 107269.47537006236,
+      "nu": 0.244,
       "rho": 1055.045227423884,
       "model": "linear_corotated",
       "friction_mu": 0.7487718878235944
@@ -105,28 +105,53 @@
     "static_friction": null,
     "table_friction": null,
     "elastic": {
-      "E_Pa": 87780.7,
-      "nu": 0.48,
-      "E_kind": "class_estimate_from_measurement",
-      "nu_kind": "assumed",
-      "nu_interval": null,
+      "E_Pa": 107269.47537006236,
+      "nu": 0.244,
+      "E_kind": "constant_contact_compliance",
+      "nu_transfer": {
+        "ids": [
+          "018_plum"
+        ],
+        "nu_span": [
+          0.187,
+          0.301
+        ],
+        "hold_reduced": true,
+        "url": "https://thaiagj.org/images/stories/Journal_online/2013/2/05-tj-agr-0413-46-p95-101.pdf#page=6",
+        "note": "取 3 个品种表观形变比均值范围的中点。文中公式和表格有局限，仅作同类先验，不能据此区分具体品种。",
+        "original_nu": 0.48,
+        "original_E_Pa": 87780.7,
+        "E_scale": 1.222016632016632
+      },
+      "nu_kind": "class_compression_proxy",
+      "bulk_Pa": 69836.89802738435,
+      "shear_Pa": 43114.7409043659,
+      "nu_interval": [
+        0.187,
+        0.301
+      ],
       "E_class_p05_p95_Pa": [
-        84596.7,
-        130911.0
+        103378.5744137214,
+        159975.4193139293
       ]
     },
     "press_trace": null,
     "damage_review": {
       "criterion": "明显压伤或破皮",
       "source": "docs/dataset_48_nominal_parameter_review_v9.json",
-      "basis": "scenario",
+      "basis": "context_only",
       "measured": false,
       "original_N": [
         4,
         16
       ],
-      "notes": "沿用旧版单接触区域经验范围。不是对应实物实测，几何改变后需要复核。",
-      "literature": [],
+      "notes": "同类整果破裂的测量终点晚于局部压伤，保留原范围。",
+      "literature": [
+        {
+          "url": "https://thaiagj.org/images/stories/Journal_online/2013/2/05-tj-agr-0413-46-p95-101.pdf#page=6",
+          "condition": "3 个品种的整果破裂载荷均值跨 29–73 N。"
+        }
+      ],
       "range_N": [
         4,
         16
@@ -148,6 +173,8 @@
       ],
       "size_ratio_if_mean_density": 0.9963757862386257
     },
-    "review": []
+    "review": [
+      "取 3 个品种表观形变比均值范围的中点。文中公式和表格有局限，仅作同类先验，不能据此区分具体品种。"
+    ]
   }
 }

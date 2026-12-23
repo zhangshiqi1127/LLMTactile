@@ -1,7 +1,7 @@
 {
-  "version": 7,
+  "version": 8,
   "calibrated": false,
-  "manifest_sha256": "be94fce7b893d053d032e26e2a8ea93868ad06c42e146db7d371339bbf37d5fd",
+  "manifest_sha256": "986936361f808287cfe920ee68c295f23dab2d83c4f017d6acb51643af432522",
   "friction_interface": "XHand index",
   "press_batches": [
     "1221_press_index",
@@ -17,7 +17,8 @@
     "食指滑动按局部多组或逐组留出筛选。近似持平时优先采用多组估计，位移加权须通过同一目标对照。豆腐两组、薯片间歇接触单列试用。未标定静摩擦和桌面摩擦。",
     "E 为条件等效值。ν 沿用假设。第三轮用于筛选，无独立外部验证。",
     "新增批次以食指方向配对，玩具仅一组暂用。模型均为候选值，原始拟合见各 physics.json。路径以仓库根目录为准。",
-    "以 selected 和逐件仿真配置为当前值。press 保留原始拟合。press_selection 记录指端参考敏感性与第三轮筛选。"
+    "以 selected 和逐件仿真配置为当前值。press 保留原始拟合。press_selection 记录指端参考敏感性与第三轮筛选。",
+    "sliding 保留原始读数。contact_review 交叉检查方向和行程，采用值见 selected。两种估计来自同组数据。"
   ],
   "objects": {
     "ph_mug": {
@@ -243,6 +244,18 @@
         "model": "rigid",
         "mass_kg": 0.3676,
         "friction": 0.5140234269040571
+      },
+      "contact_review": {
+        "raw_mu": 0.5140234269040571,
+        "lag_medians": [
+          0.5019429868229538,
+          0.5248444353534452
+        ],
+        "cop_gap_median_mm": 1.5270576159776847,
+        "opposing_xy_count": 0,
+        "xy_checked": 0,
+        "adopt": false,
+        "common_groups": 0
       }
     },
     "ph_bulb": {
@@ -506,6 +519,18 @@
         "model": "rigid",
         "mass_kg": 0.02105,
         "friction": 0.446441498615302
+      },
+      "contact_review": {
+        "raw_mu": 0.446441498615302,
+        "lag_medians": [
+          0.4550236629800628,
+          0.46160135251984297
+        ],
+        "cop_gap_median_mm": 0.31957876436157523,
+        "opposing_xy_count": 0,
+        "xy_checked": 0,
+        "adopt": false,
+        "common_groups": 0
       }
     },
     "ph_banana": {
@@ -746,6 +771,39 @@
         "mass_kg": 0.12996,
         "friction": 0.9025096463506825
       },
+      "contact_review": {
+        "raw_mu": 0.9025096463506825,
+        "lag_medians": [
+          0.8415662205244041,
+          1.0000036402808385
+        ],
+        "cop_gap_median_mm": 10.092574358835856,
+        "opposing_xy_count": 6,
+        "xy_checked": 6,
+        "adopt": false,
+        "apparent_normal_N": [
+          2.6925988149058693,
+          3.0146791846217407,
+          3.7523904945226154
+        ],
+        "common_groups": 6,
+        "common_gap_mm": 10.092574358835856,
+        "paired_median_mu": 0.9082626467291117,
+        "close_groups": 0,
+        "close_median_mu": null,
+        "target_order": [
+          "direction",
+          "travel"
+        ],
+        "old_mae": [
+          0.23657444614241327,
+          0.09363547368825835
+        ],
+        "new_mae": [
+          0.3051156644391802,
+          0.14513382952853326
+        ]
+      },
       "damage_source": "literature_scenario"
     },
     "ph_apple": {
@@ -911,6 +969,18 @@
         "model": "rigid",
         "mass_kg": 0.2048,
         "friction": 0.7557831366693976
+      },
+      "contact_review": {
+        "raw_mu": 0.7557831366693976,
+        "lag_medians": [
+          0.7623387823005952,
+          0.7637341161562414
+        ],
+        "cop_gap_median_mm": 1.0820560831148227,
+        "opposing_xy_count": 0,
+        "xy_checked": 0,
+        "adopt": false,
+        "common_groups": 0
       },
       "damage_source": "literature_scenario"
     },
@@ -1167,6 +1237,23 @@
         "model": "rigid",
         "mass_kg": 0.13485,
         "friction": 0.8999395074697378
+      },
+      "contact_review": {
+        "raw_mu": 0.8999395074697378,
+        "lag_medians": [
+          0.8999395074697378,
+          0.9055994725379175
+        ],
+        "cop_gap_median_mm": 2.431367631536257,
+        "opposing_xy_count": 3,
+        "xy_checked": 3,
+        "adopt": false,
+        "apparent_normal_N": [
+          2.318119746720524,
+          2.9436511631527047,
+          3.1773533810918546
+        ],
+        "common_groups": 2
       }
     },
     "ph_kiwifruit": {
@@ -1188,8 +1275,8 @@
         41.49583455804064
       ],
       "damage_force_N": [
-        5.0,
-        20.0
+        5,
+        25
       ],
       "deformation_limit_pct": null,
       "reference_friction": 0.62,
@@ -1385,7 +1472,8 @@
         "model": "rigid",
         "mass_kg": 0.10758,
         "friction": 0.62
-      }
+      },
+      "damage_source": "literature_scenario"
     },
     "ph_icecream_cone": {
       "name": "icecream_cone",
@@ -1609,7 +1697,40 @@
       "selected": {
         "model": "rigid",
         "mass_kg": 0.006,
-        "friction": 0.8695598570945016
+        "friction": 0.9334267107773004
+      },
+      "contact_review": {
+        "raw_mu": 0.8695598570945016,
+        "lag_medians": [
+          0.7224539824204621,
+          0.8692476748164091
+        ],
+        "cop_gap_median_mm": 3.433993245461356,
+        "opposing_xy_count": 10,
+        "xy_checked": 10,
+        "adopt": true,
+        "apparent_normal_N": [
+          2.7811728908967295,
+          3.3560117891318053,
+          4.643536856838244
+        ],
+        "common_groups": 8,
+        "common_gap_mm": 2.554001550496568,
+        "paired_median_mu": 0.9334267107773004,
+        "close_groups": 5,
+        "close_median_mu": 0.9247590196609377,
+        "target_order": [
+          "direction",
+          "travel"
+        ],
+        "old_mae": [
+          0.14813409679614442,
+          0.17473057690539467
+        ],
+        "new_mae": [
+          0.14087481848597708,
+          0.13447813239469492
+        ]
       }
     },
     "ph_shampoo_bottle": {
@@ -1756,6 +1877,23 @@
         "model": "rigid",
         "mass_kg": 0.0963,
         "friction": 0.3586901170487292
+      },
+      "contact_review": {
+        "raw_mu": 0.3586901170487292,
+        "lag_medians": [
+          0.3516493283197277,
+          0.36448372149905683
+        ],
+        "cop_gap_median_mm": 5.522069798106015,
+        "opposing_xy_count": 0,
+        "xy_checked": 4,
+        "adopt": false,
+        "apparent_normal_N": [
+          10.788202283871264,
+          12.522523930561317,
+          14.071093612732298
+        ],
+        "common_groups": 2
       }
     },
     "ph_pencil_case": {
@@ -1935,6 +2073,39 @@
         "model": "rigid",
         "mass_kg": 0.11588,
         "friction": 0.42079786651042594
+      },
+      "contact_review": {
+        "raw_mu": 0.42079786651042594,
+        "lag_medians": [
+          0.4092749699172412,
+          0.4237424597739399
+        ],
+        "cop_gap_median_mm": 1.6599357648071704,
+        "opposing_xy_count": 6,
+        "xy_checked": 6,
+        "adopt": false,
+        "apparent_normal_N": [
+          10.484517701617673,
+          11.097661749919297,
+          14.353286769582569
+        ],
+        "common_groups": 6,
+        "common_gap_mm": 1.6599357648071704,
+        "paired_median_mu": 0.41115145039847334,
+        "close_groups": 6,
+        "close_median_mu": 0.41115145039847334,
+        "target_order": [
+          "direction",
+          "travel"
+        ],
+        "old_mae": [
+          0.05396200844369103,
+          0.05138379969350757
+        ],
+        "new_mae": [
+          0.06291077576099414,
+          0.060332567010810696
+        ]
       }
     },
     "ph_sponge": {
@@ -2217,6 +2388,23 @@
         "friction": 0.9556226377593804,
         "E_Pa": 13646.773882833395,
         "nu": 0.22
+      },
+      "contact_review": {
+        "raw_mu": 0.9556226377593804,
+        "lag_medians": [
+          0.956653243171601,
+          0.9607054440142807
+        ],
+        "cop_gap_median_mm": 13.887354157575682,
+        "opposing_xy_count": 4,
+        "xy_checked": 4,
+        "adopt": false,
+        "apparent_normal_N": [
+          1.4200871095346064,
+          1.5135965363038117,
+          1.8682706801390154
+        ],
+        "common_groups": 4
       },
       "press_selection": {
         "original_Pa": 13646.773882833395,
@@ -2521,6 +2709,23 @@
         "E_Pa": 29176.285205506967,
         "nu": 0.4
       },
+      "contact_review": {
+        "raw_mu": 0.3162791947275622,
+        "lag_medians": [
+          0.3157688478902888,
+          0.32171093244483195
+        ],
+        "cop_gap_median_mm": 4.2638414801688365,
+        "opposing_xy_count": 2,
+        "xy_checked": 2,
+        "adopt": false,
+        "apparent_normal_N": [
+          1.3538647114344362,
+          1.455351107091641,
+          1.5568375027488457
+        ],
+        "common_groups": 2
+      },
       "press_selection": {
         "original_Pa": 29176.285205506967,
         "candidate_Pa": 22595.918293455954,
@@ -2795,6 +3000,39 @@
         "model": "rigid",
         "mass_kg": 0.07685,
         "friction": 0.4523316153026558
+      },
+      "contact_review": {
+        "raw_mu": 0.4523316153026558,
+        "lag_medians": [
+          0.4497445981170691,
+          0.46258221005086797
+        ],
+        "cop_gap_median_mm": 8.27353797896433,
+        "opposing_xy_count": 3,
+        "xy_checked": 5,
+        "adopt": false,
+        "apparent_normal_N": [
+          8.28316198975972,
+          9.243212198505784,
+          10.841662572828092
+        ],
+        "common_groups": 5,
+        "common_gap_mm": 8.27353797896433,
+        "paired_median_mu": 0.4523146154812434,
+        "close_groups": 0,
+        "close_median_mu": null,
+        "target_order": [
+          "direction",
+          "travel"
+        ],
+        "old_mae": [
+          0.08172281548113183,
+          0.044105240611679676
+        ],
+        "new_mae": [
+          0.07011176625316357,
+          0.03708998725670447
+        ]
       }
     },
     "ph_mouthwash": {
@@ -2989,6 +3227,39 @@
         "model": "rigid",
         "mass_kg": 0.27275,
         "friction": 0.35757536670662643
+      },
+      "contact_review": {
+        "raw_mu": 0.35757536670662643,
+        "lag_medians": [
+          0.32991469191039563,
+          0.37837407263481515
+        ],
+        "cop_gap_median_mm": 8.1869140095313,
+        "opposing_xy_count": 2,
+        "xy_checked": 6,
+        "adopt": false,
+        "apparent_normal_N": [
+          9.171159959575277,
+          10.483214836267592,
+          11.160380294552633
+        ],
+        "common_groups": 5,
+        "common_gap_mm": 8.235542350112164,
+        "paired_median_mu": 0.4086825724567772,
+        "close_groups": 0,
+        "close_median_mu": null,
+        "target_order": [
+          "direction",
+          "travel"
+        ],
+        "old_mae": [
+          0.07932030247213748,
+          0.09601727210217685
+        ],
+        "new_mae": [
+          0.11564723397012262,
+          0.06662720173088041
+        ]
       }
     },
     "ph_cookie": {
@@ -3196,6 +3467,39 @@
         "model": "rigid",
         "mass_kg": 0.03678,
         "friction": 1.0455053362183442
+      },
+      "contact_review": {
+        "raw_mu": 1.0455053362183442,
+        "lag_medians": [
+          1.0060232288750137,
+          1.0590947660166763
+        ],
+        "cop_gap_median_mm": 11.961555621978329,
+        "opposing_xy_count": 6,
+        "xy_checked": 7,
+        "adopt": false,
+        "apparent_normal_N": [
+          1.759983537394392,
+          2.4145426273334154,
+          2.930338570536386
+        ],
+        "common_groups": 7,
+        "common_gap_mm": 11.961555621978329,
+        "paired_median_mu": 1.0523000511175102,
+        "close_groups": 0,
+        "close_median_mu": null,
+        "target_order": [
+          "direction",
+          "travel"
+        ],
+        "old_mae": [
+          0.19179186207179535,
+          0.13329859056348825
+        ],
+        "new_mae": [
+          0.1875443443530153,
+          0.13255883113157466
+        ]
       }
     },
     "ph_coffee_box": {
@@ -3373,6 +3677,23 @@
         "model": "rigid",
         "mass_kg": 0.06453,
         "friction": 0.500983422209343
+      },
+      "contact_review": {
+        "raw_mu": 0.500983422209343,
+        "lag_medians": [
+          0.4989099570691382,
+          0.4850104172534718
+        ],
+        "cop_gap_median_mm": 3.4795053073985276,
+        "opposing_xy_count": 4,
+        "xy_checked": 5,
+        "adopt": false,
+        "apparent_normal_N": [
+          6.421510357294575,
+          7.462831733726012,
+          8.396674129036693
+        ],
+        "common_groups": 4
       }
     },
     "ph_cupcake_box": {
@@ -3507,6 +3828,23 @@
         "model": "rigid",
         "mass_kg": 0.00195,
         "friction": 0.1738699124537215
+      },
+      "contact_review": {
+        "raw_mu": 0.1738699124537215,
+        "lag_medians": [
+          0.16870042850475975,
+          0.19659042586946696
+        ],
+        "cop_gap_median_mm": 4.066656886407263,
+        "opposing_xy_count": 0,
+        "xy_checked": 5,
+        "adopt": false,
+        "apparent_normal_N": [
+          1.837390191086598,
+          2.192029644996531,
+          3.4839449315894955
+        ],
+        "common_groups": 0
       }
     },
     "ph_squeeze_toy": {
@@ -3735,6 +4073,23 @@
         "E_Pa": 11403.285445614953,
         "nu": 0.3
       },
+      "contact_review": {
+        "raw_mu": 0.9502416852329124,
+        "lag_medians": [
+          0.9274206679220429,
+          0.9669540012737345
+        ],
+        "cop_gap_median_mm": 9.172393361537587,
+        "opposing_xy_count": 3,
+        "xy_checked": 3,
+        "adopt": false,
+        "apparent_normal_N": [
+          1.6536227031479958,
+          1.7641617322349485,
+          1.8387256777430474
+        ],
+        "common_groups": 3
+      },
       "press_selection": {
         "original_Pa": 11403.285445614953,
         "candidate_Pa": 10210.099999508131,
@@ -3954,6 +4309,23 @@
         "model": "rigid",
         "mass_kg": 0.00192,
         "friction": 0.6379375018179859
+      },
+      "contact_review": {
+        "raw_mu": 0.6379375018179859,
+        "lag_medians": [
+          0.6356511750154747,
+          0.6577902682500865
+        ],
+        "cop_gap_median_mm": 3.753652276922221,
+        "opposing_xy_count": 3,
+        "xy_checked": 3,
+        "adopt": false,
+        "apparent_normal_N": [
+          1.7511474869211345,
+          2.150075474527277,
+          2.8292557633685553
+        ],
+        "common_groups": 0
       }
     },
     "ph_mini_bread": {
@@ -4595,7 +4967,24 @@
       },
       "review": [
         "往返组间范围较宽"
-      ]
+      ],
+      "contact_review": {
+        "raw_mu": 0.7921412933450337,
+        "lag_medians": [
+          0.7935183740793957,
+          0.7858544084255379
+        ],
+        "cop_gap_median_mm": 3.7932544218292046,
+        "opposing_xy_count": 6,
+        "xy_checked": 7,
+        "adopt": false,
+        "apparent_normal_N": [
+          1.4665173827041131,
+          2.877919763556467,
+          4.417782057750987
+        ],
+        "common_groups": 4
+      }
     },
     "ph_pear": {
       "name": "pear",
@@ -5009,7 +5398,24 @@
       },
       "review": [
         "等效密度偏高，请核对称重与外形尺寸"
-      ]
+      ],
+      "contact_review": {
+        "raw_mu": 0.29639989132125016,
+        "lag_medians": [
+          0.2943323232915809,
+          0.30278738789011944
+        ],
+        "cop_gap_median_mm": 3.7068098878661213,
+        "opposing_xy_count": 2,
+        "xy_checked": 9,
+        "adopt": false,
+        "apparent_normal_N": [
+          5.236210328368989,
+          7.20353853520999,
+          10.213928241507913
+        ],
+        "common_groups": 1
+      }
     },
     "ph_biscuit_carton": {
       "name": "Biscuit_carton",
@@ -5371,7 +5777,40 @@
         "mass_kg": 0.08009000000000001,
         "friction": 0.43477043831061274
       },
-      "review": []
+      "review": [],
+      "contact_review": {
+        "raw_mu": 0.43477043831061274,
+        "lag_medians": [
+          0.4296613797403952,
+          0.4359889284993927
+        ],
+        "cop_gap_median_mm": 2.540510081059746,
+        "opposing_xy_count": 5,
+        "xy_checked": 7,
+        "adopt": false,
+        "apparent_normal_N": [
+          8.72143515267846,
+          13.847327456908193,
+          15.657104317035877
+        ],
+        "common_groups": 5,
+        "common_gap_mm": 4.279406760718514,
+        "paired_median_mu": 0.42226794192056305,
+        "close_groups": 2,
+        "close_median_mu": 0.44419766912251096,
+        "target_order": [
+          "direction",
+          "travel"
+        ],
+        "old_mae": [
+          0.03483043448522673,
+          0.04692054964137974
+        ],
+        "new_mae": [
+          0.04111107005398733,
+          0.05320118521014035
+        ]
+      }
     },
     "ph_thin_plastic_cup": {
       "name": "thin_plastic_cup",
@@ -6174,6 +6613,18 @@
         "整段方向法为 0.592，此处采用接触位置匹配的局部值",
         "杯壁等效 E 对厚度和压点敏感"
       ],
+      "contact_review": {
+        "raw_mu": 0.6915528033083179,
+        "lag_medians": [
+          0.6325270548246763,
+          0.7608700975449593
+        ],
+        "cop_gap_median_mm": 1.5624550749995465,
+        "opposing_xy_count": 0,
+        "xy_checked": 0,
+        "adopt": false,
+        "common_groups": 0
+      },
       "press_selection": {
         "original_Pa": 144174667.1150119,
         "candidate_Pa": 117768731.0711177,
@@ -7022,6 +7473,39 @@
         "E 对手指参考敏感，优先参考实测力程曲线",
         "行程误差未优于重复轮均值"
       ],
+      "contact_review": {
+        "raw_mu": 0.9135713948258626,
+        "lag_medians": [
+          0.8374413729699742,
+          0.9230769268874817
+        ],
+        "cop_gap_median_mm": 3.2224806414501552,
+        "opposing_xy_count": 6,
+        "xy_checked": 6,
+        "adopt": false,
+        "apparent_normal_N": [
+          2.3439904446422677,
+          3.1955926796731826,
+          4.396566370377668
+        ],
+        "common_groups": 6,
+        "common_gap_mm": 3.2224806414501552,
+        "paired_median_mu": 0.8403117655935539,
+        "close_groups": 1,
+        "close_median_mu": 0.967468519343617,
+        "target_order": [
+          "direction",
+          "travel"
+        ],
+        "old_mae": [
+          0.14957402263323857,
+          0.13596413482612787
+        ],
+        "new_mae": [
+          0.1279948329350567,
+          0.14437585453262083
+        ]
+      },
       "press_selection": {
         "original_Pa": 538306.9607853835,
         "candidate_Pa": 133361.35384272438,
@@ -7629,6 +8113,23 @@
         "仅一组有效往返，无法逐组留出，仅供试用",
         "往返压力中心距离中位数 12.3 mm，接触法向可能变化"
       ],
+      "contact_review": {
+        "raw_mu": 0.9070344266984015,
+        "lag_medians": [
+          0.9184796554882169,
+          0.9191880176225901
+        ],
+        "cop_gap_median_mm": 12.279175601219537,
+        "opposing_xy_count": 1,
+        "xy_checked": 1,
+        "adopt": false,
+        "apparent_normal_N": [
+          1.3165146649147137,
+          1.3165146649147137,
+          1.3165146649147137
+        ],
+        "common_groups": 1
+      },
       "press_selection": {
         "original_Pa": 14224.270273066579,
         "candidate_Pa": 11968.231901206398,
@@ -8018,7 +8519,24 @@
         "局部配对 2 组，中位数 0.619，与整段方向法有分歧",
         "往返组间范围较宽",
         "照片 p5 标注 330 mL。沿用估计高度 116 mm，直径取同容量近等高标准罐的 66 mm，未实测。逐视角对照和 IoU 保留原 57 mm 拟合记录。"
-      ]
+      ],
+      "contact_review": {
+        "raw_mu": 0.3263689202169701,
+        "lag_medians": [
+          0.3363999085511181,
+          0.3195279987935317
+        ],
+        "cop_gap_median_mm": 2.373385428279819,
+        "opposing_xy_count": 4,
+        "xy_checked": 5,
+        "adopt": false,
+        "apparent_normal_N": [
+          9.1540765265435,
+          10.910332871185675,
+          12.926766775303905
+        ],
+        "common_groups": 4
+      }
     },
     "ph_spray_bottle": {
       "name": "Spray_bottle",
@@ -8342,7 +8860,24 @@
       },
       "review": [
         "轻载及邻近接触对照 0.442，结果随筛选变化"
-      ]
+      ],
+      "contact_review": {
+        "raw_mu": 0.38079574579559006,
+        "lag_medians": [
+          0.3593178979022077,
+          0.3944383432078705
+        ],
+        "cop_gap_median_mm": 3.9875400989320773,
+        "opposing_xy_count": 3,
+        "xy_checked": 6,
+        "adopt": false,
+        "apparent_normal_N": [
+          8.58564522485731,
+          11.556877796836313,
+          15.261485221769853
+        ],
+        "common_groups": 3
+      }
     }
   }
 }

@@ -6,7 +6,30 @@
 
 本地打开 [8 件实物交互页](index.html) 可旋转模型、看灰模与贴图、检查拟合及留出视角，并对照软体压入曲线。[贴图修订前后](textures.html) 对比毛绒玩具、草莓和饮料罐。[全部 52 件等比例图](../../docs_progress/index.html#dataset-52) 以 XHand 为参照。GitHub 文件页只展示源码，下载时请保留相邻目录。
 
-## 第三版参数复核
+## 第四版参数复核
+
+[逐件依据](evidence.html)可筛选采用双方法估计的摩擦、来自同类压缩试验的泊松比及共旋模型未覆盖全段的物体。[总表](simulation.csv)保留原始组中位数、采用值、共旋复核载荷和误差。与第三版相比，11 件的仿真输入数值有变，另外 41 件沿用原值。没有改动质量、外形、训练划分与原基准默认行为。
+
+| 物体 | 第三版 → 第四版 | 依据与限制 |
+|---|---|---|
+| 空冰淇淋脆筒 | 食指滑动 μ 0.870 → 0.933 | 10 组中 8 组有两种方法的有效读数，其中 5 组的压力中心间距不超过 3 mm |
+| 粗蛋卷 | 食指滑动 μ 0.870 → 0.933 | 沿用脆筒的类比值，缺少本件记录 |
+| 肉桂卷、编织面包、凯撒面包、芝麻面包圈 | ν 分别从 0.35、0.36、0.37、0.38 调至 0.235 | 同类面包小应变范围中点，保留原轴向 E |
+| 桃子 | ν 0.48 → 0.290，E 55.22 → 65.72 kPa | 同类压缩参考及换算 |
+| 李子 | ν 0.48 → 0.244，E 87.78 → 107.27 kPa | 同类压缩参考及换算 |
+| 番茄 | ν 0.48 → 0.330，E 95.70 → 110.81 kPa | 整果表观应变比及换算 |
+| 纸杯 | 损伤情景 1–6 → 1–8 N | 其他夹爪的纸杯压溃记录 |
+| 猕猴桃 | 损伤情景 5–20 → 5–25 N | 同类压板试验中的果肉压伤 |
+
+**滑动**　复核 133 组往返。25 件有选定的滑动估计。对每组取方向法和行程法在原时间、提前及延后 1 帧的中位数，再逐组取中位数。仅在两种方法共同覆盖至少 5 组且占原组数一半以上、往返压力中心间距中位数不超过 3 mm 时考虑替换。还要求至少 3 组间距不超过 3 mm，其子集中位数与候选差不超过 10%。每次留出整组，用其余组预测该组两种原时间读数，两项平均绝对误差都要下降，均值降幅至少 10%，且 μ 改变量超过 0.01。只有脆筒通过，8 组中两项误差的平均值由 0.1614 降到 0.1377。两种读数来自相同采集，筛选也用到了留出结果。它衡量组间一致性，不能证明真实误差降低了同样的幅度。
+
+**按压**　用 [共旋有限元模板](corotated.json) 复核 6 件实体软体，固定 E、ν、代理几何、接触及指端行程校正。用局部极分解求旋转，遇到单元翻转、反力不单调或求解不收敛时停止，不外推。相对 1 N 的行程误差不计基准点。纸杯蛋糕和豆腐覆盖 1–3 N，第三轮平均绝对误差分别由 0.1304 变为 0.1301 mm、由 0.678 增至 0.867 mm。海绵、捏捏玩具、香蕉毛绒玩具、小面包只解到约 1.15、1.30、1.56、2.28 N。这些上限只描述模板求解范围。实物 E 保持原值，薄塑料杯继续用薄壳近似。本次只核对准静态压入，没有验证整手动态接触或真实损伤。
+
+**高度**　41 轮记录中，对同手指、同速且与硬桌面标定横向间距不超过 5 mm、姿态差不超过 5° 的记录，用初始净空减去到 1.5 N 的指端行程。13 件有重复读数。高度差包含落点、滚动和残余形变等影响，不能直接换算为未受力高度或永久形变。
+
+**材料与损伤**　[同类压缩来源](compression_sources.json)记录试样和假设。三种果蔬按[原接触模型](https://arxiv.org/html/2610.11221)保持 E/(1−ν²) 不变，未重新测量 E。21 个可变形候选的 K、G 均由等效 E、ν 换算。两项[损伤区间](damage_evidence.json)扩大仿真覆盖范围，不能把其他夹爪或压板载荷直接当成本件单指损伤力。
+
+## 第三版参数复核（历史）
 
 [逐件对照页](evidence.html)可切换 52 件物体，查看[滑动分组和按压记录](observations.json)、采用值与损伤依据。与上一版相比，6 件仿真物调整食指摩擦，1 件实物调整等效模量，3 件实物更新损伤情景。其余保留原值。没有新增真机实验或整手仿真验证。
 
@@ -54,7 +77,7 @@
 ```bash
 git lfs pull --include="dataset_release/51/*.zip"
 .venv/bin/python dataset_release/52/verify_package.py
-.venv/bin/python dataset_release/52/verify_package.py --export outputs/dataset_52_physics_v3.zip
+.venv/bin/python dataset_release/52/verify_package.py --export outputs/dataset_52_physics_v4.zip
 ```
 
-解压后以 dataset_release/52/manifest.json 为准。历史快照仅用于追溯。解出全部几何后可在仓库运行 `.venv/bin/python dataset_release/52/mass_properties.py --check` 复核积分。依次运行目录内的 build.py、gallery.py、verify_package.py 可从仓库中的精简记录重建并校验发布配置、清单和网页。若保留各批本地估计报告，可用 `.venv/bin/python dataset_release/52/extract_records.py --check` 对照精简记录。交互文件的 press 保留历史拟合，当前取值看 selected 和 press_selection。需要重新从本地成果打包时，两个脚本均可指定 --mesh outputs/phone_mesh/batch_v12，build.py 还需 --physics outputs/phone_physics/captures_1222_friction_1_v2。原始手机视频、遥操作记录与中间缓存不随仓库分发。
+解压后以 dataset_release/52/manifest.json 为准。历史快照仅用于追溯。解出全部几何后可在仓库运行 `.venv/bin/python dataset_release/52/mass_properties.py --check` 复核积分。依次运行目录内的 build.py、gallery.py、verify_package.py 可从仓库中的精简记录重建并校验发布配置、清单和网页。若保留各批本地估计报告、桌面标定和按压原始状态，可用 `.venv/bin/python dataset_release/52/extract_records.py --check` 对照精简记录。有原始压入报告、代理几何及项目依赖时可用 `.venv/bin/python dataset_release/52/match_law.py --workers 2` 重新生成共旋模板，再重新生成清单和网页。交互文件的 press 保留历史拟合，当前取值看 selected 和 press_selection。需要重新从本地成果打包时，两个脚本均可指定 --mesh outputs/phone_mesh/batch_v12，build.py 还需 --physics outputs/phone_physics/captures_1222_friction_1_v2。原始手机视频、遥操作记录与中间缓存不随仓库分发。

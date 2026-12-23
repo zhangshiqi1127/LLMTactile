@@ -372,7 +372,7 @@ def assemble():
     adapt(data, interactions)
     write(HERE / "manifest.json", data)
     shutil.copyfile(HERE / "manifest.json", ROOT / DOC)
-    interactions.update(version=7, manifest_sha256=digest(HERE / "manifest.json"))
+    interactions.update(version=8, manifest_sha256=digest(HERE / "manifest.json"))
     write(HERE / "interaction_candidates.json", interactions)
     rank = read(BASE / "damage-ranking.json")
     entries = []

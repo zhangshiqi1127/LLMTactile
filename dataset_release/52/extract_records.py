@@ -135,6 +135,8 @@ def pairs(s, records):
 
 
 def extract(root):
+    import contact_records
+
     reports = {}
     index = {}
     press = {}
@@ -160,10 +162,16 @@ def extract(root):
             or not np.isclose(np.median([v["mu"] for v in rows]), s["mu_k_candidate"])
         ):
             raise ValueError((k, s["mu_k_candidate"], rows))
+        contact_records.directions(rows, s["method"], index)
         slide[k] = rows
     if press.keys() - obs.keys():
         raise ValueError(press.keys() - obs.keys())
-    return {"sha256": reports, "press": press, "sliding": slide}
+    return {
+        "plane": contact_records.reference(root, press),
+        "sha256": reports,
+        "press": press,
+        "sliding": slide,
+    }
 
 
 if __name__ == "__main__":
