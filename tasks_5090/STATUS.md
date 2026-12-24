@@ -99,3 +99,4 @@ git commit -m "status: grasp-AO 完成" && git pull --no-rebase --no-edit github
 2026-12-24 06:35 | Claude 会话 | censor-J | 改代码 | (本提交) | 按用户要求：核对 dataset-52-B 后发布 censor-J（重训 ForceBelief，试"至少要多大力"作下限）；censor-I 暂停，dataset-52-final 移到已完成
 2026-12-24 09:22 | 5090 | censor-J | 完成 | tmp-censor-results/censor_J | 测试 need_alloc 对比 alloc_q10 拿住 220 对 198（+4.82 个百分点），压坏 9 对 12，差 1 次拿住未达标，0.25 N 首次 URDF 解析失败后原命令补跑成功
 2026-12-24 09:45 | Claude 会话 | pose-select-A | 改代码 | (本提交) | 按用户要求发布：训练会从多个候选里选最省力抓姿的 PoseCoder（33 训练 / 19 测试）；新增 pose_select.py、grasp_need.py 和测试，尚未运行过；dataset-52-A / B 移到已完成
+2026-12-24 09:49 | Claude 会话 | pose-select-A | 改代码 | (本提交) | 按用户要求缩短：编码 agent 限时 6 → 4 小时，连续 3 轮没有提高可提前停；正式评价测 19 件测试物体和薯片；已经开跑的不要中断，先告诉用户

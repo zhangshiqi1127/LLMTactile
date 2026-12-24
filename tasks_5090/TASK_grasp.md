@@ -18,17 +18,17 @@
 
 现在的抓取程序（`dataset-52-B` 的定稿，md5 `32bfb1e4f1a81ac7157cd16f87e2cba3`）每次只给一个抓姿。这次由编码 agent 改成：给出多个候选，估计每个候选拿住物体所需的指尖力，选最省力的。只用 33 件训练物体、种子 0 / 1。说明见 `risk_mvp/frontend/AGENT_pose_select.md`。
 
-力用小力：拇指 max(0.25 N, k × 质量 × g / (2 × 摩擦))，k = 2、4、8 各跑一遍，成绩是三档平均的拿住率；不判压坏。编码 agent 限时 6 小时，总共约 9–10 小时。 这一条取代本文件开头"训练和评价 PoseCoder 一律用 k = 8"的规定，只对这个任务有效（用户决定）。
+力用小力：拇指 max(0.25 N, k × 质量 × g / (2 × 摩擦))，k = 2、4、8 各跑一遍，成绩是三档平均的拿住率；不判压坏。编码 agent 限时 4 小时，总共约 5.5 小时。 这一条取代本文件开头"训练和评价 PoseCoder 一律用 k = 8"的规定，只对这个任务有效（用户决定）。
 
 **通过标准（事先定好，只看 19 件测试物体、第一次抓取、三档平均）**：
 1. 新程序比现在的程序高 3 个百分点以上；
 2. 新程序选的抓姿好于从它自己的候选里随机选一个。
 
-另外报告单片薯片（训练物体）和现在的程序比有没有提高。
+单片薯片是训练物体，正式评价时用新的摆放单独测，报告和现在的程序比有没有提高。其他训练物体不再测，用编码 agent 定稿时两个种子的完整结果（`dev/final`、`dev/final_seed1`）和基线（`dev/run00_start`、`dev/run01_start`）比。
 
 规则：
 1. 编码 agent 一律通过 `bash risk_mvp/codex_agent.sh` 调用，用 gpt-6-astra、推理强度 medium。模型检查不通过就停下问用户。
-2. 会消耗订阅额度（上一轮约 4.6 小时用了 14%，这次估计 20%）。第 2 步前后各记一次，写进 `$L/quota.txt`。开始前剩余不到 30% 就停下问用户。
+2. 会消耗订阅额度（上一轮约 4.6 小时用了 14%，这次估计 15%）。第 2 步前后各记一次，写进 `$L/quota.txt`。开始前剩余不到 30% 就停下问用户。
 3. 出错时不要改代码，记下来写给用户。md5 不一致或测试没有全部通过就停下。
 4. **测试物体在程序定稿后才评测，每个程序只测一次，看到成绩后不能再改程序。** 只有程序报错的那一路可以用原命令重跑。
 
@@ -56,9 +56,9 @@ bash risk_mvp/codex_agent.sh --sandbox read-only "Reply with the single word: ok
 ```
 
 ```bash
-# 2. 编码 agent 改程序（限时 6 小时）
-DEADLINE=$(date -d '+360 min' '+%F %H:%M'); echo "deadline $DEADLINE, started $(date -Iseconds)" | tee $L/2_runtime.txt
-timeout 375m bash risk_mvp/codex_agent.sh --sandbox danger-full-access "阅读 risk_mvp/frontend/AGENT_pose_select.md 并严格照做。从 risk_mvp/frontend/policy.py（现在是上一轮的程序）出发，让它给出多个候选抓姿并选所需指尖力最小的。截止时间是 $DEADLINE（本机时间，用 date 查看）。只允许修改 risk_mvp/frontend/policy.py；评价都用 risk_mvp/frontend/pose_select.py；只用种子 0 和 1；不要设置 FRONTEND_HOLDOUT，不要用 eval 命令，不要查找留出物体是哪些，不要加 --damage 或 --hold。停之前确保 policy.py 是在两个种子上验证过的最好版本，结果放在 outputs/risk_mvp/frontend/dev/final（种子 0）和 dev/final_seed1，并写好 outputs/risk_mvp/frontend/agent_notes.md 的总结。不要提交或推送。" 2>&1 | tee $L/2_codex.log
+# 2. 编码 agent 改程序（限时 4 小时）
+DEADLINE=$(date -d '+240 min' '+%F %H:%M'); echo "deadline $DEADLINE, started $(date -Iseconds)" | tee $L/2_runtime.txt
+timeout 255m bash risk_mvp/codex_agent.sh --sandbox danger-full-access "阅读 risk_mvp/frontend/AGENT_pose_select.md 并严格照做。从 risk_mvp/frontend/policy.py（现在是上一轮的程序）出发，让它给出多个候选抓姿并选所需指尖力最小的。截止时间是 $DEADLINE（本机时间，用 date 查看）。只允许修改 risk_mvp/frontend/policy.py；评价都用 risk_mvp/frontend/pose_select.py；只用种子 0 和 1；不要设置 FRONTEND_HOLDOUT，不要用 eval 命令，不要查找留出物体是哪些，不要加 --damage 或 --hold。停之前确保 policy.py 是在两个种子上验证过的最好版本，结果放在 outputs/risk_mvp/frontend/dev/final（种子 0）和 dev/final_seed1，并写好 outputs/risk_mvp/frontend/agent_notes.md 的总结。不要提交或推送。" 2>&1 | tee $L/2_codex.log
 echo "codex finished $(date -Iseconds)" | tee -a $L/2_runtime.txt
 
 # 3. 定稿和越界检查
@@ -73,14 +73,16 @@ for k in split hold_k seed damage; do echo "== $k"; find $D -name results.json -
 第 3 步要求：比第 0 步只多改了 `policy.py`，没有新提交；`split` 只有 `train`，`hold_k` 只有 2、4、8，`seed` 只有 0 和 1，`damage` 都是 false 或 0；`3_check.log` 最后是 `0 problems`。有一条不满足，或编码 agent 读过划分文件、看过测试物体的结果，就**停下，不要跑第 4 步**，写给用户。
 
 ```bash
-# 4. 正式评价：新的摆放（训练种子 5100，测试种子 6100），只跑这一次
-for w in test train; do
-  [ $w = test ] && { export FRONTEND_HOLDOUT=1; SEED=6100; } || { unset FRONTEND_HOLDOUT; SEED=5100; }
-  $PY $S sweep --mode eval -- --policy $START --split d52_$w --seed $SEED --out $A/start_$w > $L/4_start_$w.log 2>&1
-  $PY $S sweep --mode eval --pick random -- --policy $A/policy_select.py --split d52_$w --seed $SEED --out $A/random_$w > $L/4_random_$w.log 2>&1
-  $PY $S sweep --mode eval -- --policy $A/policy_select.py --split d52_$w --seed $SEED --out $A/select_$w > $L/4_select_$w.log 2>&1
+# 4. 正式评价：新的摆放（测试 19 件种子 6100，训练只测薯片、种子 5100），只跑这一次
+for w in test crisps; do
+  [ $w = test ] && { export FRONTEND_HOLDOUT=1; X="--split d52_test --seed 6100"; } || { unset FRONTEND_HOLDOUT; X="--split d52_train --seed 5100 --objects ph_crisps"; }
+  $PY $S sweep --mode eval -- --policy $START $X --out $A/start_$w > $L/4_start_$w.log 2>&1
+  $PY $S sweep --mode eval --pick random -- --policy $A/policy_select.py $X --out $A/random_$w > $L/4_random_$w.log 2>&1
+  $PY $S sweep --mode eval -- --policy $A/policy_select.py $X --out $A/select_$w > $L/4_select_$w.log 2>&1
   $PY $S compare --runs start=$A/start_$w random=$A/random_$w select=$A/select_$w --out $A/compare_$w 2>&1 | tee $L/4_compare_$w.log
 done
+$PY $S compare --runs start=$D/run00_start select=$D/final --out $A/compare_train_seed0 2>&1 | tee $L/4_compare_train_seed0.log
+$PY $S compare --runs start=$D/run01_start select=$D/final_seed1 --out $A/compare_train_seed1 2>&1 | tee $L/4_compare_train_seed1.log
 unset FRONTEND_HOLDOUT; git checkout risk_mvp/frontend/policy.py
 
 # 5. 上传
@@ -89,7 +91,7 @@ git add tasks_5090/STATUS.md
 P=outputs/risk_mvp; DEST=tmp-grasp-results bash risk_mvp/share.sh $L $P/dataset52_A $P/dataset52_B $A $D
 ```
 
-写给用户：测试和训练上，现在的程序、随机选、选最省力三种的三档拿住率；是否达到通过标准；单片薯片的变化；最差的几个物体和原因；用掉的额度。
+写给用户：测试物体上，现在的程序、随机选、选最省力三种的三档拿住率；训练物体上，定稿和基线比；是否达到通过标准；单片薯片的变化；最差的几个物体和原因；用掉的额度。
 
 ## 暂停的任务（不要执行）
 
