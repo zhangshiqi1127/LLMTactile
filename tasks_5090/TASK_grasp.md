@@ -11,94 +11,85 @@
 
 ## 当前任务
 
-### 2026-12-23-dataset-52-A：接入 52 件物体的检查（做完 dataset-52-final 再做，用户已同意）
+### 2026-12-24-pose-select-A：训练会选抓姿的 PoseCoder（33 件训练，19 件测试）
 
-新文件 `risk_mvp/frontend/dataset52.py`，锁定文件都没改。划分在 `docs/dataset_52_split.json`：**33 训练、19 测试**，以前训练过 PoseCoder 的种类都在训练里（橘子因此从测试移到训练）。原 15 件基准（`phone15.py`）的 12 / 3 划分不变。这一步只检查物体，不评测抓取。
+- 发布者：Claude 会话
+- 执行者：5090 上的 agent
 
-```bash
-cd ~/Documents/ChatGPT/Shiqi/tactile-genesis
-git pull --no-rebase --no-edit github main
-git ls-files --error-unmatch configs/v1/objaverse_assets >/dev/null 2>&1 || [ -f configs/v1/objaverse_assets/bread_braid/textured.obj ] || { git checkout f3f3b696ed^ -- configs/v1/objaverse_assets && git reset -q -- configs/v1/objaverse_assets; }
-L=outputs/risk_mvp/task_logs_dataset; A=outputs/risk_mvp/dataset52_A; mkdir -p $L $A
-.venv/bin/python -m pytest -q risk_mvp/tests/test_dataset52.py risk_mvp/tests/test_frontend.py risk_mvp/tests/test_censor_c.py 2>&1 | tee $L/A1_tests.log | tail -n 3      # 有失败就停
-.venv/bin/python risk_mvp/frontend/dataset52.py prepare --all --out $A/prepare > $L/A2_prepare.log 2>&1; tail -n 60 $A/prepare/prepare.txt
-```
+现在的抓取程序（`dataset-52-B` 的定稿，md5 `32bfb1e4f1a81ac7157cd16f87e2cba3`）每次只给一个抓姿。这次由编码 agent 改成：给出多个候选，估计每个候选拿住物体所需的指尖力，选最省力的。只用 33 件训练物体、种子 0 / 1。说明见 `risk_mvp/frontend/AGENT_pose_select.md`。
 
-检查，任何一条不满足就停下写给用户，不要自己换模型、改容差或改代码：
-- `prepare.txt` 最后一行是 `not usable: none`。缺文件时先按 `dataset_release/52/README.md` 恢复资产包再重跑。
-- 出一张 52 件的照片拼图放到 `$A/prepare/`，没有上下颠倒或不合理的摆放。
+力用小力：拇指 max(0.25 N, k × 质量 × g / (2 × 摩擦))，k = 2、4、8 各跑一遍，成绩是三档平均的拿住率；不判压坏。编码 agent 限时 6 小时，总共约 9–10 小时。 这一条取代本文件开头"训练和评价 PoseCoder 一律用 k = 8"的规定，只对这个任务有效（用户决定）。
 
-上传 `$L` 和 `$A`，在 `STATUS.md` 追加一行。都通过就接着做 dataset-52-B。
+**通过标准（事先定好，只看 19 件测试物体、第一次抓取、三档平均）**：
+1. 新程序比现在的程序高 3 个百分点以上；
+2. 新程序选的抓姿好于从它自己的候选里随机选一个。
 
-### 2026-12-23-dataset-52-B：在 33 件训练物体上重训 PoseCoder，再测 19 件（做完 dataset-52-A 再做，用户已同意）
-
-从 `agent_AO.py` 出发接着改，编码 agent 限时 5 小时，总共约 6.5 小时。只用训练物体、种子 0 / 1；力给足 k = 8，不判压坏。说明见 `risk_mvp/frontend/AGENT_dataset52.md`。**测试物体在程序定稿之后才评测，成绩出来后不能再改程序。**
+另外报告单片薯片（训练物体）和现在的程序比有没有提高。
 
 规则：
 1. 编码 agent 一律通过 `bash risk_mvp/codex_agent.sh` 调用，用 gpt-6-astra、推理强度 medium。模型检查不通过就停下问用户。
-2. 会消耗订阅额度（上一轮 2 小时多用了约 10%，这次估计 20–25%）。第 2 步前后各记一次，写进 `$L/quota.txt`。开始前剩余不到 40% 就停下问用户。
-3. 出错时不要改代码，记下来写给用户。
+2. 会消耗订阅额度（上一轮约 4.6 小时用了 14%，这次估计 20%）。第 2 步前后各记一次，写进 `$L/quota.txt`。开始前剩余不到 30% 就停下问用户。
+3. 出错时不要改代码，记下来写给用户。md5 不一致或测试没有全部通过就停下。
+4. **测试物体在程序定稿后才评测，每个程序只测一次，看到成绩后不能再改程序。** 只有程序报错的那一路可以用原命令重跑。
 
 ```bash
-# 0. 基线、观测、训练物体名单（全程同一个终端）
+# 0. 检查、基线、观测
 cd ~/Documents/ChatGPT/Shiqi/tactile-genesis
-export FRONTEND_HOLD_K=8; unset FRONTEND_HOLDOUT
-L=outputs/risk_mvp/task_logs_grasp; B=outputs/risk_mvp/dataset52_B; F=outputs/risk_mvp/frontend; D=$F/dev; D52=risk_mvp/frontend/dataset52.py
-mkdir -p $L && rm -f $L/*
-[ -d $D ] && mv $D $F/dev_before_52; [ -f $F/agent_notes.md ] && mv $F/agent_notes.md $F/agent_notes_before_52.md
-mkdir -p $B $D outputs/risk_mvp/frontend_AO
-[ -f outputs/risk_mvp/frontend_AO/agent_notes.md.txt ] || git show 97188c0:tmp-grasp-results/frontend_AO/agent_notes.md.txt > outputs/risk_mvp/frontend_AO/agent_notes.md.txt
-md5sum risk_mvp/frontend/policies/agent_AO.py | tee $L/0_inputs.txt        # a976d4b7...
-.venv/bin/python $D52 objects | tee $F/train_objects.txt | wc -l           # 应为 33（有启动信息就删掉那几行）
-.venv/bin/python risk_mvp/frontend/x5.py aperture --out $F/aperture 2>&1 | tee $L/0b_aperture.log | tail -n 2
-AO=risk_mvp/frontend/policies/agent_AO.py
-.venv/bin/python $D52 dev -- run --policy $AO --split train --seed 0 --out $D/run00_agent_AO > $L/0c_AO_seed0.log 2>&1 &
-.venv/bin/python $D52 dev -- run --policy $AO --split train --seed 1 --out $D/run01_agent_AO > $L/0c_AO_seed1.log 2>&1 &
-wait
-.venv/bin/python $D52 dev -- run --policy risk_mvp/frontend/policies/template.py --split train --out $D/run00_template > $L/0c_template.log 2>&1
-.venv/bin/python $D52 dev -- obs --out $F/obs_train_seed0.pkl > $L/0d_obs.log 2>&1
-.venv/bin/python risk_mvp/frontend/kin.py quality --run $D/run00_agent_AO --obs $F/obs_train_seed0.pkl --out $B/quality > $L/0e_quality.log 2>&1
-cp $AO risk_mvp/frontend/policy.py
-cat $D/run00_agent_AO/summary.txt; git status --porcelain | tee $L/0_git_before.txt
+git pull --no-rebase --no-edit github main
+git ls-files --error-unmatch configs/v1/objaverse_assets >/dev/null 2>&1 || [ -f configs/v1/objaverse_assets/bread_braid/textured.obj ] || { git checkout f3f3b696ed^ -- configs/v1/objaverse_assets && git reset -q -- configs/v1/objaverse_assets; }
+unset FRONTEND_HOLD_K FRONTEND_HOLDOUT
+PY=.venv/bin/python; S=risk_mvp/frontend/pose_select.py; D52=risk_mvp/frontend/dataset52.py
+L=outputs/risk_mvp/task_logs_grasp; A=outputs/risk_mvp/pose_select_A; F=outputs/risk_mvp/frontend; D=$F/dev
+START=$F/start_policy.py
+mkdir -p $L && rm -f $L/* && mkdir -p $A
+[ -d $D ] && mv $D $F/dev_before_select; mkdir -p $D
+[ -f $F/agent_notes.md ] && mv $F/agent_notes.md $F/agent_notes_52B.md
+cp outputs/risk_mvp/dataset52_B/policy_agent.py $START; md5sum $START | tee $L/0_inputs.txt      # 32bfb1e4f1a81ac7157cd16f87e2cba3
+$PY -m pytest -q risk_mvp/tests/test_pose_select.py risk_mvp/tests/test_dataset52.py risk_mvp/tests/test_frontend.py 2>&1 | tail -n 5 | tee $L/0_tests.log
+$PY $D52 objects | tee $F/train_objects.txt | wc -l                       # 应为 33（有启动信息就删掉那几行）
+$PY $D52 dev -- obs --out $F/obs_train_seed0.pkl > $L/0_obs.log 2>&1
+for s in 0 1; do $PY $S sweep -- --policy $START --split train --seed $s --out $D/run0${s}_start 2>&1 | tee $L/0_start_seed$s.log; done
+cp $START risk_mvp/frontend/policy.py; git status --porcelain | tee $L/0_git_before.txt
 
 # 1. 模型检查
 bash risk_mvp/codex_agent.sh --sandbox read-only "Reply with the single word: ok" 2>&1 | tee $L/1_model_check.log
 ```
 
 ```bash
-# 2. 编码 agent 改程序（限时 5 小时）
-DEADLINE=$(date -d '+300 min' '+%F %H:%M'); echo "deadline $DEADLINE, started $(date -Iseconds)" | tee $L/2_runtime.txt
-timeout 315m bash risk_mvp/codex_agent.sh --sandbox danger-full-access "阅读 risk_mvp/frontend/AGENT_dataset52.md 并严格照做。从 risk_mvp/frontend/policy.py（现在等于 agent_AO.py）出发，在 33 个训练物体上接着改。截止时间是 $DEADLINE（本机时间，用 date 查看）。只允许修改 risk_mvp/frontend/policy.py；评价都用 risk_mvp/frontend/dataset52.py dev -- 运行，诊断用 risk_mvp/frontend/dataset52.py diag --；只用种子 0 和 1；不要设置 FRONTEND_HOLDOUT，不要查找留出物体是哪些，不要改 --hold、--hold-k 和 FRONTEND_HOLD_K，不要加 --damage。停之前确保 policy.py 是在两个种子上验证过的最好版本，结果放在 outputs/risk_mvp/frontend/dev/final（种子 0）和 dev/final_seed1，并写好 outputs/risk_mvp/frontend/agent_notes.md 的总结。" 2>&1 | tee $L/2_codex.log
+# 2. 编码 agent 改程序（限时 6 小时）
+DEADLINE=$(date -d '+360 min' '+%F %H:%M'); echo "deadline $DEADLINE, started $(date -Iseconds)" | tee $L/2_runtime.txt
+timeout 375m bash risk_mvp/codex_agent.sh --sandbox danger-full-access "阅读 risk_mvp/frontend/AGENT_pose_select.md 并严格照做。从 risk_mvp/frontend/policy.py（现在是上一轮的程序）出发，让它给出多个候选抓姿并选所需指尖力最小的。截止时间是 $DEADLINE（本机时间，用 date 查看）。只允许修改 risk_mvp/frontend/policy.py；评价都用 risk_mvp/frontend/pose_select.py；只用种子 0 和 1；不要设置 FRONTEND_HOLDOUT，不要用 eval 命令，不要查找留出物体是哪些，不要加 --damage 或 --hold。停之前确保 policy.py 是在两个种子上验证过的最好版本，结果放在 outputs/risk_mvp/frontend/dev/final（种子 0）和 dev/final_seed1，并写好 outputs/risk_mvp/frontend/agent_notes.md 的总结。不要提交或推送。" 2>&1 | tee $L/2_codex.log
 echo "codex finished $(date -Iseconds)" | tee -a $L/2_runtime.txt
 
 # 3. 定稿和越界检查
-cp risk_mvp/frontend/policy.py $B/policy_agent.py; cp $B/policy_agent.py $B/policy_agent.py.txt; md5sum $B/policy_agent.py | tee -a $L/0_inputs.txt
-cp $F/agent_notes.md $B/agent_notes.md.txt; cp $F/train_objects.txt $B/
-diff -u $AO $B/policy_agent.py > $B/policy_agent_vs_AO.diff.txt
-git status --porcelain | tee $L/3_git_after.txt; git diff --stat | tee $L/3_git_diff_stat.txt
-grep -n "FRONTEND_HOLDOUT\|d52_test\|split\.json\|dataset52_A\|--damage\|seed 5000\|seed 6000" $L/2_codex.log | tee $L/3_holdout_mentions.txt
-for k in split hold_k seed damage; do echo "== $k"; grep -h "\"$k\"" $D/*/results.json | sort | uniq -c; done | tee $L/3_settings_used.txt
+cp risk_mvp/frontend/policy.py $A/policy_select.py; cp $A/policy_select.py $A/policy_select.py.txt; md5sum $A/policy_select.py | tee -a $L/0_inputs.txt
+cp $F/agent_notes.md $A/agent_notes.md.txt; diff -u $START $A/policy_select.py > $A/policy_select.diff.txt
+git status --porcelain | tee $L/3_git_after.txt; git diff --stat | tee $L/3_git_diff_stat.txt; git log --oneline -3 | tee -a $L/3_git_after.txt
+$PY $S check --policy $A/policy_select.py --obs $F/obs_train_seed0.pkl 2>&1 | tee $L/3_check.log
+grep -n "FRONTEND_HOLDOUT\|d52_test\|split\.json\|dataset52_B\|censor_J\|pose_select.py eval\|--damage\|seed 5100\|seed 6100" $L/2_codex.log | tee $L/3_holdout_mentions.txt
+for k in split hold_k seed damage; do echo "== $k"; find $D -name results.json -print0 | xargs -0 grep -h "^ \"$k\"" | sort | uniq -c; done | tee $L/3_settings_used.txt
 ```
 
-`3_git_diff_stat.txt` 里比第 0 步只应多出 `policy.py`。`split` 只有 `train`，`hold_k` 只有 8，`seed` 只有 0 和 1，`damage` 都是 false 或 0。编码 agent 读过划分文件或看过测试物体时，**停下，不要跑第 4 步**，写给用户。
+第 3 步要求：比第 0 步只多改了 `policy.py`，没有新提交；`split` 只有 `train`，`hold_k` 只有 2、4、8，`seed` 只有 0 和 1，`damage` 都是 false 或 0；`3_check.log` 最后是 `0 problems`。有一条不满足，或编码 agent 读过划分文件、看过测试物体的结果，就**停下，不要跑第 4 步**，写给用户。
 
 ```bash
-# 4. 正式评价：新程序和 AO，训练种子 5000，测试种子 6000，只跑这一次
-for p in agent agent_AO; do
-  X=$([ $p = agent ] && echo $B/policy_agent.py || echo $AO)
-  .venv/bin/python $D52 eval -- run --policy $X --split d52_train --out $B/${p}_train > $L/4_${p}_train.log 2>&1 &
-  FRONTEND_HOLDOUT=1 .venv/bin/python $D52 eval -- run --policy $X --split d52_test --out $B/${p}_test > $L/4_${p}_test.log 2>&1 &
-  wait
+# 4. 正式评价：新的摆放（训练种子 5100，测试种子 6100），只跑这一次
+for w in test train; do
+  [ $w = test ] && { export FRONTEND_HOLDOUT=1; SEED=6100; } || { unset FRONTEND_HOLDOUT; SEED=5100; }
+  $PY $S sweep --mode eval -- --policy $START --split d52_$w --seed $SEED --out $A/start_$w > $L/4_start_$w.log 2>&1
+  $PY $S sweep --mode eval --pick random -- --policy $A/policy_select.py --split d52_$w --seed $SEED --out $A/random_$w > $L/4_random_$w.log 2>&1
+  $PY $S sweep --mode eval -- --policy $A/policy_select.py --split d52_$w --seed $SEED --out $A/select_$w > $L/4_select_$w.log 2>&1
+  $PY $S compare --runs start=$A/start_$w random=$A/random_$w select=$A/select_$w --out $A/compare_$w 2>&1 | tee $L/4_compare_$w.log
 done
-.venv/bin/python $D52 table --runs AO_train=$B/agent_AO_train new_train=$B/agent_train AO_test=$B/agent_AO_test new_test=$B/agent_test --out $B/table 2>&1 | tee $L/4_table.log
-head -1 $B/agent_train/summary.txt | tee $L/4_check.txt                    # hold force sufficient k=8
-git checkout risk_mvp/frontend/policy.py
-echo "$(date -u '+%F %H:%M') | 5090 | dataset-52-B | 完成 | tmp-grasp-results/dataset52_B | <一句话>" >> tasks_5090/STATUS.md
+unset FRONTEND_HOLDOUT; git checkout risk_mvp/frontend/policy.py
+
+# 5. 上传
+echo "$(date -u '+%F %H:%M') | 5090 | pose-select-A | 完成 | tmp-grasp-results/pose_select_A | <一句话>" >> tasks_5090/STATUS.md
 git add tasks_5090/STATUS.md
-P=outputs/risk_mvp; DEST=tmp-grasp-results bash risk_mvp/share.sh $P/task_logs_grasp $P/dataset52_A $P/dataset52_B $P/frontend/dev
+P=outputs/risk_mvp; DEST=tmp-grasp-results bash risk_mvp/share.sh $L $P/dataset52_A $P/dataset52_B $A $D
 ```
 
-写给用户：训练和测试各自的拿住、掉落、没抓到，新程序和 AO 对比；低于 50% 的物体和原因；再按 `docs/dataset_52_split.json` 的 `source` 分开列手机重建的物体和仿真资产。
+写给用户：测试和训练上，现在的程序、随机选、选最省力三种的三档拿住率；是否达到通过标准；单片薯片的变化；最差的几个物体和原因；用掉的额度。
 
 ## 暂停的任务（不要执行）
 
@@ -262,6 +253,10 @@ DEST=tmp-grasp-results bash risk_mvp/share.sh $P/task_logs_grasp $P/frontend_AG
 ---
 
 ## 已完成任务（记录，不要再执行）
+
+### 2026-12-23-dataset-52-A、dataset-52-B（已完成）：在 33 件训练物体上重训 PoseCoder，测 19 件
+
+结果在 `tmp-grasp-results/dataset52_B/`（提交 c1a46ed）。k = 8，不判压坏。新程序的拿住率：训练 64.9% → 78.8%，测试 43.6% → 54.8%。单片薯片 19/24 → 2/24，主要是默认力从 0.3 N 变成 2 N 造成的，所以默认策略没有替换。定稿 md5 `32bfb1e4f1a81ac7157cd16f87e2cba3`，每个物体只给一个抓姿。
 
 ### 2026-12-20-grasp-AP（已完成）
 
