@@ -8,22 +8,81 @@
 
 ## 当前任务
 
-### 2026-12-23-dataset-52-final：按用户定的最终损伤区间重新生成 52 件清单（先做这个，再跑 censor-I）
+### 2026-12-23-censor-J：用新的 PoseCoder 重训 ForceBelief，并试"至少要多大力"当分力器的下限
 
-用户定了 5 件的最终区间：草莓 2–10、苹果 12–25、香蕉 5–20、猕猴桃 5–20、纸杯 1–6 N。源头 `damage_evidence.json` 已改，清单、CSV 和网页还是旧的，要重新生成。不跑抓取实验。
+- 发布者：Claude 会话（ForceBelief 线）
+- 执行者：5090 上的 agent（用户已同意）
+
+`dataset-52-B` 的结果已核对，抓取程序定稿为 `outputs/risk_mvp/dataset52_B/policy_agent.py`（md5 `32bfb1e4f1a81ac7157cd16f87e2cba3`）。估计 3–4 小时机时，另问大模型 52 次易碎等级。不改抓取程序。
+
+比较四种定力方式，抓取程序、信念、摆放都一样，判压坏：
+1. `fixed_q10`：固定力 = 压坏信念的 10% 分位。
+2. `alloc_q10`：现在的分力器，下限 10% 分位，上限 20% 分位。
+3. `need_fixed`：固定力 = 至少要的力，不超过 20% 分位，不用分力器。
+4. `need_alloc`：分力器，下限换成至少要的力，上限不变。**要检验的是它。**
+
+"至少要多大力"的系数只从 33 件训练物体的滑落结果来。**先定好系数再跑测试物体，看到测试成绩后不改。** 通过标准（事先定好）：19 件测试物体上，`need_alloc` 的拿住率比 `alloc_q10` 高 5 个百分点以上，压坏率最多高 1 个百分点。
+
+规则：
+1. 按顺序执行。某一步失败时不要改代码：记下来，能继续的步骤继续做，最后照常上传。
+2. md5 不一致、测试没有全部通过、照片不是 52 张，或 8 档数据补跑后仍不齐，就停下，上传日志。
+3. 问等级只能通过 `censor ask`，用它默认的模型和推理强度；模型检查不通过就停下问用户。锚点答案不一致时只记录，不重问。
+4. 不看测试成绩去改系数、信念或程序。每种方式只评测一次；只有程序报错的那一路可以用原命令重跑。
+5. **薯片检查**：第 2 步先跑 0.25 N 和 0.5 N。`dataset-52-B` 里薯片从 19/24 掉到 2/24，开发记录显示主要是默认力从 0.3 N 变成 2 N 造成的（旧抓姿用 2 N 也只有 1/12），但新抓姿在小力下还没测过。0.25 N 时，薯片既没拿住也没碎的次数超过 12/24，说明新抓姿本身不行：停下，写给用户，不跑后面的步骤。
 
 ```bash
 cd ~/Documents/ChatGPT/Shiqi/tactile-genesis
 git pull --no-rebase --no-edit github main
-L=outputs/risk_mvp/task_logs_dataset; mkdir -p $L
-for s in build gallery verify_package; do .venv/bin/python dataset_release/52/$s.py > $L/$s.log 2>&1 || { echo "$s 失败"; break; }; done
-tail -n 5 $L/*.log
-git status --short | head -40
+git ls-files --error-unmatch configs/v1/objaverse_assets >/dev/null 2>&1 || [ -f configs/v1/objaverse_assets/bread_braid/textured.obj ] || { git checkout f3f3b696ed^ -- configs/v1/objaverse_assets && git reset -q -- configs/v1/objaverse_assets; }
+unset FRONTEND_HOLD_K FRONTEND_HOLDOUT
+L=outputs/risk_mvp/task_logs_censor; J=outputs/risk_mvp/censor_J; POL=outputs/risk_mvp/dataset52_B/policy_agent.py
+D52=risk_mvp/frontend/dataset52.py; NF=risk_mvp/frontend/need_force.py; PY=.venv/bin/python
+mkdir -p $L && rm -f $L/* && mkdir -p $J/data $J/eval
+md5sum $POL | tee $L/0_inputs.txt          # 应为 32bfb1e4f1a81ac7157cd16f87e2cba3
+$PY -m pytest -q risk_mvp/tests/test_need_force.py risk_mvp/tests/test_dataset52.py risk_mvp/tests/test_censor_c.py risk_mvp/tests/test_frontend.py 2>&1 | tail -n 5 | tee $L/0_tests.log   # 有失败就停
+
+# 1. 照片和易碎等级（52 件）
+IDS=$($PY -c "import json;d=json.load(open('docs/dataset_52_split.json'));print(*[e['id'] for e in d['train']+d['test']])")
+$PY $D52 astra -- render --objects $IDS --out $J/astra > $L/1_render.log 2>&1; ls $J/astra/photos | wc -l      # 52
+$PY $D52 censor ask --photos $J/astra/photos --out $J/astra 2>&1 | tee $L/1_ask.log
+
+# 2. 8 档力，只用训练物体，两路并行
+lev() { $PY $D52 censor run --level $1 -- run --policy $POL --split d52_train --seed 0 --damage --out $J/data/L$1 > $L/2_L$1.log 2>&1; }
+lev 0.25 & lev 0.5 & wait
+$PY -c "import json;r=[x['final'] for x in json.load(open('$J/data/L0.25/results.json'))['records'] if x['object']=='ph_crisps'];b=sum(x not in ('held','broke') for x in r);print('crisps 0.25 N: held',r.count('held'),'broke',r.count('broke'),'dropped',b,'of',len(r),'STOP' if b>12 else 'OK')" | tee $L/2_crisps_check.txt     # STOP 就停在这里上传
+for p in "1 2" "4 8" "16 32"; do set -- $p; lev $1 & lev $2 & wait; done
+ls $J/data/L*/results.json $J/data/L*/level.json | wc -l      # 16，少了就用原命令补跑那一档
+
+# 3. 重训翻译器，定系数（只用训练物体）
+$PY $D52 censor train --data $J/data --grades $J/astra/grades.json --out $J/translator 2>&1 | tee $L/3_train.log
+$PY $D52 censor props --grades $J/astra/grades.json --belief $J/translator/belief.json --out $J/props 2>&1 | tee $L/3_props.log
+$PY $NF fit --data $J/data --props $J/props/translator.json --out $J/need.json 2>&1 | tee $L/3_need.log
+
+# 4. 四种方式，训练和测试各一次
+T=$J/props/translator.json
+one() { # 名字 划分
+  local R="run --policy $POL --split $2 --damage --out $J/eval/$1_$2"
+  case $1 in
+    fixed_q10)  $PY $D52 censor run --belief $T -- $R ;;
+    alloc_q10)  $PY $D52 censor run -- $R --hold moduleB_fb_q --astra $T ;;
+    need_fixed) $PY $NF run --need $J/need.json --fixed $T -- $R ;;
+    need_alloc) $PY $NF run --need $J/need.json -- $R --hold moduleB_fb_q --astra $T ;;
+  esac > $L/4_$1_$2.log 2>&1
+}
+for m in fixed_q10 alloc_q10 need_fixed need_alloc; do one $m d52_train & FRONTEND_HOLDOUT=1 one $m d52_test & wait; done
+for s in d52_train d52_test; do $PY $D52 table --runs $(for m in fixed_q10 alloc_q10 need_fixed need_alloc; do echo $m=$J/eval/${m}_$s; done) --out $J/table_$s 2>&1 | tee $L/5_table_$s.log; done
 ```
 
-- 核对 `simulation.csv`：只有这 5 件的 `damage_*` 列和说明应该变化。其他物体有变化就停下。
-- 三步都通过、核对也没问题，再提交并 push `dataset_release/52`、`docs`、`docs_progress` 里生成的改动，并在 `STATUS.md` 追加一行。
-- 任何一步失败就停下，不要改代码，不要提交生成的文件，把日志末尾写给用户。
+```bash
+# 5. 上传（目录会整个替换，以前的结果一起传）
+echo "$(date -u '+%F %H:%M') | 5090 | censor-J | 完成 | tmp-censor-results/censor_J | <一句话>" >> tasks_5090/STATUS.md
+git add tasks_5090/STATUS.md
+DEST=tmp-censor-results bash risk_mvp/share.sh $J $(ls -d outputs/risk_mvp/censor_[D-H] 2>/dev/null) $L
+```
+
+写给用户：四种方式的拿住、压坏、掉落；`need.json` 的系数；多少次"至少要的力"超过了上限（`over_cap`）；是否达到通过标准。
+
+## 暂停的任务（不要执行）
 
 ### 2026-12-23-censor-I：先验只用成败记录来学，重训翻译器，和 censor-G 比
 
@@ -89,8 +148,6 @@ DEST=tmp-censor-results bash risk_mvp/share.sh outputs/risk_mvp/censor_I outputs
 
 1. 每个物体的阈值估计和 censor-D 的 `belief.json` 差多少，特别是 3 个测试物体。
 2. 拿住、压坏、掉落和 censor-G 比有没有变。
-
-## 暂停的任务（不要执行）
 
 ### 2026-12-13-censor-B：把 24 个新的刚性物体加进 CensorBayes 的训练（**已暂停**，不要执行）
 
@@ -177,6 +234,10 @@ DEST=tmp-censor-results bash risk_mvp/share.sh outputs/risk_mvp/censor_B outputs
 ---
 
 ## 已完成任务（记录，不要再执行）
+
+### 2026-12-23-dataset-52-final（已完成）：按用户定的最终损伤区间重新生成 52 件清单
+
+结果见 `STATUS.md`。
 
 ### 2026-12-21-tdg-B（已完成）：baseline TacDexGrasp，合拢用 PoseCoder 的力
 
