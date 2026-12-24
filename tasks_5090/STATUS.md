@@ -97,3 +97,4 @@ git commit -m "status: grasp-AO 完成" && git pull --no-rebase --no-edit github
 2026-12-23 18:30 | 5090 | dataset-52-B | 改代码 | 6ca5c53 | 编码进程将候选提前推到 main（adb8cb2），已恢复默认 policy.py，候选副本冻结，未改其他文件
 2026-12-23 18:56 | 5090 | dataset-52-B | 完成 | tmp-grasp-results/dataset52_B | AO→候选拿住率训练 64.9%→78.8%，测试 43.6%→54.8%，薯片 19→2/24，开发集未过薯片保留条件，未替换 AO
 2026-12-24 06:35 | Claude 会话 | censor-J | 改代码 | (本提交) | 按用户要求：核对 dataset-52-B 后发布 censor-J（重训 ForceBelief，试"至少要多大力"作下限）；censor-I 暂停，dataset-52-final 移到已完成
+2026-12-24 09:22 | 5090 | censor-J | 完成 | tmp-censor-results/censor_J | 测试 need_alloc 对比 alloc_q10 拿住 220 对 198（+4.82 个百分点），压坏 9 对 12，差 1 次拿住未达标，0.25 N 首次 URDF 解析失败后原命令补跑成功

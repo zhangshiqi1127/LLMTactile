@@ -1,0 +1,71 @@
+Traceback (most recent call last):
+  File "Genesis/genesis/utils/urdf.py", line 143, in parse_urdf
+    node = ET.fromstring(morph.file)
+           ^^^^^^^^^^^^^^^^^^^^^^^^^
+  File "/usr/lib/python3.12/xml/etree/ElementTree.py", line 1335, in XML
+    parser.feed(text)
+xml.etree.ElementTree.ParseError: not well-formed (invalid token): line 1, column 0
+
+During handling of the above exception, another exception occurred:
+
+Traceback (most recent call last):
+  File "risk_mvp/frontend/dataset52.py", line 258, in <module>
+    main()
+  File "risk_mvp/frontend/dataset52.py", line 253, in main
+    return censor_c.main(rest)
+           ^^^^^^^^^^^^^^^^^^^
+  File "risk_mvp/frontend/censor_c.py", line 518, in main
+    dict(ask=cmd_ask, run=cmd_run, train=cmd_train, props=cmd_props)[a.cmd](a)
+  File "risk_mvp/frontend/censor_c.py", line 300, in cmd_run
+    eval_stages.main()
+  File "risk_mvp/frontend/eval_stages.py", line 209, in main
+    dict(run=cmd_run, obs=cmd_obs, compare=cmd_compare)[a.cmd](a)
+  File "risk_mvp/frontend/eval_stages.py", line 66, in cmd_run
+    runner = H.SimRunner(oid, lays, backend=a.backend, hold=a.hold, hold_k=a.hold_k,
+             ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+  File "risk_mvp/frontend/censor_c.py", line 173, in __init__
+    super().__init__(oid, *args, **kw)
+  File "risk_mvp/frontend/slip_reflex.py", line 575, in __init__
+    super().__init__(oid, lays, backend=backend, hold='plan' if self.fb else hold, hold_k=hold_k,
+  File "risk_mvp/frontend/harness.py", line 176, in __init__
+    self.sc = GraspScene(oid, len(lays), backend=backend)
+              ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+  File "risk_mvp/scene.py", line 70, in __init__
+    self.table = scene.add_entity(gs.morphs.URDF(file=str(build_platform()[0]), pos=PLATFORM_POSITION, fixed=True),
+                 ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+  File "Genesis/genesis/utils/misc.py", line 136, in wrapper
+    return method(self, *args, **kwargs)
+           ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+  File "Genesis/genesis/engine/scene.py", line 451, in add_entity
+    entity = self._sim._add_entity(morph, material, surface, visualize_contact, name)
+             ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+  File "Genesis/genesis/engine/simulator.py", line 144, in _add_entity
+    entity = solver.add_entity(
+             ^^^^^^^^^^^^^^^^^^
+  File "Genesis/genesis/engine/solvers/kinematic_solver.py", line 206, in add_entity
+    desc = entity_cls._description_cls.resolve(
+           ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+  File "Genesis/genesis/engine/entities/rigid_entity/description.py", line 385, in resolve
+    desc._load_morph(morphs[0], Resolution(options, enable_mujoco_compatibility))
+  File "Genesis/genesis/engine/entities/rigid_entity/description.py", line 393, in _load_morph
+    self._load_scene(morph, resolution)
+  File "Genesis/genesis/engine/entities/rigid_entity/description.py", line 1502, in _load_scene
+    l_infos, links_j_infos, links_g_infos, eqs_info = self._parse_scene(morph, resolution)
+                                                      ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+  File "Genesis/genesis/engine/entities/rigid_entity/description.py", line 790, in _parse_scene
+    l_infos, links_j_infos, links_g_infos, eqs_info = uu.parse_urdf(morph, self.surface)
+                                                      ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+  File "Genesis/genesis/utils/urdf.py", line 149, in parse_urdf
+    robot = urdfpy.URDF.load(path)
+            ^^^^^^^^^^^^^^^^^^^^^^
+  File "Genesis/genesis/ext/urdfpy/urdf.py", line 3692, in load
+    tree = ET.parse(file_obj)
+           ^^^^^^^^^^^^^^^^^^
+  File "/usr/lib/python3.12/xml/etree/ElementTree.py", line 1204, in parse
+    tree.parse(source, parser)
+  File "/usr/lib/python3.12/xml/etree/ElementTree.py", line 569, in parse
+    self._root = parser._parse_whole(source)
+                 ^^^^^^^^^^^^^^^^^^^^^^^^^^^
+xml.etree.ElementTree.ParseError: no element found: line 1, column 0
+
+[38;5;9m[Genesis] [14:55:40] [ERROR] ParseError: no element found: line 1, column 0[0m
