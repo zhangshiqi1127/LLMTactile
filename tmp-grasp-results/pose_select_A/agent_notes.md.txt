@@ -44,3 +44,232 @@
 - Q01的接口与全观测审计也随其完整测试停止，以释放CPU资源；不宣称这些中断检查已完成。最终候选O02/S01各自保留完整检查。
 - S01接口检查完成（33物体各6观测）：4–5候选，每物体平均至少3个不同，0问题；耗时中位1.01s，最大8.70s。全792份观测审计也完成：0错误、候选0逐字段等同起始程序；耗时中位0.98s、p95 1.89s、最大7.50s（并行运行下有长尾）。新增薄体分支覆盖ds_bread_braid、ph_crisps、ph_tofu，完整条件表见dev/S01_audit/coverage.md。
 - 15:49:56 S01 seed1/k2因CUDA_ERROR_OUT_OF_MEMORY失败。后续物体让O02进程显存从约3GB增至5–6GB，8路并发不足；15:51停止S01全部sweep，保存中断日志，不算完整结果。O02两种子各k2/k4未见异常，继续优先完成。后续降低并发重跑S01，时间不足则不确认该版。
+
+## 中断续跑总结（2026-12-25 16:25:00）
+本次截止时间为2026-12-25 18:19；16:23开始续跑。结论：环境资源缺失，未完成定稿验证，不能宣称O02为双种子验证过的最好版本。
+已恢复previous_O02.py到policy.py；进入续跑时的策略另存previous_resume_entry.py。当前策略SHA256：7ef2f93666af5192c4eed15cc9c7dc3ed4c0341493586944c1e3acd56a0bb37a
+本次实际执行：pose_select.py sweep --jobs 2，训练集，种子0，24摆放，输出dev/final。k2、k4、k8均因缺少ur7e_xhand_sim/sources/assembly/ur5e_meshes/visual/base.dae失败，没有生成完整results.json。种子1原安排在种子0成功后串行启动，因此没有执行，dev/final_seed1没有有效结果。没有其他仿真并发。
+本次pose_select.py check也失败：缺少ur7e_xhand_sim/sources/xhand/meshes/right_hand_back_link.STL。当前仓库中assembly和xhand/meshes目录均不存在。未读取其他仓库，未下载或改写模型资源。需先由用户补齐原始机器人网格资源，再重新完整验证两个种子。
+日志：dev/resume_final_seed0.log、dev/final/k{2,4,8}/run.log、dev/resume_check.txt。前次O02_full_seed0/1只有k2/k4目录，未把中断或重评分结果复制为定稿。agent_notes_52B.md在当前目录缺失，未到其他仓库寻找。
+### 策略与历史排序证据
+O02生成4候选：原抓姿、下移6mm、绕观测中心反转180度、切换两指/三指。候选0保留起始程序。plan直接选估计需求最小项，同值取第一项；撞桌时保留原重试，其他可重试失败按候选次序尝试。
+需求从受力平衡求出的最大指尖法向力/重量出发，加入接触时差、偏心、支撑间隙、合拢碰撞惩罚，再对额外手部接触和相对基准抓姿的朝向、施力指、腕部位移加入校准余量。这些是经验排序估计，不是实测临界力。
+历史O02_rank_replay：10个训练物体、种子0、12摆放，四候选真实仿真记录重评分；agree约68%，picked约39%，random约28%，best possible约49%。仅为前次训练分析，不能代替本次完整验证。历史check和792份观测审计通过；本次check因资源缺失没有通过。
+### 薯片及尚未解决问题
+前次试过原位、上下移动、反向、两/三指、窄夹、接触同步、支撑平面放宽、固定指力约束、位置扰动。O02历史候选重评分中薯片首次拿住率50%（seed0/12）；不能充当本次完整结果。紧凑薄体分支同时覆盖ph_crisps、ph_tofu、ds_bread_braid。
+历史结果提示餐盒、粗蛋卷、低矮面包、小尺寸水果仍困难；支撑碰撞、漏接触、合拢动态和固定指力比例的误差尚未解决。未取得本次有效结果，无法确认改善、每物体15个百分点护栏或泛化能力。
+### 各训练物体本次两种子三档平均拿住率
+下表全部未验证；不以历史、不完整或合成数据填充。
+| 训练物体 | 种子0 | 种子1 |
+|---|---|---|
+| ph_strawberry | 未验证 | 未验证 |
+| ds_015_peach | 未验证 | 未验证 |
+| ds_014_lemon | 未验证 | 未验证 |
+| ds_paper_cup | 未验证 | 未验证 |
+| ds_glass_cup | 未验证 | 未验证 |
+| ph_mug | 未验证 | 未验证 |
+| ds_056_tennis_ball | 未验证 | 未验证 |
+| ds_005_tomato_soup_can | 未验证 | 未验证 |
+| ds_bread_cinnamon_roll | 未验证 | 未验证 |
+| ds_bread_braid | 未验证 | 未验证 |
+| ds_bread_kaiser | 未验证 | 未验证 |
+| ph_banana | 未验证 | 未验证 |
+| ph_apple | 未验证 | 未验证 |
+| ph_orange | 未验证 | 未验证 |
+| ph_kiwifruit | 未验证 | 未验证 |
+| ds_new_06 | 未验证 | 未验证 |
+| ds_new_12 | 未验证 | 未验证 |
+| ds_new_14 | 未验证 | 未验证 |
+| ds_new_17 | 未验证 | 未验证 |
+| ds_new_19 | 未验证 | 未验证 |
+| ph_shampoo_bottle | 未验证 | 未验证 |
+| ph_pencil_case | 未验证 | 未验证 |
+| ph_sponge | 未验证 | 未验证 |
+| ph_stuffed_toy | 未验证 | 未验证 |
+| ds_new_30 | 未验证 | 未验证 |
+| ph_tofu | 未验证 | 未验证 |
+| ph_chip_tube | 未验证 | 未验证 |
+| ph_cookie | 未验证 | 未验证 |
+| ph_coffee_box | 未验证 | 未验证 |
+| ph_cupcake_box | 未验证 | 未验证 |
+| ph_squeeze_toy | 未验证 | 未验证 |
+| ph_crisps | 未验证 | 未验证 |
+| ph_mini_bread | 未验证 | 未验证 |
+
+### 历史O02分支覆盖（不是本次重跑）
+观测数：792；错误数：0；候选0逐字段与起始程序一致。
+
+| 条件 | 触发训练物体 |
+|---|---|
+| `21: np.median(residual) < 0.002 and abs(np.median(radii) - widths.min() / 2) < 0.15 * widths.min()` | ds_005_tomato_soup_can, ds_glass_cup, ds_new_17, ds_paper_cup, ph_apple, ph_chip_tube, ph_coffee_box, ph_crisps, ph_cupcake_box, ph_mug, ph_shampoo_bottle, ph_strawberry |
+| `13: len(xy) >= 12` | ds_005_tomato_soup_can, ds_014_lemon, ds_015_peach, ds_056_tennis_ball, ds_bread_braid, ds_bread_cinnamon_roll, ds_bread_kaiser, ds_glass_cup, ds_new_06, ds_new_12, ds_new_14, ds_new_17, ds_new_19, ds_new_30, ds_paper_cup, ph_apple, ph_banana, ph_chip_tube, ph_coffee_box, ph_cookie, ph_crisps, ph_cupcake_box, ph_kiwifruit, ph_mini_bread, ph_mug, ph_orange, ph_pencil_case, ph_shampoo_bottle, ph_sponge, ph_squeeze_toy, ph_strawberry, ph_stuffed_toy, ph_tofu |
+| `29: support.max() + support.min() > 0` | ds_014_lemon, ds_015_peach, ds_bread_braid, ds_bread_cinnamon_roll, ds_new_06, ds_new_12, ds_new_14, ds_new_19, ph_banana, ph_coffee_box, ph_cookie, ph_kiwifruit, ph_mini_bread, ph_mug, ph_pencil_case, ph_shampoo_bottle, ph_sponge, ph_squeeze_toy, ph_strawberry, ph_stuffed_toy, ph_tofu |
+| `25: elongated` | ds_014_lemon, ds_015_peach, ds_bread_braid, ds_bread_cinnamon_roll, ds_new_06, ds_new_12, ds_new_14, ds_new_19, ph_banana, ph_coffee_box, ph_cookie, ph_crisps, ph_kiwifruit, ph_mini_bread, ph_mug, ph_pencil_case, ph_shampoo_bottle, ph_sponge, ph_squeeze_toy, ph_strawberry, ph_stuffed_toy, ph_tofu |
+| `35: obs['height'] / widths.min() < 0.8` | 首次观测未触发 |
+| `40: elongated` | ds_014_lemon, ds_015_peach, ds_new_19, ph_coffee_box, ph_kiwifruit, ph_mug, ph_shampoo_bottle, ph_squeeze_toy |
+| `41: elongated` | ds_014_lemon, ds_015_peach, ds_new_19, ph_coffee_box, ph_kiwifruit, ph_mug, ph_shampoo_bottle, ph_squeeze_toy |
+| `45: obs['height'] / widths.min() > 1.4` | ds_005_tomato_soup_can, ds_glass_cup, ds_new_19, ph_chip_tube, ph_coffee_box, ph_mug, ph_shampoo_bottle |
+| `67: bend < 0.0` | ds_new_12, ds_new_17, ph_banana, ph_cookie, ph_pencil_case, ph_sponge |
+| `84: dz > 0.0` | ds_new_17, ph_banana, ph_cookie, ph_pencil_case, ph_sponge |
+| `116: obs['height'] / widths.min() < 0.6` | ds_new_12, ds_new_17, ph_banana, ph_cookie, ph_pencil_case, ph_sponge |
+| `117: obs['height'] / widths.min() > 1.4` | ds_005_tomato_soup_can, ds_glass_cup, ds_new_19, ph_chip_tube, ph_coffee_box, ph_mug, ph_shampoo_bottle |
+| `126: f != 'thumb'` | ds_005_tomato_soup_can, ds_014_lemon, ds_015_peach, ds_056_tennis_ball, ds_glass_cup, ds_new_17, ds_new_19, ds_paper_cup, ph_apple, ph_banana, ph_chip_tube, ph_coffee_box, ph_cookie, ph_kiwifruit, ph_mug, ph_orange, ph_pencil_case, ph_shampoo_bottle, ph_sponge, ph_squeeze_toy |
+| `135: kin.check(obs, q)['predicted'] == 'ok'` | ds_014_lemon, ds_015_peach, ds_056_tennis_ball, ph_apple, ph_orange, ph_squeeze_toy |
+| `128: lag > 0 and span < 0.5 * widths.min()` | ds_014_lemon, ds_015_peach, ds_056_tennis_ball, ph_apple, ph_orange, ph_squeeze_toy |
+| `124: r['predicted'] == 'ok'` | ds_005_tomato_soup_can, ds_014_lemon, ds_015_peach, ds_056_tennis_ball, ds_glass_cup, ds_new_17, ds_new_19, ds_paper_cup, ph_apple, ph_banana, ph_chip_tube, ph_coffee_box, ph_cookie, ph_kiwifruit, ph_mug, ph_orange, ph_pencil_case, ph_shampoo_bottle, ph_sponge, ph_squeeze_toy |
+| `164: obs['height'] < 0.035 and ratio < 0.8 and (w.max() < 0.1)` | ds_bread_braid, ph_crisps, ph_tofu |
+| `168: w.min() < 0.045` | ds_new_14, ph_strawberry |
+| `170: w.min() > 0.08 and ratio > 0.8` | ds_new_06, ph_mug, ph_stuffed_toy |
+| `177: 0.5 < ratio < 0.85 and w.max() / w.min() < 1.8` | ds_bread_braid, ds_bread_cinnamon_roll, ds_bread_kaiser, ds_new_30, ph_cupcake_box, ph_mini_bread, ph_sponge |
+| `185: ratio > 2.0` | ds_new_19, ph_chip_tube, ph_shampoo_bottle |
+| `196: report['outcome'] == 'table'` | 首次观测未触发 |
+| `216: base['finger_set'] == 'pinch'` | ds_bread_braid, ds_new_12, ds_new_14, ds_new_17, ph_banana, ph_cookie, ph_crisps, ph_pencil_case, ph_sponge, ph_strawberry, ph_tofu |
+| `233: check is not None` | ds_005_tomato_soup_can, ds_014_lemon, ds_015_peach, ds_056_tennis_ball, ds_bread_braid, ds_bread_cinnamon_roll, ds_bread_kaiser, ds_glass_cup, ds_new_06, ds_new_12, ds_new_14, ds_new_17, ds_new_19, ds_new_30, ds_paper_cup, ph_apple, ph_banana, ph_chip_tube, ph_coffee_box, ph_cookie, ph_crisps, ph_cupcake_box, ph_kiwifruit, ph_mini_bread, ph_mug, ph_orange, ph_pencil_case, ph_shampoo_bottle, ph_sponge, ph_squeeze_toy, ph_strawberry, ph_stuffed_toy, ph_tofu |
+| `235: not np.isfinite(need)` | ds_014_lemon, ds_015_peach, ds_bread_braid, ds_bread_cinnamon_roll, ds_bread_kaiser, ds_new_06, ds_new_12, ds_new_14, ds_new_17, ds_new_30, ds_paper_cup, ph_apple, ph_banana, ph_chip_tube, ph_cookie, ph_crisps, ph_kiwifruit, ph_mini_bread, ph_mug, ph_orange, ph_pencil_case, ph_shampoo_bottle, ph_squeeze_toy, ph_strawberry, ph_stuffed_toy, ph_tofu |
+| `243: r['table_while_closing']` | ds_bread_braid, ds_bread_cinnamon_roll, ds_bread_kaiser, ds_new_14, ph_cookie, ph_mini_bread, ph_orange, ph_pencil_case, ph_sponge, ph_strawberry |
+| `267: not np.isfinite(need)` | ds_014_lemon, ds_015_peach, ds_bread_braid, ds_bread_cinnamon_roll, ds_bread_kaiser, ds_new_06, ds_new_12, ds_new_14, ds_new_17, ds_new_30, ds_paper_cup, ph_apple, ph_banana, ph_chip_tube, ph_cookie, ph_crisps, ph_kiwifruit, ph_mini_bread, ph_mug, ph_orange, ph_pencil_case, ph_shampoo_bottle, ph_squeeze_toy, ph_strawberry, ph_stuffed_toy, ph_tofu |
+| `270: reference is None` | 首次观测未触发 |
+| `284: report['outcome'] == 'table'` | 首次观测未触发 |
+
+只修改了跟踪文件risk_mvp/frontend/policy.py；笔记及日志写在指定outputs目录。未提交、未推送，未读取留出信息，未设置FRONTEND_HOLDOUT，未使用eval命令、--damage或--hold。
+
+## 网格补齐后重新定稿（2026-12-25 16:26）
+- 当前policy.py保持O02，SHA256为7ef2f93666af5192c4eed15cc9c7dc3ed4c0341493586944c1e3acd56a0bb37a。重新从空结果目录运行种子0/1，33物体×24摆放×三档；两个sweep严格串行，每个--jobs 2，不复用中断数据，无额外并发仿真。日志为dev/mesh_retry_seed0.log、dev/mesh_retry_seed1.log。接口check单独运行，不进入仿真。
+
+## 本次续跑最终总结（2026-12-25 17:49:46）
+
+**结论：O02完整双种子验证完成，但未通过保留条件，不能标为合格定稿。** 三档含重试拿住率合并为55.18%，起始程序52.67%，增加2.50个百分点；纸托由84.72%降到48.61%，下降36.11个百分点，超过15个百分点限制。其余32个物体的双种子合并降幅均未超过15个百分点。
+
+本次按最新指令只运行O02完整验证，没有再调参或启动其他候选实验。policy.py仍是被这六份完整结果验证的O02，未替换成未经完整双种子验证的新策略；但“满足全部条件的最好版本”这一目标未达成。起始程序是单抓姿程序，不冒充已满足多候选接口的回退版本。
+
+### 执行与完整性
+
+- 16:26从空目录开始，17:48完成。种子0的sweep结束后才启动种子1；各自--jobs 2、33训练物体、24摆放、k=2/4/8，无额外并发仿真，不复用中断结果。
+
+- 完整结果：dev/final（seed0）和dev/final_seed1（seed1）；每个力档792条，六份共4752条。已核对训练划分、种子、每物体24条、布局唯一性和六份记录的policy_md5均对应当前文件。汇总数据：dev/final_validation.json。
+
+- SHA256：7ef2f93666af5192c4eed15cc9c7dc3ed4c0341493586944c1e3acd56a0bb37a；MD5：ec338727354a09e40a5ef002ef56bfc0。
+
+- 本次pose_select.py check通过：33物体各6份观测，每份4候选，每物体平均3个不同候选，0问题；候选生成中位0.43秒，最大1.35秒。日志dev/mesh_retry_check.txt。
+
+- 评价全部经pose_select.py。与起始程序的正式compare输出：dev/final_compare_seed0、dev/final_compare_seed1。compare默认主表是首次抓取，不能与含重试结果混用。
+
+- 本次未改policy.py，保持用户恢复的O02；git diff仍只有policy.py这一跟踪文件。仅在指定outputs目录写日志、分析和笔记。未提交、推送或访问其他仓库，未设置FRONTEND_HOLDOUT，未执行禁止的评价入口或加入禁止参数。
+
+### 总体成绩
+
+| 种子 | k=2 | k=4 | k=8 | 三档均值（含重试） | 基线均值 | 首次抓取均值 |
+|---|---:|---:|---:|---:|---:|---:|
+| 0 | 28.54% | 61.11% | 76.26% | 55.30% | 52.69% | 51.18% |
+| 1 | 29.29% | 60.61% | 75.25% | 55.05% | 52.65% | 50.80% |
+
+首次抓取合并50.99%，起始程序49.89%，提高约1.09个百分点。pose_select.py compare给出的逐物体bootstrap首次差值95%区间：seed0约[-3.0,+5.9]个百分点，seed1约[-3.3,+5.4]个百分点，均跨0；不据此宣称已证明稳定总体改善。
+
+### 候选与所需力估计
+
+O02返回4个候选：原抓姿、手腕下移6mm、绕观测中心反转180度、切换两指/三指。候选0保留起始程序；6mm位移未达到10mm差异阈值，因此检查平均为3个不同候选。plan严格取估计需求最小项，同值取首项；撞桌保留原重试，其他可重试失败按排序尝试后续候选。
+
+所需力从静态受力平衡得到的最大指尖法向力/重量出发，加入接触时差、偏心、支撑间隙和合拢碰撞惩罚，再用额外手部接触、相对原姿态的朝向变化、施力指变化、腕部位移校准不确定性。仅使用观测形状与接触几何；没有物体身份、真实质量或摩擦输入。这是经验排序估计，不是实测临界力。
+
+### 历史rank证据与本次验证的区别
+
+历史dev/O02_rank_replay：10个训练物体×seed0×12摆放、4候选真实仿真记录重评分；agree约68%，picked约39%，random约28%，best possible约49%。它只衡量首次抓取，且不是本次重新运行的rank。本次两份完整sweep均重新仿真，不复用该重评分结果或任何中断记录。
+
+### 各训练物体的三档含重试平均拿住率
+
+| 物体 | 种子0 | 种子1 | 两种子均值 | 起始程序均值 | 变化（百分点） |
+|---|---:|---:|---:|---:|---:|
+| ds_005_tomato_soup_can | 81.94% | 86.11% | 84.03% | 85.42% | -1.39 |
+| ds_014_lemon | 52.78% | 54.17% | 53.47% | 39.58% | +13.89 |
+| ds_015_peach | 59.72% | 56.94% | 58.33% | 54.17% | +4.17 |
+| ds_056_tennis_ball | 61.11% | 68.06% | 64.58% | 61.81% | +2.78 |
+| ds_bread_braid | 15.28% | 8.33% | 11.81% | 11.81% | +0.00 |
+| ds_bread_cinnamon_roll | 31.94% | 34.72% | 33.33% | 35.42% | -2.08 |
+| ds_bread_kaiser | 9.72% | 12.50% | 11.11% | 9.72% | +1.39 |
+| ds_glass_cup | 100.00% | 100.00% | 100.00% | 100.00% | +0.00 |
+| ds_new_06 | 62.50% | 62.50% | 62.50% | 54.17% | +8.33 |
+| ds_new_12 | 0.00% | 0.00% | 0.00% | 0.00% | +0.00 |
+| ds_new_14 | 1.39% | 0.00% | 0.69% | 0.69% | +0.00 |
+| ds_new_17 | 50.00% | 41.67% | 45.83% | 29.86% | +15.97 |
+| ds_new_19 | 75.00% | 59.72% | 67.36% | 70.14% | -2.78 |
+| ds_new_30 | 33.33% | 27.78% | 30.56% | 31.25% | -0.69 |
+| ds_paper_cup | 95.83% | 87.50% | 91.67% | 95.83% | -4.17 |
+| ph_apple | 54.17% | 55.56% | 54.86% | 52.78% | +2.08 |
+| ph_banana | 48.61% | 61.11% | 54.86% | 38.89% | +15.97 |
+| ph_chip_tube | 90.28% | 98.61% | 94.44% | 95.14% | -0.69 |
+| ph_coffee_box | 100.00% | 100.00% | 100.00% | 100.00% | +0.00 |
+| ph_cookie | 43.06% | 43.06% | 43.06% | 42.36% | +0.69 |
+| ph_crisps | 45.83% | 69.44% | 57.64% | 55.56% | +2.08 |
+| ph_cupcake_box | 50.00% | 47.22% | 48.61% | 84.72% | -36.11 |
+| ph_kiwifruit | 58.33% | 50.00% | 54.17% | 33.33% | +20.83 |
+| ph_mini_bread | 79.17% | 61.11% | 70.14% | 70.14% | +0.00 |
+| ph_mug | 97.22% | 98.61% | 97.92% | 97.22% | +0.69 |
+| ph_orange | 41.67% | 40.28% | 40.97% | 47.92% | -6.94 |
+| ph_pencil_case | 69.44% | 69.44% | 69.44% | 25.69% | +43.75 |
+| ph_shampoo_bottle | 30.56% | 34.72% | 32.64% | 31.94% | +0.69 |
+| ph_sponge | 91.67% | 95.83% | 93.75% | 91.67% | +2.08 |
+| ph_squeeze_toy | 69.44% | 68.06% | 68.75% | 67.36% | +1.39 |
+| ph_strawberry | 12.50% | 4.17% | 8.33% | 9.03% | -0.69 |
+| ph_stuffed_toy | 30.56% | 33.33% | 31.94% | 32.64% | -0.69 |
+| ph_tofu | 81.94% | 86.11% | 84.03% | 81.94% | +2.08 |
+
+### 薯片与未解决问题
+
+单片薯片：seed0为45.83%，seed1为69.44%，合并57.64%，基线55.56%，增加2.08个百分点；不把这个小差异宣称为稳定改善。薄体形状分支同时覆盖ph_crisps、ph_tofu、ds_bread_braid，未按身份写专用阈值。历史已试原位、上下移动、反向、两/三指、窄夹、接触同步、支撑平面放宽、固定指力约束、位置扰动；本次未新增这些实验。
+
+以下为本次六档合并的最终失败标签（共144摆放/物体）；标签是观测事实，机制解释仍是假设：
+
+- ph_cupcake_box：held=70, never_touched=62, lost_hold=12。
+
+- ds_new_12：pre_touch=144。
+
+- ds_new_14：table=110, lost_lift=33, held=1。
+
+- ds_bread_kaiser：lost_lift=115, held=16, lost_hold=6, never_touched=5, lost_close=2。
+
+- ds_bread_cinnamon_roll：lost_lift=72, held=48, lost_hold=15, never_touched=8, lost_close=1。
+
+- ph_strawberry：lost_lift=79, table=52, held=12, lost_hold=1。
+
+- ph_orange：held=59, lost_lift=36, lost_hold=25, lost_close=12, no_lift=8, never_touched=3, table=1。
+
+纸托是唯一违反含重试合并15个百分点限制的物体，说明排序估计仍可能选中实际漏接触或保持不稳的抓姿；餐盒预接触、粗蛋卷碰桌、低矮面包提起时掉落仍未解决。静态接触与实际闭合动态之间的误差尚未消除。
+
+### O02形状分支覆盖
+
+下表来自同一O02版本已有792份seed0训练观测审计（dev/O02_audit/coverage.md），不是本次重新运行的审计；此前0错误、候选0逐字段等于起始程序。本次重新check已通过，policy未改变。条件含通用几何分支和接口/重试条件；未触发条件如实保留。
+
+观测数：792；错误数：0；候选0逐字段与起始程序一致。
+
+| 条件 | 触发训练物体 |
+|---|---|
+| `21: np.median(residual) < 0.002 and abs(np.median(radii) - widths.min() / 2) < 0.15 * widths.min()` | ds_005_tomato_soup_can, ds_glass_cup, ds_new_17, ds_paper_cup, ph_apple, ph_chip_tube, ph_coffee_box, ph_crisps, ph_cupcake_box, ph_mug, ph_shampoo_bottle, ph_strawberry |
+| `13: len(xy) >= 12` | ds_005_tomato_soup_can, ds_014_lemon, ds_015_peach, ds_056_tennis_ball, ds_bread_braid, ds_bread_cinnamon_roll, ds_bread_kaiser, ds_glass_cup, ds_new_06, ds_new_12, ds_new_14, ds_new_17, ds_new_19, ds_new_30, ds_paper_cup, ph_apple, ph_banana, ph_chip_tube, ph_coffee_box, ph_cookie, ph_crisps, ph_cupcake_box, ph_kiwifruit, ph_mini_bread, ph_mug, ph_orange, ph_pencil_case, ph_shampoo_bottle, ph_sponge, ph_squeeze_toy, ph_strawberry, ph_stuffed_toy, ph_tofu |
+| `29: support.max() + support.min() > 0` | ds_014_lemon, ds_015_peach, ds_bread_braid, ds_bread_cinnamon_roll, ds_new_06, ds_new_12, ds_new_14, ds_new_19, ph_banana, ph_coffee_box, ph_cookie, ph_kiwifruit, ph_mini_bread, ph_mug, ph_pencil_case, ph_shampoo_bottle, ph_sponge, ph_squeeze_toy, ph_strawberry, ph_stuffed_toy, ph_tofu |
+| `25: elongated` | ds_014_lemon, ds_015_peach, ds_bread_braid, ds_bread_cinnamon_roll, ds_new_06, ds_new_12, ds_new_14, ds_new_19, ph_banana, ph_coffee_box, ph_cookie, ph_crisps, ph_kiwifruit, ph_mini_bread, ph_mug, ph_pencil_case, ph_shampoo_bottle, ph_sponge, ph_squeeze_toy, ph_strawberry, ph_stuffed_toy, ph_tofu |
+| `35: obs['height'] / widths.min() < 0.8` | 首次观测未触发 |
+| `40: elongated` | ds_014_lemon, ds_015_peach, ds_new_19, ph_coffee_box, ph_kiwifruit, ph_mug, ph_shampoo_bottle, ph_squeeze_toy |
+| `41: elongated` | ds_014_lemon, ds_015_peach, ds_new_19, ph_coffee_box, ph_kiwifruit, ph_mug, ph_shampoo_bottle, ph_squeeze_toy |
+| `45: obs['height'] / widths.min() > 1.4` | ds_005_tomato_soup_can, ds_glass_cup, ds_new_19, ph_chip_tube, ph_coffee_box, ph_mug, ph_shampoo_bottle |
+| `67: bend < 0.0` | ds_new_12, ds_new_17, ph_banana, ph_cookie, ph_pencil_case, ph_sponge |
+| `84: dz > 0.0` | ds_new_17, ph_banana, ph_cookie, ph_pencil_case, ph_sponge |
+| `116: obs['height'] / widths.min() < 0.6` | ds_new_12, ds_new_17, ph_banana, ph_cookie, ph_pencil_case, ph_sponge |
+| `117: obs['height'] / widths.min() > 1.4` | ds_005_tomato_soup_can, ds_glass_cup, ds_new_19, ph_chip_tube, ph_coffee_box, ph_mug, ph_shampoo_bottle |
+| `126: f != 'thumb'` | ds_005_tomato_soup_can, ds_014_lemon, ds_015_peach, ds_056_tennis_ball, ds_glass_cup, ds_new_17, ds_new_19, ds_paper_cup, ph_apple, ph_banana, ph_chip_tube, ph_coffee_box, ph_cookie, ph_kiwifruit, ph_mug, ph_orange, ph_pencil_case, ph_shampoo_bottle, ph_sponge, ph_squeeze_toy |
+| `135: kin.check(obs, q)['predicted'] == 'ok'` | ds_014_lemon, ds_015_peach, ds_056_tennis_ball, ph_apple, ph_orange, ph_squeeze_toy |
+| `128: lag > 0 and span < 0.5 * widths.min()` | ds_014_lemon, ds_015_peach, ds_056_tennis_ball, ph_apple, ph_orange, ph_squeeze_toy |
+| `124: r['predicted'] == 'ok'` | ds_005_tomato_soup_can, ds_014_lemon, ds_015_peach, ds_056_tennis_ball, ds_glass_cup, ds_new_17, ds_new_19, ds_paper_cup, ph_apple, ph_banana, ph_chip_tube, ph_coffee_box, ph_cookie, ph_kiwifruit, ph_mug, ph_orange, ph_pencil_case, ph_shampoo_bottle, ph_sponge, ph_squeeze_toy |
+| `164: obs['height'] < 0.035 and ratio < 0.8 and (w.max() < 0.1)` | ds_bread_braid, ph_crisps, ph_tofu |
+| `168: w.min() < 0.045` | ds_new_14, ph_strawberry |
+| `170: w.min() > 0.08 and ratio > 0.8` | ds_new_06, ph_mug, ph_stuffed_toy |
+| `177: 0.5 < ratio < 0.85 and w.max() / w.min() < 1.8` | ds_bread_braid, ds_bread_cinnamon_roll, ds_bread_kaiser, ds_new_30, ph_cupcake_box, ph_mini_bread, ph_sponge |
+| `185: ratio > 2.0` | ds_new_19, ph_chip_tube, ph_shampoo_bottle |
+| `196: report['outcome'] == 'table'` | 首次观测未触发 |
+| `216: base['finger_set'] == 'pinch'` | ds_bread_braid, ds_new_12, ds_new_14, ds_new_17, ph_banana, ph_cookie, ph_crisps, ph_pencil_case, ph_sponge, ph_strawberry, ph_tofu |
+| `233: check is not None` | ds_005_tomato_soup_can, ds_014_lemon, ds_015_peach, ds_056_tennis_ball, ds_bread_braid, ds_bread_cinnamon_roll, ds_bread_kaiser, ds_glass_cup, ds_new_06, ds_new_12, ds_new_14, ds_new_17, ds_new_19, ds_new_30, ds_paper_cup, ph_apple, ph_banana, ph_chip_tube, ph_coffee_box, ph_cookie, ph_crisps, ph_cupcake_box, ph_kiwifruit, ph_mini_bread, ph_mug, ph_orange, ph_pencil_case, ph_shampoo_bottle, ph_sponge, ph_squeeze_toy, ph_strawberry, ph_stuffed_toy, ph_tofu |
+| `235: not np.isfinite(need)` | ds_014_lemon, ds_015_peach, ds_bread_braid, ds_bread_cinnamon_roll, ds_bread_kaiser, ds_new_06, ds_new_12, ds_new_14, ds_new_17, ds_new_30, ds_paper_cup, ph_apple, ph_banana, ph_chip_tube, ph_cookie, ph_crisps, ph_kiwifruit, ph_mini_bread, ph_mug, ph_orange, ph_pencil_case, ph_shampoo_bottle, ph_squeeze_toy, ph_strawberry, ph_stuffed_toy, ph_tofu |
+| `243: r['table_while_closing']` | ds_bread_braid, ds_bread_cinnamon_roll, ds_bread_kaiser, ds_new_14, ph_cookie, ph_mini_bread, ph_orange, ph_pencil_case, ph_sponge, ph_strawberry |
+| `267: not np.isfinite(need)` | ds_014_lemon, ds_015_peach, ds_bread_braid, ds_bread_cinnamon_roll, ds_bread_kaiser, ds_new_06, ds_new_12, ds_new_14, ds_new_17, ds_new_30, ds_paper_cup, ph_apple, ph_banana, ph_chip_tube, ph_cookie, ph_crisps, ph_kiwifruit, ph_mini_bread, ph_mug, ph_orange, ph_pencil_case, ph_shampoo_bottle, ph_squeeze_toy, ph_strawberry, ph_stuffed_toy, ph_tofu |
+| `270: reference is None` | 首次观测未触发 |
+| `284: report['outcome'] == 'table'` | 首次观测未触发 |
+

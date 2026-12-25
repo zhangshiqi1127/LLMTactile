@@ -1,0 +1,42 @@
+Traceback (most recent call last):
+  File "risk_mvp/frontend/pose_select.py", line 406, in <module>
+    main()
+  File "risk_mvp/frontend/pose_select.py", line 401, in main
+    dict(dev=cmd_pass, eval=cmd_pass, diag=cmd_pass, sweep=cmd_sweep, check=cmd_check, rank=cmd_rank,
+  File "risk_mvp/frontend/pose_select.py", line 150, in cmd_pass
+    dataset52.main([a.cmd, '--', *rest])
+  File "risk_mvp/frontend/dataset52.py", line 254, in main
+    return P.main(argv)
+           ^^^^^^^^^^^^
+  File "risk_mvp/frontend/phone15.py", line 540, in main
+    dict(prepare=cmd_prepare, eval=cmd_eval, astra=cmd_astra, table=cmd_table, signals=cmd_signals, dev=cmd_dev,
+  File "risk_mvp/frontend/phone15.py", line 362, in cmd_dev
+    eval_stages.main()
+  File "risk_mvp/frontend/eval_stages.py", line 209, in main
+    dict(run=cmd_run, obs=cmd_obs, compare=cmd_compare)[a.cmd](a)
+  File "risk_mvp/frontend/eval_stages.py", line 66, in cmd_run
+    runner = H.SimRunner(oid, lays, backend=a.backend, hold=a.hold, hold_k=a.hold_k,
+             ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+  File "risk_mvp/frontend/slip_reflex.py", line 575, in __init__
+    super().__init__(oid, lays, backend=backend, hold='plan' if self.fb else hold, hold_k=hold_k,
+  File "risk_mvp/frontend/harness.py", line 176, in __init__
+    self.sc = GraspScene(oid, len(lays), backend=backend)
+              ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+  File "risk_mvp/scene.py", line 62, in __init__
+    model, self.layouts = build()
+                          ^^^^^^^
+  File "ur7e_xhand_sim/build_assets.py", line 88, in build
+    if sha(HERE/record['path']) != record['sha256']:
+       ^^^^^^^^^^^^^^^^^^^^^^^^
+  File "ur7e_xhand_sim/build_assets.py", line 31, in sha
+    return hashlib.sha256(Path(path).read_bytes()).hexdigest()
+                          ^^^^^^^^^^^^^^^^^^^^^^^
+  File "/usr/lib/python3.12/pathlib.py", line 1021, in read_bytes
+    with self.open(mode='rb') as f:
+         ^^^^^^^^^^^^^^^^^^^^
+  File "/usr/lib/python3.12/pathlib.py", line 1015, in open
+    return io.open(self, mode, buffering, encoding, errors, newline)
+           ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+FileNotFoundError: [Errno 2] No such file or directory: 'ur7e_xhand_sim/sources/assembly/ur5e_meshes/visual/base.dae'
+
+[38;5;9m[Genesis] [16:24:17] [ERROR] FileNotFoundError: [Errno 2] No such file or directory: 'ur7e_xhand_sim/sources/assembly/ur5e_meshes/visual/base.dae'[0m

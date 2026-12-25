@@ -101,3 +101,4 @@ git commit -m "status: grasp-AO 完成" && git pull --no-rebase --no-edit github
 2026-12-24 09:45 | Claude 会话 | pose-select-A | 改代码 | (本提交) | 按用户要求发布：训练会从多个候选里选最省力抓姿的 PoseCoder（33 训练 / 19 测试）；新增 pose_select.py、grasp_need.py 和测试，尚未运行过；dataset-52-A / B 移到已完成
 2026-12-24 09:49 | Claude 会话 | pose-select-A | 改代码 | (本提交) | 按用户要求缩短：编码 agent 限时 6 → 4 小时，连续 3 轮没有提高可提前停；正式评价测 19 件测试物体和薯片；已经开跑的不要中断，先告诉用户
 2026-12-25 08:01 | 5090 | pose-select-A | 停下 | tmp-grasp-results/pose_select_A | 第 2 步 S01 种子 1 的 k=2 显存不足，随后编码进程中断。草莓质量同步发生变更，双种子未定稿，未跑正式评价
+2026-12-25 10:50 | 5090 | pose-select-A | 完成 | tmp-grasp-results/pose_select_A | 续跑 O02，测试首次拿住率基线 40.2%、随机 33.6%、最省力 44.8%，通过测试标准，纸托未过开发保留条件，未替换默认策略

@@ -1,0 +1,36 @@
+object                       candidates  distinct  can hold  need of the pick (x weight)  spread max/min
+Traceback (most recent call last):
+  File "risk_mvp/frontend/pose_select.py", line 406, in <module>
+    main()
+  File "risk_mvp/frontend/pose_select.py", line 401, in main
+    dict(dev=cmd_pass, eval=cmd_pass, diag=cmd_pass, sweep=cmd_sweep, check=cmd_check, rank=cmd_rank,
+  File "risk_mvp/frontend/pose_select.py", line 244, in cmd_check
+    c = read_candidates(policy, obs)
+        ^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+  File "risk_mvp/frontend/pose_select.py", line 63, in read_candidates
+    out = [(p, float(n)) for p, n in policy.candidates(obs)]
+                                     ^^^^^^^^^^^^^^^^^^^^^^
+  File "risk_mvp/frontend/policy.py", line 275, in candidates
+    plans = pose_options(obs)
+            ^^^^^^^^^^^^^^^^^
+  File "risk_mvp/frontend/policy.py", line 206, in pose_options
+    base = baseline_plan(obs)
+           ^^^^^^^^^^^^^^^^^^
+  File "risk_mvp/frontend/policy.py", line 169, in baseline_plan
+    return narrow_plan(obs)
+           ^^^^^^^^^^^^^^^^
+  File "risk_mvp/frontend/policy.py", line 148, in narrow_plan
+    r = kin.check(obs, p)
+        ^^^^^^^^^^^^^^^^^
+  File "risk_mvp/frontend/kin.py", line 251, in check
+    B_open = hand.body_points(q_open)
+             ^^^^^^^^^^^^^^^^^^^^^^^^
+  File "risk_mvp/frontend/kin.py", line 164, in body_points
+    T, P, out = self.fk(q), self.link_points(), {}
+                            ^^^^^^^^^^^^^^^^^^
+  File "risk_mvp/frontend/kin.py", line 158, in link_points
+    self._points = _sample_links(self.mesh_dir, tuple(sorted(self.collision.items(), key=lambda kv: kv[0])),
+                   ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+  File "risk_mvp/frontend/kin.py", line 177, in _sample_links
+    raise FileNotFoundError(f'{path}: the hand collision meshes are on the 5090 '
+FileNotFoundError: ur7e_xhand_sim/sources/xhand/meshes/right_hand_back_link.STL: the hand collision meshes are on the 5090 (ur7e_xhand_sim/sources/xhand/meshes) or in $XHAND_MESH_DIR

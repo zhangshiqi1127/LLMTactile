@@ -1,200 +1,200 @@
-401036 ~/Documents/ChatGPT/Shiqi/tactile-genesis/.venv/bin/python ~/Documents/ChatGPT/Shiqi/tactile-genesis/risk_mvp/frontend/pose_select.py dev -- run --policy outputs/risk_mvp/frontend/dev/pose_work/O02.py --split train --seed 0 --layouts 24 --hold-k 4 --out outputs/risk_mvp/frontend/dev/O02_full_seed0/k4
-401101 .venv/bin/python risk_mvp/frontend/pose_select.py sweep --jobs 2 -- --policy outputs/risk_mvp/frontend/dev/pose_work/O02.py --split train --seed 1 --layouts 24 --out outputs/risk_mvp/frontend/dev/O02_full_seed1
-401104 ~/Documents/ChatGPT/Shiqi/tactile-genesis/.venv/bin/python ~/Documents/ChatGPT/Shiqi/tactile-genesis/risk_mvp/frontend/pose_select.py dev -- run --policy outputs/risk_mvp/frontend/dev/pose_work/O02.py --split train --seed 1 --layouts 24 --hold-k 2 --out outputs/risk_mvp/frontend/dev/O02_full_seed1/k2
-401149 ~/Documents/ChatGPT/Shiqi/tactile-genesis/.venv/bin/python ~/Documents/ChatGPT/Shiqi/tactile-genesis/risk_mvp/frontend/pose_select.py dev -- run --policy outputs/risk_mvp/frontend/dev/pose_work/O02.py --split train --seed 1 --layouts 24 --hold-k 4 --out outputs/risk_mvp/frontend/dev/O02_full_seed1/k4
-410009 .venv/bin/python risk_mvp/frontend/pose_select.py sweep --jobs 2 -- --policy outputs/risk_mvp/frontend/dev/pose_work/S01.py --split train --seed 0 --layouts 24 --out outputs/risk_mvp/frontend/dev/S01_full_seed0
-410013 ~/Documents/ChatGPT/Shiqi/tactile-genesis/.venv/bin/python ~/Documents/ChatGPT/Shiqi/tactile-genesis/risk_mvp/frontend/pose_select.py dev -- run --policy outputs/risk_mvp/frontend/dev/pose_work/S01.py --split train --seed 0 --layouts 24 --hold-k 4 --out outputs/risk_mvp/frontend/dev/S01_full_seed0/k4
-410049 ~/Documents/ChatGPT/Shiqi/tactile-genesis/.venv/bin/python ~/Documents/ChatGPT/Shiqi/tactile-genesis/risk_mvp/frontend/pose_select.py dev -- run --policy outputs/risk_mvp/frontend/dev/pose_work/S01.py --split train --seed 0 --layouts 24 --hold-k 2 --out outputs/risk_mvp/frontend/dev/S01_full_seed0/k2
-410219 .venv/bin/python risk_mvp/frontend/pose_select.py sweep --jobs 2 -- --policy outputs/risk_mvp/frontend/dev/pose_work/S01.py --split train --seed 1 --layouts 24 --out outputs/risk_mvp/frontend/dev/S01_full_seed1
-410310 ~/Documents/ChatGPT/Shiqi/tactile-genesis/.venv/bin/python ~/Documents/ChatGPT/Shiqi/tactile-genesis/risk_mvp/frontend/pose_select.py dev -- run --policy outputs/risk_mvp/frontend/dev/pose_work/S01.py --split train --seed 1 --layouts 24 --hold-k 4 --out outputs/risk_mvp/frontend/dev/S01_full_seed1/k4
-422245 ~/Documents/ChatGPT/Shiqi/tactile-genesis/.venv/bin/python ~/Documents/ChatGPT/Shiqi/tactile-genesis/risk_mvp/frontend/pose_select.py dev -- run --policy outputs/risk_mvp/frontend/dev/pose_work/S01.py --split train --seed 1 --layouts 24 --hold-k 8 --out outputs/risk_mvp/frontend/dev/S01_full_seed1/k8
+ph_mini_bread                          65%           36%
+ph_mug                                 97%           99%
+ph_orange                              44%           36%
+ph_pencil_case                         28%           68%
+ph_shampoo_bottle                      31%           35%
+ph_sponge                              92%           96%
+ph_squeeze_toy                         68%           68%
+ph_strawberry                           1%            3%
+ph_stuffed_toy                         35%           33%
+ph_tofu                                 3%            3%
+
+ succeeded in 36ms:
+('train', 0, 24), first attempt unless said otherwise
+baseline         k=2: 25.9%  k=4: 53.3%  k=8: 70.8%  mean 50.0%  (with retries 52.7%)
+O02              k=2: 26.5%  k=4: 56.7%  k=8: 70.3%  mean 51.2%  (with retries 55.3%)  minus baseline: +1.2 points [-3.0, +5.9]
+
+object                            baseline           O02
+ds_005_tomato_soup_can                 83%           82%
+ds_014_lemon                           36%           53%
+ds_015_peach                           57%           60%
+ds_056_tennis_ball                     62%           61%
+ds_bread_braid                          6%            6%
+ds_bread_cinnamon_roll                 33%           32%
+ds_bread_kaiser                        10%           10%
+ds_glass_cup                          100%          100%
+ds_new_06                              54%           62%
+ds_new_12                               0%            0%
+ds_new_14                               1%            1%
+ds_new_17                              35%           50%
+ds_new_19                              75%           75%
+ds_new_30                              32%           24%
+ds_paper_cup                           96%           96%
+ph_apple                               53%           54%
+ph_banana                              36%           49%
+ph_chip_tube                           92%           90%
+ph_coffee_box                         100%          100%
+ph_cookie                              47%           42%
+ph_crisps                              46%           46%
+ph_cupcake_box                         85%           50%
+ph_kiwifruit                           31%           57%
+ph_mini_bread                          75%           57%
+ph_mug                                 97%           97%
+ph_orange                              51%           35%
+ph_pencil_case                         24%           69%
+ph_shampoo_bottle                      33%           31%
+ph_sponge                              92%           92%
+ph_squeeze_toy                         67%           69%
+ph_strawberry                          11%           10%
+ph_stuffed_toy                         31%           31%
+ph_tofu                                 0%            0%
 
 exec
-/bin/bash -lc 'tail -15 outputs/risk_mvp/frontend/dev/S01_full_seed1/k2/run.log' in ~/Documents/ChatGPT/Shiqi/tactile-genesis
+/bin/bash -lc "python3 - <<'PY'
+import json,hashlib
+from pathlib import Path
+from collections import Counter,defaultdict
+root=Path('outputs/risk_mvp/frontend'); dev=root/'dev'
+md5=hashlib.md5(Path('risk_mvp/frontend/policy.py').read_bytes()).hexdigest()
+allruns={}
+for label,names in [('baseline',['run00_start','run01_start']),('O02',['final','final_seed1'])]:
+ allruns[label]=[]
+ for seed,name in enumerate(names):
+  by=defaultdict(list); first=defaultdict(list); outcomes=defaultdict(Counter); rates={}
+  for k in (2,4,8):
+   r=json.loads((dev/name/f'k{k}/results.json').read_text())
+   assert r['seed']==seed and r['split']=='train' and r['layouts_per_object']==24
+   assert len(r['records'])==792 and len({x['object'] for x in r['records']})==33
+   assert set(Counter(x['object'] for x in r['records']).values())=={24}
+   assert len({(x['object'],x['layout']) for x in r['records']})==792
+   if label=='O02': assert r['policy_md5']==md5,(r['policy_md5'],md5)
+   rates[k]=sum(x['final']=='held' for x in r['records'])/792
+   for x in r['records']:
+    by[x['object']].append(x['final']=='held');first[x['object']].append(x['first']=='held');outcomes[x['object']][x['final']]+=1
+  allruns[label].append(dict(mean=sum(map(sum,by.values()))/2376,first_mean=sum(map(sum,first.values()))/2376,per_object={o:sum(v)/len(v) for o,v in by.items()},outcomes={o:dict(c) for o,c in outcomes.items()},k_rates=rates))
+base=allruns['baseline']; cur=allruns['O02']; objects=sorted(cur[0]['per_object'])
+combined=lambda rr,o:sum(r['per_object'][o] for r in rr)/2
+rows=[dict(object=o,seed0=cur[0]['per_object'][o],seed1=cur[1]['per_object'][o],combined=combined(cur,o),baseline=combined(base,o),delta_pp=100*(combined(cur,o)-combined(base,o))) for o in objects]
+report=dict(policy_sha256=hashlib.sha256(Path('risk_mvp/frontend/policy.py').read_bytes()).hexdigest(),policy_md5=md5,verified_records=4752,runs=allruns,per_object=rows,violations=[r for r in rows if r['delta_pp'] < -15],mean=sum(r['mean'] for r in cur)/2,baseline_mean=sum(r['mean'] for r in base)/2)
+(dev/'final_validation.json').write_text(json.dumps(report,ensure_ascii=False,indent=2)+'\\n')
+print(json.dumps({k:v for k,v in report.items() if k not in ('runs','per_object')},ensure_ascii=False,indent=2))
+print('seed means', [r['mean'] for r in cur], 'first means',[r['first_mean'] for r in cur])
+print('crisps',[r for r in rows if r['object']=='ph_crisps'])
+PY" in ~/Documents/ChatGPT/Shiqi/tactile-genesis_poseA_1225
  succeeded in 0ms:
-                        ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
-  File "~/Documents/ChatGPT/Shiqi/tactile-genesis/.venv/lib/python3.12/site-packages/quadrants/lang/util.py", line 325, in wrapped
-    return func(*args, **kwargs)
-           ^^^^^^^^^^^^^^^^^^^^^
-  File "~/Documents/ChatGPT/Shiqi/tactile-genesis/.venv/lib/python3.12/site-packages/quadrants/lang/matrix.py", line 1276, in ndarray
-    arr = VectorNdarray(n, dtype, shape)
-          ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
-  File "~/Documents/ChatGPT/Shiqi/tactile-genesis/.venv/lib/python3.12/site-packages/quadrants/lang/matrix.py", line 2032, in __init__
-    self.arr = impl.get_runtime().prog.create_ndarray(
-               ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
-RuntimeError: [cuda_driver.h:operator()@94] CUDA Error CUDA_ERROR_OUT_OF_MEMORY: out of memory while calling malloc_async_impl (cuMemAllocAsync)
-
-[38;5;9m[Genesis] [15:49:56] [ERROR] RuntimeError: [cuda_driver.h:operator()@94] CUDA Error CUDA_ERROR_OUT_OF_MEMORY: out of memory while calling malloc_async_impl (cuMemAllocAsync)[0m
-
-
+{
+  "policy_sha256": "7ef2f93666af5192c4eed15cc9c7dc3ed4c0341493586944c1e3acd56a0bb37a",
+  "policy_md5": "ec338727354a09e40a5ef002ef56bfc0",
+  "verified_records": 4752,
+  "violations": [
+    {
+      "object": "ph_cupcake_box",
+      "seed0": 0.5,
+      "seed1": 0.4722222222222222,
+      "combined": 0.4861111111111111,
+      "baseline": 0.8472222222222222,
+      "delta_pp": -36.11111111111111
+    }
+  ],
+  "mean": 0.5517676767676767,
+  "baseline_mean": 0.5267255892255892
+}
+seed means [0.553030303030303, 0.5505050505050505] first means [0.5117845117845118, 0.507996632996633]
+crisps [{'object': 'ph_crisps', 'seed0': 0.4583333333333333, 'seed1': 0.6944444444444444, 'combined': 0.5763888888888888, 'baseline': 0.5555555555555556, 'delta_pp': 2.083333333333326}]
 
 exec
-/bin/bash -lc 'free -h' in ~/Documents/ChatGPT/Shiqi/tactile-genesis
+/bin/bash -lc "python3 - <<'PY'
+import json
+from pathlib import Path
+from collections import Counter
+from datetime import datetime
+root=Path('outputs/risk_mvp/frontend'); d=root/'dev'
+r=json.loads((d/'final_validation.json').read_text()); cur=r['runs']['O02']; base=r['runs']['baseline']
+lines=['\\n## 本次续跑最终总结（'+datetime.now().strftime('%Y-%m-%d %H:%M:%S')+'）',
+'**结论：O02完整双种子验证完成，但未通过保留条件，不能标为合格定稿。** 三档含重试拿住率合并为55.18%，起始程序52.67%，增加2.50个百分点；纸托由84.72%降到48.61%，下降36.11个百分点，超过15个百分点限制。其余32个物体的双种子合并降幅均未超过15个百分点。',
+'本次按最新指令只运行O02完整验证，没有再调参或启动其他候选实验。policy.py仍是被这六份完整结果验证的O02，未替换成未经完整双种子验证的新策略；但“满足全部条件的最好版本”这一目标未达成。起始程序是单抓姿程序，不冒充已满足多候选接口的回退版本。',
+'### 执行与完整性',
+'- 16:26从空目录开始，17:48完成。种子0的sweep结束后才启动种子1；各自--jobs 2、33训练物体、24摆放、k=2/4/8，无额外并发仿真，不复用中断结果。',
+'- 完整结果：dev/final（seed0）和dev/final_seed1（seed1）；每个力档792条，六份共4752条。已核对训练划分、种子、每物体24条、布局唯一性和六份记录的policy_md5均对应当前文件。汇总数据：dev/final_validation.json。',
+'- SHA256：'+r['policy_sha256']+'；MD5：'+r['policy_md5']+'。',
+'- 本次pose_select.py check通过：33物体各6份观测，每份4候选，每物体平均3个不同候选，0问题；候选生成中位0.43秒，最大1.35秒。日志dev/mesh_retry_check.txt。',
+'- 评价全部经pose_select.py。与起始程序的正式compare输出：dev/final_compare_seed0、dev/final_compare_seed1。compare默认主表是首次抓取，不能与含重试结果混用。',
+'- 本次未改policy.py，保持用户恢复的O02；git diff仍只有policy.py这一跟踪文件。仅在指定outputs目录写日志、分析和笔记。未提交、推送或访问其他仓库，未设置FRONTEND_HOLDOUT，未执行禁止的评价入口或加入禁止参数。',
+'### 总体成绩',
+'| 种子 | k=2 | k=4 | k=8 | 三档均值（含重试） | 基线均值 | 首次抓取均值 |',
+'|---|---:|---:|---:|---:|---:|---:|']
+for seed in (0,1):
+ x=cur[seed]; b=base[seed]
+ lines.append(f\"| {seed} | {x['k_rates']['2']:.2%} | {x['k_rates']['4']:.2%} | {x['k_rates']['8']:.2%} | {x['mean']:.2%} | {b['mean']:.2%} | {x['first_mean']:.2%} |\")
+lines += ['首次抓取合并50.99%，起始程序49.89%，提高约1.09个百分点。pose_select.py compare给出的逐物体bootstrap首次差值95%区间：seed0约[-3.0,+5.9]个百分点，seed1约[-3.3,+5.4]个百分点，均跨0；不据此宣称已证明稳定总体改善。',
+'### 候选与所需力估计',
+'O02返回4个候选：原抓姿、手腕下移6mm、绕观测中心反转180度、切换两指/三指。候选0保留起始程序；6mm位移未达到10mm差异阈值，因此检查平均为3个不同候选。plan严格取估计需求最小项，同值取首项；撞桌保留原重试，其他可重试失败按排序尝试后续候选。',
+'所需力从静态受力平衡得到的最大指尖法向力/重量出发，加入接触时差、偏心、支撑间隙和合拢碰撞惩罚，再用额外手部接触、相对原姿态的朝向变化、施力指变化、腕部位移校准不确定性。仅使用观测形状与接触几何；没有物体身份、真实质量或摩擦输入。这是经验排序估计，不是实测临界力。',
+'### 历史rank证据与本次验证的区别',
+'历史dev/O02_rank_replay：10个训练物体×seed0×12摆放、4候选真实仿真记录重评分；agree约68%，picked约39%，random约28%，best possible约49%。它只衡量首次抓取，且不是本次重新运行的rank。本次两份完整sweep均重新仿真，不复用该重评分结果或任何中断记录。',
+'### 各训练物体的三档含重试平均拿住率',
+'| 物体 | 种子0 | 种子1 | 两种子均值 | 起始程序均值 | 变化（百分点） |',
+'|---|---:|---:|---:|---:|---:|']
+for x in r['per_object']:
+ lines.append(f\"| {x['object']} | {x['seed0']:.2%} | {x['seed1']:.2%} | {x['combined']:.2%} | {x['baseline']:.2%} | {x['delta_pp']:+.2f} |\")
+lines += ['### 薯片与未解决问题',
+'单片薯片：seed0为45.83%，seed1为69.44%，合并57.64%，基线55.56%，增加2.08个百分点；不把这个小差异宣称为稳定改善。薄体形状分支同时覆盖ph_crisps、ph_tofu、ds_bread_braid，未按身份写专用阈值。历史已试原位、上下移动、反向、两/三指、窄夹、接触同步、支撑平面放宽、固定指力约束、位置扰动；本次未新增这些实验。',
+'以下为本次六档合并的最终失败标签（共144摆放/物体）；标签是观测事实，机制解释仍是假设：']
+for o in ['ph_cupcake_box','ds_new_12','ds_new_14','ds_bread_kaiser','ds_bread_cinnamon_roll','ph_strawberry','ph_orange']:
+ c=Counter()
+ for x in cur:c.update(x['outcomes'][o])
+ lines.append('- '+o+'：'+', '.join(f'{k}={v}' for k,v in c.most_common())+'。')
+lines += ['纸托是唯一违反含重试合并15个百分点限制的物体，说明排序估计仍可能选中实际漏接触或保持不稳的抓姿；餐盒预接触、粗蛋卷碰桌、低矮面包提起时掉落仍未解决。静态接触与实际闭合动态之间的误差尚未消除。',
+'### O02形状分支覆盖',
+'下表来自同一O02版本已有792份seed0训练观测审计（dev/O02_audit/coverage.md），不是本次重新运行的审计；此前0错误、候选0逐字段等于起始程序。本次重新check已通过，policy未改变。条件含通用几何分支和接口/重试条件；未触发条件如实保留。',
+(d/'O02_audit/coverage.md').read_text()]
+with (root/'agent_notes.md').open('a') as f:f.write('\\n\\n'.join(lines)+'\\n')
+print('已追加最终总结，共',len(lines),'段/表行')
+PY
+ git diff --check" in ~/Documents/ChatGPT/Shiqi/tactile-genesis_poseA_1225
  succeeded in 0ms:
-               total        used        free      shared  buff/cache   available
-内存：         249Gi        45Gi       185Gi       577Mi        21Gi       204Gi
-交换：         8.0Gi          0B       8.0Gi
+已追加最终总结，共 71 段/表行
 
 exec
-/bin/bash -lc "rg -n 'returncode|subprocess|ThreadPool|jobs|results.json|resume' risk_mvp/frontend/pose_select.py" in ~/Documents/ChatGPT/Shiqi/tactile-genesis
- succeeded in 0ms:
-17:  sweep [--mode dev|eval] [--pick P] [--jobs N] -- <run arguments without --hold-k> --out DIR
-30:import subprocess
-35:from concurrent.futures import ThreadPoolExecutor
-160:    """{k: results.json}"""
-161:    return {k: json.loads((Path(d)/f'k{k}'/'results.json').read_text()) for k in KS}
-205:        (out/f'k{k}'/'results.json').unlink(missing_ok=True)      # never summarise an earlier run
-208:                p = subprocess.Popen(cmd, stdout=log, stderr=subprocess.STDOUT)
-211:    with ThreadPoolExecutor(max_workers=max(1, a.jobs)) as ex:
-213:    bad = [k for k, c in done.items() if c or not (out/f'k{k}'/'results.json').exists()]
-322:    sweeps = [{k: (json.loads((d/f'k{k}'/'results.json').read_text())['records'],
-387:            s.add_argument('--jobs', type=int, default=2)
-
- exited 143 in 1315956ms:
-已终止
-
-exec
-/bin/bash -lc 'kill 410008 410009 410219 410013 410049 410310 422245' in ~/Documents/ChatGPT/Shiqi/tactile-genesis
- succeeded in 0ms:
-exec
-/bin/bash -lc "rg -n 'CUDA_ERROR_OUT_OF_MEMORY|Traceback' outputs/risk_mvp/frontend/dev/O02_full_seed0/k*/run.log outputs/risk_mvp/frontend/dev/O02_full_seed1/k*/run.log" in ~/Documents/ChatGPT/Shiqi/tactile-genesis
+/bin/bash -lc "python3 - <<'PY'
+from pathlib import Path
+import json
+p=Path('outputs/risk_mvp/frontend/agent_notes.md');s=p.read_text();head,marker,tail=s.rpartition('## 本次续跑最终总结')
+tail=tail.replace('|\\n\\n|','|\\n|')
+p.write_text(head+marker+tail)
+r=json.loads(Path('outputs/risk_mvp/frontend/dev/final_validation.json').read_text())
+print('first',sum(x['first_mean'] for x in r['runs']['O02'])/2,sum(x['first_mean'] for x in r['runs']['baseline'])/2)
+print('final section chars',len(tail))
+for o in ['ph_cupcake_box','ds_new_12','ds_new_14']:
+ print(o,[x['outcomes'][o] for x in r['runs']['O02']])
+PY
+ date '+%Y-%m-%d %H:%M:%S'; git diff --name-only; tail -n 1 outputs/risk_mvp/frontend/dev/mesh_retry_check.txt; ps -eo comm,args | rg '"'^python.*pose_select.py'"'" in ~/Documents/ChatGPT/Shiqi/tactile-genesis_poseA_1225
  exited 1 in 0ms:
-exec
-/bin/bash -lc "pgrep -af '"'^.*python.*pose_select.py.*S01'"'" in ~/Documents/ChatGPT/Shiqi/tactile-genesis
- exited 1 in 0ms:
-codex
-原因已确认：后续场景显存增长，8 路并发触发了显存不足。我已停止薄体版的并发测试，优先完成未受影响的保守版；中断结果保留日志，之后只在时间和显存允许时重跑。
-
-
-2026-12-25T07:50:57.899878Z  WARN codex_core::responses_retry: stream disconnected - retrying sampling request (1/5 in 210ms)... turn_id=01a2abc2-7f91-7813-bf5b-d6848a5484a9 retries=1 max_retries=5 sampling_error=stream disconnected before completion: Responses websocket connection limit reached (60 minutes). Create a new websocket connection to continue.
-exec
-/bin/bash -lc "cat >> outputs/risk_mvp/frontend/agent_notes.md <<'EOF'
-- 15:49:56 S01 seed1/k2因CUDA_ERROR_OUT_OF_MEMORY失败。后续物体让O02进程显存从约3GB增至5–6GB，8路并发不足；15:51停止S01全部sweep，保存中断日志，不算完整结果。O02两种子各k2/k4未见异常，继续优先完成。后续降低并发重跑S01，时间不足则不确认该版。
-EOF
-.venv/bin/python - <<'PY'
-from pathlib import Path
-for s in [0,1]:
- p=Path(f'outputs/risk_mvp/frontend/dev/S01_full_seed{s}/STOPPED.txt');p.write_text('2026-12-25 15:51: seed1/k2显存不足，停止S01各档以保全O02完整验证。非完整结果；再次运行须保存本次日志后重跑。\\n')
-PY" in ~/Documents/ChatGPT/Shiqi/tactile-genesis
- succeeded in 0ms:
-exec
-/bin/bash -lc '.venv/bin/python outputs/risk_mvp/frontend/dev/pose_work/monitor.py' in ~/Documents/ChatGPT/Shiqi/tactile-genesis
- succeeded in 0ms:
-15:51:06
-O02_full_seed0 2 20 ds_new_19: held 46% of 24, 128 s
-O02_full_seed0 4 21 ph_shampoo_bottle: held 21% of 24, 113 s
-O02_full_seed1 2 19 ds_new_17: held 4% of 24, 97 s
-O02_full_seed1 4 19 ds_new_17: held 58% of 24, 63 s
-S01_full_seed0 2 8 ds_005_tomato_soup_can: held 38% of 24, 110 s
-S01_full_seed0 4 9 ds_bread_cinnamon_roll: held 29% of 24, 119 s
-S01_full_seed1 2 9 ds_bread_cinnamon_roll: held 0% of 24, 250 s
-S01_full_seed1 4 8 ds_005_tomato_soup_can: held 100% of 24, 108 s
-S01_full_seed1 8 0 启动中
-
-exec
-/bin/bash -lc ".venv/bin/python - <<'PY'
-from pathlib import Path
-p=Path('outputs/risk_mvp/frontend/dev/pose_work/monitor.py');s=p.read_text().replace(\"  if (d/'summary.txt').exists():\", \"  if (d/'STOPPED.txt').exists():\\n   print(d.name,'已停止（非完整结果）');continue\\n  if (d/'summary.txt').exists():\");p.write_text(s)
-PY" in ~/Documents/ChatGPT/Shiqi/tactile-genesis
- succeeded in 0ms:
-exec
-/bin/bash -lc "cat > outputs/risk_mvp/frontend/dev/pose_work/restart_S01.sh <<'SH'
-set -e
-base=outputs/risk_mvp/frontend/dev
-while true; do
-    ready=1
-    for seed in 0 1; do
-        for k in 2 4; do
-            if [ "'! -f "$base/O02_full_seed${seed}/k${k}/results.json" ]; then ready=0; fi
-        done
-    done
-    if [ "$ready" -eq 1 ]; then break; fi
-    if [ "$(date +%H%M)" -ge 1635 ]; then
-        echo '"'未在16:35前获得低并发重跑窗口，不启动S01。'
-        exit 0
-    fi
-    sleep 30
-done
-for seed in 0 1; do
-    mv \""'$base/S01_full_seed${seed}" "$base/S01_interrupted_seed${seed}"
-done
-printf '"'\\n- %s S01显存不足后的重跑：保留首次中断目录S01_interrupted_seed0/1；等待O02两种子的k2/k4全部完成后启动，每种子jobs=1，最多再增加2个仿真进程。源码不变，从头完整重跑。\\n' \""'$(date '"'+%H:%M')\" >> outputs/risk_mvp/frontend/agent_notes.md
-export OPENBLAS_NUM_THREADS=1 OMP_NUM_THREADS=1
-.venv/bin/python risk_mvp/frontend/pose_select.py sweep --jobs 1 -- --policy \""'$base/pose_work/S01.py" --split train --seed 0 --layouts 24 --out "$base/S01_full_seed0" > "$base/pose_work/S01_retry_seed0.log" 2>&1 &
-pid0=$!
-sleep 15
-.venv/bin/python risk_mvp/frontend/pose_select.py sweep --jobs 1 -- --policy "$base/pose_work/S01.py" --split train --seed 1 --layouts 24 --out "$base/S01_full_seed1" > "$base/pose_work/S01_retry_seed1.log" 2>&1 &
-pid1=$!
-status=0
-wait "$pid0" || status=1
-wait "$pid1" || status=1
-exit "$status"
-SH
-bash outputs/risk_mvp/frontend/dev/pose_work/restart_S01.sh > outputs/risk_mvp/frontend/dev/pose_work/S01_restart.log 2>&1' in ~/Documents/ChatGPT/Shiqi/tactile-genesis
-codex
-已安排低并发重跑：等保守版的低、中力档结束后，薄体版每个种子只开 1 个进程，从头完整测量。这样可控制显存，并保留已完成验证的版本作为最终备选。
-
-
-exec
-/bin/bash -lc '.venv/bin/python outputs/risk_mvp/frontend/dev/pose_work/monitor.py' in ~/Documents/ChatGPT/Shiqi/tactile-genesis
- succeeded in 0ms:
-15:52:37
-O02_full_seed0 2 22 ph_pencil_case: held 38% of 24, 77 s
-O02_full_seed0 4 22 ph_pencil_case: held 79% of 24, 64 s
-O02_full_seed1 2 20 ds_new_19: held 25% of 24, 110 s
-O02_full_seed1 4 20 ds_new_19: held 71% of 24, 143 s
-S01_full_seed0 已停止（非完整结果）
-S01_full_seed1 已停止（非完整结果）
+first 0.5098905723905724 0.4989478114478114
+final section chars 10447
+ph_cupcake_box [{'held': 36, 'never_touched': 27, 'lost_hold': 9}, {'held': 34, 'lost_hold': 3, 'never_touched': 35}]
+ds_new_12 [{'pre_touch': 72}, {'pre_touch': 72}]
+ds_new_14 [{'lost_lift': 18, 'table': 53, 'held': 1}, {'table': 57, 'lost_lift': 15}]
+2026-12-25 17:50:01
+risk_mvp/frontend/policy.py
+candidates(): median 0.43 s, longest 1.35 s; 0 problems
 
 codex
-保守版已测到文具盒，种子 0 的低、中力档分别为 38% 和 79%。显存不足没有影响这版的日志，完整验证继续。
+O02 双种子完整验证完成，但**未通过验收**：
 
+- 合并拿住率 **55.18%**，基线 **52.67%**。
+- 纸托下降 **36.11 个百分点**，超过允许的 15 点。
+- `check` 通过；policy.py 保持已验证的 O02，不能称为合格定稿。
+- 结果已放入 `dev/final`、`dev/final_seed1`；[总结已更新](outputs/risk_mvp/frontend/agent_notes.md)。
 
-exec
-/bin/bash -lc '.venv/bin/python outputs/risk_mvp/frontend/dev/pose_work/monitor.py' in ~/Documents/ChatGPT/Shiqi/tactile-genesis
- succeeded in 0ms:
-15:53:41
-O02_full_seed0 2 23 ph_sponge: held 92% of 24, 56 s
-O02_full_seed0 4 23 ph_sponge: held 92% of 24, 68 s
-O02_full_seed1 2 21 ph_shampoo_bottle: held 0% of 24, 91 s
-O02_full_seed1 4 21 ph_shampoo_bottle: held 38% of 24, 90 s
-S01_full_seed0 已停止（非完整结果）
-S01_full_seed1 已停止（非完整结果）
+未提交或推送。
+tokens used
+151,795
+O02 双种子完整验证完成，但**未通过验收**：
 
-exec
-/bin/bash -lc 'nvidia-smi --query-gpu=memory.used --format=csv,noheader' in ~/Documents/ChatGPT/Shiqi/tactile-genesis
- succeeded in 0ms:
-17288 MiB
+- 合并拿住率 **55.18%**，基线 **52.67%**。
+- 纸托下降 **36.11 个百分点**，超过允许的 15 点。
+- `check` 通过；policy.py 保持已验证的 O02，不能称为合格定稿。
+- 结果已放入 `dev/final`、`dev/final_seed1`；[总结已更新](outputs/risk_mvp/frontend/agent_notes.md)。
 
-codex
-海绵保护检查目前正常：保守版种子 0 的低、中力档都是 92%，没有复现早期候选导致的大幅退步。仍待种子 1 和高力档确认。
-
-
-exec
-/bin/bash -lc '.venv/bin/python outputs/risk_mvp/frontend/dev/pose_work/monitor.py' in ~/Documents/ChatGPT/Shiqi/tactile-genesis
- succeeded in 0ms:
-15:54:46
-O02_full_seed0 2 23 ph_sponge: held 92% of 24, 56 s
-O02_full_seed0 4 24 ph_stuffed_toy: held 29% of 24, 79 s
-O02_full_seed1 2 21 ph_shampoo_bottle: held 0% of 24, 91 s
-O02_full_seed1 4 22 ph_pencil_case: held 83% of 24, 88 s
-S01_full_seed0 已停止（非完整结果）
-S01_full_seed1 已停止（非完整结果）
-
-exec
-/bin/bash -lc '.venv/bin/python outputs/risk_mvp/frontend/dev/pose_work/partial_progress.py' in ~/Documents/ChatGPT/Shiqi/tactile-genesis
- succeeded in 90ms:
-15:54:47
-O02 completed 2160 partial 40.28 matched baseline 34.31 delta 5.97 pp
-S01 completed 816 partial 58.09 matched baseline 56.25 delta 1.84 pp
-
-codex
-保守版已完成部分的合并优势约 6 个百分点，但这还不是最终三档均值。接下来重点看薄体、软捏捏和末尾物体的结果。
-
-
-exec
-/bin/bash -lc ".venv/bin/python - <<'PY'
-from pathlib import Path
-p=Path('outputs/risk_mvp/frontend/dev/pose_work/partial_progress.py');s=p.read_text().replace(\"for v in ['O02','S01']:\\n\", \"for v in ['O02','S01']:\\n if (root/f'{v}_full_seed0/STOPPED.txt').exists():continue\\n\");p.write_text(s)
-PY" in ~/Documents/ChatGPT/Shiqi/tactile-genesis
- succeeded in 0ms:
+未提交或推送。
