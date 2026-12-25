@@ -1,0 +1,90 @@
+[38;5;226m[Genesis] [15:29:11] [WARNING] Mesh is not watertight. Falling back to convex hull for estimating inertial properties.[0m
+[38;5;226m[Genesis] [15:29:12] [WARNING] Mesh is not watertight. Falling back to convex hull for estimating inertial properties.[0m
+[38;5;226m[Genesis] [15:29:12] [WARNING] Mesh is not watertight. Falling back to convex hull for estimating inertial properties.[0m
+[38;5;226m[Genesis] [15:29:12] [WARNING] Mesh is not watertight. Falling back to convex hull for estimating inertial properties.[0m
+[38;5;226m[Genesis] [15:29:12] [WARNING] Mesh is not watertight. Falling back to convex hull for estimating inertial properties.[0m
+[38;5;226m[Genesis] [15:29:12] [WARNING] Mesh is not watertight. Falling back to convex hull for estimating inertial properties.[0m
+[38;5;226m[Genesis] [15:29:12] [WARNING] Mesh is not watertight. Falling back to convex hull for estimating inertial properties.[0m
+[38;5;226m[Genesis] [15:29:12] [WARNING] Mesh is not watertight. Falling back to convex hull for estimating inertial properties.[0m
+  ph_strawberry: held 0% of 24, 255 s
+  ds_015_peach: held 0% of 24, 136 s
+  ds_014_lemon: held 0% of 24, 113 s
+  ds_paper_cup: held 79% of 24, 68 s
+  ds_glass_cup: held 100% of 24, 155 s
+  ph_mug: held 100% of 24, 120 s
+  ds_056_tennis_ball: held 4% of 24, 76 s
+  ds_005_tomato_soup_can: held 58% of 24, 75 s
+  ds_bread_cinnamon_roll: held 0% of 24, 250 s
+[E 12/25/26 15:49:56.891 410223] [cuda_driver.h:operator()@94] CUDA Error CUDA_ERROR_OUT_OF_MEMORY: out of memory while calling malloc_async_impl (cuMemAllocAsync)
+Traceback (most recent call last):
+  File "~/Documents/ChatGPT/Shiqi/tactile-genesis/risk_mvp/frontend/pose_select.py", line 406, in <module>
+    main()
+  File "~/Documents/ChatGPT/Shiqi/tactile-genesis/risk_mvp/frontend/pose_select.py", line 401, in main
+    dict(dev=cmd_pass, eval=cmd_pass, diag=cmd_pass, sweep=cmd_sweep, check=cmd_check, rank=cmd_rank,
+  File "~/Documents/ChatGPT/Shiqi/tactile-genesis/risk_mvp/frontend/pose_select.py", line 150, in cmd_pass
+    dataset52.main([a.cmd, '--', *rest])
+  File "~/Documents/ChatGPT/Shiqi/tactile-genesis/risk_mvp/frontend/dataset52.py", line 254, in main
+    return P.main(argv)
+           ^^^^^^^^^^^^
+  File "~/Documents/ChatGPT/Shiqi/tactile-genesis/risk_mvp/frontend/phone15.py", line 540, in main
+    dict(prepare=cmd_prepare, eval=cmd_eval, astra=cmd_astra, table=cmd_table, signals=cmd_signals, dev=cmd_dev,
+  File "~/Documents/ChatGPT/Shiqi/tactile-genesis/risk_mvp/frontend/phone15.py", line 362, in cmd_dev
+    eval_stages.main()
+  File "~/Documents/ChatGPT/Shiqi/tactile-genesis/risk_mvp/frontend/eval_stages.py", line 209, in main
+    dict(run=cmd_run, obs=cmd_obs, compare=cmd_compare)[a.cmd](a)
+  File "~/Documents/ChatGPT/Shiqi/tactile-genesis/risk_mvp/frontend/eval_stages.py", line 66, in cmd_run
+    runner = H.SimRunner(oid, lays, backend=a.backend, hold=a.hold, hold_k=a.hold_k,
+             ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+  File "~/Documents/ChatGPT/Shiqi/tactile-genesis/risk_mvp/frontend/slip_reflex.py", line 575, in __init__
+    super().__init__(oid, lays, backend=backend, hold='plan' if self.fb else hold, hold_k=hold_k,
+  File "~/Documents/ChatGPT/Shiqi/tactile-genesis/risk_mvp/frontend/harness.py", line 176, in __init__
+    self.sc = GraspScene(oid, len(lays), backend=backend)
+              ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+  File "~/Documents/ChatGPT/Shiqi/tactile-genesis/risk_mvp/scene.py", line 97, in __init__
+    scene.build(n_envs=n_envs)
+  File "~/Documents/ChatGPT/Shiqi/tactile-genesis/Genesis/genesis/utils/misc.py", line 136, in wrapper
+    return method(self, *args, **kwargs)
+           ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+  File "~/Documents/ChatGPT/Shiqi/tactile-genesis/Genesis/genesis/engine/scene.py", line 868, in build
+    self._sim.build()
+  File "~/Documents/ChatGPT/Shiqi/tactile-genesis/Genesis/genesis/engine/simulator.py", line 215, in build
+    solver.build()
+  File "~/Documents/ChatGPT/Shiqi/tactile-genesis/Genesis/genesis/engine/solvers/rigid/rigid_solver.py", line 390, in build
+    self._init_collider()
+  File "~/Documents/ChatGPT/Shiqi/tactile-genesis/Genesis/genesis/engine/solvers/rigid/rigid_solver.py", line 1258, in _init_collider
+    self.collider = Collider(self)
+                    ^^^^^^^^^^^^^^
+  File "~/Documents/ChatGPT/Shiqi/tactile-genesis/Genesis/genesis/engine/solvers/rigid/collider/collider.py", line 115, in __init__
+    self._init_multicontact_gjk_state()
+  File "~/Documents/ChatGPT/Shiqi/tactile-genesis/Genesis/genesis/engine/solvers/rigid/collider/collider.py", line 343, in _init_multicontact_gjk_state
+    self.multicontact_gjk_state = array_class.get_gjk_state(
+                                  ^^^^^^^^^^^^^^^^^^^^^^^^^^
+  File "~/Documents/ChatGPT/Shiqi/tactile-genesis/Genesis/genesis/utils/array_class.py", line 1682, in get_gjk_state
+    polytope_faces=get_epa_polytope_face(_B, polytope_max_faces, is_active),
+                   ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+  File "~/Documents/ChatGPT/Shiqi/tactile-genesis/Genesis/genesis/utils/array_class.py", line 1528, in get_epa_polytope_face
+    verts_idx=V_VEC(3, dtype=gs.qd_int, shape=shape),
+              ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+  File "~/Documents/ChatGPT/Shiqi/tactile-genesis/Genesis/genesis/utils/array_class.py", line 25, in V_VEC
+    return qd.Vector.tensor(*args, backend=_tensor_backend(), **kwargs)
+           ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+  File "~/Documents/ChatGPT/Shiqi/tactile-genesis/.venv/lib/python3.12/site-packages/quadrants/lang/matrix.py", line 1307, in tensor
+    return _tensor_vec(n, dtype, shape, **kwargs)
+           ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+  File "~/Documents/ChatGPT/Shiqi/tactile-genesis/.venv/lib/python3.12/site-packages/quadrants/_tensor.py", line 260, in _tensor_vec
+    return VectorTensor(Vector.ndarray(n, dtype, shape, **forwarded))
+                        ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+  File "~/Documents/ChatGPT/Shiqi/tactile-genesis/.venv/lib/python3.12/site-packages/quadrants/lang/util.py", line 325, in wrapped
+    return func(*args, **kwargs)
+           ^^^^^^^^^^^^^^^^^^^^^
+  File "~/Documents/ChatGPT/Shiqi/tactile-genesis/.venv/lib/python3.12/site-packages/quadrants/lang/matrix.py", line 1276, in ndarray
+    arr = VectorNdarray(n, dtype, shape)
+          ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+  File "~/Documents/ChatGPT/Shiqi/tactile-genesis/.venv/lib/python3.12/site-packages/quadrants/lang/matrix.py", line 2032, in __init__
+    self.arr = impl.get_runtime().prog.create_ndarray(
+               ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+RuntimeError: [cuda_driver.h:operator()@94] CUDA Error CUDA_ERROR_OUT_OF_MEMORY: out of memory while calling malloc_async_impl (cuMemAllocAsync)
+
+[38;5;9m[Genesis] [15:49:56] [ERROR] RuntimeError: [cuda_driver.h:operator()@94] CUDA Error CUDA_ERROR_OUT_OF_MEMORY: out of memory while calling malloc_async_impl (cuMemAllocAsync)[0m
+
+

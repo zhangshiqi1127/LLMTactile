@@ -1,0 +1,109 @@
+--- outputs/risk_mvp/frontend/start_policy.py	2026-12-25 12:54:02.462447075 +0800
++++ outputs/risk_mvp/pose_select_A/policy_O02_interrupted.py	2026-12-25 16:01:03.794898521 +0800
+@@ -157,7 +157,7 @@
+     p['offset'][2] += gap - r['gap_table_m']
+     return p
+ 
+-def plan(obs):
++def baseline_plan(obs):
+     pts, c, w, yaw, elongated = geometry(obs)
+     ratio = obs['height'] / w.min()
+     axis = np.array([np.cos(np.deg2rad(yaw)), np.sin(np.deg2rad(yaw)), 0.0])
+@@ -192,7 +192,96 @@
+         p = max(cs, key=lambda v: v[0])[1]
+     return p
+ 
+-def retry(obs, report):
++def baseline_retry(obs, report):
+     if report['outcome'] == 'table':
+         return narrow_plan(obs, gap=0.001 + 0.003 * (obs['attempt'] - 1))
+     return None
++
++
++# 候选始终以原有抓姿开头；其余改变接触高度、夹持方向和施力手指。
++def pose_options(obs):
++    from copy import deepcopy
++    from risk_mvp.frontend.api import quat_mul
++    _, center, _, _, _ = geometry(obs)
++    base = baseline_plan(obs)
++    plans = [base]
++    q = deepcopy(base)
++    q['offset'][2] -= 0.006
++    plans.append(q)
++    q = deepcopy(base)
++    q['offset'][:2] = 2*center[:2]-q['offset'][:2]
++    q['quat'] = quat_mul(np.array([0., 0., 0., 1.]), q['quat'])
++    plans.append(q)
++    q = deepcopy(base)
++    if base['finger_set'] == 'pinch':
++        q['finger_set'] = 'tripod'
++        q['press'] = ('thumb', 'index', 'middle')
++        h = hand_template('tripod')
++        for key in ('hand_open', 'hand_close'):
++            q[key] = np.array(base.get(key, hand_template('pinch', base.get('aperture', 0.))[key]), copy=True)
++            q[key][6:8] = h[key][6:8]
++        q.pop('aperture', None)
++    else:
++        q['finger_set'] = 'pinch'
++        q['press'] = ('thumb', 'index')
++    plans.append(q)
++    return plans
++
++
++def nominal_force(obs, p, check=None):
++    from risk_mvp.frontend.grasp_need import plan_need
++    r = check if check is not None else kin.check(obs, p)
++    need = plan_need(obs, p, r)
++    if not np.isfinite(need):
++        return float('inf')
++    ticks = [v['tick'] for v in r['touch'].values()]
++    lag = max(ticks)-min(ticks)
++    # 先后接触和偏心增加旋转时维持接触所需的力。
++    need *= 1. + lag/60. + r.get('contact_offset_m', 0.)/0.02
++    need *= 1. + max(0., 0.008-r['gap_table_m'])/0.004
++    # 合拢时碰支撑面会破坏接触；静态受力平衡未包含这项风险。
++    need *= 4. if r['table_while_closing'] else 1.
++    return float(need)
++
++
++# 只保留训练组交叉检查后实际使用的非负不确定性余量。
++CALIBRATION = np.array([0.00654594003709587, 0.17149368135918358,
++                        0.9929472337723982, 0.06909319222427222])
++
++
++def contact_uncertainty(obs, r, p, reference):
++    from risk_mvp.frontend.api import FINGER_SETS
++    last = max(v['tick'] for v in r['touch'].values())
++    other = min(r['other_bodies_first'].values(), default=last)
++    qa, qb = np.asarray(p['quat']), np.asarray(reference['quat'])
++    angle = 2*np.arccos(np.clip(abs(qa@qb)/(np.linalg.norm(qa)*np.linalg.norm(qb)), 0., 1.))/np.pi
++    press = tuple(p.get('press', FINGER_SETS[p['finger_set']]['fingers']))
++    prior_press = tuple(reference.get('press', FINGER_SETS[reference['finger_set']]['fingers']))
++    distance = np.linalg.norm(np.asarray(p['offset'])-np.asarray(reference['offset']))/0.01
++    return np.array([max(0., last-other)/60., angle, float(press != prior_press), distance])
++
++
++def required_force(obs, p, reference=None):
++    r = kin.check(obs, p)
++    need = nominal_force(obs, p, r)
++    if not np.isfinite(need):
++        return float('inf')
++    # 额外手部接触、朝向与手型变化、腕部位移：校准静态接触模型的不确定性。
++    reference = baseline_plan(obs) if reference is None else reference
++    return float(need*np.exp(np.dot(CALIBRATION, contact_uncertainty(obs, r, p, reference))))
++
++
++def candidates(obs):
++    plans = pose_options(obs)
++    return [(p, required_force(obs, p, plans[0])) for p in plans]
++
++
++def plan(obs):
++    return min(candidates(obs), key=lambda item: item[1])[0]
++
++
++def retry(obs, report):
++    if report['outcome'] == 'table':
++        return baseline_retry(obs, report)
++    ranked = sorted(candidates(obs), key=lambda item: item[1])
++    return ranked[min(int(obs['attempt']), len(ranked)-1)][0]
