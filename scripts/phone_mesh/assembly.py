@@ -63,6 +63,29 @@ def field_part(pts, part):
     radii = np.asarray(part["radii"], "f")
     if radii.shape != (3,) or radii.min() <= 0:
         raise ValueError("半轴应为三个正数")
+    if "blade" in part:
+        # Asymmetric pointed leaves with an arched midrib. The deformation
+        # vanishes before the root, which remains joined to the stem.
+        camber, ridge, taper = part["blade"]
+        a, b, c = radii
+        u, v = x / a, y / b
+        if not 0 <= taper <= 0.8:
+            raise ValueError("叶尖收缩量应在 0 到 0.8 之间")
+        mid = camber * (1 - u * u) - ridge * v * v
+        return (
+            np.sqrt(
+                u * u + (v / (1 - taper * u).clip(0.25)) ** 2 + ((z - mid) / c) ** 2
+            )
+            - 1
+        ) * c
+    if "sleeve" in part:
+        from folds import ribbon
+
+        return ribbon(pts, radii, part["sleeve"])
+    if "profile" in part:
+        from profile_solid import polygon
+
+        return distance(np.hypot(x, y), z, polygon(part["profile"]))
     if "round" in part:
         r = part["round"]
         if not 0 <= r <= min(radii):
@@ -115,6 +138,9 @@ def build(spec):
             rad = np.r_[np.abs(part["outline"]).max(0), part["thickness"] / 2]
         else:
             rad = np.array(part["radii"], float)
+            if "blade" in part:
+                rad[2] += sum(abs(v) for v in part["blade"][:2])
+                rad[1] *= 1 + part["blade"][2]
             if "wave" in part:
                 rad[2] += abs(part["wave"][0])
         blend = part.get("blend", 0)
@@ -126,6 +152,10 @@ def build(spec):
             or blend < 0
         ):
             raise ValueError("请检查组合件中心、半轴和融合宽度")
+        if "sleeve" in part:
+            from folds import sleeve_bounds
+
+            rad = sleeve_bounds(rad, part["sleeve"])
         if "ring_radius" in part:
             r, b = part["ring_radius"], part["tube_radius"]
             if not r > b > 0:
@@ -157,15 +187,64 @@ def build(spec):
         raise ValueError("组合件超出建模范围")
     if not (field < 0).any():
         raise ValueError("组合件中没有可重建的实体")
+    if spec.get("exterior_only"):
+        from scipy.ndimage import binary_fill_holes, gaussian_filter, grey_opening
+
+        # Filter slits below one voxel before extracting the level set.
+        if radius := spec.get("filter_voxels"):
+            if type(radius) is not int or not 1 <= radius <= 3:
+                raise ValueError("折片去噪半径应在一到三个体素之间")
+            field = field.clip(-step * 3, step * 3)
+            grid = np.indices((2 * radius + 1,) * 3) - radius
+            ball = (grid**2).sum(0) <= radius**2
+            field = grey_opening(field, footprint=ball)
+            field = gaussian_filter(field, 0.9)
+
+        # Sealed microscopic voids at sheet junctions are inaccessible. Keep
+        # every void connected to the exterior, including through-openings.
+        closed = binary_fill_holes(field <= 0) & (field > 0)
+        field[closed] = -step
     v, f, *_ = marching_cubes(
         field.clip(-step * 3, step * 3), 0, allow_degenerate=False
     )
     m = trimesh.Trimesh(v, f, process=False)
+    if spec.get("exterior_only") and m.body_count > 1:
+        pieces = m.split(only_watertight=False, repair=False)
+        # Zero-volume fragments have no centroid. Integrate signed volume
+        # directly, without evaluating mass properties on such fragments.
+        volumes = [
+            abs(np.einsum("ij,ij->", piece.triangles[:, 0], piece.triangles_cross)) / 6
+            for piece in pieces
+        ]
+        m = pieces[np.argmax(volumes)]
+        if sum(volumes) - max(volumes) > max(volumes) * 0.0001:
+            raise ValueError("存在分离的实体，请检查折片根部连接")
     if m.volume < 0:
         m.invert()
-    # Never silently discard a detached part or seal a hole.
+    if spec.get("exterior_only"):
+        m = simplify_walls(m, spec.get("triangles", 115000))
+        if "envelope" in spec:
+            # Fit a rounded outline with a monotone radial map. Clipping
+            # directly to the envelope would pinch the outer folds shut.
+            start, width = spec["envelope"]
+            if not 0 < start < 1 or not 0.1 <= width <= 1:
+                raise ValueError("请检查包络起点和过渡长度")
+            center = m.bounds.mean(0)
+            radius = np.linalg.norm(2 * (m.vertices - center) / m.extents, axis=1)
+            idx = radius > start
+            r = radius[idx]
+            scale = (start + width * np.tanh((r - start) / width)) / r
+            m.vertices[idx] = center + (m.vertices[idx] - center) * scale[:, None]
+            geometry_check(m, allow_handles=True)
+        return m
+    # The regular simplifier must preserve the resolved topology.
     trimesh.smoothing.filter_taubin(m, iterations=6)
-    for count in dict.fromkeys((28000, 52000, min(18000, len(f) * 3 // 4))):
+    target = spec.get("triangles", 28000)
+    if type(target) is not int or not 2000 <= target <= 180000:
+        raise ValueError("请检查简化面数")
+    for count in dict.fromkeys(
+        (target, max(52000, target * 3 // 2), min(18000, len(f) * 3 // 4))
+    ):
         model = (
             m.simplify_quadric_decimation(face_count=count)
             if len(f) > count
@@ -192,7 +271,7 @@ def build(spec):
         )
     )
     ms.meshing_decimation_quadric_edge_collapse(
-        targetfacenum=31000,
+        targetfacenum=max(target, 31000),
         preservetopology=True,
         preservenormal=True,
         optimalplacement=False,
@@ -202,3 +281,40 @@ def build(spec):
     result = trimesh.Trimesh(mesh.vertex_matrix(), mesh.face_matrix(), process=False)
     geometry_check(result, allow_handles=True)
     return result
+
+
+def simplify_walls(m, target):
+    """Preserve channels, avoid smoothing across the two sides of a fold."""
+    import pymeshlab
+    from export import geometry_check
+
+    if type(target) is not int or not 2000 <= target <= 180000:
+        raise ValueError("薄壁简化面数不合法")
+    if len(m.faces) <= target:
+        geometry_check(m, allow_handles=True)
+        return m
+    for optimize in (True, False):
+        ms = pymeshlab.MeshSet()
+        ms.add_mesh(
+            pymeshlab.Mesh(
+                vertex_matrix=np.array(m.vertices), face_matrix=np.array(m.faces)
+            )
+        )
+        for budget in [min(len(m.faces), max(180000, target)), target]:
+            ms.meshing_decimation_quadric_edge_collapse(
+                targetfacenum=budget,
+                preservetopology=True,
+                preservenormal=True,
+                optimalplacement=optimize,
+                qualitythr=0.8,
+            )
+        mesh = ms.current_mesh()
+        result = trimesh.Trimesh(
+            mesh.vertex_matrix(), mesh.face_matrix(), process=False
+        )
+        try:
+            geometry_check(result, expected_handles=1 - m.euler_number // 2)
+        except ValueError:
+            continue
+        return result
+    raise ValueError("折层简化后存在穿插，请提高面数或调整层间距")

@@ -28,6 +28,19 @@ def validate_layers(layers, views):
             and not 0 <= row["reject_dark"][0] < row["reject_dark"][1] <= 255
         ):
             raise ValueError("亮度窗口无效")
+        if (
+            "reject_gray" in row
+            and not 0 <= row["reject_gray"][0] < row["reject_gray"][1] <= 255
+        ):
+            raise ValueError("色差窗口无效")
+        if "basis" in row:
+            basis = np.asarray(row["basis"], float)
+            if (
+                basis.shape != (3, 3)
+                or not np.isfinite(basis).all()
+                or np.linalg.matrix_rank(basis) != 3
+            ):
+                raise ValueError("分区基向量必须线性无关")
         if "normal" in row and not -1 <= row["normal"][1] < row["normal"][2] <= 1:
             raise ValueError("法向过渡范围无效")
         if "ellipsoid" in row and min(row["ellipsoid"][1]) <= 0:
@@ -54,7 +67,8 @@ def project_layers(work, rows, p, n, extent, colors, alpha=None):
         alpha = np.full(len(q), 255, "f")
     for row in rows:
         low, high = np.asarray(row.get("bounds", [[-1.01] * 3, [1.01] * 3]), "f")
-        edge = np.minimum(q - low, high - q).min(axis=1)
+        local = q @ np.asarray(row["basis"], "f").T if "basis" in row else q
+        edge = np.minimum(local - low, high - local).min(axis=1)
         feather = row.get("feather", 0)
         weight = ease(0.5 + edge / feather) if feather else (edge >= 0).astype("f")
         if "normal" in row:
@@ -96,7 +110,7 @@ def project_layers(work, rows, p, n, extent, colors, alpha=None):
                     value[:] = np.median(patch, axis=(0, 1))
                 value += grain(patch, p[use], n[use], frequency)[:, None] * contrast
             else:
-                uv = ((q[use] - low) / (high - low) - 0.5) @ np.array(
+                uv = ((local[use] - low) / (high - low) - 0.5) @ np.array(
                     row["axes"], "f"
                 ).T + 0.5
                 xy = cv2.perspectiveTransform(uv.clip(0, 1).reshape(-1, 1, 2), hom)[
@@ -108,6 +122,9 @@ def project_layers(work, rows, p, n, extent, colors, alpha=None):
         if "reject_dark" in row:
             lo, hi = row["reject_dark"]
             w *= ease((value.max(1, keepdims=True) - lo) / (hi - lo))
+        if "reject_gray" in row:
+            lo, hi = row["reject_gray"]
+            w *= ease((np.ptp(value, axis=1, keepdims=True) - lo) / (hi - lo))
         if "rgba" in row:
             alpha[use] += (row["rgba"][3] - alpha[use]) * w[:, 0]
         if "tone" in row:
@@ -132,13 +149,21 @@ def transparent_profile(q, settings, colors):
     detail = (value - avg[bins]).clip(-20, 30)
     sparkle = (0.5 + 0.5 * np.cos(9 * a + 1.9 * z)) ** 16
     alpha = 41 + sparkle * 51 + abs(detail) * 1.7
-    colors[:] = [162, 182, 195] + (sparkle * 52 + detail * 1.35)[:, None]
+    base = np.asarray(settings.get("tint", [162, 182, 195]))
+    absorption = np.asarray(settings.get("absorption", [41, 31, 18]))
+    if (
+        base.shape != (3,)
+        or absorption.shape != (3,)
+        or not np.all((base >= absorption) & (absorption >= 0) & (base <= 255))
+    ):
+        raise ValueError("透明壁颜色和吸收量应为三通道有效色值")
+    colors[:] = base + (sparkle * 52 + detail * 1.35)[:, None]
     if line is not None:
         wet = ease((line - z) / 0.012 + 0.5)
         # Paired glint and shadow bands at the liquid interface.
         glint = np.exp(-(((z - line) / 0.009) ** 2))
         dark = np.exp(-(((z - line + 0.017) / 0.015) ** 2))
-        colors += wet[:, None] * [-41, -31, -18] + (glint * 87 - dark * 62)[:, None]
+        colors += wet[:, None] * -absorption + (glint * 87 - dark * 62)[:, None]
         alpha += wet * 41 + glint * 88 + dark * 54
     lid = ease((z - neck) * 440 + 0.5)
     ribs = ((0.5 + 0.5 * np.cos(76 * a)) ** 4) * ((z < 0.982) & (z > neck + 0.04))

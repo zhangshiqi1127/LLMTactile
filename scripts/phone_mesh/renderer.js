@@ -26,8 +26,10 @@ uniform float metal,rough;
 uniform bool clay,unlit;
 uniform float opacity;
 uniform bool transparent;
+uniform float cutoff;
 out vec4 color;
 void main(){
+ if(!clay && cutoff>0. && texture(skin,st).a<cutoff)discard;
  vec3 N=normalize(n),L=normalize(vec3(-.65,.86,.74));
  if(relief && !clay && !unlit){
    vec3 dp=dFdx(viewPos),dq=dFdy(viewPos);
@@ -102,7 +104,7 @@ async function load(asset){
  const tex=await loadMap(pbr.baseColorTexture);
  const normalMap=material.normalTexture?await loadMap(material.normalTexture):null;
  const transparent=material.alphaMode==='BLEND',opacity=pbr.baseColorFactor?.[3]??1;
- return {vao,tex,opacity,transparent,normalMap,metal:pbr.metallicFactor??0,rough:pbr.roughnessFactor??.56,count:indices.count,dispose(){
+ return {vao,tex,opacity,transparent,cutoff:material.alphaMode==="MASK"?(material.alphaCutoff??.5):0,normalMap,metal:pbr.metallicFactor??0,rough:pbr.roughnessFactor??.56,count:indices.count,dispose(){
    if(normalMap)gl.deleteTexture(normalMap);
    gl.deleteTexture(tex); gl.deleteVertexArray(vao); buffers.forEach(b=>gl.deleteBuffer(b));
  }};
@@ -124,6 +126,7 @@ function paint(active,radius,yaw,pitch,zoom,clay,unlit=false){
  gl.uniform1i(loc('unlit'),unlit);
  gl.uniform1f(loc('opacity'),active.opacity);
  gl.uniform1i(loc('transparent'),active.transparent);
+ gl.uniform1f(loc('cutoff'),active.cutoff);
  const clear=!clay && active.transparent;
  const draw=()=>gl.drawElements(gl.TRIANGLES,active.count,gl.UNSIGNED_INT,0);
  if(!clear){draw();return}

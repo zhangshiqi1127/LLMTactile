@@ -546,6 +546,15 @@ def reconstruct_guided(inputs, work, cfg, guide):
         guide_notes=guide.get("notes", ""),
         pitch=guide.get("pitch", 0.42),
     )
+    if "sculpt" in guide:
+        from sculpt import refine as sculpt
+
+        if part_id is not None or guide["appearance"].get("wrap"):
+            raise ValueError("局部细化不适用依赖原有顶点索引的分区或周向贴图")
+        direct = sculpt(direct, guide, work, tex)
+        optimized = (
+            direct if cfg["fixed_shape"] else sculpt(optimized, guide, work, tex)
+        )
     atlas = uv_chart(direct, "direct")
     atlas.update({k.replace("direct", "optimized"): v for k, v in atlas.items()})
     atlas["optimized_vertices"] = optimized.vertices

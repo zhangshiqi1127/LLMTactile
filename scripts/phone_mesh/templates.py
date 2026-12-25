@@ -128,6 +128,18 @@ def pleated(size, spec):
 
 
 def build(size, spec, low=False):
+    if spec.get("family") == "roll":
+        from folds import rolled_strip
+
+        return rolled_strip(spec)
+    if spec.get("family") == "pleated_shell":
+        from folds import pleated_shell
+
+        return pleated_shell(spec)
+    if spec.get("family") == "compressed_seams":
+        from folds import compressed_seams
+
+        return compressed_seams(spec)
     if spec.get("family") == "assembly":
         from assembly import build as assemble
 

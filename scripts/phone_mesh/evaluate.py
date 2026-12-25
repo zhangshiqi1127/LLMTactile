@@ -105,12 +105,14 @@ def look_at(azimuth, elevation, side):
     )
 
 
-def studio(data, tex, azimuth, elevation, side=512, clay=False):
+def studio(data, tex, azimuth, elevation, side=512, clay=False, material=None):
     cam = look_at(azimuth, elevation, side)
     # Keep every studio view in frame as the fitted axes change.
     radius = np.linalg.norm(data[0].vertices, axis=1).max()
     cam.K[:2, :2] /= max(1.0, radius / 1.045)
-    depth, uv = project_mesh(data, cam, side, side, True)
+    material = material or {}
+    cutout = tex[:, :, 3] >= 0.46 * 255 if "weave" in material and not clay else None
+    depth, uv = project_mesh(data, cam, side, side, True, cutout)
     visible = depth < 1e4
     col = sample_tex(tex[:, :, :3], uv).astype("f")
     from mesh import eval_grid
@@ -132,9 +134,12 @@ def studio(data, tex, azimuth, elevation, side=512, clay=False):
             + gloss[:, :, None] * 21
         )
     bg = np.array([244, 244, 240])
-    if tex.shape[2] == 4 and not clay:
+    opacity = material.get("opacity", 1.0)
+    if (tex.shape[2] == 4 or opacity < 1) and not clay and cutout is None:
         edge = (1 - abs(normals[:, :, 2]).clip(0, 1)) ** 2
-        alpha = sample_tex(tex[:, :, 3], uv) / 255
+        alpha = opacity * (
+            sample_tex(tex[:, :, 3], uv) / 255 if tex.shape[2] == 4 else 1
+        )
         alpha = alpha + (1 - alpha) * edge
         col = (
             bg

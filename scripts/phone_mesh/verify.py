@@ -31,6 +31,9 @@ def load(folder, name):
                     np.asarray(m.normalTexture),
                     np.asarray(Image.open(folder / "normal.png")),
                 )
+        if "alpha_cutoff" in info["material"]:
+            assert m.alphaMode == "MASK" and tex.shape[-1] == 4
+            np.testing.assert_allclose(m.alphaCutoff, info["material"]["alpha_cutoff"])
         if info["material"]["opacity"] < 1:
             assert m.alphaMode == "BLEND"
             np.testing.assert_allclose(

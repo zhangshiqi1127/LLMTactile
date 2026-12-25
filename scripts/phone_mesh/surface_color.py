@@ -328,6 +328,19 @@ def continuous(work, cams, cfg, data, width):
         from wrap_texture import apply_bands
 
         apply_bands(work, cams, cfg, data, atlas, valid)
+    if strength := settings.get("occlusion"):
+        from visibility import sky_visibility
+
+        if not 0 < strength <= 1:
+            raise ValueError("遮蔽强度应在零到一之间")
+        occluded = (1 - sky_visibility(data, valid)).clip(0, 1)
+        atlas[valid] *= 1 - strength * occluded[:, None]
+    if "weave" in settings:
+        from visibility import weave
+
+        thread = weave(p, n, settings["weave"])
+        alpha = 255 * thread
+        atlas[valid] *= 0.9 + 0.13 * thread[:, None]
     nearest = distance_transform_edt(
         ~valid, return_distances=False, return_indices=True
     )

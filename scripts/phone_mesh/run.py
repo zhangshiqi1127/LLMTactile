@@ -58,7 +58,12 @@ def benchmark(root, cfg, width):
     coverage = {}
     for k in ("direct", "optimized"):
         data = load_fit(params, k, tip, cfg)
-        tex, filled = bake(work, cams, cfg, data, width)
+        if k == "optimized" and cfg.get("fixed_shape"):
+            if not np.array_equal(data[0].vertices, variants["direct"][0][0].vertices):
+                raise ValueError("固定几何在拟合后发生改变")
+            tex, filled = variants["direct"][1], coverage["direct"]
+        else:
+            tex, filled = bake(work, cams, cfg, data, width)
         coverage[k] = filled
         variants[k] = (data, tex)
         save_asset(root / "benchmark" / k, data, tex, cfg, glb_only=True)

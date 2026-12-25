@@ -91,6 +91,11 @@ def save_asset(folder, data, texture, config, axis="height", glb_only=False):
             "alphaMode": "BLEND",
             "baseColorFactor": [255, 255, 255, max(1, round(alpha * 255))],
         }
+    masked = "weave" in style
+    if masked:
+        if not mapped_alpha or alpha != 1:
+            raise ValueError("镂空网纱需要独立的透明通道")
+        blend.update(alphaMode="MASK", alphaCutoff=0.46)
     relief = style.get("relief", 0)
     metal = style.get("metallic", 0.0)
     if relief:
@@ -170,7 +175,9 @@ def save_asset(folder, data, texture, config, axis="height", glb_only=False):
         ] = True
         if "transparent_profile" in style:
             info["material"]["transparent_profile"] = style["transparent_profile"]
-        if reloaded.visual.material.alphaMode != "BLEND":
+        if masked:
+            info["material"]["alpha_cutoff"] = 0.46
+        if reloaded.visual.material.alphaMode != blend["alphaMode"]:
             raise ValueError("GLB 透明贴图回读失败")
     if "axis_sources" in config:
         info["axis_sources"] = config["axis_sources"]

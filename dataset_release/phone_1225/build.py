@@ -285,7 +285,13 @@ def page(dest, items, local):
 def portable(source, target):
     data = read(HERE / "manifest.json")
     target.mkdir(exist_ok=False, parents=True)
-    for f in ("manifest.json", "parameters.csv", "sources.json", "README.md"):
+    for f in (
+        "manifest.json",
+        "parameters.csv",
+        "sources.json",
+        "README.md",
+        "sections.png",
+    ):
         shutil.copyfile(HERE / f, target / f)
     for row in data["objects"]:
         name = row["name"]
@@ -391,6 +397,17 @@ def verify(base):
             c, tensor, _ = split_inertia(mesh, mass, **split)
             np.testing.assert_allclose(c, center, atol=1e-10)
             np.testing.assert_allclose(tensor, I, atol=1e-10)
+        if cutoff := meta.get("material", {}).get("alpha_cutoff"):
+            mat = vis.visual.material
+            if (
+                mat.alphaMode != "MASK"
+                or mat.baseColorTexture.mode != "RGBA"
+                or not np.isclose(mat.alphaCutoff, cutoff)
+            ):
+                raise ValueError(name + " 网纱材质缺少镂空阈值")
+            holes = np.asarray(mat.baseColorTexture)[:, :, 3] < 255 * cutoff
+            if holes.all() or not holes.any():
+                raise ValueError(name + " 网纱透明通道没有变化")
         if ident["liquid"]:
             c, I, _ = filled_inertia(
                 mesh, row["mass_g"], meta["material"]["transparent_profile"]

@@ -43,10 +43,14 @@ def apply_faces(work, settings, data, p, n, result):
         if not keep.any():
             continue
         q = p[keep] / data[0].extents
+        span = np.asarray(panel.get("span", [1.0, 1.0]), float)
+        if span.shape != (2,) or not np.isfinite(span).all() or min(span) <= 0:
+            raise ValueError("印刷区域跨度应为两个正数")
         uv = (
             np.column_stack(
                 [q[:, "xyz".index(a[1])] * int(a[0] + "1") for a in BOX_AXES[face]]
             )
+            / span
             + 0.5
         )
         h = panel_map(panel["corners"])

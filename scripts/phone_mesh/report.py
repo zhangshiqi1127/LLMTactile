@@ -307,7 +307,7 @@ def report(root, cfg, data, tex, results):
 
 def preview(root, cfg, data, tex):
     tiles = [
-        studio(data, tex, a, b, 880, clay=clay)
+        studio(data, tex, a, b, 880, clay=clay, material=cfg.get("appearance"))
         for a, b, clay in (
             [
                 (270, 75, False),

@@ -86,7 +86,17 @@ def mesh(param, tip, w=224, h=144, stem=True):
 
 
 @njit(cache=True)
-def raster(projected, faces, uv_tri, uv, height, width, with_uv, orthographic=False):
+def raster(
+    projected,
+    faces,
+    uv_tri,
+    uv,
+    height,
+    width,
+    with_uv,
+    orthographic=False,
+    cutout=None,
+):
     """Pixel center at (x+.5, y+.5). Interpolate with the camera's projection."""
     depth = np.full((height, width), 1e5, np.float32)
     uvmap = np.zeros((height, width, 2), np.float32)
@@ -120,6 +130,18 @@ def raster(projected, faces, uv_tri, uv, height, width, with_uv, orthographic=Fa
                     factor = z
                 if z >= depth[j, k]:
                     continue
+                if cutout is not None:
+                    # Reject open texels before writing depth, so that a
+                    # second layer of fabric remains visible through a hole.
+                    ia, ib, ic = uv_tri[i]
+                    u = factor * (wa * uv[ia, 0] + wb * uv[ib, 0] + wc * uv[ic, 0])
+                    v = factor * (wa * uv[ia, 1] + wb * uv[ib, 1] + wc * uv[ic, 1])
+                    th, tw = cutout.shape
+                    if not cutout[
+                        min(th - 1, max(0, int(v * th))),
+                        min(tw - 1, max(0, int(u * tw))),
+                    ]:
+                        continue
                 depth[j, k] = z
                 if with_uv:
                     for l in range(2):
@@ -131,11 +153,13 @@ def raster(projected, faces, uv_tri, uv, height, width, with_uv, orthographic=Fa
     return depth, uvmap
 
 
-def project_mesh(data, camera, h, w, with_uv=False):
+def project_mesh(data, camera, h, w, with_uv=False, cutout=None):
     m, _, tri, uv, _ = data
     q = (m.vertices - camera.C) @ camera.R.T @ camera.K.T
     q[:, :2] /= q[:, 2:]
-    return raster(np.asarray(q), np.asarray(m.faces), tri, uv, h, w, with_uv)
+    return raster(
+        np.asarray(q), np.asarray(m.faces), tri, uv, h, w, with_uv, False, cutout
+    )
 
 
 def sample_tex(tex, uv):

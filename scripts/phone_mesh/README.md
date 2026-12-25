@@ -193,4 +193,12 @@ job=outputs/phone_mesh/apple_v1
 - `appearance.layers` 按顺序在物体坐标系内选择区域。包围盒半轴归一化到 ±1，可指定法向、椭球、羽化宽度和混合比例。照片用 `view` 和长边 300 坐标下的 `corners` 定义四边形。以 `axes` 指定面板横向和纵向，或用 `grain` 取重复纹理。颜色用 RGBA 四个 0–255 分量。支持 GLB 透明贴图和 OBJ 的 `map_d`。
 - `align_panels` 也可用于 `faces` 平面包装。用照片绘制独立参考，分别匹配两侧训练帧。180° 旋转候选需满足纹理相关性大于 0.25 且提升超过 0.12，轮廓 IoU 下降小于 0.012。通过双帧复核才更新位姿。留出的相邻帧不参与优化。
 - 直立瓶设置 `fixed_shape` 并在 `appearance.transparent_profile` 填空瓶质量 `tare_g`、归一化瓶盖起点 `cap_from`、有效体积比例 `interior_fraction`。默认液体密度 1000 kg/m³。用外廓逐高度截取积分，按净质量求静置液位，不手填 `level`。同一瓶型要共享尺寸、几何与空瓶质量。
-- 若只有称重有变化，运行 `PYTHONPATH=outputs/phone_mesh/deps .venv/bin/python scripts/phone_mesh/variant.py outputs/phone_mesh/soapbox_v1 soapbox_empty 24.24`。另建版本并重新校验。带液面材质时必须重新重建。
+- 若只有称重有变化，运行 `PYTHONPATH=outputs/phone_mesh/deps .venv/bin/python scripts/phone_mesh/variant.py outputs/phone_mesh/soapbox_v3 soapbox_empty 24.24`。另建版本并重新校验。带液面材质时必须重新重建。
+
+### 真实空隙、卷边和局部起伏
+
+- 浴花使用 `assembly` 的 `sleeve` 生成带开口的折片。每片在局部 XZ 平面内绕行，沿 Y 延展，`wall` 指定厚度。可用 `filter_voxels` 清理采样不足的细缝。`exterior_only` 填充封闭内腔，适用于没有封闭空腔的薄片集合。先在体素网格中融合，再检查化简前后的欧拉示性数和导出后的自交。`envelope` 以起始半径和过渡长度压缩外缘。纱线级小孔由 `appearance.weave` 的间距和线宽占比产生，仅在渲染时镂空。
+- 折叠伞使用 `pleated_shell`。`path` 是沿长轴的轴位置、半径序列，向回走形成内壁。每行 `warp` 指定轴位置、褶皱强度、旋转角度、轴向偏移幅度、多边形权重。`core` 保护中轴，`drape` 在相邻层之间共用偏移、缩放和斜度。垃圾袋卷使用 `roll`，以圈数 `turns` 和层厚占螺距的比例 `fraction` 生成连续带。
+- 湿巾使用 `compressed_seams`。`sections` 中每行给出轴位置、半宽、半高、偏心、褶皱权重和封边权重。用 `appearance.faces` 的单面 `span` 指定印刷区占面板两轴的比例。向日葵和草莓使用 `assembly` 的 `profile` 旋转截面及 `blade` 叶片，叶片参数依次是拱高、中脊高度和尖端收缩量。
+- `sculpt` 在轮廓拟合后细分网格，支持 `stamps` 沟槽和凸起、`teeth` 齿边、`wrinkle` 包装折纹。`impression` 用训练照片的 +Z 校正面板近似浅浮雕，仅适合颜色较均一的压花，深浅受光照影响。各项处理均保持输入总尺寸，并且对两版网格使用相同细分。与依赖顶点编号的部件及展开贴图分开使用。
+- `appearance.occlusion` 按多个方向的可见性估计折层和凹槽内的遮蔽，强度范围 0–1。局部投影可用 `basis` 定义斜向分区，用 `reject_gray` 抑制低色差背景。透明瓶的 `tint`、`absorption` 控制瓶壁颜色和装水区域的减色量，与称重和液位计算独立。
