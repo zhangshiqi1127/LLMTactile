@@ -83,6 +83,7 @@ uniform bool relief;
 uniform float metal,rough;
 uniform bool clay,unlit;
 uniform float opacity;
+uniform bool transparent;
 out vec4 color;
 void main(){
  vec3 N=normalize(n),L=normalize(vec3(-.65,.86,.74));
@@ -114,9 +115,9 @@ void main(){
    rgb+=metal*(.55*stripe+.23*edge*edge-.115);
  }
  float a=1.;
- if(!clay && opacity<1.){
-   float edge=pow(1.-clamp(N.z,0.,1.),2.);
-   a=mix(opacity,1.,edge);
+ if(!clay && transparent){
+   float edge=pow(1.-clamp(abs(N.z),0.,1.),2.);
+   a=mix(opacity*texture(skin,st).a,1.,edge);
    rgb+=.65*spec+.10*edge;
  }
  color=vec4(unlit ? texture(skin,st).rgb : rgb,a);
@@ -148,9 +149,9 @@ async function load(asset){
  gl.bindBuffer(gl.ELEMENT_ARRAY_BUFFER,buffer());gl.bufferData(gl.ELEMENT_ARRAY_BUFFER,block(indices.bufferView),gl.STATIC_DRAW);
  async function loadMap(slot){
    const img=file.images[file.textures[slot.index].source];
-   const bitmap=await createImageBitmap(new Blob([block(img.bufferView)],{type:img.mimeType}),{colorSpaceConversion:'none'});
+   const bitmap=await createImageBitmap(new Blob([block(img.bufferView)],{type:img.mimeType}),{colorSpaceConversion:'none',premultiplyAlpha:'none'});
    const tex=gl.createTexture();gl.bindTexture(gl.TEXTURE_2D,tex);
-   gl.texImage2D(gl.TEXTURE_2D,0,gl.RGB,gl.RGB,gl.UNSIGNED_BYTE,bitmap);gl.generateMipmap(gl.TEXTURE_2D);
+   gl.texImage2D(gl.TEXTURE_2D,0,gl.RGBA,gl.RGBA,gl.UNSIGNED_BYTE,bitmap);gl.generateMipmap(gl.TEXTURE_2D);
    for(const key of [gl.TEXTURE_WRAP_T,gl.TEXTURE_WRAP_S])gl.texParameteri(gl.TEXTURE_2D,key,gl.CLAMP_TO_EDGE);
    bitmap.close();
    return tex;
@@ -158,8 +159,8 @@ async function load(asset){
  const material=file.materials[prim.material],pbr=material.pbrMetallicRoughness;
  const tex=await loadMap(pbr.baseColorTexture);
  const normalMap=material.normalTexture?await loadMap(material.normalTexture):null;
- const opacity=material.alphaMode==='BLEND'?material.pbrMetallicRoughness.baseColorFactor[3]:1;
- return {vao,tex,opacity,normalMap,metal:pbr.metallicFactor??0,rough:pbr.roughnessFactor??.56,count:indices.count,dispose(){
+ const transparent=material.alphaMode==='BLEND',opacity=pbr.baseColorFactor?.[3]??1;
+ return {vao,tex,opacity,transparent,normalMap,metal:pbr.metallicFactor??0,rough:pbr.roughnessFactor??.56,count:indices.count,dispose(){
    if(normalMap)gl.deleteTexture(normalMap);
    gl.deleteTexture(tex); gl.deleteVertexArray(vao); buffers.forEach(b=>gl.deleteBuffer(b));
  }};
@@ -180,7 +181,8 @@ function paint(active,radius,yaw,pitch,zoom,clay,unlit=false){
  gl.uniform1f(loc('radius'),radius);gl.uniform1i(loc('clay'),clay);
  gl.uniform1i(loc('unlit'),unlit);
  gl.uniform1f(loc('opacity'),active.opacity);
- const clear=!clay && active.opacity<1;
+ gl.uniform1i(loc('transparent'),active.transparent);
+ const clear=!clay && active.transparent;
  const draw=()=>gl.drawElements(gl.TRIANGLES,active.count,gl.UNSIGNED_INT,0);
  if(!clear){draw();return}
  // Approximate a clear shell by compositing its far and near visible surfaces.
@@ -188,6 +190,7 @@ function paint(active,radius,yaw,pitch,zoom,clay,unlit=false){
  gl.enable(gl.BLEND);
  gl.blendFuncSeparate(gl.SRC_ALPHA,gl.ONE_MINUS_SRC_ALPHA,gl.ONE,gl.ONE_MINUS_SRC_ALPHA);
  for(const far of [true,false]){
+   gl.cullFace(far?gl.FRONT:gl.BACK);
    gl.clearDepth(far?0:1);gl.clear(gl.DEPTH_BUFFER_BIT);
    gl.depthFunc(far?gl.GREATER:gl.LESS);
    gl.colorMask(false,false,false,false);draw();
@@ -198,7 +201,7 @@ function paint(active,radius,yaw,pitch,zoom,clay,unlit=false){
 return {load,paint};
 }
 
-const data=[{"id": "012_strawberry", "name": "Strawberry", "title": "草莓", "dim": "35 × 27.4 × 29", "mass": "15.66", "mu": "0.792", "density": "1072.6", "damage": "2–10", "E": "—", "nu": "—", "groups": 7, "review": ["往返组间范围较宽"], "prior": "草莓", "version": "Strawberry_v4", "iou": 0.9153322850604825, "holdout": 9, "texture": [3072, 1536], "note": "果蒂只使用端面特写，按色差去除斜视图重复叶片。籽粒与叶脉为表面凹凸近似，叶片没有独立悬空网格。", "curve": null}, {"id": "new_05", "name": "pear", "title": "梨", "dim": "65.5 × 67.1 × 66.8", "mass": "299.39", "mu": "0.296", "density": "2114.5", "damage": "8–35", "E": "—", "nu": "—", "groups": 9, "review": ["等效密度偏高，请核对称重与外形尺寸"], "prior": "梨", "version": "pear_v2", "iou": 0.9726232754653001, "holdout": 8, "texture": [3072, 1536], "note": "", "curve": null}, {"id": "new_09", "name": "Biscuit_carton", "title": "饼干纸盒", "dim": "160 × 92 × 30", "mass": "80.09", "mu": "0.435", "density": "185.1", "damage": "2–12", "E": "—", "nu": "—", "groups": 7, "review": [], "prior": "饼干食品纸盒（替代薄纸盒）", "version": "Biscuit_carton_v4", "iou": 0.9489779585009369, "holdout": 5, "texture": [3072, 1536], "note": "按三轴尺寸和包装折边约束，六面图案用实拍四角透视校正。背面短边来自斜视照片，清晰度有限。", "curve": null}, {"id": "new_13", "name": "thin_plastic_cup", "title": "薄塑料杯", "dim": "98 × 98 × 120", "mass": "11.44", "mu": "0.692", "density": "573.2", "damage": "1–8", "E": "117768.73", "nu": "0.360", "groups": 7, "review": ["轻载及邻近接触对照 0.578，结果随筛选变化", "整段方向法为 0.592，此处采用接触位置匹配的局部值", "杯壁等效 E 对厚度和压点敏感"], "prior": "薄塑料杯", "version": "thin_plastic_cup_v3", "iou": 0.9298301935801557, "holdout": 5, "texture": [3072, 1536], "note": "按杯口、杯底椭圆拟合锥度，保留卷边、环筋和内腔。壁厚约 0.53 mm 和透明度为建模假设。", "curve": {"load": [1.75, 2.0, 2.25, 2.5, 2.75, 3.0], "test": [0.0, 0.8333048621769521, 1.7345400621833855, 2.3573180289326174, 2.7583406840505544, 3.1031268974401565], "pred": [0.0, 0.7538744014401306, 1.4508534749667836, 2.2051389927101654, 2.8810293402535816, 3.6813521109920933], "err": 0.24324199078616787, "nu": [0.3, 0.42]}}, {"id": "new_27", "name": "Cupcake", "title": "纸杯蛋糕", "dim": "72 × 72 × 80", "mass": "64.85", "mu": "0.914", "density": "493.7", "damage": "2–10", "E": "538.31", "nu": "0.250", "groups": 6, "review": ["局部配对 2 组，中位数 0.668，与整段方向法有分歧", "轻载及邻近接触对照 0.731，结果随筛选变化", "E 对手指参考敏感，优先参考实测力程曲线", "行程误差未优于重复轮均值"], "prior": "杯子蛋糕", "version": "Cupcake_v4", "iou": 0.9054033651489118, "holdout": 6, "texture": [3072, 1536], "note": "底托褶皱和上层折纸用周期截面近似，连同蛋糕组成一个封闭网格。折纸内侧和褶皱间隙没有独立测量。", "curve": {"load": [1.0, 1.25, 1.5, 1.75, 2.0, 2.25, 2.5, 2.75, 3.0], "test": [0.0, 0.17840674225332442, 0.5499913224215973, 1.0487858797595404, 1.1941587028378002, 1.384576919377146, 1.7087856595684698, 2.087234491581743, 2.510599192285717], "pred": [0.0, 0.3809199043315521, 0.7185652657203581, 0.9832724425433109, 1.2567336357069596, 1.4672707470490347, 1.7351143026078366, 1.9245626879666728, 2.2384434965206066], "err": 0.1303781806942267, "nu": [0.15, 0.35]}}, {"id": "new_28", "name": "Stuffed_toy", "title": "香蕉毛绒玩具", "dim": "170 × 127 × 84", "mass": "38.53", "mu": "0.907", "density": "59.9", "damage": "60–180", "E": "14.22", "nu": "0.220", "groups": 1, "review": ["仅一组有效往返，无法逐组留出，仅供试用", "往返压力中心距离中位数 12.3 mm，接触法向可能变化"], "prior": "小毛绒兔", "version": "Stuffed_toy_v8", "iou": 0.889749693464307, "holdout": 6, "texture": [3072, 1536], "note": "笑脸、标签取自正反照片，绒面和脚掌用各自实拍的局部毛纹补全。绒毛为表面细节，标签未单独建模，前后跨度含双脚。", "curve": {"load": [1.0, 1.25, 1.5, 1.75, 2.0, 2.25, 2.5, 2.75, 3.0], "test": [0.0, 1.541094908763391, 2.460559879623535, 3.8997026832770665, 5.095350640582481, 5.730219331340706, 6.1623214647623925, 7.922146567077103, 8.676119789941211], "pred": [0.0, 1.3653053958021237, 2.6349918769672103, 3.8080407175230713, 4.974932725020414, 6.0412810542507085, 7.126164567026623, 8.1042517099354, 9.186008664146375], "err": 0.31615002923233737, "nu": [0.1, 0.34]}}, {"id": "ext_007_empty_can", "name": "Aluminum_beverage_can", "title": "铝饮料罐（含内容物）", "dim": "66 × 66 × 116", "mass": "347.25", "mu": "0.326", "density": "1021.7", "damage": "12–55", "E": "—", "nu": "—", "groups": 5, "review": ["局部配对 2 组，中位数 0.619，与整段方向法有分歧", "往返组间范围较宽", "照片 p5 标注 330 mL。沿用估计高度 116 mm，直径取同容量近等高标准罐的 66 mm，未实测。逐视角对照和 IoU 保留原 57 mm 拟合记录。"], "prior": "空铝饮料罐（候选）", "version": "Aluminum_beverage_can_v6", "iou": 0.9173331007655218, "holdout": 7, "texture": [3072, 1536], "note": "沿视频环绕顺序还原两处品牌字样、两侧蜂巢和背面条码。卷边按截面单独着色，拉环和罐底取自端面实拍。反射与拉环高度未实测。 照片 p5 标注 330 mL。沿用估计高度 116 mm，直径取同容量近等高标准罐的 66 mm，未实测。逐视角对照和 IoU 保留原 57 mm 拟合记录。", "curve": null}, {"id": "phone_spray_bottle", "name": "Spray_bottle", "title": "喷雾瓶", "dim": "36 × 36 × 134", "mass": "52.50", "mu": "0.381", "density": "575.0", "damage": "15–40", "E": "—", "nu": "—", "groups": 6, "review": ["轻载及邻近接触对照 0.442，结果随筛选变化"], "prior": null, "version": "Spray_bottle_v2", "iou": 0.9335760835656723, "holdout": 5, "texture": [3072, 1536], "note": "外形按瓶身、肩部、旋盖和罩壳分段拟合。正面、说明和条码分区展开。透明罩内喷头保留照片外观。", "curve": null}];
+const data=[{"id": "012_strawberry", "name": "Strawberry", "title": "草莓", "dim": "40 × 32 × 33", "mass": "21.75", "mu": "0.792", "density": "997.9", "damage": "2–10", "E": "—", "nu": "—", "groups": 7, "review": ["已换果并重新称重。食指滑动和损伤区间沿用上一颗草莓，往返组间范围较宽。"], "prior": "草莓", "version": "Strawberry_v9", "iou": 0.9044086756030225, "holdout": 5, "texture": [3072, 1536], "note": "新果实，沿长轴重建，深度由果蒂面估计。按果蒂到果尖统一各视角朝向，籽粒和叶脉用法线近似。", "curve": null}, {"id": "new_05", "name": "pear", "title": "梨", "dim": "65.5 × 67.1 × 66.8", "mass": "299.39", "mu": "0.296", "density": "2114.5", "damage": "8–35", "E": "—", "nu": "—", "groups": 9, "review": ["等效密度偏高，请核对称重与外形尺寸"], "prior": "梨", "version": "pear_v2", "iou": 0.9726232754653001, "holdout": 8, "texture": [3072, 1536], "note": "", "curve": null}, {"id": "new_09", "name": "Biscuit_carton", "title": "饼干纸盒", "dim": "160 × 92 × 30", "mass": "80.09", "mu": "0.435", "density": "185.1", "damage": "2–12", "E": "—", "nu": "—", "groups": 7, "review": [], "prior": "饼干食品纸盒（替代薄纸盒）", "version": "Biscuit_carton_v4", "iou": 0.9489779585009369, "holdout": 5, "texture": [3072, 1536], "note": "按三轴尺寸和包装折边约束，六面图案用实拍四角透视校正。背面短边来自斜视照片，清晰度有限。", "curve": null}, {"id": "new_13", "name": "thin_plastic_cup", "title": "薄塑料杯", "dim": "98 × 98 × 120", "mass": "11.44", "mu": "0.692", "density": "573.2", "damage": "1–8", "E": "117768.73", "nu": "0.360", "groups": 7, "review": ["轻载及邻近接触对照 0.578，结果随筛选变化", "整段方向法为 0.592，此处采用接触位置匹配的局部值", "杯壁等效 E 对厚度和压点敏感"], "prior": "薄塑料杯", "version": "thin_plastic_cup_v3", "iou": 0.9298301935801557, "holdout": 5, "texture": [3072, 1536], "note": "按杯口、杯底椭圆拟合锥度，保留卷边、环筋和内腔。壁厚约 0.53 mm 和透明度为建模假设。", "curve": {"load": [1.75, 2.0, 2.25, 2.5, 2.75, 3.0], "test": [0.0, 0.8333048621769521, 1.7345400621833855, 2.3573180289326174, 2.7583406840505544, 3.1031268974401565], "pred": [0.0, 0.7538744014401306, 1.4508534749667836, 2.2051389927101654, 2.8810293402535816, 3.6813521109920933], "err": 0.24324199078616787, "nu": [0.3, 0.42]}}, {"id": "new_27", "name": "Cupcake", "title": "纸杯蛋糕", "dim": "72 × 72 × 80", "mass": "64.85", "mu": "0.914", "density": "493.7", "damage": "2–10", "E": "538.31", "nu": "0.250", "groups": 6, "review": ["局部配对 2 组，中位数 0.668，与整段方向法有分歧", "轻载及邻近接触对照 0.731，结果随筛选变化", "E 对手指参考敏感，优先参考实测力程曲线", "行程误差未优于重复轮均值"], "prior": "杯子蛋糕", "version": "Cupcake_v4", "iou": 0.9054033651489118, "holdout": 6, "texture": [3072, 1536], "note": "底托褶皱和上层折纸用周期截面近似，连同蛋糕组成一个封闭网格。折纸内侧和褶皱间隙没有独立测量。", "curve": {"load": [1.0, 1.25, 1.5, 1.75, 2.0, 2.25, 2.5, 2.75, 3.0], "test": [0.0, 0.17840674225332442, 0.5499913224215973, 1.0487858797595404, 1.1941587028378002, 1.384576919377146, 1.7087856595684698, 2.087234491581743, 2.510599192285717], "pred": [0.0, 0.3809199043315521, 0.7185652657203581, 0.9832724425433109, 1.2567336357069596, 1.4672707470490347, 1.7351143026078366, 1.9245626879666728, 2.2384434965206066], "err": 0.1303781806942267, "nu": [0.15, 0.35]}}, {"id": "new_28", "name": "Stuffed_toy", "title": "香蕉毛绒玩具", "dim": "170 × 127 × 84", "mass": "38.53", "mu": "0.907", "density": "59.9", "damage": "60–180", "E": "14.22", "nu": "0.220", "groups": 1, "review": ["仅一组有效往返，无法逐组留出，仅供试用", "往返压力中心距离中位数 12.3 mm，接触法向可能变化"], "prior": "小毛绒兔", "version": "Stuffed_toy_v8", "iou": 0.889749693464307, "holdout": 6, "texture": [3072, 1536], "note": "笑脸、标签取自正反照片，绒面和脚掌用各自实拍的局部毛纹补全。绒毛为表面细节，标签未单独建模，前后跨度含双脚。", "curve": {"load": [1.0, 1.25, 1.5, 1.75, 2.0, 2.25, 2.5, 2.75, 3.0], "test": [0.0, 1.541094908763391, 2.460559879623535, 3.8997026832770665, 5.095350640582481, 5.730219331340706, 6.1623214647623925, 7.922146567077103, 8.676119789941211], "pred": [0.0, 1.3653053958021237, 2.6349918769672103, 3.8080407175230713, 4.974932725020414, 6.0412810542507085, 7.126164567026623, 8.1042517099354, 9.186008664146375], "err": 0.31615002923233737, "nu": [0.1, 0.34]}}, {"id": "ext_007_empty_can", "name": "Aluminum_beverage_can", "title": "铝饮料罐（含内容物）", "dim": "66 × 66 × 116", "mass": "347.25", "mu": "0.326", "density": "1021.7", "damage": "12–55", "E": "—", "nu": "—", "groups": 5, "review": ["局部配对 2 组，中位数 0.619，与整段方向法有分歧", "往返组间范围较宽", "照片 p5 标注 330 mL。沿用估计高度 116 mm，直径取同容量近等高标准罐的 66 mm，未实测。逐视角对照和 IoU 保留原 57 mm 拟合记录。"], "prior": "空铝饮料罐（候选）", "version": "Aluminum_beverage_can_v6", "iou": 0.9173331007655218, "holdout": 7, "texture": [3072, 1536], "note": "沿视频环绕顺序还原两处品牌字样、两侧蜂巢和背面条码。卷边按截面单独着色，拉环和罐底取自端面实拍。反射与拉环高度未实测。 照片 p5 标注 330 mL。沿用估计高度 116 mm，直径取同容量近等高标准罐的 66 mm，未实测。逐视角对照和 IoU 保留原 57 mm 拟合记录。", "curve": null}, {"id": "phone_spray_bottle", "name": "Spray_bottle", "title": "喷雾瓶", "dim": "36 × 36 × 134", "mass": "52.50", "mu": "0.381", "density": "575.0", "damage": "15–40", "E": "—", "nu": "—", "groups": 6, "review": ["轻载及邻近接触对照 0.442，结果随筛选变化"], "prior": null, "version": "Spray_bottle_v2", "iou": 0.9335760835656723, "holdout": 5, "texture": [3072, 1536], "note": "外形按瓶身、肩部、旋盖和罩壳分段拟合。正面、说明和条码分区展开。透明罩内喷头保留照片外观。", "curve": null}];
 const el=s=>document.querySelector(s), canvas=el('canvas'), gl=canvas.getContext('webgl2',{alpha:true,antialias:true});
 let renderer, row, active, radius, elevation, yaw, pitch, zoom, mode='';
 if(gl){try{renderer=meshRenderer(gl)}catch(e){console.warn(e)}}

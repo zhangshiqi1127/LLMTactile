@@ -1,0 +1,237 @@
+<!doctype html>
+<html lang="zh-CN"><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>实物重建 · 12 月 25 日</title>
+<style>
+*{box-sizing:border-box}body{margin:0;background:#f1f2ed;color:#182e2c;font:15px/1.65 system-ui,sans-serif}main{max-width:1510px;margin:auto;padding:40px 4vw}
+header{display:flex;align-items:end;justify-content:space-between;flex-wrap:wrap;gap:12px}h1{font-size:clamp(26px,3vw,42px);margin:0;letter-spacing:-.04em}strong,.id{font:600 12px/1.6 ui-monospace,monospace;letter-spacing:.06em;color:#a54120}
+p{max-width:860px;color:#4a5f57}nav,.filters{display:flex;gap:14px;flex-wrap:wrap;align-items:center}a{color:#125a52;text-underline-offset:4px;font-weight:600}
+.filters{margin:25px 0 15px;gap:8px}button,input{background:#fff;border:1px solid #c9d2cc;font:inherit;padding:7px 14px;border-radius:6px;color:inherit}button{cursor:pointer}button[aria-pressed=true]{color:white;background:#19473f}input{flex:auto;min-width:140px;max-width:320px}output{margin-left:auto}
+.grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(320px,100%),1fr));gap:20px;align-items:start}article{border-radius:12px;background:white;overflow:hidden;border:1px solid #d8dfd8;max-width:550px}
+.shot,img{display:block;width:100%;height:auto;background:#f4f4f0}section{padding:18px 20px 15px}h2{font-size:21px;margin:5px 0;display:flex;align-items:baseline;gap:8px;justify-content:space-between}b{font-size:16px;font-weight:500}.score,details{font-size:14px;color:#536860;margin:8px 0}.weak{color:#a54120}
+details{border-top:1px solid #e3eae6;padding-top:10px;margin-top:15px}summary{cursor:pointer}button:hover{border-color:#19473f}
+</style>
+<main>
+<header><div><strong>手机实物　/　2026.12.25</strong><h1>34 份重建资产</h1></div>
+<nav><a href="parameters.csv">参数表</a><a href="manifest.json">资产清单</a><a href="README.md">说明</a></nav></header>
+<p>32 个新增采集目录，另含空肥皂盒和替换后的草莓。尺寸为局部宽、深、高。测量方向按照片确定，缺失轴由外形估计。称重来自记录，摩擦和弹性均未在本批重新测量。标为软体的 5 件暂用刚体配置。</p>
+<p>轮廓 IoU 表示模型与相邻视频帧分割的重合度。低于 85% 的条目标为橙色。相邻帧与照片用于开发和复核，分数不能代表独立拍摄精度。</p>
+<div class="filters"><input type="search" placeholder="按中文名或目录名查找" aria-label="查找物体"><button aria-pressed="true" data-mode="all">全部</button><button aria-pressed="false" data-mode="weak">复核轮廓</button><button aria-pressed="false" data-mode="soft">软体</button><output></output></div>
+<div class="grid"><article id="Strawberry" data-soft="0" data-weak="0">
+        <a class="shot" href="Strawberry/preview.jpg"><img width="960" height="640" loading="lazy" src="Strawberry/preview.jpg" alt="草莓六视图"></a>
+        <section><div class="id">01　/　Strawberry</div><h2>草莓 <b>21.75 g</b></h2>
+        <div>40 × 32 × 33 mm</div>
+        <div class="score"><span>轮廓 IoU 90.4%</span>　μ 0.792 · 沿用旧样品</div>
+        <nav><a href="Strawberry/preview.jpg">六视图</a><a href="Strawberry/Strawberry.glb">GLB</a><a href="Strawberry/Strawberry_surface.ply">PLY</a><a href="Strawberry/physics.json">参数</a></nav>
+        <details><summary>建模说明</summary>新果实，沿长轴重建，深度由果蒂面估计。按果蒂到果尖统一各视角朝向，籽粒和叶脉用法线近似。<p>未采用的照片为 p1、p5、p7 约 14.2% 的 UV 像素缺直接观测，已用多尺度空间插值填补。 法线贴图由明暗和色差近似推算。微小起伏只在着色时显示。 缺观测比例按原始多视角融合计算，未计入后续局部贴图或材质替换。 局部纹理相关性偏低，需检查反光、模糊和位置偏差。 质量来自称重，尺寸含估计。密度按碰撞体积折算，质心和惯量来自假设的质量分布。 沿用上一样品的滑动和损伤区间。</p></details></section></article><article id="bath_sponge" data-soft="1" data-weak="0">
+        <a class="shot" href="bath_sponge/preview.jpg"><img width="960" height="640" loading="lazy" src="bath_sponge/preview.jpg" alt="浴花六视图"></a>
+        <section><div class="id">02　/　bath_sponge</div><h2>浴花 <b>19.8 g</b></h2>
+        <div>110 × 103 × 85 mm</div>
+        <div class="score"><span>轮廓 IoU 87.0%</span>　μ 0.953 · 类比初值</div>
+        <nav><a href="bath_sponge/preview.jpg">六视图</a><a href="bath_sponge/bath_sponge.glb">GLB</a><a href="bath_sponge/bath_sponge_surface.ply">PLY</a><a href="bath_sponge/physics.json">参数</a></nav>
+        <details><summary>建模说明</summary>仅重建浴花主体，挂绳不计入碰撞网格。大褶皱用重叠曲面，细网纱用实拍纹理，未逐根重建。<p>约 22.5% 的 UV 像素缺直接观测，已用多尺度空间插值填补。 法线贴图由明暗和色差近似推算。微小起伏只在着色时显示。 缺观测比例按原始多视角融合计算，未计入后续局部贴图或材质替换。 局部纹理相关性偏低，需检查反光、模糊和位置偏差。 质量来自称重，尺寸含估计。密度按碰撞体积折算，质心和惯量来自假设的质量分布。 滑动系数使用相近表面初值，未测本件摩擦及损伤。 暂用刚体。弹性参数仅供初始化。</p></details></section></article><article id="big_cookie" data-soft="0" data-weak="0">
+        <a class="shot" href="big_cookie/preview.jpg"><img width="960" height="640" loading="lazy" src="big_cookie/preview.jpg" alt="大饼干六视图"></a>
+        <section><div class="id">03　/　big_cookie</div><h2>大饼干 <b>13.72 g</b></h2>
+        <div>74 × 53 × 6 mm</div>
+        <div class="score"><span>轮廓 IoU 97.7%</span>　μ 0.786 · 类比初值</div>
+        <nav><a href="big_cookie/preview.jpg">六视图</a><a href="big_cookie/big_cookie.glb">GLB</a><a href="big_cookie/big_cookie_surface.ply">PLY</a><a href="big_cookie/physics.json">参数</a></nav>
+        <details><summary>建模说明</summary>压花面和底面分别透视校正，侧边由近桌面角度取色。<p>未采用的照片为 p2、p6 约 10.4% 的 UV 像素缺直接观测，已用三维邻域或面板照片填补。 法线贴图由明暗和色差近似推算。微小起伏只在着色时显示。 局部纹理相关性偏低，需检查反光、模糊和位置偏差。 质量来自称重，尺寸含估计。密度按碰撞体积折算，质心和惯量来自假设的质量分布。 滑动系数使用相近表面初值，未测本件摩擦及损伤。</p></details></section></article><article id="blackboard_eraser" data-soft="0" data-weak="0">
+        <a class="shot" href="blackboard_eraser/preview.jpg"><img width="960" height="640" loading="lazy" src="blackboard_eraser/preview.jpg" alt="黑板擦六视图"></a>
+        <section><div class="id">04　/　blackboard_eraser</div><h2>黑板擦 <b>19.24 g</b></h2>
+        <div>100 × 51 × 31 mm</div>
+        <div class="score"><span>轮廓 IoU 93.0%</span>　μ 0.370 · 类比初值</div>
+        <nav><a href="blackboard_eraser/preview.jpg">六视图</a><a href="blackboard_eraser/blackboard_eraser.glb">GLB</a><a href="blackboard_eraser/blackboard_eraser_surface.ply">PLY</a><a href="blackboard_eraser/physics.json">参数</a></nav>
+        <details><summary>建模说明</summary>保留绒面和蓝塑料底座分界，底面磁条按实拍校正。<p>未采用的照片为 p1、p2、p7 约 33.6% 的 UV 像素缺直接观测，已用三维邻域或面板照片填补。 法线贴图由明暗和色差近似推算。微小起伏只在着色时显示。 局部纹理相关性偏低，需检查反光、模糊和位置偏差。 质量来自称重，尺寸含估计。密度按碰撞体积折算，质心和惯量来自假设的质量分布。 滑动系数使用相近表面初值，未测本件摩擦及损伤。 默认选用 硬塑料。局部候选单列，整件刚体材质不会自动切换。</p></details></section></article><article id="charger" data-soft="0" data-weak="0">
+        <a class="shot" href="charger/preview.jpg"><img width="960" height="640" loading="lazy" src="charger/preview.jpg" alt="充电器六视图"></a>
+        <section><div class="id">05　/　charger</div><h2>充电器 <b>52 g</b></h2>
+        <div>66 × 48 × 27 mm</div>
+        <div class="score"><span>轮廓 IoU 89.5%</span>　μ 0.370 · 类比初值</div>
+        <nav><a href="charger/preview.jpg">六视图</a><a href="charger/charger.glb">GLB</a><a href="charger/charger_surface.ply">PLY</a><a href="charger/physics.json">参数</a></nav>
+        <details><summary>建模说明</summary>宽度含两枚金属插脚，USB 插槽向内挖。底部铭牌与接头附近细字不完整。<p>未采用的照片为 p4、p5 约 39.6% 的 UV 像素缺直接观测，已用多尺度空间插值填补。 缺观测比例按原始多视角融合计算，未计入后续局部贴图或材质替换。 局部纹理相关性偏低，需检查反光、模糊和位置偏差。 质量来自称重，尺寸含估计。密度按碰撞体积折算，质心和惯量来自假设的质量分布。 滑动系数使用相近表面初值，未测本件摩擦及损伤。</p></details></section></article><article id="clear_water_bottle_empty" data-soft="0" data-weak="0">
+        <a class="shot" href="clear_water_bottle_empty/preview.jpg"><img width="960" height="640" loading="lazy" src="clear_water_bottle_empty/preview.jpg" alt="透明水瓶·空瓶六视图"></a>
+        <section><div class="id">06　/　clear_water_bottle_empty</div><h2>透明水瓶·空瓶 <b>26.47 g</b></h2>
+        <div>61 × 61 × 217 mm</div>
+        <div class="score"><span>轮廓 IoU 87.6%</span>　μ 0.370 · 类比初值</div>
+        <nav><a href="clear_water_bottle_empty/preview.jpg">六视图</a><a href="clear_water_bottle_empty/clear_water_bottle_empty.glb">GLB</a><a href="clear_water_bottle_empty/clear_water_bottle_empty_surface.ply">PLY</a><a href="clear_water_bottle_empty/physics.json">参数</a></nav>
+        <details><summary>建模说明</summary>与另两种水量共用瓶型。以截面和称重差近似静置液位，透明度、压纹及反光为视觉近似，不模拟折射或晃动。轮廓由人工描绘。<p>未采用的照片为 p4 透明壁和静态液面使用分层材质近似，不模拟折射、流动。贴图相关性不适用。 法线贴图由明暗和色差近似推算。微小起伏只在着色时显示。 缺观测比例按原始多视角融合计算，未计入后续局部贴图或材质替换。 质量来自称重，尺寸含估计。密度按碰撞体积折算，质心和惯量来自假设的质量分布。 滑动系数使用相近表面初值，未测本件摩擦及损伤。 单密度配置只匹配总质量。使用分布估计时需在仿真器中显式指定质心和惯量。</p></details></section></article><article id="clear_water_bottle_full" data-soft="0" data-weak="0">
+        <a class="shot" href="clear_water_bottle_full/preview.jpg"><img width="960" height="640" loading="lazy" src="clear_water_bottle_full/preview.jpg" alt="透明水瓶·满瓶六视图"></a>
+        <section><div class="id">07　/　clear_water_bottle_full</div><h2>透明水瓶·满瓶 <b>469.8 g</b></h2>
+        <div>61 × 61 × 217 mm　·　水位 191.01 mm</div>
+        <div class="score"><span>轮廓 IoU 87.8%</span>　μ 0.370 · 类比初值</div>
+        <nav><a href="clear_water_bottle_full/preview.jpg">六视图</a><a href="clear_water_bottle_full/clear_water_bottle_full.glb">GLB</a><a href="clear_water_bottle_full/clear_water_bottle_full_surface.ply">PLY</a><a href="clear_water_bottle_full/physics.json">参数</a></nav>
+        <details><summary>建模说明</summary>与另两种水量共用瓶型。以截面和称重差近似静置液位，透明度、压纹及反光为视觉近似，不模拟折射或晃动。轮廓由人工描绘。<p>未采用的照片为 p3 透明壁和静态液面使用分层材质近似，不模拟折射、流动。贴图相关性不适用。 法线贴图由明暗和色差近似推算。微小起伏只在着色时显示。 缺观测比例按原始多视角融合计算，未计入后续局部贴图或材质替换。 质量来自称重，尺寸含估计。密度按碰撞体积折算，质心和惯量来自假设的质量分布。 滑动系数使用相近表面初值，未测本件摩擦及损伤。 单密度配置只匹配总质量。使用分布估计时需在仿真器中显式指定质心和惯量。</p></details></section></article><article id="clear_water_bottle_half" data-soft="0" data-weak="0">
+        <a class="shot" href="clear_water_bottle_half/preview.jpg"><img width="960" height="640" loading="lazy" src="clear_water_bottle_half/preview.jpg" alt="透明水瓶·半瓶六视图"></a>
+        <section><div class="id">08　/　clear_water_bottle_half</div><h2>透明水瓶·半瓶 <b>305 g</b></h2>
+        <div>61 × 61 × 217 mm　·　水位 115.86 mm</div>
+        <div class="score"><span>轮廓 IoU 85.3%</span>　μ 0.370 · 类比初值</div>
+        <nav><a href="clear_water_bottle_half/preview.jpg">六视图</a><a href="clear_water_bottle_half/clear_water_bottle_half.glb">GLB</a><a href="clear_water_bottle_half/clear_water_bottle_half_surface.ply">PLY</a><a href="clear_water_bottle_half/physics.json">参数</a></nav>
+        <details><summary>建模说明</summary>与另两种水量共用瓶型。以截面和称重差近似静置液位，透明度、压纹及反光为视觉近似，不模拟折射或晃动。轮廓由人工描绘。<p>未采用的照片为 p1、p3 透明壁和静态液面使用分层材质近似，不模拟折射、流动。贴图相关性不适用。 法线贴图由明暗和色差近似推算。微小起伏只在着色时显示。 缺观测比例按原始多视角融合计算，未计入后续局部贴图或材质替换。 质量来自称重，尺寸含估计。密度按碰撞体积折算，质心和惯量来自假设的质量分布。 滑动系数使用相近表面初值，未测本件摩擦及损伤。 单密度配置只匹配总质量。使用分布估计时需在仿真器中显式指定质心和惯量。</p></details></section></article><article id="clip" data-soft="0" data-weak="1">
+        <a class="shot" href="clip/preview.jpg"><img width="960" height="640" loading="lazy" src="clip/preview.jpg" alt="衣夹六视图"></a>
+        <section><div class="id">09　/　clip</div><h2>衣夹 <b>28.31 g</b></h2>
+        <div>145 × 93 × 30 mm</div>
+        <div class="score"><span class="weak">轮廓 IoU 73.9%</span>　μ 0.370 · 类比初值</div>
+        <nav><a href="clip/preview.jpg">六视图</a><a href="clip/clip.glb">GLB</a><a href="clip/clip_surface.ply">PLY</a><a href="clip/physics.json">参数</a></nav>
+        <details><summary>建模说明</summary>保留夹口、侧窗、手柄开槽和两根弹簧环，按闭合姿态合并。<p>未采用的照片为 p3、p4、p5 约 60.9% 的 UV 像素缺直接观测，已用多尺度空间插值填补。 缺观测比例按原始多视角融合计算，未计入后续局部贴图或材质替换。 局部纹理相关性偏低，需检查反光、模糊和位置偏差。 留出轮廓与模型差异较大，请核对分割、相机与几何模式。 质量来自称重，尺寸含估计。密度按碰撞体积折算，质心和惯量来自假设的质量分布。 滑动系数使用相近表面初值，未测本件摩擦及损伤。</p></details></section></article><article id="coil" data-soft="0" data-weak="0">
+        <a class="shot" href="coil/preview.jpg"><img width="960" height="640" loading="lazy" src="coil/preview.jpg" alt="线轴六视图"></a>
+        <section><div class="id">10　/　coil</div><h2>线轴 <b>8.57 g</b></h2>
+        <div>25 × 25 × 55 mm</div>
+        <div class="score"><span>轮廓 IoU 85.2%</span>　μ 0.907 · 类比初值</div>
+        <nav><a href="coil/preview.jpg">六视图</a><a href="coil/coil.glb">GLB</a><a href="coil/coil_surface.ply">PLY</a><a href="coil/physics.json">参数</a></nav>
+        <details><summary>建模说明</summary>按线轴外径、轴向长度建模，保留贯通线芯。绕线仅用绒纹近似。<p>约 66.3% 的 UV 像素缺直接观测，已用多尺度空间插值填补。 法线贴图由明暗和色差近似推算。微小起伏只在着色时显示。 缺观测比例按原始多视角融合计算，未计入后续局部贴图或材质替换。 局部纹理相关性偏低，需检查反光、模糊和位置偏差。 优化后留出轮廓分数下降，请对比初始模型。 质量来自称重，尺寸含估计。密度按碰撞体积折算，质心和惯量来自假设的质量分布。 滑动系数使用相近表面初值，未测本件摩擦及损伤。</p></details></section></article><article id="cold_medicine_box" data-soft="0" data-weak="0">
+        <a class="shot" href="cold_medicine_box/preview.jpg"><img width="960" height="640" loading="lazy" src="cold_medicine_box/preview.jpg" alt="感冒药盒六视图"></a>
+        <section><div class="id">11　/　cold_medicine_box</div><h2>感冒药盒 <b>114.96 g</b></h2>
+        <div>84 × 75 × 74 mm</div>
+        <div class="score"><span>轮廓 IoU 94.8%</span>　μ 0.452 · 类比初值</div>
+        <nav><a href="cold_medicine_box/preview.jpg">六视图</a><a href="cold_medicine_box/cold_medicine_box.glb">GLB</a><a href="cold_medicine_box/cold_medicine_box_surface.ply">PLY</a><a href="cold_medicine_box/physics.json">参数</a></nav>
+        <details><summary>建模说明</summary>盒顶与四周说明、底部条码分别校正。背面未完全拍到，沿用可见包装面。<p>未采用的照片为 p1 约 21.0% 的 UV 像素缺直接观测，已用三维邻域或面板照片填补。 质量来自称重，尺寸含估计。密度按碰撞体积折算，质心和惯量来自假设的质量分布。 滑动系数使用相近表面初值，未测本件摩擦及损伤。</p></details></section></article><article id="cotton_swab_box" data-soft="0" data-weak="0">
+        <a class="shot" href="cotton_swab_box/preview.jpg"><img width="960" height="640" loading="lazy" src="cotton_swab_box/preview.jpg" alt="棉签盒六视图"></a>
+        <section><div class="id">12　/　cotton_swab_box</div><h2>棉签盒 <b>51.09 g</b></h2>
+        <div>68 × 68 × 80 mm</div>
+        <div class="score"><span>轮廓 IoU 94.4%</span>　μ 0.370 · 类比初值</div>
+        <nav><a href="cotton_swab_box/preview.jpg">六视图</a><a href="cotton_swab_box/cotton_swab_box.glb">GLB</a><a href="cotton_swab_box/cotton_swab_box_surface.ply">PLY</a><a href="cotton_swab_box/physics.json">参数</a></nav>
+        <details><summary>建模说明</summary>根据棉签头和盒盖区分两端，红色标签按角度展开。外盒与内装物合为一体。<p>约 2.1% 的 UV 像素缺直接观测，已用多尺度空间插值填补。 缺观测比例按原始多视角融合计算，未计入后续局部贴图或材质替换。 局部纹理相关性偏低，需检查反光、模糊和位置偏差。 优化后留出轮廓分数下降，请对比初始模型。 质量来自称重，尺寸含估计。密度按碰撞体积折算，质心和惯量来自假设的质量分布。 滑动系数使用相近表面初值，未测本件摩擦及损伤。</p></details></section></article><article id="earbud_case" data-soft="0" data-weak="0">
+        <a class="shot" href="earbud_case/preview.jpg"><img width="960" height="640" loading="lazy" src="earbud_case/preview.jpg" alt="耳机包装盒六视图"></a>
+        <section><div class="id">13　/　earbud_case</div><h2>耳机包装盒 <b>88.5 g</b></h2>
+        <div>92 × 117 × 35 mm</div>
+        <div class="score"><span>轮廓 IoU 94.8%</span>　μ 0.452 · 类比初值</div>
+        <nav><a href="earbud_case/preview.jpg">六视图</a><a href="earbud_case/earbud_case.glb">GLB</a><a href="earbud_case/earbud_case_surface.ply">PLY</a><a href="earbud_case/physics.json">参数</a></nav>
+        <details><summary>建模说明</summary>六面独立校正，保留浅色耳机图样、侧面型号和条码。<p>约 3.5% 的 UV 像素缺直接观测，已用三维邻域或面板照片填补。 局部纹理相关性偏低，需检查反光、模糊和位置偏差。 质量来自称重，尺寸含估计。密度按碰撞体积折算，质心和惯量来自假设的质量分布。 滑动系数使用相近表面初值，未测本件摩擦及损伤。</p></details></section></article><article id="egg" data-soft="0" data-weak="0">
+        <a class="shot" href="egg/preview.jpg"><img width="960" height="640" loading="lazy" src="egg/preview.jpg" alt="鸡蛋六视图"></a>
+        <section><div class="id">14　/　egg</div><h2>鸡蛋 <b>59.22 g</b></h2>
+        <div>50 × 43 × 43 mm</div>
+        <div class="score"><span>轮廓 IoU 96.4%</span>　μ 0.514 · 类比初值</div>
+        <nav><a href="egg/preview.jpg">六视图</a><a href="egg/egg.glb">GLB</a><a href="egg/egg_surface.ply">PLY</a><a href="egg/physics.json">参数</a></nav>
+        <details><summary>建模说明</summary>长轴水平，横截面按近圆估计。蛋壳色斑取自多角度照片。<p>未采用的照片为 p5 约 21.7% 的 UV 像素缺直接观测，已用多尺度空间插值填补。 法线贴图由明暗和色差近似推算。微小起伏只在着色时显示。 局部纹理相关性偏低，需检查反光、模糊和位置偏差。 质量来自称重，尺寸含估计。密度按碰撞体积折算，质心和惯量来自假设的质量分布。 滑动系数使用相近表面初值，未测本件摩擦及损伤。</p></details></section></article><article id="face_cream" data-soft="0" data-weak="0">
+        <a class="shot" href="face_cream/preview.jpg"><img width="960" height="640" loading="lazy" src="face_cream/preview.jpg" alt="面霜六视图"></a>
+        <section><div class="id">15　/　face_cream</div><h2>面霜 <b>65.96 g</b></h2>
+        <div>61 × 61 × 43 mm</div>
+        <div class="score"><span>轮廓 IoU 97.0%</span>　μ 0.370 · 类比初值</div>
+        <nav><a href="face_cream/preview.jpg">六视图</a><a href="face_cream/face_cream.glb">GLB</a><a href="face_cream/face_cream_surface.ply">PLY</a><a href="face_cream/physics.json">参数</a></nav>
+        <details><summary>建模说明</summary>瓶盖与罐体分截面，青色细环独立建层。照片透视和宽高估计有差异，直径待复测。<p>未采用的照片为 p5 约 6.4% 的 UV 像素缺直接观测，已用多尺度空间插值填补。 缺观测比例按原始多视角融合计算，未计入后续局部贴图或材质替换。 局部纹理相关性偏低，需检查反光、模糊和位置偏差。 优化后留出轮廓分数下降，请对比初始模型。 质量来自称重，尺寸含估计。密度按碰撞体积折算，质心和惯量来自假设的质量分布。 滑动系数使用相近表面初值，未测本件摩擦及损伤。</p></details></section></article><article id="folding_umbrella" data-soft="0" data-weak="0">
+        <a class="shot" href="folding_umbrella/preview.jpg"><img width="960" height="640" loading="lazy" src="folding_umbrella/preview.jpg" alt="折叠伞六视图"></a>
+        <section><div class="id">16　/　folding_umbrella</div><h2>折叠伞 <b>400.8 g</b></h2>
+        <div>269 × 60 × 59 mm</div>
+        <div class="score"><span>轮廓 IoU 86.4%</span>　μ 0.907 · 类比初值</div>
+        <nav><a href="folding_umbrella/preview.jpg">六视图</a><a href="folding_umbrella/folding_umbrella.glb">GLB</a><a href="folding_umbrella/folding_umbrella_surface.ply">PLY</a><a href="folding_umbrella/physics.json">参数</a></nav>
+        <details><summary>建模说明</summary>按收拢形状沿长轴建立变截面折纹。手柄、捆带和浅色伞布分区，未展开伞面。<p>未采用的照片为 p4 约 18.7% 的 UV 像素缺直接观测，已用多尺度空间插值填补。 法线贴图由明暗和色差近似推算。微小起伏只在着色时显示。 缺观测比例按原始多视角融合计算，未计入后续局部贴图或材质替换。 局部纹理相关性偏低，需检查反光、模糊和位置偏差。 质量来自称重，尺寸含估计。密度按碰撞体积折算，质心和惯量来自假设的质量分布。 滑动系数使用相近表面初值，未测本件摩擦及损伤。</p></details></section></article><article id="glue_stick" data-soft="0" data-weak="0">
+        <a class="shot" href="glue_stick/preview.jpg"><img width="960" height="640" loading="lazy" src="glue_stick/preview.jpg" alt="固体胶六视图"></a>
+        <section><div class="id">17　/　glue_stick</div><h2>固体胶 <b>40.33 g</b></h2>
+        <div>25 × 25 × 96 mm</div>
+        <div class="score"><span>轮廓 IoU 87.4%</span>　μ 0.370 · 类比初值</div>
+        <nav><a href="glue_stick/preview.jpg">六视图</a><a href="glue_stick/glue_stick.glb">GLB</a><a href="glue_stick/glue_stick_surface.ply">PLY</a><a href="glue_stick/physics.json">参数</a></nav>
+        <details><summary>建模说明</summary>蓝盖、胶管和旋钮分截面，卡通印刷按四个角度拼接。<p>约 1.5% 的 UV 像素缺直接观测，已用多尺度空间插值填补。 缺观测比例按原始多视角融合计算，未计入后续局部贴图或材质替换。 局部纹理相关性偏低，需检查反光、模糊和位置偏差。 优化后留出轮廓分数下降，请对比初始模型。 质量来自称重，尺寸含估计。密度按碰撞体积折算，质心和惯量来自假设的质量分布。 滑动系数使用相近表面初值，未测本件摩擦及损伤。</p></details></section></article><article id="jujube_cake" data-soft="1" data-weak="0">
+        <a class="shot" href="jujube_cake/preview.jpg"><img width="960" height="640" loading="lazy" src="jujube_cake/preview.jpg" alt="枣糕六视图"></a>
+        <section><div class="id">18　/　jujube_cake</div><h2>枣糕 <b>86 g</b></h2>
+        <div>85 × 55 × 28 mm</div>
+        <div class="score"><span>轮廓 IoU 95.5%</span>　μ 0.914 · 类比初值</div>
+        <nav><a href="jujube_cake/preview.jpg">六视图</a><a href="jujube_cake/jujube_cake.glb">GLB</a><a href="jujube_cake/jujube_cake_surface.ply">PLY</a><a href="jujube_cake/physics.json">参数</a></nav>
+        <details><summary>建模说明</summary>顶面裂纹、侧面枣块和深色底皮分别取样，松散碎屑未单独建模。<p>未采用的照片为 p5 约 3.4% 的 UV 像素缺直接观测，已用三维邻域或面板照片填补。 法线贴图由明暗和色差近似推算。微小起伏只在着色时显示。 局部纹理相关性偏低，需检查反光、模糊和位置偏差。 优化后留出轮廓分数下降，请对比初始模型。 质量来自称重，尺寸含估计。密度按碰撞体积折算，质心和惯量来自假设的质量分布。 滑动系数使用相近表面初值，未测本件摩擦及损伤。 暂用刚体。弹性参数仅供初始化。</p></details></section></article><article id="mooncake_box" data-soft="1" data-weak="0">
+        <a class="shot" href="mooncake_box/preview.jpg"><img width="960" height="640" loading="lazy" src="mooncake_box/preview.jpg" alt="月饼托六视图"></a>
+        <section><div class="id">19　/　mooncake_box</div><h2>月饼托 <b>1.3 g</b></h2>
+        <div>53 × 53 × 31 mm</div>
+        <div class="score"><span>轮廓 IoU 89.3%</span>　μ 0.692 · 类比初值</div>
+        <nav><a href="mooncake_box/preview.jpg">六视图</a><a href="mooncake_box/mooncake_box.glb">GLB</a><a href="mooncake_box/mooncake_box_surface.ply">PLY</a><a href="mooncake_box/physics.json">参数</a></nav>
+        <details><summary>建模说明</summary>保留方形开口、卷边、内壁和纵向压纹。壁厚与透光率为近似，轮廓由人工描绘。<p>未采用的照片为 p5、p6、p7 使用指定纯色材质，避免烘焙背景。贴图相关性不反映透明材质的质量。 质量来自称重，尺寸含估计。密度按碰撞体积折算，质心和惯量来自假设的质量分布。 滑动系数使用相近表面初值，未测本件摩擦及损伤。 暂用刚体。弹性参数仅供初始化。</p></details></section></article><article id="mouse" data-soft="0" data-weak="0">
+        <a class="shot" href="mouse/preview.jpg"><img width="960" height="640" loading="lazy" src="mouse/preview.jpg" alt="鼠标六视图"></a>
+        <section><div class="id">20　/　mouse</div><h2>鼠标 <b>81.88 g</b></h2>
+        <div>112 × 63 × 35 mm</div>
+        <div class="score"><span>轮廓 IoU 89.9%</span>　μ 0.370 · 类比初值</div>
+        <nav><a href="mouse/preview.jpg">六视图</a><a href="mouse/mouse.glb">GLB</a><a href="mouse/mouse_surface.ply">PLY</a><a href="mouse/physics.json">参数</a></nav>
+        <details><summary>建模说明</summary>鼠背为偏心截面，保留轮廓收腰。滚轮、按键缝和底部感应区由实拍投影。<p>未采用的照片为 p1 约 7.6% 的 UV 像素缺直接观测，已用多尺度空间插值填补。 法线贴图由明暗和色差近似推算。微小起伏只在着色时显示。 缺观测比例按原始多视角融合计算，未计入后续局部贴图或材质替换。 局部纹理相关性偏低，需检查反光、模糊和位置偏差。 质量来自称重，尺寸含估计。密度按碰撞体积折算，质心和惯量来自假设的质量分布。 滑动系数使用相近表面初值，未测本件摩擦及损伤。</p></details></section></article><article id="opaque_water_bottle" data-soft="0" data-weak="0">
+        <a class="shot" href="opaque_water_bottle/preview.jpg"><img width="960" height="640" loading="lazy" src="opaque_water_bottle/preview.jpg" alt="不透明水瓶六视图"></a>
+        <section><div class="id">21　/　opaque_water_bottle</div><h2>不透明水瓶 <b>499.9 g</b></h2>
+        <div>62 × 62 × 198 mm</div>
+        <div class="score"><span>轮廓 IoU 86.6%</span>　μ 0.370 · 类比初值</div>
+        <nav><a href="opaque_water_bottle/preview.jpg">六视图</a><a href="opaque_water_bottle/opaque_water_bottle.glb">GLB</a><a href="opaque_water_bottle/opaque_water_bottle_surface.ply">PLY</a><a href="opaque_water_bottle/physics.json">参数</a></nav>
+        <details><summary>建模说明</summary>采用更新后的 62 × 198 mm，瓶肩和盖缝分截面，正面印刷和侧面条码展开。根据瓶身两侧可见的重复商标，用同一正面实拍补齐背标。<p>未采用的照片为 p6 约 10.7% 的 UV 像素缺直接观测，已用多尺度空间插值填补。 缺观测比例按原始多视角融合计算，未计入后续局部贴图或材质替换。 局部纹理相关性偏低，需检查反光、模糊和位置偏差。 优化后留出轮廓分数下降，请对比初始模型。 质量来自称重，尺寸含估计。密度按碰撞体积折算，质心和惯量来自假设的质量分布。 滑动系数使用相近表面初值，未测本件摩擦及损伤。</p></details></section></article><article id="paper_towel" data-soft="1" data-weak="0">
+        <a class="shot" href="paper_towel/preview.jpg"><img width="960" height="640" loading="lazy" src="paper_towel/preview.jpg" alt="抽纸六视图"></a>
+        <section><div class="id">22　/　paper_towel</div><h2>抽纸 <b>102 g</b></h2>
+        <div>139 × 91 × 55 mm</div>
+        <div class="score"><span>轮廓 IoU 96.1%</span>　μ 1.046 · 类比初值</div>
+        <nav><a href="paper_towel/preview.jpg">六视图</a><a href="paper_towel/paper_towel.glb">GLB</a><a href="paper_towel/paper_towel_surface.ply">PLY</a><a href="paper_towel/physics.json">参数</a></nav>
+        <details><summary>建模说明</summary>六面透视校正，轴向长度取包装主体，薄膜褶皱用表面法线近似。<p>约 2.4% 的 UV 像素缺直接观测，已用三维邻域或面板照片填补。 法线贴图由明暗和色差近似推算。微小起伏只在着色时显示。 局部纹理相关性偏低，需检查反光、模糊和位置偏差。 质量来自称重，尺寸含估计。密度按碰撞体积折算，质心和惯量来自假设的质量分布。 滑动系数使用相近表面初值，未测本件摩擦及损伤。 暂用刚体。缺少相似按压数据，弹性未定。</p></details></section></article><article id="power_bank" data-soft="0" data-weak="0">
+        <a class="shot" href="power_bank/preview.jpg"><img width="960" height="640" loading="lazy" src="power_bank/preview.jpg" alt="充电宝六视图"></a>
+        <section><div class="id">23　/　power_bank</div><h2>充电宝 <b>183.83 g</b></h2>
+        <div>78 × 77 × 29 mm</div>
+        <div class="score"><span>轮廓 IoU 95.5%</span>　μ 0.370 · 类比初值</div>
+        <nav><a href="power_bank/preview.jpg">六视图</a><a href="power_bank/power_bank.glb">GLB</a><a href="power_bank/power_bank_surface.ply">PLY</a><a href="power_bank/physics.json">参数</a></nav>
+        <details><summary>建模说明</summary>电源本体单独建模，底部三根线材贴合外壳。活动挂绳未计入碰撞外形。<p>约 2.1% 的 UV 像素缺直接观测，已用三维邻域或面板照片填补。 局部纹理相关性偏低，需检查反光、模糊和位置偏差。 质量来自称重，尺寸含估计。密度按碰撞体积折算，质心和惯量来自假设的质量分布。 滑动系数使用相近表面初值，未测本件摩擦及损伤。</p></details></section></article><article id="screwdriver" data-soft="0" data-weak="1">
+        <a class="shot" href="screwdriver/preview.jpg"><img width="960" height="640" loading="lazy" src="screwdriver/preview.jpg" alt="螺丝刀六视图"></a>
+        <section><div class="id">24　/　screwdriver</div><h2>螺丝刀 <b>34.52 g</b></h2>
+        <div>172 × 18 × 18 mm</div>
+        <div class="score"><span class="weak">轮廓 IoU 82.6%</span>　μ 0.370 · 类比初值</div>
+        <nav><a href="screwdriver/preview.jpg">六视图</a><a href="screwdriver/screwdriver.glb">GLB</a><a href="screwdriver/screwdriver_surface.ply">PLY</a><a href="screwdriver/physics.json">参数</a></nav>
+        <details><summary>建模说明</summary>按总长和柄径定标，金属杆与黑色柄分开取色。刀尖十字细节近似，材料参数按区域列出。<p>未采用的照片为 p1、p5 约 42.8% 的 UV 像素缺直接观测，已用多尺度空间插值填补。 法线贴图由明暗和色差近似推算。微小起伏只在着色时显示。 缺观测比例按原始多视角融合计算，未计入后续局部贴图或材质替换。 局部纹理相关性偏低，需检查反光、模糊和位置偏差。 留出轮廓与模型差异较大，请核对分割、相机与几何模式。 质量来自称重，尺寸含估计。密度按碰撞体积折算，质心和惯量来自假设的质量分布。 滑动系数使用相近表面初值，未测本件摩擦及损伤。 默认选用 硬塑料。局部候选单列，整件刚体材质不会自动切换。 单密度配置只匹配总质量。使用分布估计时需在仿真器中显式指定质心和惯量。</p></details></section></article><article id="small_cookie" data-soft="0" data-weak="0">
+        <a class="shot" href="small_cookie/preview.jpg"><img width="960" height="640" loading="lazy" src="small_cookie/preview.jpg" alt="小饼干六视图"></a>
+        <section><div class="id">25　/　small_cookie</div><h2>小饼干 <b>7.83 g</b></h2>
+        <div>72 × 33 × 6 mm</div>
+        <div class="score"><span>轮廓 IoU 96.8%</span>　μ 0.786 · 类比初值</div>
+        <nav><a href="small_cookie/preview.jpg">六视图</a><a href="small_cookie/small_cookie.glb">GLB</a><a href="small_cookie/small_cookie_surface.ply">PLY</a><a href="small_cookie/physics.json">参数</a></nav>
+        <details><summary>建模说明</summary>双面按印花和底面分别校正，齿边按实拍明暗恢复。<p>未采用的照片为 p2、p4 约 11.8% 的 UV 像素缺直接观测，已用三维邻域或面板照片填补。 法线贴图由明暗和色差近似推算。微小起伏只在着色时显示。 局部纹理相关性偏低，需检查反光、模糊和位置偏差。 质量来自称重，尺寸含估计。密度按碰撞体积折算，质心和惯量来自假设的质量分布。 滑动系数使用相近表面初值，未测本件摩擦及损伤。</p></details></section></article><article id="soapbox" data-soft="0" data-weak="0">
+        <a class="shot" href="soapbox/preview.jpg"><img width="960" height="640" loading="lazy" src="soapbox/preview.jpg" alt="肥皂盒·有皂六视图"></a>
+        <section><div class="id">26　/　soapbox</div><h2>肥皂盒·有皂 <b>93 g</b></h2>
+        <div>112 × 72 × 40 mm</div>
+        <div class="score"><span>轮廓 IoU 98.0%</span>　μ 0.370 · 类比初值</div>
+        <nav><a href="soapbox/preview.jpg">六视图</a><a href="soapbox/soapbox.glb">GLB</a><a href="soapbox/soapbox_surface.ply">PLY</a><a href="soapbox/physics.json">参数</a></nav>
+        <details><summary>建模说明</summary>合盖状态，盖面沟槽取自俯拍。空盒与装皂使用同一份外观和碰撞网格。<p>未采用的照片为 p2、p3 约 21.4% 的 UV 像素缺直接观测，已用多尺度空间插值填补。 法线贴图由明暗和色差近似推算。微小起伏只在着色时显示。 局部纹理相关性偏低，需检查反光、模糊和位置偏差。 质量来自称重，尺寸含估计。密度按碰撞体积折算，质心和惯量来自假设的质量分布。 滑动系数使用相近表面初值，未测本件摩擦及损伤。</p></details></section></article><article id="soapbox_empty" data-soft="0" data-weak="0">
+        <a class="shot" href="soapbox_empty/preview.jpg"><img width="960" height="640" loading="lazy" src="soapbox_empty/preview.jpg" alt="肥皂盒·空盒六视图"></a>
+        <section><div class="id">27　/　soapbox_empty</div><h2>肥皂盒·空盒 <b>24.24 g</b></h2>
+        <div>112 × 72 × 40 mm</div>
+        <div class="score"><span>轮廓 IoU 98.0%</span>　μ 0.370 · 类比初值</div>
+        <nav><a href="soapbox_empty/preview.jpg">六视图</a><a href="soapbox_empty/soapbox_empty.glb">GLB</a><a href="soapbox_empty/soapbox_empty_surface.ply">PLY</a><a href="soapbox_empty/physics.json">参数</a></nav>
+        <details><summary>建模说明</summary>合盖状态，盖面沟槽取自俯拍。空盒与装皂使用同一份外观和碰撞网格。<p>未采用的照片为 p2、p3 约 21.4% 的 UV 像素缺直接观测，已用多尺度空间插值填补。 法线贴图由明暗和色差近似推算。微小起伏只在着色时显示。 局部纹理相关性偏低，需检查反光、模糊和位置偏差。 质量来自称重，尺寸含估计。密度按碰撞体积折算，质心和惯量来自假设的质量分布。 滑动系数使用相近表面初值，未测本件摩擦及损伤。</p></details></section></article><article id="stapler" data-soft="0" data-weak="0">
+        <a class="shot" href="stapler/preview.jpg"><img width="960" height="640" loading="lazy" src="stapler/preview.jpg" alt="订书机六视图"></a>
+        <section><div class="id">28　/　stapler</div><h2>订书机 <b>106.63 g</b></h2>
+        <div>120 × 32 × 58 mm</div>
+        <div class="score"><span>轮廓 IoU 86.9%</span>　μ 0.370 · 类比初值</div>
+        <nav><a href="stapler/preview.jpg">六视图</a><a href="stapler/stapler.glb">GLB</a><a href="stapler/stapler_surface.ply">PLY</a><a href="stapler/physics.json">参数</a></nav>
+        <details><summary>建模说明</summary>按张开时的侧面轮廓建立上盖、压片和底座，保留前端间隙。铰链不活动。<p>未采用的照片为 p1 约 20.7% 的 UV 像素缺直接观测，已用多尺度空间插值填补。 法线贴图由明暗和色差近似推算。微小起伏只在着色时显示。 缺观测比例按原始多视角融合计算，未计入后续局部贴图或材质替换。 局部纹理相关性偏低，需检查反光、模糊和位置偏差。 质量来自称重，尺寸含估计。密度按碰撞体积折算，质心和惯量来自假设的质量分布。 滑动系数使用相近表面初值，未测本件摩擦及损伤。</p></details></section></article><article id="sunflower_ornament" data-soft="0" data-weak="1">
+        <a class="shot" href="sunflower_ornament/preview.jpg"><img width="960" height="640" loading="lazy" src="sunflower_ornament/preview.jpg" alt="向日葵摆件六视图"></a>
+        <section><div class="id">29　/　sunflower_ornament</div><h2>向日葵摆件 <b>35.92 g</b></h2>
+        <div>90 × 48 × 120 mm</div>
+        <div class="score"><span class="weak">轮廓 IoU 78.0%</span>　μ 0.370 · 类比初值</div>
+        <nav><a href="sunflower_ornament/preview.jpg">六视图</a><a href="sunflower_ornament/sunflower_ornament.glb">GLB</a><a href="sunflower_ornament/sunflower_ornament_surface.ply">PLY</a><a href="sunflower_ornament/physics.json">参数</a></nav>
+        <details><summary>建模说明</summary>花心、十片针织花瓣、茎、叶片和花盆分别建形。花瓣由正反面照片校正，花与盆的接触参数分别列出。<p>未采用的照片为 p1、p3 约 25.7% 的 UV 像素缺直接观测，已用多尺度空间插值填补。 法线贴图由明暗和色差近似推算。微小起伏只在着色时显示。 缺观测比例按原始多视角融合计算，未计入后续局部贴图或材质替换。 局部纹理相关性偏低，需检查反光、模糊和位置偏差。 留出轮廓与模型差异较大，请核对分割、相机与几何模式。 质量来自称重，尺寸含估计。密度按碰撞体积折算，质心和惯量来自假设的质量分布。 滑动系数使用相近表面初值，未测本件摩擦及损伤。 默认选用 硬塑料。局部候选单列，整件刚体材质不会自动切换。</p></details></section></article><article id="thermos" data-soft="0" data-weak="0">
+        <a class="shot" href="thermos/preview.jpg"><img width="960" height="640" loading="lazy" src="thermos/preview.jpg" alt="保温杯六视图"></a>
+        <section><div class="id">30　/　thermos</div><h2>保温杯 <b>404.23 g</b></h2>
+        <div>68 × 68 × 224 mm</div>
+        <div class="score"><span>轮廓 IoU 93.9%</span>　μ 0.374 · 类比初值</div>
+        <nav><a href="thermos/preview.jpg">六视图</a><a href="thermos/thermos.glb">GLB</a><a href="thermos/thermos_surface.ply">PLY</a><a href="thermos/physics.json">参数</a></nav>
+        <details><summary>建模说明</summary>分段杯身、盖缝、锁扣和底垫。以最大外径和全高约束，锁扣不可动。<p>未采用的照片为 p4 约 5.7% 的 UV 像素缺直接观测，已用多尺度空间插值填补。 缺观测比例按原始多视角融合计算，未计入后续局部贴图或材质替换。 局部纹理相关性偏低，需检查反光、模糊和位置偏差。 质量来自称重，尺寸含估计。密度按碰撞体积折算，质心和惯量来自假设的质量分布。 滑动系数使用相近表面初值，未测本件摩擦及损伤。</p></details></section></article><article id="tissue" data-soft="1" data-weak="0">
+        <a class="shot" href="tissue/preview.jpg"><img width="960" height="640" loading="lazy" src="tissue/preview.jpg" alt="便携纸巾六视图"></a>
+        <section><div class="id">31　/　tissue</div><h2>便携纸巾 <b>19.35 g</b></h2>
+        <div>74 × 54 × 25 mm</div>
+        <div class="score"><span>轮廓 IoU 90.0%</span>　μ 1.046 · 类比初值</div>
+        <nav><a href="tissue/preview.jpg">六视图</a><a href="tissue/tissue.glb">GLB</a><a href="tissue/tissue_surface.ply">PLY</a><a href="tissue/physics.json">参数</a></nav>
+        <details><summary>建模说明</summary>六面分区，用翻面实拍修正背部，柔性包装以自然放置形状建模。<p>约 3.6% 的 UV 像素缺直接观测，已用三维邻域或面板照片填补。 法线贴图由明暗和色差近似推算。微小起伏只在着色时显示。 局部纹理相关性偏低，需检查反光、模糊和位置偏差。 质量来自称重，尺寸含估计。密度按碰撞体积折算，质心和惯量来自假设的质量分布。 滑动系数使用相近表面初值，未测本件摩擦及损伤。 暂用刚体。缺少相似按压数据，弹性未定。</p></details></section></article><article id="trash_bag" data-soft="0" data-weak="0">
+        <a class="shot" href="trash_bag/preview.jpg"><img width="960" height="640" loading="lazy" src="trash_bag/preview.jpg" alt="垃圾袋卷六视图"></a>
+        <section><div class="id">32　/　trash_bag</div><h2>垃圾袋卷 <b>61.85 g</b></h2>
+        <div>116 × 38 × 38 mm</div>
+        <div class="score"><span>轮廓 IoU 91.9%</span>　μ 1.046 · 类比初值</div>
+        <nav><a href="trash_bag/preview.jpg">六视图</a><a href="trash_bag/trash_bag.glb">GLB</a><a href="trash_bag/trash_bag_surface.ply">PLY</a><a href="trash_bag/physics.json">参数</a></nav>
+        <details><summary>建模说明</summary>用卷端特写纠正两侧纹理，薄膜层合并为卷体。<p>未采用的照片为 p6 约 10.9% 的 UV 像素缺直接观测，已用多尺度空间插值填补。 法线贴图由明暗和色差近似推算。微小起伏只在着色时显示。 缺观测比例按原始多视角融合计算，未计入后续局部贴图或材质替换。 局部纹理相关性偏低，需检查反光、模糊和位置偏差。 质量来自称重，尺寸含估计。密度按碰撞体积折算，质心和惯量来自假设的质量分布。 滑动系数使用相近表面初值，未测本件摩擦及损伤。</p></details></section></article><article id="vitamin_d_box" data-soft="0" data-weak="0">
+        <a class="shot" href="vitamin_d_box/preview.jpg"><img width="960" height="640" loading="lazy" src="vitamin_d_box/preview.jpg" alt="维生素D瓶六视图"></a>
+        <section><div class="id">33　/　vitamin_d_box</div><h2>维生素D瓶 <b>46.13 g</b></h2>
+        <div>47 × 47 × 87 mm</div>
+        <div class="score"><span>轮廓 IoU 94.9%</span>　μ 0.370 · 类比初值</div>
+        <nav><a href="vitamin_d_box/preview.jpg">六视图</a><a href="vitamin_d_box/vitamin_d_box.glb">GLB</a><a href="vitamin_d_box/vitamin_d_box_surface.ply">PLY</a><a href="vitamin_d_box/physics.json">参数</a></nav>
+        <details><summary>建模说明</summary>标签与深蓝瓶盖分别处理，折边、封口环和瓶肩用多级圆截面建模。<p>未采用的照片为 p5 约 3.8% 的 UV 像素缺直接观测，已用多尺度空间插值填补。 缺观测比例按原始多视角融合计算，未计入后续局部贴图或材质替换。 局部纹理相关性偏低，需检查反光、模糊和位置偏差。 质量来自称重，尺寸含估计。密度按碰撞体积折算，质心和惯量来自假设的质量分布。 滑动系数使用相近表面初值，未测本件摩擦及损伤。</p></details></section></article><article id="wet_wipe" data-soft="0" data-weak="0">
+        <a class="shot" href="wet_wipe/preview.jpg"><img width="960" height="640" loading="lazy" src="wet_wipe/preview.jpg" alt="湿巾六视图"></a>
+        <section><div class="id">34　/　wet_wipe</div><h2>湿巾 <b>144.64 g</b></h2>
+        <div>128 × 86 × 35 mm</div>
+        <div class="score"><span>轮廓 IoU 89.6%</span>　μ 1.046 · 类比初值</div>
+        <nav><a href="wet_wipe/preview.jpg">六视图</a><a href="wet_wipe/wet_wipe.glb">GLB</a><a href="wet_wipe/wet_wipe_surface.ply">PLY</a><a href="wet_wipe/physics.json">参数</a></nav>
+        <details><summary>建模说明</summary>按实拍分开贴正面封口、背面说明和侧面。两端热封边变形按静态近似。<p>未采用的照片为 p2 约 11.7% 的 UV 像素缺直接观测，已用三维邻域或面板照片填补。 法线贴图由明暗和色差近似推算。微小起伏只在着色时显示。 局部纹理相关性偏低，需检查反光、模糊和位置偏差。 质量来自称重，尺寸含估计。密度按碰撞体积折算，质心和惯量来自假设的质量分布。 滑动系数使用相近表面初值，未测本件摩擦及损伤。</p></details></section></article></div></main>
+<script>
+const get=s=>document.querySelector(s),items=[...document.querySelectorAll('article')],buttons=document.querySelectorAll('button');
+function filter(){
+ const mode=get('button[aria-pressed=true]').dataset.mode,query=get('input').value.toLowerCase().trim();
+ let count=0;
+ for(const it of items){
+  it.hidden=!(mode==='all'||it.dataset[mode]==='1')||!(it.id+' '+it.querySelector('h2').textContent).toLowerCase().includes(query);
+  count+=Number(!it.hidden);
+ }
+ get('output').textContent=count+' / '+items.length;
+}
+for(const b of buttons)b.onclick=()=>{for(const x of buttons)x.setAttribute('aria-pressed',x===b);filter()};
+get('input').oninput=filter;filter();
+</script></html>

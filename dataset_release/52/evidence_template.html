@@ -26,7 +26,7 @@ function list(id){
 }
 function move(n){$('pick').selectedIndex=($('pick').selectedIndex+n+current.length)%current.length;render()}
 function friction(r){
- const a=r.slide,m=a.trials?.selected, labels={paired_candidate:'多组往返',single_trial:'单组试用',reference:'原参考值',surface_analogy:'相似表面推算',hand_prior:'手指接触先验'};
+ const a=r.slide,m=a.trials?.selected, labels={previous_specimen:'沿用上个样品',paired_candidate:'多组往返',single_trial:'单组试用',reference:'原参考值',surface_analogy:'相似表面推算',hand_prior:'手指接触先验'};
  let s=heading('01　食指滑动摩擦',labels[a.kind],a.kind!=='paired_candidate')+'<div class="metrics">'+metric('采用 μ',fmt(a.value))+metric('原参考',fmt(r.ref))+(m?metric('组数',m.n):'')+'</div>';
  if(r.pairs.length){
  const hi=Math.ceil(Math.max(a.value,...r.pairs.map(x=>x.mu))*4)/4+.25;

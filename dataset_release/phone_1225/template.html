@@ -1,0 +1,33 @@
+<!doctype html>
+<html lang="zh-CN"><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>实物重建 · 12 月 25 日</title>
+<style>
+*{box-sizing:border-box}body{margin:0;background:#f1f2ed;color:#182e2c;font:15px/1.65 system-ui,sans-serif}main{max-width:1510px;margin:auto;padding:40px 4vw}
+header{display:flex;align-items:end;justify-content:space-between;flex-wrap:wrap;gap:12px}h1{font-size:clamp(26px,3vw,42px);margin:0;letter-spacing:-.04em}strong,.id{font:600 12px/1.6 ui-monospace,monospace;letter-spacing:.06em;color:#a54120}
+p{max-width:860px;color:#4a5f57}nav,.filters{display:flex;gap:14px;flex-wrap:wrap;align-items:center}a{color:#125a52;text-underline-offset:4px;font-weight:600}
+.filters{margin:25px 0 15px;gap:8px}button,input{background:#fff;border:1px solid #c9d2cc;font:inherit;padding:7px 14px;border-radius:6px;color:inherit}button{cursor:pointer}button[aria-pressed=true]{color:white;background:#19473f}input{flex:auto;min-width:140px;max-width:320px}output{margin-left:auto}
+.grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(320px,100%),1fr));gap:20px;align-items:start}article{border-radius:12px;background:white;overflow:hidden;border:1px solid #d8dfd8;max-width:550px}
+.shot,img{display:block;width:100%;height:auto;background:#f4f4f0}section{padding:18px 20px 15px}h2{font-size:21px;margin:5px 0;display:flex;align-items:baseline;gap:8px;justify-content:space-between}b{font-size:16px;font-weight:500}.score,details{font-size:14px;color:#536860;margin:8px 0}.weak{color:#a54120}
+details{border-top:1px solid #e3eae6;padding-top:10px;margin-top:15px}summary{cursor:pointer}button:hover{border-color:#19473f}
+</style>
+<main>
+<header><div><strong>手机实物　/　2026.12.25</strong><h1>__COUNT__ 份重建资产</h1></div>
+<nav><a href="parameters.csv">参数表</a><a href="manifest.json">资产清单</a><a href="README.md">说明</a></nav></header>
+<p>32 个新增采集目录，另含空肥皂盒和替换后的草莓。尺寸为局部宽、深、高。测量方向按照片确定，缺失轴由外形估计。称重来自记录，摩擦和弹性均未在本批重新测量。标为软体的 5 件暂用刚体配置。</p>
+<p>轮廓 IoU 表示模型与相邻视频帧分割的重合度。低于 85% 的条目标为橙色。相邻帧与照片用于开发和复核，分数不能代表独立拍摄精度。</p>
+<div class="filters"><input type="search" placeholder="按中文名或目录名查找" aria-label="查找物体"><button aria-pressed="true" data-mode="all">全部</button><button aria-pressed="false" data-mode="weak">复核轮廓</button><button aria-pressed="false" data-mode="soft">软体</button><output></output></div>
+<div class="grid">__CARDS__</div></main>
+<script>
+const get=s=>document.querySelector(s),items=[...document.querySelectorAll('article')],buttons=document.querySelectorAll('button');
+function filter(){
+ const mode=get('button[aria-pressed=true]').dataset.mode,query=get('input').value.toLowerCase().trim();
+ let count=0;
+ for(const it of items){
+  it.hidden=!(mode==='all'||it.dataset[mode]==='1')||!(it.id+' '+it.querySelector('h2').textContent).toLowerCase().includes(query);
+  count+=Number(!it.hidden);
+ }
+ get('output').textContent=count+' / '+items.length;
+}
+for(const b of buttons)b.onclick=()=>{for(const x of buttons)x.setAttribute('aria-pressed',x===b);filter()};
+get('input').oninput=filter;filter();
+</script></html>

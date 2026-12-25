@@ -108,6 +108,14 @@ def viewer(root, cfg, results):
                     note = cfg["guide_notes"]
                     if not cfg["measurements"].get("depth_mm"):
                         note += "深度未实测。"
+            if cfg.get("fixed_shape") and label != "release":
+                note = "固定同一网格，仅拟合相机。"
+            if label == "release" and "transparent_profile" in cfg.get(
+                "appearance", {}
+            ):
+                note = "按直立静置状态显示瓶壁和水位，未模拟折射或液体流动。"
+            if info.get("mass_g") is not None:
+                size += f"　·　{info['mass_g']:g} g"
         items.append({"size": size, "score": score, "note": note})
     meta = {
         "radius": max(json.loads((root / "asset/info.json").read_text())["xyz_mm"])

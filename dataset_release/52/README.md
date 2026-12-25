@@ -4,6 +4,8 @@
 
 [逐件参数依据](evidence.html) · [52 件完整清单](manifest.json) · [27 件实物交互参数](interaction_candidates.json) · [本批参数 CSV](parameters.csv) · [损伤区间](damage-ranking.json)
 
+2026-12-25 更换了草莓。当前外形为 40 × 32 × 33 mm，称重 21.75 g，食指滑动和损伤范围沿用上一颗。贴图修订对比页保留历史样品。
+
 本地打开 [8 件实物交互页](index.html) 可旋转模型、看灰模与贴图、检查拟合及留出视角，并对照软体压入曲线。[贴图修订前后](textures.html) 对比毛绒玩具、草莓和饮料罐。[全部 52 件等比例图](../../docs_progress/index.html#dataset-52) 以 XHand 为参照。GitHub 文件页只展示源码，下载时请保留相邻目录。
 
 ## 五件物体的最终损伤区间
@@ -47,7 +49,7 @@
 [汇总 CSV](simulation.csv) 和 [逐件配置](simulation/) 使用同一份清单。按物体 ID 读取 `asset_paths.genesis`，旧配置有记录时保存在 `source_genesis`。使用随包四面体时读配置中的 `tetrahedral_genesis`，以对应体积换算密度。21 套是候选软体，原训练划分、评测软体名单和默认摩擦随机化不变。用 `phone15.py eval --asset-friction` 可选用实物摩擦。
 
 - [几何积分](mass_properties.json) 给出物理网格坐标系内的体积和质量分布假设。逐件配置的 `identification` 含质心（m）及绕质心的惯量张量（kg·m²）。改变原点或坐标轴时须同步变换。仿真器自行计算惯量时不会自动使用这些字段。空壳采用表面近似，网球采用 [Cross 的空心球系数](https://www.physics.sydney.edu.au/~cross/PUBLICATIONS/31.%20Spin.pdf)。按当前网格与质量补齐 11 项密度，另校正 9 项，含 3 项舍入差。等效密度仅适用于当前模型。
-- 食指滑动摩擦有 24 件往返配对候选、1 件单组试用。14 件按相近表面取中位数，排除原测试集、冲突和单组记录。4 款面包与大果冻改用[项目手指接触先验](../../docs/dataset_48_contact_friction_mapping_v1.json)，其余 8 件沿用参考。类比结果是低置信度初值，来源和取值跨度见 `contact_index`。静摩擦和桌面摩擦未独立标定。
+- 食指滑动摩擦有 23 件往返配对候选、1 件沿用旧样品、1 件单组试用。14 件按相近表面取中位数，排除原测试集、冲突和单组记录。4 款面包与大果冻改用[项目手指接触先验](../../docs/dataset_48_contact_friction_mapping_v1.json)，其余 8 件沿用参考。类比结果是低置信度初值，来源和取值跨度见 `contact_index`。静摩擦和桌面摩擦未独立标定。
 - 1–3 N 按压下，海绵和软捏捏玩具采用原留出误差更低的等效 E，分别为 13.65 和 11.40 kPa。小面包可能有永久形变，保留旧值。ν 仍为假设。果蔬的[同类统计](../../docs/squash_class_properties_v1.csv)仅用于复核或描述类别差异。梨、橘子、猕猴桃和豆腐保留原始量尺和称重，尺寸待核对。
 - 饮料罐照片标注 330 mL，旧网格外体积仅约 254 mL。参考 [Crown 同容量标准罐](https://www.crowncork.com/beverage-packaging/products/beverage-cans/113oz-330ml-standard)，发布模型采用估计直径 66 mm，保留高度 116 mm 和称重 347.25 g。贴图对比、留出投影与 IoU 仍对应原始拟合。纸盒和香蕉玩具仅调整展示视角。[塑料碗](bowl/)沿用 PRL 原几何，材质改为青绿色，保留 [MIT 许可](bowl/LICENSE)。
 
@@ -57,7 +59,7 @@
 
 | 预览 | 实物 | 沿用 ID 或新增 | 称重 g | 食指 μ | E | ν |
 |---|---|---|---:|---:|---:|---:|
-| [<img src="views/Strawberry/preview.jpg" width="152" alt="草莓">](views/Strawberry/comparison.jpg) | [草莓](phone_mesh/Strawberry/Strawberry.glb) | 012_strawberry | 15.66 | 0.792 | — | — |
+| [<img src="views/Strawberry/preview.jpg" width="152" alt="草莓">](views/Strawberry/comparison.jpg) | [草莓](phone_mesh/Strawberry/Strawberry.glb) | 012_strawberry | 21.75 | 0.792 | — | — |
 | [<img src="views/pear/preview.jpg" width="152" alt="梨">](views/pear/comparison.jpg) | [梨](phone_mesh/pear/pear.glb) | new_05 | 299.39 | 0.296 | — | — |
 | [<img src="views/Biscuit_carton/preview.jpg" width="152" alt="饼干纸盒">](views/Biscuit_carton/comparison.jpg) | [饼干纸盒](phone_mesh/Biscuit_carton/Biscuit_carton.glb) | new_09 | 80.09 | 0.435 | — | — |
 | [<img src="views/thin_plastic_cup/preview.jpg" width="152" alt="薄塑料杯">](views/thin_plastic_cup/comparison.jpg) | [薄塑料杯](phone_mesh/thin_plastic_cup/thin_plastic_cup.glb) | new_13 | 11.44 | 0.692 | 117768.73 | 0.36 |

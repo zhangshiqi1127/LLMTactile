@@ -61,7 +61,7 @@ def metrics(rgb, observed, render, mask, valid=None):
 def view(data, tex, cam, shape):
     depth, uv = project_mesh(data, cam, *shape, with_uv=True)
     pred = depth < 1e4
-    colors = sample_tex(tex, uv)
+    colors = sample_tex(tex[:, :, :3], uv)
     colors[~pred] = [243, 244, 242]
     return colors, pred
 
@@ -112,7 +112,7 @@ def studio(data, tex, azimuth, elevation, side=512, clay=False):
     cam.K[:2, :2] /= max(1.0, radius / 1.045)
     depth, uv = project_mesh(data, cam, side, side, True)
     visible = depth < 1e4
-    col = sample_tex(tex, uv).astype("f")
+    col = sample_tex(tex[:, :, :3], uv).astype("f")
     from mesh import eval_grid
 
     normals = sample_tex(eval_grid(data, 512, 1024)[1], uv) @ cam.R.T
@@ -132,5 +132,14 @@ def studio(data, tex, azimuth, elevation, side=512, clay=False):
             + gloss[:, :, None] * 21
         )
     bg = np.array([244, 244, 240])
+    if tex.shape[2] == 4 and not clay:
+        edge = (1 - abs(normals[:, :, 2]).clip(0, 1)) ** 2
+        alpha = sample_tex(tex[:, :, 3], uv) / 255
+        alpha = alpha + (1 - alpha) * edge
+        col = (
+            bg
+            + (col - bg) * (alpha * (2 - alpha))[:, :, None]
+            + (gloss * 66)[:, :, None]
+        )
     col[~visible] = bg
     return np.clip(col, 0, 255).astype("uint8")

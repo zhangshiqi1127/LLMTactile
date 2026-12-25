@@ -218,13 +218,17 @@ def assemble():
         else:
             meta["replacement_folders"][ident] = n
         evidence = "repeated" if p["mu_repeated"] else "single_trial"
+        inherited = p.get("transferred_from")
+        if inherited:
+            evidence = "previous_specimen"
         par["xhand_contact_friction"] = {
             "value": s["friction"],
             "kind": "index_sliding_candidate",
             "unit": "1",
             "source": paths["physics"],
             "evidence": evidence,
-            "note": "食指与物体的动摩擦候选值，不能代替桌面或静摩擦。",
+            "note": (f"沿用 {inherited}。" if inherited else "")
+            + "食指与物体的动摩擦候选值，不能代替桌面或静摩擦。",
         }
         o["notes"].append(par["damage_force_N"]["note"])
         for k, f in [

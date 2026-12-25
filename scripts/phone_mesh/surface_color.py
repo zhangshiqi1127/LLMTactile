@@ -307,6 +307,21 @@ def continuous(work, cams, cfg, data, width):
         from finish import ambient
 
         result *= 1 - 0.25 * ambient(p, n)[:, None]
+    alpha = None
+    if "transparent_profile" in settings:
+        from material_layers import transparent_profile
+
+        alpha = transparent_profile(
+            2 * p / data[0].extents, settings["transparent_profile"], result
+        )
+    if "layers" in settings:
+        from material_layers import project_layers
+
+        mask = project_layers(
+            work, settings["layers"], p, n, data[0].extents, result, alpha
+        )
+        if alpha is None and mask.min() < 255:
+            alpha = mask
     atlas = np.zeros((*valid.shape, 3), "f")
     atlas[valid] = result
     if settings.get("bands") or settings.get("wrap") or settings.get("discs"):
@@ -318,4 +333,9 @@ def continuous(work, cams, cfg, data, width):
     )
     atlas[~valid] = atlas[tuple(nearest[:, ~valid])]
     atlas += 0.22 * (atlas - cv2.GaussianBlur(atlas, (0, 0), 1.1))
+    if alpha is not None:
+        channel = np.zeros(valid.shape, "f")
+        channel[valid] = alpha
+        channel[~valid] = channel[tuple(nearest[:, ~valid])]
+        atlas = np.dstack((atlas, channel))
     return atlas.clip(0, 255).astype("uint8"), float(missing.mean())

@@ -182,3 +182,15 @@ job=outputs/phone_mesh/apple_v1
 - texture.py 用深度缓冲、观察角度、采样密度和高光权重融合投影。贴图含部分现场光照，果梗颜色为近似。coverage.json 只统计需要最近邻补洞的果身 UV 像素，不能据此判断每处都有高质量观测。
 - evaluate.py 在相同相机投影下计算轮廓交并比、双向平均轮廓距离占观察掩膜等面积圆直径的百分比、共同前景内的带通灰度相关系数和原始 RGB 平均绝对误差。均值为每视角等权。光照、自动掩膜、相机估计和相邻帧都会影响分数。
 - viewer.html 是模板。打开输出目录同名文件可离线切换三个 GLB。GLB 沿 +Y 向上，OBJ 和 PLY 沿 +Z 向上，单位米，原点在包围盒中心。带 UV 的 GLB 在接缝处复制顶点。几何检查用合并接缝的表面，单独使用几何时优先选 PLY。未生成物理参数、碰撞代理或 FEM 四面体。
+
+### 组合结构、分区投影和称重变体
+
+[12 月 25 日这批实物](../../dataset_release/phone_1225/README.md)附逐件可复用的几何和取样标注。仍使用 `./reconstruct 目录名`。参数随拍摄内容变化。以下选项均写入单件 `reconstruction.json`。
+
+- 三轴按物体自身确定，可把长轴放在 X 方向。若有独立的正交比例估计 `aspect_xyz`，可启用 `check_width_height`。仅当原宽高比与比例估计相差至少两倍、对调后相差不超过 1.2 倍才交换，记录在 `info.json` 的 `axis_sources`，保留原测量文件。不确定时应检查照片。
+- `template.family = loft` 的 `rows` 每行为轴位置、两个半径、超椭圆指数、两个偏心量、周期数、径向相对振幅、相位角度。按内壁回折可建立薄壁容器。见鼠标和月饼托。极小的固定种子扰动用于处理共面三角形，导出前仍做拓扑与自交检查。
+- `template.family = assembly` 以 `span` 指定建模范围，`samples` 指定最长轴网格数。按 `solids` 顺序合并或用 `cut` 挖孔。每项给出中心、XYZ 欧拉角（度）、半轴与指数，或给 `outline` 二维多边形和挤出厚度。可加倒角、融合带、波纹、圆环。示例见夹子和充电器。用 `expected_handles` 检查孔数，`fixed_shape` 固定几何，仅拟合相机。
+- `appearance.layers` 按顺序在物体坐标系内选择区域。包围盒半轴归一化到 ±1，可指定法向、椭球、羽化宽度和混合比例。照片用 `view` 和长边 300 坐标下的 `corners` 定义四边形。以 `axes` 指定面板横向和纵向，或用 `grain` 取重复纹理。颜色用 RGBA 四个 0–255 分量。支持 GLB 透明贴图和 OBJ 的 `map_d`。
+- `align_panels` 也可用于 `faces` 平面包装。用照片绘制独立参考，分别匹配两侧训练帧。180° 旋转候选需满足纹理相关性大于 0.25 且提升超过 0.12，轮廓 IoU 下降小于 0.012。通过双帧复核才更新位姿。留出的相邻帧不参与优化。
+- 直立瓶设置 `fixed_shape` 并在 `appearance.transparent_profile` 填空瓶质量 `tare_g`、归一化瓶盖起点 `cap_from`、有效体积比例 `interior_fraction`。默认液体密度 1000 kg/m³。用外廓逐高度截取积分，按净质量求静置液位，不手填 `level`。同一瓶型要共享尺寸、几何与空瓶质量。
+- 若只有称重有变化，运行 `PYTHONPATH=outputs/phone_mesh/deps .venv/bin/python scripts/phone_mesh/variant.py outputs/phone_mesh/soapbox_v1 soapbox_empty 24.24`。另建版本并重新校验。带液面材质时必须重新重建。

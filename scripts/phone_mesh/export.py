@@ -85,7 +85,8 @@ def save_asset(folder, data, texture, config, axis="height", glb_only=False):
     alpha = style.get("opacity", 1.0)
     rough = style.get("roughness", 0.56)
     blend = {}
-    if alpha < 1:
+    mapped_alpha = texture.shape[2] == 4
+    if alpha < 1 or mapped_alpha:
         blend = {
             "alphaMode": "BLEND",
             "baseColorFactor": [255, 255, 255, max(1, round(alpha * 255))],
@@ -95,7 +96,7 @@ def save_asset(folder, data, texture, config, axis="height", glb_only=False):
     if relief:
         from finish import relief_map
 
-        normals = relief_map(texture, relief, style.get("patches", []))
+        normals = relief_map(texture[:, :, :3], relief, style.get("patches", []))
         blend["normalTexture"] = Image.fromarray(normals)
     material = trimesh.visual.material.PBRMaterial(
         name="skin",
@@ -163,6 +164,17 @@ def save_asset(folder, data, texture, config, axis="height", glb_only=False):
             info["material"]["normal_source"] = "albedo_detail_approximation"
         if metal:
             info["material"]["metallic"] = metal
+    if mapped_alpha:
+        info.setdefault("material", {"opacity": alpha, "roughness": rough})[
+            "alpha_map"
+        ] = True
+        if "transparent_profile" in style:
+            info["material"]["transparent_profile"] = style["transparent_profile"]
+        if reloaded.visual.material.alphaMode != "BLEND":
+            raise ValueError("GLB 透明贴图回读失败")
+    if "axis_sources" in config:
+        info["axis_sources"] = config["axis_sources"]
+        info["scale_source"] = "object.json/" + config["axis_sources"][axis]
     if "expected_handles" in config:
         info["expected_handles"] = config["expected_handles"]
     if "measurements" in config:
@@ -180,8 +192,11 @@ def save_asset(folder, data, texture, config, axis="height", glb_only=False):
         tex.save(folder / "skin.png", compress_level=3)
         if relief:
             blend["normalTexture"].save(folder / "normal.png", compress_level=3)
+        if mapped_alpha:
+            tex.getchannel("A").save(folder / "opacity.png")
         (folder / f"{name}.mtl").write_text(
             "newmtl skin\nKd 1 1 1\nKs 0.04 0.04 0.04\nNs 40\nmap_Kd skin.png\n"
+            + ("map_d opacity.png\n" if mapped_alpha else "")
             + ("norm normal.png\n" if relief else "")
             + (f"d {alpha:g}\n" if alpha < 1 else "")
         )

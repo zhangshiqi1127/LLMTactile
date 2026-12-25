@@ -1,4 +1,4 @@
-"""Dense alignment of cylindrical prints on pairs of training frames."""
+"""Dense alignment of printed surfaces on pairs of training frames."""
 
 import cv2
 import numpy as np
@@ -10,7 +10,7 @@ from scipy.optimize import least_squares
 from scipy.spatial.transform import Rotation
 
 
-def align_panel(work, cam, data, tex, span=30):
+def align_panel(work, cam, data, tex, span=30, half_turn=False):
     """Fit yaw, tilt, roll, crop and perspective to silhouette and print.
     Re-rasterize at each scale so the lifted points remain visible.
     """
@@ -56,9 +56,21 @@ def align_panel(work, cam, data, tex, span=30):
     start = score(t)
     best = t
     end = start
+    # A box can have the same outline at opposite azimuths. Compare only
+    # texture taken from independent photographs, before local refinement.
+    offset = 0.0
+    if half_turn:
+        flipped = score(np.r_[np.pi, t[1:]])
+        if flipped[0] > max(0.25, start[0] + 0.12) and flipped[1] > start[1] - 0.012:
+            offset = np.pi
+            best = np.r_[offset, t[1:]]
+            end = flipped
 
     def refine_level(t, scale):
-        current = apply(t)
+        def shifted(par):
+            return apply(np.r_[offset + par[0], par[1:]])
+
+        current = shifted(t)
         dep, _ = project_mesh(data, current, h, w)
         model, inside = view(data, tex, current, mask.shape)
         trim = (
@@ -95,7 +107,7 @@ def align_panel(work, cam, data, tex, span=30):
         target = norm(template)
 
         def loss(par):
-            trial = apply(par)
+            trial = shifted(par)
             xy = (trial.project(pts) - 0.5).T[::-1]
             cols = np.stack(
                 [
@@ -131,10 +143,11 @@ def align_panel(work, cam, data, tex, span=30):
         t = refine_level(t, scale)
         if t is None:
             return None
-        candidate = score(t)
+        actual = np.r_[offset + t[0], t[1:]]
+        candidate = score(actual)
         if candidate[0] > end[0] and candidate[1] > start[1] - 0.012:
             end = candidate
-            best = t
+            best = actual
     return apply(best), {
         "yaw_deg": round(float(np.rad2deg(best[0])), 2),
         "ncc": [start[0], end[0]],
@@ -153,7 +166,11 @@ def refine(work, cams, cfg, data, pairs):
     from texture import bake
 
     style = cfg["appearance"]
-    if not style.get("wrap") or not all(
+    flat = bool(style.get("faces"))
+    if flat:
+        if any(not panel["view"].startswith("p") for panel in style["faces"].values()):
+            raise ValueError("平面印刷对齐只接受独立照片面板")
+    elif not style.get("wrap") or not all(
         "rails" in p or "curves" in p for p in style["wrap"]
     ):
         raise ValueError("印刷对齐需要由独立边界曲线定义的展开图")
@@ -161,11 +178,17 @@ def refine(work, cams, cfg, data, pairs):
         k not in cams or k in cfg["holdout"] for pair in pairs.values() for k in pair
     ):
         raise ValueError("只能用邻近训练帧进行印刷对齐")
+    if flat:
+        # Never use the target frame to paint its own reference.
+        cfg = {
+            **cfg,
+            "texture_views": [v for v in cfg["texture_views"] if v.startswith("p")],
+        }
     tex, _ = bake(work, cams, cfg, data, 1536)
     diagnostics = {}
     for key, (a, b) in pairs.items():
-        first = align_panel(work, cams[a], data, tex)
-        second = align_panel(work, cams[b], data, tex)
+        first = align_panel(work, cams[a], data, tex, half_turn=flat)
+        second = align_panel(work, cams[b], data, tex, half_turn=flat)
         if not first or not second:
             continue
         accept = reliable(first[1], second[1])

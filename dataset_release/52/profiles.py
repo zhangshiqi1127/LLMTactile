@@ -219,6 +219,8 @@ def adapt(data, interactions):
         vol = g["volume_m3"]
         rho = mass / vol
         notes = [REVIEW[i]] if i in REVIEW else []
+        if phone and phone["sliding"]["evidence"] == "previous_specimen":
+            notes.append("食指滑动记录和损伤范围来自上一个样品。本件只更新外观、尺寸与称重。")
         # Preserve each previous field (with units and provenance) for exact rollback.
         changed = {}
         if not math.isclose(value(p, "density_kg_m3") or 0, rho, rel_tol=1e-5):
@@ -276,6 +278,8 @@ def adapt(data, interactions):
                     notes.append(
                         "多数往返在传感器平面上没有清晰反向。斜向受力可能影响估计。"
                     )
+            if slide["evidence"] == "previous_specimen":
+                slide["kind"] = "previous_specimen"
             slide["trials"] = ev.friction_trials(slide, obs["sliding"][sid])
             stats = slide["trials"].get("selected") or {}
             if "group_loo_mae" in stats and phone["reference_friction"] is not None:

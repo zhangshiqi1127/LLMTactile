@@ -25,6 +25,7 @@ uniform bool relief;
 uniform float metal,rough;
 uniform bool clay,unlit;
 uniform float opacity;
+uniform bool transparent;
 out vec4 color;
 void main(){
  vec3 N=normalize(n),L=normalize(vec3(-.65,.86,.74));
@@ -56,9 +57,9 @@ void main(){
    rgb+=metal*(.55*stripe+.23*edge*edge-.115);
  }
  float a=1.;
- if(!clay && opacity<1.){
-   float edge=pow(1.-clamp(N.z,0.,1.),2.);
-   a=mix(opacity,1.,edge);
+ if(!clay && transparent){
+   float edge=pow(1.-clamp(abs(N.z),0.,1.),2.);
+   a=mix(opacity*texture(skin,st).a,1.,edge);
    rgb+=.65*spec+.10*edge;
  }
  color=vec4(unlit ? texture(skin,st).rgb : rgb,a);
@@ -90,9 +91,9 @@ async function load(asset){
  gl.bindBuffer(gl.ELEMENT_ARRAY_BUFFER,buffer());gl.bufferData(gl.ELEMENT_ARRAY_BUFFER,block(indices.bufferView),gl.STATIC_DRAW);
  async function loadMap(slot){
    const img=file.images[file.textures[slot.index].source];
-   const bitmap=await createImageBitmap(new Blob([block(img.bufferView)],{type:img.mimeType}),{colorSpaceConversion:'none'});
+   const bitmap=await createImageBitmap(new Blob([block(img.bufferView)],{type:img.mimeType}),{colorSpaceConversion:'none',premultiplyAlpha:'none'});
    const tex=gl.createTexture();gl.bindTexture(gl.TEXTURE_2D,tex);
-   gl.texImage2D(gl.TEXTURE_2D,0,gl.RGB,gl.RGB,gl.UNSIGNED_BYTE,bitmap);gl.generateMipmap(gl.TEXTURE_2D);
+   gl.texImage2D(gl.TEXTURE_2D,0,gl.RGBA,gl.RGBA,gl.UNSIGNED_BYTE,bitmap);gl.generateMipmap(gl.TEXTURE_2D);
    for(const key of [gl.TEXTURE_WRAP_T,gl.TEXTURE_WRAP_S])gl.texParameteri(gl.TEXTURE_2D,key,gl.CLAMP_TO_EDGE);
    bitmap.close();
    return tex;
@@ -100,8 +101,8 @@ async function load(asset){
  const material=file.materials[prim.material],pbr=material.pbrMetallicRoughness;
  const tex=await loadMap(pbr.baseColorTexture);
  const normalMap=material.normalTexture?await loadMap(material.normalTexture):null;
- const opacity=material.alphaMode==='BLEND'?material.pbrMetallicRoughness.baseColorFactor[3]:1;
- return {vao,tex,opacity,normalMap,metal:pbr.metallicFactor??0,rough:pbr.roughnessFactor??.56,count:indices.count,dispose(){
+ const transparent=material.alphaMode==='BLEND',opacity=pbr.baseColorFactor?.[3]??1;
+ return {vao,tex,opacity,transparent,normalMap,metal:pbr.metallicFactor??0,rough:pbr.roughnessFactor??.56,count:indices.count,dispose(){
    if(normalMap)gl.deleteTexture(normalMap);
    gl.deleteTexture(tex); gl.deleteVertexArray(vao); buffers.forEach(b=>gl.deleteBuffer(b));
  }};
@@ -122,7 +123,8 @@ function paint(active,radius,yaw,pitch,zoom,clay,unlit=false){
  gl.uniform1f(loc('radius'),radius);gl.uniform1i(loc('clay'),clay);
  gl.uniform1i(loc('unlit'),unlit);
  gl.uniform1f(loc('opacity'),active.opacity);
- const clear=!clay && active.opacity<1;
+ gl.uniform1i(loc('transparent'),active.transparent);
+ const clear=!clay && active.transparent;
  const draw=()=>gl.drawElements(gl.TRIANGLES,active.count,gl.UNSIGNED_INT,0);
  if(!clear){draw();return}
  // Approximate a clear shell by compositing its far and near visible surfaces.
@@ -130,6 +132,7 @@ function paint(active,radius,yaw,pitch,zoom,clay,unlit=false){
  gl.enable(gl.BLEND);
  gl.blendFuncSeparate(gl.SRC_ALPHA,gl.ONE_MINUS_SRC_ALPHA,gl.ONE,gl.ONE_MINUS_SRC_ALPHA);
  for(const far of [true,false]){
+   gl.cullFace(far?gl.FRONT:gl.BACK);
    gl.clearDepth(far?0:1);gl.clear(gl.DEPTH_BUFFER_BIT);
    gl.depthFunc(far?gl.GREATER:gl.LESS);
    gl.colorMask(false,false,false,false);draw();

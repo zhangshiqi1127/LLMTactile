@@ -34,7 +34,9 @@ def inspect(folder):
         "mesh": info["geometry"],
         "texture": info["texture_px"],
         "material": info.get("material", {}),
-        "tinted": "tint_rgb" in cfg.get("appearance", {}),
+        "tinted": bool(
+            {"tint_rgb", "transparent_profile"} & cfg.get("appearance", {}).keys()
+        ),
         "measurement_deltas_mm": info.get("measurement_deltas_mm", {}),
         "holdout_count": len(quality["held_out_frames"]),
         "initial": results["direct"]["mean"],

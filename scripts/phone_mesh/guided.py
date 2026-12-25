@@ -399,6 +399,8 @@ def update_surface(body, size, train, masks, flex):
     from scipy.sparse import block_diag
 
     R = block_diag([reg] * 3, format="csr")
+    if flex == 0:
+        return body, float(np.mean(err)), 0.0
     displacement = spsolve(
         A.T @ A + (0.00043 * eye(375) + 0.00015 * R) * len(train) / flex,
         A.T @ np.concatenate(targets),
@@ -420,10 +422,34 @@ def update_surface(body, size, train, masks, flex):
     return body, float(np.mean(err)), 0.0
 
 
+def match_width_height(obj, guide):
+    """Use only a declared independent aspect. Never infer orientation from field order."""
+    w, h = obj.get("width_mm"), obj.get("height_mm")
+    if not guide.get("check_width_height") or not w or not h:
+        return obj
+    ratio = np.asarray(guide.get("aspect_xyz"), float)
+    if ratio.shape != (3,) or not np.isfinite(ratio).all() or min(ratio) <= 0:
+        raise ValueError("自动核对宽高需要独立估计的 aspect_xyz")
+    expected = ratio[0] / ratio[2]
+    if abs(np.log((w / h) / expected)) >= np.log(2) and abs(
+        np.log((h / w) / expected)
+    ) <= np.log(1.20):
+        return {**obj, "width_mm": h, "height_mm": w}
+    return obj
+
+
 def reconstruct_guided(inputs, work, cfg, guide):
     validate(guide, len(cfg["photos"]))
     cv2.setNumThreads(2)
-    body, size = prior(guide, cfg["measurements"])
+    measured = match_width_height(cfg["measurements"], guide)
+    if measured != cfg["measurements"]:
+        cfg["axis_sources"] = {
+            "width": "height_mm",
+            "height": "width_mm",
+            "depth": "depth_mm",
+        }
+        cfg["measurements"] = measured
+    body, size = prior(guide, measured)
     part_id = body.vertex_attributes.get("part_id")
     (work / "rgb").mkdir()
     (work / "masks").mkdir()
@@ -480,13 +506,17 @@ def reconstruct_guided(inputs, work, cfg, guide):
     train = {}
     trace = []
     best = None
-    for step in range(6):
+    for step in range(1 if guide.get("fixed_shape") else 6):
         for k, entry in entries.items():
             poses[k], train[k] = align(
                 body, k, entry, masks[k], poses.get(k), 12 if step == 0 else 3
             )
         next_body, err, fraction = update_surface(
-            body, size, train, masks, guide.get("flex", 1.0)
+            body,
+            size,
+            train,
+            masks,
+            0 if guide.get("fixed_shape") else guide.get("flex", 1.0),
         )
         trace.append(
             {
@@ -505,6 +535,7 @@ def reconstruct_guided(inputs, work, cfg, guide):
     )
     cfg.update(
         camera_method=cfg["geometry"],
+        fixed_shape=guide.get("fixed_shape", False),
         expected_handles=guide.get("expected_handles", 0),
         axis_dimensions=True,
         holdout=list(interpolation),
@@ -535,6 +566,18 @@ def reconstruct_guided(inputs, work, cfg, guide):
         from wrap_texture import stage
 
         stage(inputs, work, cfg, guide["appearance"])
+        profile = cfg["appearance"].get("transparent_profile", {})
+        if "tare_g" in profile:
+            from fill import liquid_level
+
+            if "level" in profile or not guide.get("fixed_shape"):
+                raise ValueError("按称重推算液位时请锁定瓶型并留空液位")
+            measured = cfg["measurements"]
+            if not measured.get("height_mm") or not measured.get("mass_g"):
+                raise ValueError("推算液位需要高度和含瓶总质量")
+            body_m = optimized.copy()
+            body_m.apply_scale(measured["height_mm"] / 1000 / body_m.extents[2])
+            profile["level"] = liquid_level(body_m, measured["mass_g"], profile)
         if guide["appearance"].get("align_panels"):
             from panel_alignment import refine
 
@@ -593,6 +636,8 @@ def reconstruct_guided(inputs, work, cfg, guide):
 
 def validate(guide, photo_count):
     """Reject malformed or overlapping clips before any frame can enter both splits."""
+    if type(guide.get("fixed_shape", False)) is not bool:
+        raise ValueError("fixed_shape 应为布尔值")
     if sum(bool(guide.get(k)) for k in ("sections", "parts", "template")) != 1:
         raise ValueError("请选择一种形状提示，sections、parts 或 template")
     if guide.get("axis", "z") not in ("z", "x") or not 0 < guide.get("flex", 1) <= 10:

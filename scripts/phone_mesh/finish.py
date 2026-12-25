@@ -7,6 +7,12 @@ from wrap_texture import remap
 
 
 def validate(style, views):
+    if "tint_rgb" in style and ("layers" in style or "transparent_profile" in style):
+        raise ValueError("纯色替换不能叠加局部贴图或透明壁")
+    if "layers" in style:
+        from material_layers import validate_layers
+
+        validate_layers(style["layers"], views)
     for group in ("swatches", "patches", "discs"):
         for spec in style.get(group, []):
             if spec["view"] not in views:
@@ -31,6 +37,10 @@ def validate(style, views):
     if ink.shape != (3,) or not ((0 <= ink) & (ink <= 255)).all():
         raise ValueError("印刷颜色需要三个 0 至 255 的 RGB 分量")
     for spec in style.get("patches", []):
+        if "core_radius" in spec and (
+            "polar" not in spec or not 0 < spec["core_radius"] <= spec["polar"][1]
+        ):
+            raise ValueError("中心保留半径应在极坐标投影范围内")
         a, b = spec["bounds"]
         if spec["axis"] not in ("x", "y", "z") or a == b or spec.get("scale", 1) <= 0:
             raise ValueError("局部投影的方向或比例错误")
@@ -211,6 +221,9 @@ def patches(work, cams, specs, p, n, extent, rgb):
                     base,
                 )
                 rgb[use] += (smooth - base) * ease(t[use] + 0.84)[:, None] * 0.72
+        if "core_radius" in spec:
+            radial = np.linalg.norm(points - center, axis=1)
+            weight = np.maximum(weight, ease((spec["core_radius"] - radial) / 12))
         if "rect" in spec:
             x, y, w, h = spec["rect"]
             roi = region(im, spec["rect"])

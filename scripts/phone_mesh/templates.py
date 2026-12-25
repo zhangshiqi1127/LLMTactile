@@ -128,6 +128,14 @@ def pleated(size, spec):
 
 
 def build(size, spec, low=False):
+    if spec.get("family") == "assembly":
+        from assembly import build as assemble
+
+        return assemble(spec)
+    if spec.get("family") == "loft":
+        from assembly import loft
+
+        return loft(spec)
     if spec.get("family") == "pleated":
         return pleated(size, spec)
     if spec.get("family") == "profile":

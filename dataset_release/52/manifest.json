@@ -30,16 +30,16 @@
         "surface_obj": "dataset_release/52/phone_mesh/Strawberry/surface.obj",
         "closed_surface_ply": "dataset_release/52/phone_mesh/Strawberry/Strawberry_surface.ply",
         "bbox_mm": [
-          35.0,
-          27.400000000000002,
-          29.000000000000004
+          40.0,
+          32.00000000000001,
+          33.0
         ],
         "source": "dataset_release/52/phone_mesh/Strawberry/object.json",
         "status": "phone_reconstruction_static_checks_only",
         "visual_frame": "GLB +Y up",
         "physics_frame": "OBJ/PLY +Z up",
         "unit": "m",
-        "volume_cm3": 14.59993647728005,
+        "volume_cm3": 21.79531630605756,
         "watertight": true,
         "winding_consistent": true,
         "euler": 2,
@@ -66,24 +66,24 @@
       "parameters": {
         "bbox_mm": {
           "value": [
-            35.0,
-            27.400000000000002,
-            29.000000000000004
+            40.0,
+            32.00000000000001,
+            33.0
           ],
           "kind": "reconstructed_bbox_from_partly_estimated_annotation",
           "source": "dataset_release/52/phone_mesh/Strawberry/info.json",
           "unit": "mm",
-          "note": "果蒂只使用端面特写，按色差去除斜视图重复叶片。籽粒与叶脉为表面凹凸近似，叶片没有独立悬空网格。"
+          "note": "新果实，沿长轴重建，深度由果蒂面估计。按果蒂到果尖统一各视角朝向，籽粒和叶脉用法线近似。"
         },
         "mass_g": {
-          "value": 15.66,
+          "value": 21.75,
           "kind": "real_measured_mass",
           "source": "dataset_release/52/phone_mesh/Strawberry/object.json",
           "unit": "g",
           "note": "用户提供的本件实物称重。"
         },
         "density_kg_m3": {
-          "value": 1072.6074065027328,
+          "value": 997.9208236567335,
           "kind": "measured_mass_over_reconstructed_volume",
           "source": "dataset_release/52/phone_mesh/Strawberry/physics.json",
           "unit": "kg/m3",
@@ -94,8 +94,8 @@
           "kind": "index_sliding_candidate",
           "unit": "1",
           "source": "dataset_release/52/phone_mesh/Strawberry/physics.json",
-          "evidence": "repeated",
-          "note": "食指与物体的动摩擦候选值，不能代替桌面或静摩擦。"
+          "evidence": "previous_specimen",
+          "note": "沿用 Strawberry_v4。食指与物体的动摩擦候选值，不能代替桌面或静摩擦。"
         },
         "young_modulus_kPa": null,
         "poisson_ratio": null,
@@ -123,7 +123,7 @@
         },
         "simulation_friction": {
           "value": 0.7921412933450337,
-          "kind": "paired_candidate",
+          "kind": "previous_specimen",
           "source": "dataset_release/52/simulation/012_strawberry.json",
           "unit": "1",
           "note": "用于手指滑动的仿真输入，依据见 identification.contact_index。"
@@ -132,15 +132,15 @@
       "source_package": "dataset_release/52/phone_mesh/Strawberry",
       "genesis_source_settings": {
         "model": "rigid",
-        "mass_kg": 0.01566,
-        "density_kg_m3": 1072.6074065027328,
+        "mass_kg": 0.02175,
+        "density_kg_m3": 997.9208236567335,
         "environment_kwargs": {
-          "cube_mass_kg": 0.01566,
+          "cube_mass_kg": 0.02175,
           "cube_friction": 0.7921412933450337,
           "robot_friction": 0.7921412933450337
         },
         "rigid_material": {
-          "rho": 1072.6074065027328,
+          "rho": 997.9208236567335,
           "friction": 0.7921412933450337
         },
         "rigid_hand_friction": 0.7921412933450337
@@ -148,8 +148,9 @@
       "integration_status": "unsplit_static_mesh_checks_only",
       "selection_status": "手机重建实物，替换同一 ID 的历史资产",
       "notes": [
+        "食指滑动记录和损伤范围来自上一个样品。本件只更新外观、尺寸与称重。",
         "用户 2026-12-23 确定的最终区间，由真机压坏记录换算。文献只作参考。",
-        "往返组间范围较宽",
+        "已换果并重新称重。食指滑动和损伤区间沿用上一颗草莓，往返组间范围较宽。",
         "食指滑动选用值见 simulation_friction。未验证静摩擦与桌面摩擦。"
       ],
       "replaced_baseline": {
@@ -307,8 +308,8 @@
         }
       },
       "source_notes": [
-        "果蒂只使用端面特写，按色差去除斜视图重复叶片。籽粒与叶脉为表面凹凸近似，叶片没有独立悬空网格。",
-        "往返组间范围较宽",
+        "新果实，沿长轴重建，深度由果蒂面估计。按果蒂到果尖统一各视角朝向，籽粒和叶脉用法线近似。",
+        "已换果并重新称重。食指滑动和损伤区间沿用上一颗草莓，往返组间范围较宽。",
         "仅完成静态网格校验，未验证接触与损伤。",
         "按用户要求沿用旧版单接触区域经验范围；不是对应实物实测，几何改变后需要复核。 新实物沿用该候选值，尚未针对本件实物验证。"
       ],
@@ -326,7 +327,7 @@
           "transfer_status": "legacy_range_transferred_unvalidated_for_new_instance"
         }
       },
-      "simulation_sha256": "2afa159029eb300804e0bbd017dc895614b9e588aea3dbff69773d97d3f33f26"
+      "simulation_sha256": "2c2e0ebf0e4344b067ddfea3fb11faabc3cd1068630139f04781847e04c6a2f4"
     },
     {
       "id": "015_peach",
@@ -14081,8 +14082,8 @@
       },
       {
         "path": "dataset_release/52/phone_mesh/Strawberry/Strawberry.glb",
-        "size_bytes": 4026620,
-        "sha256": "87ff587cdc65401d4f99cb41547bc7488e8c1058aaf9fb4eab734c13c49ee379"
+        "size_bytes": 2956432,
+        "sha256": "663b7b4ad910b767bcdd41d67664228824ef14e079fad644c8c2e77c46334a61"
       },
       {
         "path": "dataset_release/52/phone_mesh/Strawberry/Strawberry.mtl",
@@ -14091,48 +14092,48 @@
       },
       {
         "path": "dataset_release/52/phone_mesh/Strawberry/Strawberry.obj",
-        "size_bytes": 521687,
-        "sha256": "5b6afa7a2b61a27d2dfa42234a2b035d17a6adb5478a0cf8c56dc2e7038fcf81"
+        "size_bytes": 521621,
+        "sha256": "06bb70e0c104b324a8cc3f95a095e32658b33fe69d7b1cce3753f09d3393c856"
       },
       {
         "path": "dataset_release/52/phone_mesh/Strawberry/Strawberry_surface.ply",
         "size_bytes": 102385,
-        "sha256": "4017d0890245ab3ff9d205f7e585f6ce97ac9fbad8beb1ed7f37d1227031b80e"
+        "sha256": "6bccde8f90a5775aa057bed632df8d348d69e93ff12dfeca981abf6122690cf6"
       },
       {
         "path": "dataset_release/52/phone_mesh/Strawberry/genesis.json",
-        "size_bytes": 364,
-        "sha256": "212c25e4f3da1fa070b06653075e731e9345aee058639cc04895e39adf85d287"
+        "size_bytes": 362,
+        "sha256": "6f2f7bd162a0ee0e437f2034d321c94a2efa6db75993df621cb76449868d4a58"
       },
       {
         "path": "dataset_release/52/phone_mesh/Strawberry/info.json",
-        "size_bytes": 1262,
-        "sha256": "c1cd4dfb5e3bb8a6b00706acdadecd7810cbe5c201d790a07832cc8766cb9023"
+        "size_bytes": 1202,
+        "sha256": "7692c7f899b06f84d1df782f3f2b533975cc1cef264ec60c077ee42699e7446b"
       },
       {
         "path": "dataset_release/52/phone_mesh/Strawberry/normal.png",
-        "size_bytes": 1027422,
-        "sha256": "ae8b27681042a791280a508fc12195a01a83b81695ac30c1e96c90a914911e8e"
+        "size_bytes": 819709,
+        "sha256": "1e84398c0482b65eade7e120b383db6e8a0fba827fd981a9a2ba1b362a4f9b47"
       },
       {
         "path": "dataset_release/52/phone_mesh/Strawberry/object.json",
         "size_bytes": 169,
-        "sha256": "2f307d1fafecddb363fca6592e79ce1583669a60eb27c3fac6ce539aa68f6c25"
+        "sha256": "399a613e8442f3b2c77dc6ff1f541cd13703b7e89fd4f9a5a0e1054f35818d78"
       },
       {
         "path": "dataset_release/52/phone_mesh/Strawberry/physics.json",
-        "size_bytes": 11015,
-        "sha256": "5948cc3366d19b2231f6774b8c5f4b4f8d0e7284dce7c5d48eea517d8ee6d387"
+        "size_bytes": 11186,
+        "sha256": "a8386d692fa00b9ce508ac49c7a3c8f65621b017562312fb1353cf89f553a120"
       },
       {
         "path": "dataset_release/52/phone_mesh/Strawberry/skin.png",
-        "size_bytes": 3435073,
-        "sha256": "208239c196005f4e6a9aefaa9c4ea00be03e68b4a1b03e5d08c02c660b1be7fc"
+        "size_bytes": 2487799,
+        "sha256": "206d1a3599abaabc72bd78aef78fc0895327bf770cfca32149ee0b34c7f29a70"
       },
       {
         "path": "dataset_release/52/phone_mesh/Strawberry/surface.obj",
-        "size_bytes": 207073,
-        "sha256": "3fb4eb38ec48827965b688a0edc720514bf032a0d7038f9b883186407c17e7fa"
+        "size_bytes": 206964,
+        "sha256": "87bc94ea00f5ee73594b67498cf0bc770684deacef01b64ddc39b8577eeee1ce"
       },
       {
         "path": "dataset_release/52/phone_mesh/pear/genesis.json",

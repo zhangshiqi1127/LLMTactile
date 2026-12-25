@@ -97,6 +97,10 @@ def quality(root, cfg, results):
         "unobserved_body_uv_fraction" if surface else "nearest_filled_body_uv_fraction"
     ]["release"]
     warnings = []
+    if "axis_sources" in cfg:
+        warnings.append(
+            "实拍比例与原宽高明显不符，定标时已对调宽高。原始测量文件未改动。"
+        )
     if cfg["geometry"] == "guided":
         warnings.append(
             "辅助拟合。形状和视角有人工提示，三轴尺寸受输入约束，每组三帧共用粗标注。"
@@ -121,7 +125,12 @@ def quality(root, cfg, results):
         warnings.append("稀疏重建未通过，已退回光流估计。")
     if cal["alignment"] and cfg.get("camera_method") != "sfm":
         warnings.append("翻面角度由轮廓估计，两段交界处的纹理可能错位。")
-    if "tint_rgb" in cfg.get("appearance", {}):
+    style = cfg.get("appearance", {})
+    if "transparent_profile" in style:
+        warnings.append(
+            "透明壁和静态液面使用分层材质近似，不模拟折射、流动。贴图相关性不适用。"
+        )
+    elif "tint_rgb" in style:
         warnings.append(
             "使用指定纯色材质，避免烘焙背景。贴图相关性不反映透明材质的质量。"
         )
@@ -132,10 +141,9 @@ def quality(root, cfg, results):
         if cfg.get("mirror"):
             fill = "三维邻域或对称位置的颜色"
         warnings.append(f"约 {coverage:.1%} 的 UV 像素缺直接观测，已用{fill}填补。")
-    style = cfg.get("appearance", {})
     if style.get("relief"):
         warnings.append("法线贴图由明暗和色差近似推算。微小起伏只在着色时显示。")
-    if style.get("swatches") or style.get("wrap") or style.get("patches"):
+    if any(style.get(k) for k in ("swatches", "wrap", "patches", "layers")):
         warnings.append(
             "缺观测比例按原始多视角融合计算，未计入后续局部贴图或材质替换。"
         )
@@ -144,7 +152,7 @@ def quality(root, cfg, results):
             "展开贴图额外读取了原分辨率训练帧 " + "、".join(cfg["panel_frames"]) + "。"
         )
     opt = results["optimized"]["mean"]
-    if "tint_rgb" not in cfg.get("appearance", {}):
+    if not {"tint_rgb", "transparent_profile"} & style.keys():
         if opt["texture_ncc"] is None:
             warnings.append("部分视角没有足够的纹理变化，无法计算平均纹理相关性。")
         elif opt["texture_ncc"] < 0.35:
@@ -174,10 +182,12 @@ def quality(root, cfg, results):
             "training_views": len(cal["training_names"]),
             "held_out_frames": cfg["holdout"],
             "uv_unobserved" if surface else "uv_nearest_fill": coverage,
-            "texture_method": "tint"
+            "texture_method": "transparent_profile"
+            if "transparent_profile" in style
+            else "tint"
             if "tint_rgb" in cfg.get("appearance", {})
             else "layered"
-            if set(cfg.get("appearance", {})) & {"sheet", "shell", "zones"}
+            if set(cfg.get("appearance", {})) & {"sheet", "shell", "zones", "layers"}
             else "radial_fill"
             if cfg.get("radial_fill")
             else "surface"
