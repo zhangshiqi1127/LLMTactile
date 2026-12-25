@@ -142,6 +142,16 @@ def pleated_shell(spec):
                     + 0.32 * radius / np.max(path[:, 1])
                 )
             )
+        if "winding" in spec:
+            # Angular shear by deformed radius keeps the different returns offset.
+            # The shaft stays fixed. Use a smooth axial taper near the tie.
+            start, end, radians = spec["winding"]
+            if not start < end or abs(radians) > 2:
+                raise ValueError("请检查卷绕区间和角度")
+            u = np.clip((end - x) / (end - start), 0, 1)
+            u = u * u * (3 - 2 * u)
+            w = (radius - core).clip(0) / (np.max(path[:, 1]) - core)
+            twist += radians * u * w
         rings.append(
             np.c_[radius * np.cos(twist), radius * np.sin(twist), x + offset * edge]
         )
@@ -178,6 +188,9 @@ def compressed_seams(spec):
         or np.any(np.diff(section[:, 0]) <= 0)
     ):
         raise ValueError("截面依次为轴位置、半宽、半高、偏心、褶皱权重、压封权重")
+    seal_bend = spec.get("seal_bend", 1.0)
+    if not 0 <= seal_bend <= 2:
+        raise ValueError("封边弯曲系数应在零到二之间")
     n = spec.get("samples", 160)
     power = spec.get("power", 5)
     if type(n) is not int or not 32 <= n <= 512 or not 1.5 <= power <= 16:
@@ -187,6 +200,21 @@ def compressed_seams(spec):
     u, v = [np.sign(a) * np.where(abs(a) < 1e-10, 0, abs(a) ** 0.57) for a in (u, v)]
     radial = (abs(u) ** power + abs(v) ** power) ** (-1 / power)
     u, v = u * radial, v * radial
+    if "crimp" in spec:
+        # Resample by contour length. Power-law coordinates otherwise leave the
+        # broad face with too few samples to resolve the press marks.
+        pitch, amplitude = spec["crimp"]
+        if not 0 < amplitude < section[:, 2].min() or not pitch > 0:
+            raise ValueError("压纹深度需小于封口半厚度，节距需为正")
+        dense = np.arange(8193) * (2 * np.pi / 8192)
+        a, b = np.cos(dense), np.sin(dense)
+        scale = (abs(a) ** power + abs(b) ** power) ** (-1 / power)
+        arc = np.r_[0, np.hypot(np.diff(a * scale), np.diff(b * scale)).cumsum()]
+        uv = np.arange(n) * arc[-1] / n
+        u, v = [np.interp(uv, arc, q * scale) for q in (a, b)]
+        # Keep the last cap strips distinct in float32, even when du/dv at
+        # the corners approaches zero for a nearly rectangular section.
+        u = 0.94 * u + 0.06 * np.cos(t)
     rings = []
     for x, w, h, center, f, seal in section:
         s = x / abs(section[[0, -1], 0]).max()
@@ -201,7 +229,7 @@ def compressed_seams(spec):
             center
             + h * v
             + f * (bend + 0.75 * np.sin(12 * u + 9 * s) * np.cos(11 * u - 5 * s))
-            + seal * bend
+            + seal * seal_bend * bend
         )
         # Groove is a real recess on the back fold. It tapers out at the fins.
         hem = spec.get("hem")
@@ -216,8 +244,27 @@ def compressed_seams(spec):
             )
         # Rings stay transverse. End blades tilt at the tips as the seam wrinkles.
         xx = x + np.sign(x) * seal * spec.get("corner_extension", 0) * abs(u) ** 5
+        if "crimp" in spec:
+            # Paired dies emboss both faces, preserving the finite wall between them.
+            wave = np.cos(2 * np.pi * y / pitch)
+            z += seal * amplitude * v * (wave - 0.22 * np.cos(2 * np.pi * x / pitch))
+            xx += np.sign(x) * seal * amplitude * wave
         rings.append(np.c_[y, z, xx])
-    return _finish(rings, [[0, row[3], row[0]] for row in section[[0, -1]]])
+    m = _finish(rings, [[0, row[3], row[0]] for row in section[[0, -1]]])
+    if "crimp" in spec:
+        if n % 2:
+            raise ValueError("带压纹封边需要偶数个截面采样点")
+        # A fan across a corrugated lip cuts through the thin foil. Pair each
+        # front vertex with the one directly behind it and close the short strips.
+        i = np.arange(n // 2)
+        a, b = i, i + 1
+        c, d = (-b) % n, (-a) % n
+        cap = np.vstack([np.c_[a, b, c][:-1], np.c_[a, c, d][1:]])
+        m.faces = np.vstack(
+            [m.faces[: -2 * n], cap[:, ::-1], cap + (len(section) - 1) * n]
+        )
+        m.remove_unreferenced_vertices()
+    return m
 
 
 def rolled_strip(spec):

@@ -99,7 +99,7 @@ def raster(
 ):
     """Pixel center at (x+.5, y+.5). Interpolate with the camera's projection."""
     depth = np.full((height, width), 1e5, np.float32)
-    uvmap = np.zeros((height, width, 2), np.float32)
+    uvmap = np.zeros((height, width, uv.shape[1]), np.float32)
     for i in range(len(faces)):
         a, b, c = faces[i]
         x, y, d = projected[a]
@@ -144,7 +144,7 @@ def raster(
                         continue
                 depth[j, k] = z
                 if with_uv:
-                    for l in range(2):
+                    for l in range(uv.shape[1]):
                         uvmap[j, k, l] = factor * (
                             wa * uv[uv_tri[i, 0], l]
                             + wb * uv[uv_tri[i, 1], l]
@@ -176,6 +176,8 @@ def load_fit(params, key, tip, cfg):
         params[key + "_" + name] for name in ("vertices", "index", "tri", "uv")
     ]
     body = trimesh.Trimesh(v, index[tri], process=False)
+    if "cord" in params:
+        body.vertex_attributes["cord"] = params["cord"]
     if "part_id" in params:
         body.vertex_attributes["part_id"] = params["part_id"]
     return body, index, tri, uv, None

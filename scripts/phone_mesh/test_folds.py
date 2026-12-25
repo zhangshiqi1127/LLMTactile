@@ -118,3 +118,73 @@ def test_stamp_changes_shape_without_changing_extents():
         raised.vertices[np.linalg.norm(raised.vertices[:, :2], axis=1) < 0.03, 2].max()
         < 0.21
     )
+
+
+def test_fitted_cord_and_tag():
+    spec = {
+        "span": [26, 24, 17],
+        "samples": 84,
+        "solids": [{"center": [0, 0, 0], "radii": [7, 4, 4]}],
+        "cords": [
+            {
+                "path": [[-3, 0, 0], [-4, -6, 0], [0, -9, 0], [4, -6, 0], [3, 0, 0]],
+                "radius": 1.1,
+            }
+        ],
+    }
+    m = build(spec)
+    geometry_check(m, expected_handles=1)
+    weight = m.vertex_attributes["cord"]
+    assert weight.shape == (len(m.vertices),)
+    assert weight.min() == 0 and weight.max() == 1
+    spec["cords"][0]["radius"] = 0.01
+    with pytest.raises(ValueError, match="体素"):
+        build(spec)
+
+
+def test_cord_guide_rejects_invalid_material_and_path():
+    from guided import validate
+
+    spec = {
+        "span": [20, 20, 20],
+        "samples": 80,
+        "solids": [{"center": [0, 0, 0], "radii": [2, 2, 2]}],
+        "cords": [{"path": [[0, 0, 0], [1e6, 0, 0]], "radius": 1}],
+    }
+    with pytest.raises(ValueError, match="cord_rgb"):
+        validate({"template": spec}, 0)
+    with pytest.raises(ValueError, match="超出建模范围"):
+        build(spec)
+
+
+def test_crimp_thin_end_closes_in_metres():
+    end = [4, 0.15, 0.3, 0, 1]
+    spec = {
+        "samples": 188,
+        "sections": [[-10, *end], [0, 4, 2, 0, 0, 0], [10, *end]],
+        "bend": 0.25,
+        "crimp": [0.7, 0.065],
+        "seal_bend": 0.5,
+        "corner_extension": 0.4,
+    }
+    m = compressed_seams(spec)
+    m.vertices = (m.vertices * 0.001).astype("f")
+    geometry_check(m, expected_handles=0)
+    assert m.area_faces.min() > 1e-15
+    with pytest.raises(ValueError):
+        compressed_seams(dict(spec, samples=187))
+
+
+def test_winding_preserves_central_shaft():
+    spec = {
+        "folds": 6,
+        "samples": 96,
+        "path": [[-6, 1], [4, 1], [4, 2], [-5, 2], [-5, 2.4], [5, 2.4]],
+        "core": 1,
+        "warp": [[-6, 0.06, 0, 0, 0], [5, 0.06, 0, 0, 0]],
+    }
+    old = pleated_shell(spec)
+    new = pleated_shell(dict(spec, winding=[-5, 3, 0.48]))
+    geometry_check(new, expected_handles=0)
+    np.testing.assert_allclose(old.vertices[:96], new.vertices[:96], atol=1e-8)
+    assert not np.allclose(old.vertices, new.vertices)

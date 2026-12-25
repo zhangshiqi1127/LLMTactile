@@ -341,6 +341,16 @@ def continuous(work, cams, cfg, data, width):
         thread = weave(p, n, settings["weave"])
         alpha = 255 * thread
         atlas[valid] *= 0.9 + 0.13 * thread[:, None]
+    if "cord" in data[0].vertex_attributes:
+        from layer_color import attribute_grid
+
+        w = ease(attribute_grid(data, valid, data[0].vertex_attributes["cord"]))
+        albedo = np.array(settings["cord_rgb"], "f")
+        if albedo.shape != (3,) or not ((albedo >= 0) & (albedo <= 255)).all():
+            raise ValueError("请给绳线指定三个有效的颜色分量")
+        atlas[valid] += w[:, None] * (albedo - atlas[valid])
+        if alpha is not None:
+            alpha += (255 - alpha) * w
     nearest = distance_transform_edt(
         ~valid, return_distances=False, return_indices=True
     )

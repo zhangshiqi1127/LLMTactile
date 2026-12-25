@@ -9,8 +9,8 @@ from PIL import Image, ImageDraw, ImageFont
 
 HERE = Path(__file__).resolve().parent
 CASES = [
-    ("bath_sponge", "浴花", 1, 0, "沿主体中部纵切。折片交叠处相连，片间留空。"),
-    ("folding_umbrella", "折叠伞", 0, 55, "从握柄侧横切。伞轴外有多圈回折布层。"),
+    ("bath_sponge", "浴花", 2, -9, "横切网纱与挂绳。下方两个小圆是挂绳的截面。"),
+    ("folding_umbrella", "折叠伞", 0, -119, "从伞布末端横切。回折布层沿伞轴卷绕。"),
     ("folding_umbrella", "折叠伞", 1, 0, "沿长轴纵切。可见收紧带和布层的回折位置。"),
     (
         "sunflower_ornament",
@@ -20,7 +20,7 @@ CASES = [
         "沿盆中心纵切。盆口、底圈和两片拱叶单独成形。",
     ),
     ("wet_wipe", "湿巾", 1, 0, "穿过包装中心。两端逐渐压薄，保留封边。"),
-    ("trash_bag", "垃圾袋卷", 0, 0, "从卷体中间横切。多层薄膜合并成连续螺旋带。"),
+    ("clip", "夹子", 2, 6, "横切钳口和金属弹簧。弹簧与夹臂之间保留间隙。"),
 ]
 
 

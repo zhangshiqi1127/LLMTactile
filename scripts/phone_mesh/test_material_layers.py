@@ -111,3 +111,49 @@ def test_obvious_axis_reversal_only():
     assert match_width_height(ambiguous, guide) == ambiguous
     wrong = {"width_mm": 98, "height_mm": 62}
     assert match_width_height(wrong, guide) == wrong
+
+
+def test_projected_labels_are_not_mirrored():
+    from material_layers import panel_axes
+
+    row = {"normal": [[0, 0, 1], 0.1, 0.5], "axes": [[0, 1, 0], [-1, 0, 0]]}
+    np.testing.assert_equal(panel_axes(row), [[0, -1, 0], [-1, 0, 0]])
+    np.testing.assert_equal(panel_axes(dict(row, flip_axis=1)), [[0, 1, 0], [1, 0, 0]])
+    np.testing.assert_equal(panel_axes(dict(row, allow_reflection=True)), row["axes"])
+    np.testing.assert_equal(
+        panel_axes(dict(row, basis=np.diag([1, -1, 1]))), row["axes"]
+    )
+
+
+def test_coaxial_core():
+    q = np.array([[0, 0.3, 0.5], [0.8, 0, 0.75], [0, 0, -0.46]])
+    rgb = np.zeros((3, 3), "f")
+    project_layers(
+        None,
+        [{"cylinder": [0, 0.4], "rgba": [80, 125, 50, 255]}],
+        q,
+        q,
+        np.full(3, 2),
+        rgb,
+    )
+    np.testing.assert_allclose(rgb, [[80, 125, 50], [0, 0, 0], [80, 125, 50]])
+
+
+def test_translucent_renderer_retains_rear_wall():
+    from evaluate import studio_camera
+    from registration import Camera
+
+    # Front red sheet, blue rear sheet viewed on the same ray.
+    xyz = np.array([[0.0, 0, 1], [0, 5, 1], [5, 0, 1]])
+    m = trimesh.Trimesh(
+        np.vstack([xyz, xyz * 2]), [[0, 1, 2], [3, 5, 4]], process=False
+    )
+    uv = np.repeat([[0.25, 0.5], [0.75, 0.5]], 3, 0)
+    camera = Camera("p1", np.eye(3), np.eye(3), np.zeros(3))
+    tex = np.array([[[220, 0, 0, 100], [0, 0, 200, 180]]], np.uint8)
+    data = (m, None, m.faces, uv, None)
+    tinted = studio_camera(data, tex, camera, 5)
+    tex[0, 1, :3] = 0
+    clear = studio_camera(data, tex, camera, 5)
+    assert int(tinted[0, 0, 2]) - int(clear[0, 0, 2]) > 60
+    np.testing.assert_equal(tinted[4, 4], [244, 244, 240])

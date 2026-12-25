@@ -451,6 +451,7 @@ def reconstruct_guided(inputs, work, cfg, guide):
         cfg["measurements"] = measured
     body, size = prior(guide, measured)
     part_id = body.vertex_attributes.get("part_id")
+    cord = body.vertex_attributes.get("cord")
     (work / "rgb").mkdir()
     (work / "masks").mkdir()
     masks = {}
@@ -558,6 +559,8 @@ def reconstruct_guided(inputs, work, cfg, guide):
     atlas = uv_chart(direct, "direct")
     atlas.update({k.replace("direct", "optimized"): v for k, v in atlas.items()})
     atlas["optimized_vertices"] = optimized.vertices
+    if cord is not None:
+        atlas["cord"] = cord
     if part_id is not None:
         atlas["part_id"] = part_id
         cfg["part_count"] = len(guide["parts"])
@@ -649,6 +652,12 @@ def validate(guide, photo_count):
         raise ValueError("fixed_shape 应为布尔值")
     if sum(bool(guide.get(k)) for k in ("sections", "parts", "template")) != 1:
         raise ValueError("请选择一种形状提示，sections、parts 或 template")
+    if guide.get("template", {}).get("cords"):
+        if guide.get("sculpt"):
+            raise ValueError("细绳材质需要保留原始顶点")
+        rgb = np.asarray(guide.get("appearance", {}).get("cord_rgb"), float)
+        if rgb.shape != (3,) or not ((rgb >= 0) & (rgb <= 255)).all():
+            raise ValueError("请在 appearance.cord_rgb 指定三个 0 至 255 的绳线颜色分量")
     if guide.get("axis", "z") not in ("z", "x") or not 0 < guide.get("flex", 1) <= 10:
         raise ValueError("请检查轴方向及形变权重")
     if not set(guide.get("mirror", [])) <= {0, 1, 2}:

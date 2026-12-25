@@ -8,7 +8,9 @@ import shutil
 import statistics
 import sys
 import zipfile
+from concurrent.futures import ProcessPoolExecutor
 from pathlib import Path
+from tempfile import TemporaryDirectory
 
 import numpy as np
 import trimesh
@@ -155,6 +157,20 @@ def estimate(src, spec, groups, ref):
     }
 
 
+def render_preview(job):
+    """用同一光照从发布的 GLB 生成六视图，避免混用各轮缓存。"""
+    from comparison import visual
+    from report import preview
+
+    src, dest = job
+    data, tex, style = visual(dest, dest.name, read(dest / "info.json"))
+    with TemporaryDirectory() as tmp:
+        preview(Path(tmp), read(src / "config.json") | {"appearance": style}, data, tex)
+        with Image.open(Path(tmp) / "preview.jpg") as img:
+            img.thumbnail((960, 640), Image.Resampling.LANCZOS)
+            img.save(dest / "preview.jpg", quality=92)
+
+
 def build(source):
     recipe = read(HERE / "sources.json")
     ref = references()
@@ -179,9 +195,6 @@ def build(source):
             shutil.copyfile(src / "asset" / (name + ext), dest / (name + ext))
         for rel in ("object.json", "reconstruction.json", "asset/info.json"):
             shutil.copyfile(src / rel, dest / Path(rel).name)
-        with Image.open(src / "preview.jpg") as img:
-            img.thumbnail((960, 640), Image.Resampling.LANCZOS)
-            img.save(dest / "preview.jpg", quality=92)
         phys["visual_sha256"] = digest(dest / (name + ".glb"))
         save(dest / "physics.json", phys)
         save(dest / "genesis.json", phys["genesis"])
@@ -241,6 +254,9 @@ def build(source):
                 "warnings": result["warnings"] + phys["notes"],
             }
         )
+    jobs = [(source / r["version"], HERE / r["name"]) for r in entries]
+    with ProcessPoolExecutor(max_workers=4) as pool:
+        list(pool.map(render_preview, jobs))
     with (HERE / "parameters.csv").open("w", encoding="utf-8-sig", newline="") as fp:
         writer = csv.DictWriter(fp, fieldnames=list(table[0]), lineterminator="\n")
         writer.writeheader()
@@ -281,7 +297,7 @@ def page(dest, items, local, compare=False):
     if compare:
         template = template.replace(
             '<nav><a href="sections.png">',
-            '<nav><a href="compare.html#bath_sponge/p4">实拍与新旧外观</a><a href="sections.png">',
+            '<nav><a href="compare.html#bath_sponge/p1">实拍与新旧外观</a><a href="sections.png">',
         )
     (dest / "index.html").write_text(
         template.replace("__CARDS__", "".join(cards)).replace(
@@ -315,7 +331,6 @@ def portable(source, target, previous=None):
                 shutil.copyfile(p, out / p.name)
         for rel in (
             "viewer.html",
-            "preview.jpg",
             "comparison.jpg",
             "photos.jpg",
             "quality.json",
@@ -327,7 +342,7 @@ def portable(source, target, previous=None):
 
         write_comparison(source, previous, target, data["objects"])
     page(target, data["objects"], True, compare=bool(previous))
-    verify(target)
+    verify(target, with_obj=True)
     archive = target.with_suffix(".zip")
     with zipfile.ZipFile(
         archive, "x", compression=zipfile.ZIP_DEFLATED, compresslevel=3
@@ -341,7 +356,7 @@ def portable(source, target, previous=None):
     print(archive)
 
 
-def verify(base):
+def verify(base, with_obj=False):
     data = read(base / "manifest.json")
     specs = read(base / "sources.json")["items"]
     entries = {r["name"]: r for r in data["objects"]}
@@ -376,7 +391,22 @@ def verify(base):
         # Validate geometry from disk in metres, before unit conversions.
         raw = trimesh.Trimesh(vis.vertices, vis.faces, process=False)
         raw.merge_vertices(digits_vertex=10)
-        for model in (mesh, raw):
+        models = [mesh, raw]
+        if with_obj:
+            other = trimesh.load(
+                loc / f"{name}.obj", process=False, force="mesh", skip_materials=True
+            )
+            obj_mesh = trimesh.Trimesh(other.vertices, other.faces, process=False)
+            obj_mesh.merge_vertices(digits_vertex=10)
+            np.testing.assert_allclose(obj_mesh.bounds, mesh.bounds, atol=1e-7)
+            np.testing.assert_allclose(obj_mesh.volume, mesh.volume, rtol=1e-5)
+            models.append(obj_mesh)
+            with Image.open(loc / "skin.png") as tex:
+                np.testing.assert_array_equal(
+                    np.asarray(tex.convert("RGB")),
+                    np.asarray(vis.visual.material.baseColorTexture)[:, :, :3],
+                )
+        for model in models:
             if (
                 geometry_check(model, expected_handles=meta.get("expected_handles", 0))
                 != row["mesh"]

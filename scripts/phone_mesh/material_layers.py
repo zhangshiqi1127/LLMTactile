@@ -7,12 +7,27 @@ from surface_color import ease
 from wrap_texture import panel_map, remap
 
 
+def panel_axes(row):
+    """Correct a reflected camera basis. Pixel y points down, hence u × v points in."""
+    axes = np.asarray(row["axes"], float)
+    if "normal" in row and not row.get("allow_reflection", False):
+        world = axes @ np.asarray(row.get("basis", np.eye(3)))
+        if np.cross(*world) @ row["normal"][0] > 0:
+            # Preserve the image vertical by default. Some bottom panels use
+            # the long edge as the horizontal reference instead.
+            axes = axes.copy()
+            axes[row.get("flip_axis", 0)] *= -1
+    return axes
+
+
 def validate_layers(layers, views):
     for row in layers:
         if row.get("view") is not None:
             if row["view"] not in views:
                 raise ValueError("局部贴图需要已登记的训练视角")
             panel_map(row["corners"])
+            if row.get("flip_axis", 0) not in (0, 1):
+                raise ValueError("镜像修正只能选择水平或垂直轴")
             if "grain" not in row:
                 axes = np.asarray(row.get("axes"), float)
                 if (
@@ -79,6 +94,15 @@ def project_layers(work, rows, p, n, extent, colors, alpha=None):
             weight *= ease(
                 (1 - np.linalg.norm((q - center) / radii, axis=1)) / max(feather, 1e-6)
             )
+        if "cylinder" in row:
+            inner, outer = row["cylinder"]
+            if not 0 <= inner < outer:
+                raise ValueError("同轴材质分区需要递增的非负半径")
+            radius = np.linalg.norm(local[:, :2], axis=1)
+            gap = outer - radius
+            if inner:
+                gap = np.minimum(gap, radius - inner)
+            weight *= ease(0.5 + gap / max(feather, 1e-6))
         if "ring" in row:
             center, radius, band = row["ring"]
             delta = (q - center) * extent / 2
@@ -110,8 +134,8 @@ def project_layers(work, rows, p, n, extent, colors, alpha=None):
                     value[:] = np.median(patch, axis=(0, 1))
                 value += grain(patch, p[use], n[use], frequency)[:, None] * contrast
             else:
-                uv = ((local[use] - low) / (high - low) - 0.5) @ np.array(
-                    row["axes"], "f"
+                uv = ((local[use] - low) / (high - low) - 0.5) @ panel_axes(row).astype(
+                    "f"
                 ).T + 0.5
                 xy = cv2.perspectiveTransform(uv.clip(0, 1).reshape(-1, 1, 2), hom)[
                     :, 0

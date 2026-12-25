@@ -20,10 +20,13 @@ def visual(folder, name, units):
     mesh = trimesh.load(folder / (name + ".glb"), force="mesh", process=False)
     # Each release is centred on the box in metres. Project both through the
     # same current camera, independent of their original fitting scales.
+    # UV seams duplicate vertices. Preserve the exported smooth normals.
+    normals = mesh.vertex_normals[:, [0, 2, 1]] * [1, -1, 1]
     mesh.vertices = (
         mesh.vertices[:, [0, 2, 1]] * [1, -1, 1] / units["metres_per_fit_unit"]
         + units["center_in_fit_coordinates"]
     )
+    mesh.vertex_normals = normals
     uv = mesh.visual.uv.copy()
     uv[:, 1] = 1 - uv[:, 1]
     tex = np.asarray(mesh.visual.material.baseColorTexture)
@@ -73,7 +76,12 @@ def write_comparison(source, previous, target, rows):
         primary = next((f"p{v['photo']}" for v in views if "photo" in v), keys[0])
         entries.append(
             {k: r[k] for k in ("name", "label", "notes")}
-            | {"keys": keys, "first": primary if primary in keys else keys[0]}
+            | {
+                "keys": keys,
+                "first": primary if primary in keys else keys[0],
+                "changed": read(previous / r["name"] / "physics.json")["visual_sha256"]
+                != read(target / r["name"] / "physics.json")["visual_sha256"],
+            }
         )
     content = json.dumps(entries, ensure_ascii=False).replace("<", "\\u003c")
     (target / "compare.html").write_text(

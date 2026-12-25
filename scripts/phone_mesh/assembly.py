@@ -63,6 +63,11 @@ def field_part(pts, part):
     radii = np.asarray(part["radii"], "f")
     if radii.shape != (3,) or radii.min() <= 0:
         raise ValueError("半轴应为三个正数")
+    if "bow" in part:
+        # Translation of each slice, e.g. curved stalks, zero at both ends.
+        offset = (1 - (z / radii[2]) ** 2).clip(0, 1)
+        x, y = x - offset * part["bow"][0], y - offset * part["bow"][1]
+        pts = x, y, z
     if "blade" in part:
         # Asymmetric pointed leaves with an arched midrib. The deformation
         # vanishes before the root, which remains joined to the stem.
@@ -72,6 +77,11 @@ def field_part(pts, part):
         if not 0 <= taper <= 0.8:
             raise ValueError("叶尖收缩量应在 0 到 0.8 之间")
         mid = camber * (1 - u * u) - ridge * v * v
+        if "veins" in part:
+            count, scale = part["veins"]
+            mid += (
+                scale * np.cos(count * np.pi * (u - 0.47 * abs(v))) * (1 - u**2).clip(0)
+            )
         return (
             np.sqrt(
                 u * u + (v / (1 - taper * u).clip(0.25)) ** 2 + ((z - mid) / c) ** 2
@@ -100,12 +110,62 @@ def field_part(pts, part):
         if period <= 0:
             raise ValueError("波纹周期应为正")
         z = z - amplitude * np.sin(x / period + phase) * np.cos(y / period)
+    if "ribs" in part:
+        period, height = part["ribs"]
+        if not period > 0 or not 0 < height < radii[1] / 2:
+            raise ValueError("起伏间隔或幅度无效")
+        y = y / (
+            1 + height / radii[1] * np.cos((x + 0.022 * z * z) * 2 * np.pi / period)
+        )
+        pts = x, y, z
     p = part.get("power", 2)
     if p < 1:
         raise ValueError("超椭球指数应至少为 1")
     return (sum(abs(q / a) ** p for q, a in zip(pts, radii)) ** (1 / p) - 1) * min(
         radii
     )
+
+
+def sweep_cord(field, axes, step, cord):
+    """Join a round cord to an assembly before surface extraction. Chord-length spline."""
+    from scipy.interpolate import CubicSpline
+    from scipy.spatial import cKDTree
+
+    p = np.asarray(cord.get("path"), float)
+    r = cord.get("radius")
+    if (
+        p.ndim != 2
+        or p.shape[1] != 3
+        or len(p) < 2
+        or not np.isfinite(p).all()
+        or not isinstance(r, (int, float))
+        or not step * 1.5 <= r < max(field.shape) * step / 2
+    ):
+        raise ValueError("绳线需要至少两个三维控制点，半径至少为 1.5 个体素")
+    if any(p[:, i].min() < a[0] or p[:, i].max() > a[-1] for i, a in enumerate(axes)):
+        raise ValueError("绳线超出建模范围")
+    t = np.r_[0, np.cumsum(np.linalg.norm(np.diff(p, axis=0), axis=1))]
+    if np.any(np.diff(t) <= 0):
+        raise ValueError("绳线相邻控制点不能重合")
+    curve = CubicSpline(t, p, bc_type="natural")
+    path = curve(np.linspace(0, t[-1], int(np.ceil(3 * t[-1] / step)) + 1))
+    tree = cKDTree(path)
+    origin = np.array([a[0] for a in axes])
+    grid = (path - origin) / step
+    if np.any(grid.min(0) <= r / step + 1) or np.any(
+        grid.max(0) >= np.array(field.shape) - 2 - r / step
+    ):
+        raise ValueError("绳线超出建模范围")
+    # Rasterize only short sections of the sweep instead of a large dense volume.
+    for group in np.array_split(path, 1 + len(path) // 48):
+        lo, hi = (group.min(0) - origin - r) / step, (group.max(0) - origin + r) / step
+        slices = tuple(slice(max(0, int(a) - 3), int(b) + 5) for a, b in zip(lo, hi))
+        pts = np.stack(
+            np.meshgrid(*[a[s] for a, s in zip(axes, slices)], indexing="ij"), -1
+        )
+        dist = tree.query(pts)[0] - r
+        np.minimum(field[slices], dist, out=field[slices])
+    return lambda v: tree.query(v)[0] - r
 
 
 def build(spec):
@@ -141,6 +201,12 @@ def build(spec):
             if "blade" in part:
                 rad[2] += sum(abs(v) for v in part["blade"][:2])
                 rad[1] *= 1 + part["blade"][2]
+            if "ribs" in part:
+                rad[1] += abs(part["ribs"][1])
+            if "bow" in part:
+                rad[:2] += np.abs(part["bow"])
+            if "veins" in part:
+                rad[2] += abs(part["veins"][1])
             if "wave" in part:
                 rad[2] += abs(part["wave"][0])
         blend = part.get("blend", 0)
@@ -183,6 +249,18 @@ def build(spec):
                 np.maximum(field[sl], -block, out=field[sl])
             else:
                 merge(field[sl], block, blend)
+    tags = [sweep_cord(field, axes, step, c) for c in spec.get("cords", [])]
+
+    def tag_material(mesh):
+        if tags:
+            v = mesh.vertices * step + [a[0] for a in axes]
+            dist = np.minimum.reduce([fn(v) for fn in tags])
+            weight = (1.4 - dist / step).clip(0, 1)
+            if not weight.any():
+                raise ValueError("细绳未保留在主体网格上")
+            mesh.vertex_attributes["cord"] = weight
+        return mesh
+
     if any((np.take(field, [0, -1], axis=i) <= 0).any() for i in range(3)):
         raise ValueError("组合件超出建模范围")
     if not (field < 0).any():
@@ -222,7 +300,7 @@ def build(spec):
     if m.volume < 0:
         m.invert()
     if spec.get("exterior_only"):
-        m = simplify_walls(m, spec.get("triangles", 115000))
+        m = tag_material(simplify_walls(m, spec.get("triangles", 115000)))
         if "envelope" in spec:
             # Fit a rounded outline with a monotone radial map. Clipping
             # directly to the envelope would pinch the outer folds shut.
@@ -259,7 +337,7 @@ def build(spec):
                 geometry_check(model, allow_handles=True)
             except ValueError:
                 continue
-            return model
+            return tag_material(model)
     # Coplanar triangles from a flat tool handle can collapse to slivers under
     # unconstrained quadric minimisation. Keep one of the original endpoints.
     import pymeshlab
@@ -280,7 +358,7 @@ def build(spec):
     mesh = ms.current_mesh()
     result = trimesh.Trimesh(mesh.vertex_matrix(), mesh.face_matrix(), process=False)
     geometry_check(result, allow_handles=True)
-    return result
+    return tag_material(result)
 
 
 def simplify_walls(m, target):
