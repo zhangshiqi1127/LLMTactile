@@ -41,6 +41,16 @@ def load(folder, name):
                 info["material"]["opacity"],
                 atol=1 / 255.0,
             )
+    # Validate the actual float32 coordinates before fitting-space rescaling.
+    # Scaling can mask a coplanarity problem on a thin bevel.
+    native = trimesh.Trimesh(glb.vertices, glb.faces, process=False)
+    native.merge_vertices(digits_vertex=10)
+    assert (
+        geometry_check(
+            native, info.get("representation") == "hull", info.get("expected_handles")
+        )
+        == info["geometry"]
+    )
     # Undo export orientation and convert from physical units back to the
     # unit-radius SfM coordinates used by the fixed validation cameras.
     v = glb.vertices[:, [0, 2, 1]] * [1, -1, 1]
@@ -160,13 +170,14 @@ def verify(root):
             assert np.isfinite(m.visual.uv).all()
             np.testing.assert_array_equal(tex, np.asarray(m.visual.material.image))
             m.merge_vertices(merge_tex=True, merge_norm=True)
-        assert m.is_volume and m.body_count == 1
+        info = json.loads((root / "asset/info.json").read_text())
         assert (
-            m.euler_number
-            == json.loads((root / "asset/info.json").read_text())["geometry"]["euler"]
+            geometry_check(
+                m, info.get("representation") == "hull", info.get("expected_handles")
+            )
+            == info["geometry"]
         )
         if "measurements" in cfg:
-            info = json.loads((root / "asset/info.json").read_text())
             np.testing.assert_allclose(m.extents * 1000, info["xyz_mm"], atol=0.0001)
             if cfg.get("axis_dimensions"):
                 for dimension in ("width_mm", "height_mm", "depth_mm"):

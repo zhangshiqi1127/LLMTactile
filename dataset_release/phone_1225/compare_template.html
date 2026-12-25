@@ -1,0 +1,50 @@
+<!doctype html>
+<html lang="zh-CN"><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>实拍与新旧外观</title>
+<style>
+*{box-sizing:border-box}body{margin:0;background:#f1f2ed;color:#182e2c;font:16px/1.65 system-ui,sans-serif}main{max-width:1680px;margin:auto;padding:34px 4vw}
+a{color:#125a52;text-underline-offset:4px}nav,header,.controls{display:flex;align-items:center;flex-wrap:wrap;gap:14px}header{justify-content:space-between;margin-bottom:24px}h1{font-size:clamp(23px,3vw,36px);margin:6px 0}
+button,select{background:white;color:inherit;font:inherit;border-radius:7px;border:1px solid #c2cdc8;padding:7px 13px;cursor:pointer}button[aria-pressed=true]{background:#10584f;color:white}.controls{gap:7px}
+.grid{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:15px;margin:20px 0}
+figure{margin:0;background:white;border-radius:12px;overflow:hidden}img{display:block;width:100%;height:auto;aspect-ratio:1}
+figcaption{padding:12px 18px;font-weight:600}figure:last-child figcaption{color:#006958}p{color:#51665e;margin:10px 0}
+@media(max-width:750px){.grid{grid-template-columns:repeat(2,1fr);gap:6px}figure:first-child{grid-column:1/-1;display:grid;justify-items:center}figure:first-child img{max-width:320px}main{padding:14px 3vw}.controls{gap:5px}button,select{padding:6px 9px}nav{font-size:14px}}
+</style>
+<main>
+<header><h1>实拍与新旧外观</h1><nav><a href="index.html">全部资产</a><a href="sections.png">新旧剖面</a><a id="rotate">旋转本轮模型</a></nav></header>
+<div class="controls"><button id="prev" aria-label="上一件">←</button><select aria-label="选择物体"></select><button id="next" aria-label="下一件">→</button>　实拍视角 <div id="angles" class="controls"></div></div>
+<div class="grid">
+<figure><figcaption>手机实拍</figcaption><img alt="拍摄照片"></figure>
+<figure><figcaption>上一版</figcaption><img alt="旧网格渲染"></figure>
+<figure><figcaption>本轮</figcaption><img alt="新网格渲染"></figure>
+</div>
+<strong id="notes"></strong>
+<p>两版使用本轮估计的相机和相同光照，照片按同一窗口裁切。相机姿态有误差，透明材质只近似透光效果。可点图放大，用左右键切换物体。</p>
+</main>
+<script>
+const items=__ENTRIES__,get=q=>document.querySelector(q),menu=get('select');
+items.forEach(({name,label},i)=>menu.add(new Option(String(i+1).padStart(2,'0')+'　'+label,name)));
+function change(delta){location.hash=items[(menu.selectedIndex+delta+items.length)%items.length].name}
+function render(){
+ const [name,photo]=location.hash.slice(1).split('/');
+ const obj=items.find(r=>r.name===name)||items[0];
+ menu.value=obj.name; get('#rotate').href=obj.name+'/viewer.html'; get('#notes').textContent=obj.notes;
+ const nav=get('#angles');nav.replaceChildren();
+ function show(key){
+   for(const b of nav.children)b.setAttribute('aria-pressed',b.value===key);
+   document.querySelectorAll('figure img').forEach((img,i)=>{
+     img.src=obj.name+'/'+key+'_'+['photo','before','after'][i]+'.jpg';
+     img.style.cursor='zoom-in';img.onclick=()=>window.open(img.src,'_blank','noopener');
+   });
+ }
+ for(const k of obj.keys){
+   const b=document.createElement('button');b.value=k;b.textContent=k.slice(1);
+   b.onclick=()=>location.hash=obj.name+'/'+k;nav.append(b);
+ }
+ show(obj.keys.includes(photo)?photo:obj.first);
+}
+get('#prev').onclick=()=>change(-1);get('#next').onclick=()=>change(1);
+menu.onchange=()=>location.hash=menu.value;window.onhashchange=render;
+window.onkeydown=e=>{if(e.target===menu)return;if(e.key==='ArrowLeft')change(-1);if(e.key==='ArrowRight')change(1)};
+render();
+</script></html>

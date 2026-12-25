@@ -110,6 +110,11 @@ def studio(data, tex, azimuth, elevation, side=512, clay=False, material=None):
     # Keep every studio view in frame as the fitted axes change.
     radius = np.linalg.norm(data[0].vertices, axis=1).max()
     cam.K[:2, :2] /= max(1.0, radius / 1.045)
+    return studio_camera(data, tex, cam, side, clay, material)
+
+
+def studio_camera(data, tex, cam, side, clay=False, material=None):
+    """Render an existing calibrated camera without changing its framing."""
     material = material or {}
     cutout = tex[:, :, 3] >= 0.46 * 255 if "weave" in material and not clay else None
     depth, uv = project_mesh(data, cam, side, side, True, cutout)

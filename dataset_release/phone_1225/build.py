@@ -19,6 +19,7 @@ ROOT = HERE.parents[1]
 BASE = HERE.parent / "52"
 sys.path[:0] = [str(ROOT), str(ROOT / "scripts/phone_mesh")]
 from batch import inspect
+from export import geometry_check
 from fill import filled_inertia, split_inertia
 
 from scripts.phone_physics.assets import digest, geometry, simulator
@@ -256,13 +257,15 @@ def build(source):
     page(HERE, entries, False)
 
 
-def page(dest, items, local):
+def page(dest, items, local, compare=False):
     cards = []
     for j, r in enumerate(items, 1):
         name = r["name"]
         paths = r["paths"]
         link = f"{name}/viewer.html" if local else f"{name}/preview.jpg"
         extra = f'<a href="{name}/{name}.obj">OBJ</a>' if local else ""
+        if compare:
+            extra += f'<a href="compare.html#{name}">新旧对照</a>'
         quality = r["silhouette_iou"]
         weak = ' class="weak"' if quality < 0.85 else ""
         status = "沿用旧样品" if r["mu_kind"] == "previous_specimen" else "类比初值"
@@ -275,6 +278,11 @@ def page(dest, items, local):
         <nav><a href="{link}">{"旋转与对照" if local else "六视图"}</a><a href="{paths["glb"]}">GLB</a>{extra}<a href="{paths["ply"]}">PLY</a><a href="{paths["physics"]}">参数</a></nav>
         <details><summary>建模说明</summary>{html.escape(r["notes"])}<p>{html.escape(" ".join(r["warnings"][1:]))}</p></details></section></article>""")
     template = (HERE / "template.html").read_text()
+    if compare:
+        template = template.replace(
+            '<nav><a href="sections.png">',
+            '<nav><a href="compare.html#bath_sponge/p4">实拍与新旧外观</a><a href="sections.png">',
+        )
     (dest / "index.html").write_text(
         template.replace("__CARDS__", "".join(cards)).replace(
             "__COUNT__", str(len(cards))
@@ -282,7 +290,7 @@ def page(dest, items, local):
     )
 
 
-def portable(source, target):
+def portable(source, target, previous=None):
     data = read(HERE / "manifest.json")
     target.mkdir(exist_ok=False, parents=True)
     for f in (
@@ -314,7 +322,11 @@ def portable(source, target):
             "benchmark/metrics.json",
         ):
             shutil.copyfile(src / rel, out / Path(rel).name)
-    page(target, data["objects"], True)
+    if previous:
+        from comparison import write_comparison
+
+        write_comparison(source, previous, target, data["objects"])
+    page(target, data["objects"], True, compare=bool(previous))
     verify(target)
     archive = target.with_suffix(".zip")
     with zipfile.ZipFile(
@@ -361,6 +373,15 @@ def verify(base):
         vis = trimesh.load(glb, process=False, force="mesh")
         meta = read(loc / "info.json")
         mass = row["mass_g"] / 1000
+        # Validate geometry from disk in metres, before unit conversions.
+        raw = trimesh.Trimesh(vis.vertices, vis.faces, process=False)
+        raw.merge_vertices(digits_vertex=10)
+        for model in (mesh, raw):
+            if (
+                geometry_check(model, expected_handles=meta.get("expected_handles", 0))
+                != row["mesh"]
+            ):
+                raise ValueError(name + " 发布网格几何和记录不一致")
         if not (
             digest(ply) == phys["mesh"]["sha256"]
             and digest(glb) == phys["visual_sha256"]
@@ -452,9 +473,14 @@ if __name__ == "__main__":
         "--source", type=Path, help="各版本目录的父目录。省略时只验证已发布文件。"
     )
     ap.add_argument("--portable", type=Path, help="新建本地完整目录和 ZIP")
+    ap.add_argument(
+        "--previous", type=Path, help="上一版目录，仅为本地离线包生成同视角对照"
+    )
     args = ap.parse_args()
     if args.source:
         build(args.source)
     verify(HERE)
     if args.portable:
-        portable(args.source or ROOT / "outputs/phone_mesh", args.portable)
+        portable(
+            args.source or ROOT / "outputs/phone_mesh", args.portable, args.previous
+        )
