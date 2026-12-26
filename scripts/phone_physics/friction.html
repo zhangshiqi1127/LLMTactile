@@ -19,7 +19,8 @@ tr>*:first-child{text-align:left}tbody tr[data-i]{cursor:pointer}tr[data-i]:hove
 <main>
 <header><h1>指腹摩擦实验 <small id="set"></small></h1><small>离线复核　·　不写回仿真资产</small></header>
 <p>表中数值是滑动候选段的触觉力比。指腹真实法向和接触点滑移尚未独立标定，静摩擦系数留空。</p>
-<section><h2>各物体的食指结果</h2><p>点选物体查看画面。每组从回零后开始，到下一次回零结束。先看有多少组在两次回零之间匹配到往返，再看整条记录的对照。</p>
+<section id="slidingBlock" hidden><h2>食指滑动估计</h2><p>下表对应 sliding.json，按整次接触分组。单组和弱换向只供初始化。点击记录可在下方查看视频和波形。</p><div class="scroll" id="sliding"></div></section>
+<section><h2>逐段力比与配对诊断</h2><p>点选物体查看画面。每组从回零后开始，到下一次回零结束。先看有多少组在两次回零之间匹配到往返，再看整条记录的对照。</p>
 <div class="scroll" id="overview"></div></section>
 <section>
 <div class="nav"><select id="obj" aria-label="物体"></select><select id="finger" aria-label="手指"></select><span id="status"></span></div>
@@ -66,6 +67,14 @@ function table(id,headers,lines,select){
 }
 $('set').textContent=data.report.dataset;
 data.report.results.forEach((e,i)=>$('obj').add(new Option(e.name,i)));
+if(data.report.settings.index_sliding){
+ $('slidingBlock').hidden=false;
+ const q={repeat:'组内可重复',limited:'有限往返',single:'仅一组',weak:'弱换向',insufficient:'无估计'};
+ table('sliding',['序号','物体','滑动 μ','接触组数','证据','留出误差 (°)','注意事项'],data.report.results.map(e=>{
+  const f=e.channels.index.index_sliding;
+  return [e.episode,e.name,f.mu?.toFixed(3)??'—',f.groups,q[f.quality],fmt(f.loo_deg),f.notes.join('；')]
+ }),i=>{$('obj').value=i;choose();$('obj').scrollIntoView({block:'center'})});
+}
 table('overview',['物体','可用段','同组配对 / 有滑动组','组内夹角估计','整条力比','正向 / 反向','全记录配对代理','滑动段判断'],
 data.report.results.map(e=>{let s=e.channels.index?.summary;
 let d=s?.direction_test;
@@ -73,12 +82,12 @@ return s?[e.name,d.clean_passes,s.paired_groups+' / '+s.n_groups,fmt(s.group_pro
 function choose(){
  let i=+$('obj').value;ex=data.report.results[i];stream=data.media[i];
  $('finger').replaceChildren();Object.keys(ex.channels).sort((a,b)=>Number(b==='index')-Number(a==='index')).forEach(k=>$('finger').add(new Option(label[k],k)));
- document.querySelectorAll('#overview tr[data-i]').forEach(r=>r.classList.toggle('selected',+r.dataset.i===i));show();
+ document.querySelectorAll('#overview tr[data-i],#sliding tr[data-i]').forEach(r=>r.classList.toggle('selected',+r.dataset.i===i));show();
 }
 function show(){
  pause();ch=ex.channels[$('finger').value];tr=stream.traces[$('finger').value];let s=ch.summary;
  $('pos').max=stream.frames.length-1;
- $('status').textContent='整条滑动力比 '+fmt(s.mu_k_proxy)+'　'+statusNames[s.status];
+ $('status').textContent=(ch.index_sliding?'滑动 μ '+(ch.index_sliding.mu?.toFixed(3)??'—')+'　·　对照用的':'')+'整条滑动力比 '+fmt(s.mu_k_proxy)+'　'+statusNames[s.status];
  $('status').className=s.status==='repeatable_proxy'?'ok':'warn';
  $('issues').textContent=s.issues.join(' · ')+'　｜　'+s.n_passes+' 段纳入，结尾 Fz '+fmt(s.final_fz_N)+' N';
  $('checks').textContent=ex.samples+' 次读取 · '+ex.hz.toFixed(1)+' Hz　 /　'+ex.frames+' 帧 · '+ex.frame_hz.toFixed(1)+' Hz　 /　手部时间戳与三轴合力逐帧核对通过';

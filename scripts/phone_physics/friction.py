@@ -248,6 +248,20 @@ def run_episode(root, config, row, info, size):
                 primary_pairs=observe(data, ft, primary[finger]),
                 interrupted_pairs=interrupted_check(data, ft, masked, args[-1]),
             )
+        if config.get("index_sliding") and finger == "index":
+            from .friction_patch import diagnostic, estimate
+
+            if "primary_pairs" not in result["channels"][finger]:
+                raise ValueError("食指往返辨识需要辅助运动区域")
+            result["channels"][finger].update(
+                saturated_fraction=float(data["saturated"].mean()),
+                contact_patch=diagnostic(
+                    data, ft, flows[finger], primary[finger], args[-1]
+                ),
+            )
+            result["channels"][finger]["index_sliding"] = estimate(
+                result["channels"][finger]
+            )
         ids = np.searchsorted(t, ft)
         traces[finger] = np.column_stack(
             (
@@ -259,6 +273,13 @@ def run_episode(root, config, row, info, size):
                 baseline["blocked"][ids],
             )
         )
+        if fit := result["channels"][finger].get("index_sliding"):
+            value = fit["mu"]
+            display = f"{value:.3f}" if value is not None else "无"
+            print(
+                f"  食指滑动候选 μ {display}  {fit['groups']} 组  {fit['quality']}  {'、'.join(fit['notes'])}"
+            )
+            continue
         value = summary["mu_k_proxy"]
         display = f"{value:.3f}" if value is not None else "无"
         print(
@@ -368,6 +389,10 @@ def main(argv):
         report["results"].append(result)
         media.append(preview(result, images, origin, ft, traces, config["views"]))
     write(out / "estimates.json", report)
+    if config.get("index_sliding"):
+        from .friction_patch import evidence
+
+        write(out / "sliding.json", evidence(report))
     render(out, report, media)
     print((out / "index.html").as_uri())
     return out

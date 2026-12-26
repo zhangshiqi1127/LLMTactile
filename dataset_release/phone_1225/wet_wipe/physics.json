@@ -6,7 +6,7 @@
   "selected": {
     "mass_kg": 0.14464,
     "model": "rigid",
-    "friction": 1.045505336
+    "friction": 0.6558305803640285
   },
   "density_kg_m3": 584.3988330579414,
   "mesh": {
@@ -50,14 +50,14 @@
     "density_kg_m3": 584.3988330579414,
     "environment_kwargs": {
       "cube_mass_kg": 0.14464,
-      "cube_friction": 1.045505336,
-      "robot_friction": 1.045505336
+      "cube_friction": 0.6558305803640285,
+      "robot_friction": 0.6558305803640285
     },
     "rigid_material": {
       "rho": 584.3988330579414,
-      "friction": 1.045505336
+      "friction": 0.6558305803640285
     },
-    "rigid_hand_friction": 1.045505336,
+    "rigid_hand_friction": 0.6558305803640285,
     "identification": {
       "distribution": "uniform_volume",
       "center_of_mass_m": [
@@ -86,20 +86,45 @@
       "density_split": null,
       "contact_index": {
         "family": "塑料膜",
-        "source": "dataset_release/52/simulation.csv",
-        "donors": {
-          "phone_cookie_pack": 1.045505336
-        },
-        "donor_methods": {
-          "phone_cookie_pack": "paired_candidate"
-        },
-        "mu": 1.045505336,
-        "range_of_donors": [
-          1.045505336,
-          1.045505336
+        "kind": "index_sliding",
+        "source": "sliding.json",
+        "dataset": "1225_friction",
+        "episode": 18,
+        "recorded_as": "wet_wipe",
+        "zone": null,
+        "mu": 0.6558305803640285,
+        "method": "opposing",
+        "quality": "repeat",
+        "groups": 8,
+        "observed_range": [
+          0.6072924446055665,
+          0.855369392401519
         ],
-        "measured_on_this_specimen": false,
-        "kind": "surface_analogy"
+        "notes": [
+          "往返接触位置偏移超过 5 mm"
+        ],
+        "loo_relative": 0.08964276183134139,
+        "loo_deg": 4.787985258803369,
+        "prior_loo_deg": 13.701556571231027,
+        "calibrated": false,
+        "measured_on_this_specimen": true,
+        "prior": {
+          "family": "塑料膜",
+          "source": "dataset_release/52/simulation.csv",
+          "donors": {
+            "phone_cookie_pack": 1.045505336
+          },
+          "donor_methods": {
+            "phone_cookie_pack": "paired_candidate"
+          },
+          "mu": 1.045505336,
+          "range_of_donors": [
+            1.045505336,
+            1.045505336
+          ],
+          "measured_on_this_specimen": false,
+          "kind": "surface_analogy"
+        }
       },
       "zones": [],
       "damage_force_N": null,
@@ -110,7 +135,8 @@
   },
   "notes": [
     "质量来自称重，尺寸含估计。密度按碰撞体积折算，质心和惯量来自假设的质量分布。",
-    "滑动系数使用相近表面初值，未测本件摩擦及损伤。"
+    "食指滑动记录 1225_friction 第 18 条，组内可重复。静摩擦、桌面摩擦和损伤未标定。",
+    "往返接触位置偏移超过 5 mm"
   ],
   "visual_sha256": "84fa9f07048af57b4ce60bf6d2d2b47ed10b52debcebfcbeb44ccbafa67d7acd"
 }

@@ -24,6 +24,7 @@ from batch import inspect
 from export import geometry_check
 from fill import filled_inertia, split_inertia
 
+from dataset_release.phone_1225 import sliding
 from scripts.phone_physics.assets import digest, geometry, simulator
 
 
@@ -58,7 +59,7 @@ def contact(family, groups, ref):
     }
 
 
-def estimate(src, spec, groups, ref):
+def estimate(src, spec, groups, ref, record, dataset):
     obj = read(src / "object.json")
     name = obj["name"]
     info = read(src / "asset/info.json")
@@ -85,6 +86,7 @@ def estimate(src, spec, groups, ref):
         prior = read(BASE / "simulation" / (prev + ".json"))
         prop.update(kind="previous_specimen", mu=prior["rigid_hand_friction"])
         damage = prior["identification"]["damage_N"]
+    prop = sliding.contact_fit(prop, record, name, dataset)
     selected = {"mass_kg": mass, "model": "rigid", "friction": prop["mu"]}
     zones = []
     for region, family, axis, start, end in spec.get("zones", []):
@@ -93,7 +95,9 @@ def estimate(src, spec, groups, ref):
                 "region": region,
                 "axis": axis,
                 "range_normalized": [start, end],
-                "index_sliding": contact(family, groups, ref),
+                "index_sliding": prop
+                if prop.get("zone") == region
+                else contact(family, groups, ref),
                 "damage_force_N": None,
             }
         )
@@ -125,11 +129,18 @@ def estimate(src, spec, groups, ref):
     notes = [
         "质量来自称重，尺寸含估计。密度按碰撞体积折算，质心和惯量来自假设的质量分布。"
     ]
-    notes.append(
-        "沿用上一样品的滑动和损伤区间。"
-        if damage
-        else "滑动系数使用相近表面初值，未测本件摩擦及损伤。"
-    )
+    if prop.get("episode"):
+        src_label = "共用外壳记录" if prop["kind"] == "index_shared" else "食指滑动记录"
+        notes.append(
+            f"{src_label} {dataset} 第 {prop['episode']} 条，{sliding.STATUS[prop['quality']]}。静摩擦、桌面摩擦和损伤未标定。"
+        )
+        notes.extend(prop["notes"])
+    else:
+        notes.append(
+            "沿用上一样品的滑动和损伤区间。"
+            if damage
+            else "滑动系数使用相近表面初值，未测本件摩擦及损伤。"
+        )
     if obj["body_type"] == "soft":
         notes.append(
             "暂用刚体。弹性参数仅供初始化。"
@@ -138,7 +149,9 @@ def estimate(src, spec, groups, ref):
         )
     if zones:
         notes.append(
-            "默认选用 " + spec["surface"] + "。局部候选单列，整件刚体材质不会自动切换。"
+            "默认选用 "
+            + (prop.get("zone") or spec["surface"])
+            + "。局部候选单列，整件刚体材质不会自动切换。"
         )
     if model != "uniform_volume":
         notes.append(
@@ -173,6 +186,8 @@ def render_preview(job):
 
 def build(source):
     recipe = read(HERE / "sources.json")
+    evidence = read(HERE / "sliding.json")
+    lookup = sliding.assignments(evidence, recipe["items"])
     ref = references()
     entries = []
     table = []
@@ -184,7 +199,14 @@ def build(source):
         obj = read(src / "object.json")
         if name != result["name"] or name != obj["name"]:
             raise ValueError(name)
-        phys = estimate(src, spec, recipe["contact_donors"], ref)
+        phys = estimate(
+            src,
+            spec,
+            recipe["contact_donors"],
+            ref,
+            lookup.get(name),
+            evidence["dataset"],
+        )
         if name != spec.get("visual_source", name) and (
             obj["mass_g"] != spec["mass_g"]
             or read(src / "asset/info.json")["visual_source"]
@@ -220,9 +242,7 @@ def build(source):
             "level_mm": round(water["height_from_base_mm"], 2)
             if water.get("height_from_base_mm")
             else None,
-            "mu_index_prior": i["contact_index"]["mu"],
-            "mu_kind": i["contact_index"]["kind"],
-            "mu_sources": " ".join(i["contact_index"]["donors"]),
+            **sliding.columns(i["contact_index"]),
             "E_prior_Pa": elastic.get("E_Pa"),
             "nu_prior": elastic.get("nu"),
             "E_source": elastic.get("donor"),
@@ -270,6 +290,7 @@ def build(source):
             "split": None,
         },
     )
+    sliding.report(HERE, entries, lookup)
     page(HERE, entries, False)
 
 
@@ -284,13 +305,15 @@ def page(dest, items, local, compare=False):
             extra += f'<a href="compare.html#{name}">新旧对照</a>'
         quality = r["silhouette_iou"]
         weak = ' class="weak"' if quality < 0.85 else ""
-        status = "沿用旧样品" if r["mu_kind"] == "previous_specimen" else "类比初值"
+        status = ("共用 · " if r["mu_kind"] == "index_shared" else "") + sliding.STATUS[
+            r["mu_quality"]
+        ]
         water = f"　·　水位 {r['level_mm']:g} mm" if r["level_mm"] else ""
         cards.append(f"""<article id="{name}" data-soft="{int(r["body_type"] == "soft")}" data-weak="{int(quality < 0.85)}">
         <a class="shot" href="{link}"><img width="960" height="640" loading="lazy" src="{name}/preview.jpg" alt="{r["label"]}六视图"></a>
         <section><div class="id">{j:02d}　/　{name}</div><h2>{r["label"]} <b>{r["mass_g"]:g} g</b></h2>
         <div>{r["x_mm"]:g} × {r["y_mm"]:g} × {r["z_mm"]:g} mm{water}</div>
-        <div class="score"><span{weak}>轮廓 IoU {quality:.1%}</span>　μ {r["mu_index_prior"]:.3f} · {status}</div>
+        <div class="score"><span{weak}>轮廓 IoU {quality:.1%}</span>　<a href="friction.html#{name}">μ {r["mu_used"]:.3f} · {status}</a></div>
         <nav><a href="{link}">{"旋转与对照" if local else "六视图"}</a><a href="{paths["glb"]}">GLB</a>{extra}<a href="{paths["ply"]}">PLY</a><a href="{paths["physics"]}">参数</a></nav>
         <details><summary>建模说明</summary>{html.escape(r["notes"])}<p>{html.escape(" ".join(r["warnings"][1:]))}</p></details></section></article>""")
     template = (HERE / "template.html").read_text()
@@ -315,6 +338,8 @@ def portable(source, target, previous=None):
         "sources.json",
         "README.md",
         "sections.png",
+        "friction.html",
+        "sliding.json",
     ):
         shutil.copyfile(HERE / f, target / f)
     for row in data["objects"]:
@@ -359,6 +384,8 @@ def portable(source, target, previous=None):
 def verify(base, with_obj=False):
     data = read(base / "manifest.json")
     specs = read(base / "sources.json")["items"]
+    evidence = read(base / "sliding.json")
+    lookup = sliding.assignments(evidence, specs)
     entries = {r["name"]: r for r in data["objects"]}
     if (
         entries.keys() != specs.keys()
@@ -388,6 +415,19 @@ def verify(base, with_obj=False):
         vis = trimesh.load(glb, process=False, force="mesh")
         meta = read(loc / "info.json")
         mass = row["mass_g"] / 1000
+        prop = gen["identification"]["contact_index"]
+        expected = sliding.contact_fit(
+            prop.get("prior", prop), lookup.get(name), name, evidence["dataset"]
+        )
+        if prop != expected or any(
+            row[k] != v for k, v in sliding.columns(prop).items()
+        ):
+            raise ValueError(name + " 摩擦记录与发布值不一致")
+        if prop.get("zone") and not any(
+            z["region"] == prop["zone"] and z["index_sliding"] == prop
+            for z in gen["identification"]["zones"]
+        ):
+            raise ValueError(name + " 分区接触系数不一致")
         # Validate geometry from disk in metres, before unit conversions.
         raw = trimesh.Trimesh(vis.vertices, vis.faces, process=False)
         raw.merge_vertices(digits_vertex=10)
@@ -417,7 +457,12 @@ def verify(base, with_obj=False):
             and digest(glb) == phys["visual_sha256"]
             and name == obj["name"] == phys["name"]
             and row["version"] == specs[name]["result"] == phys["version"]
-            and gen["rigid_hand_friction"] == row["mu_index_prior"]
+            and gen["rigid_hand_friction"]
+            == row["mu_used"]
+            == phys["selected"]["friction"]
+            == gen["rigid_material"]["friction"]
+            == gen["environment_kwargs"]["robot_friction"]
+            == gen["environment_kwargs"]["cube_friction"]
             and mesh.is_volume
             and mesh.body_count == 1
             and row["mesh"]["self_intersecting_faces"] == 0

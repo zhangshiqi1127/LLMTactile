@@ -1,0 +1,61 @@
+<!doctype html>
+<html lang="zh-CN"><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1">
+<title>食指滑动 · 实物参数复核</title>
+<style>
+*{box-sizing:border-box}body{margin:0;background:#f4f5f1;color:#1c332f;font:15px/1.56 system-ui,sans-serif;font-variant-numeric:tabular-nums}[hidden]{display:none!important}main{max-width:1400px;margin:auto;padding:32px 4vw}
+header,nav,.filters{display:flex;gap:15px;align-items:center;flex-wrap:wrap}header{justify-content:space-between}h1{font-size:clamp(25px,3vw,36px);margin:0;letter-spacing:-.04em}h2{font-size:20px;margin:4px 0}a{color:#116459;text-underline-offset:4px}p{margin:7px 0;color:#52675f}
+.stats{display:grid;grid-template-columns:repeat(4,1fr);gap:10px;margin:24px 0 16px}.stats div{padding:14px 18px;background:#e5ede7;border-radius:12px}.stats b{display:block;font-size:clamp(18px,1.6vw,25px)}
+.focus{border-top:3px solid #257766;display:grid;grid-template-columns:230px 1fr;gap:20px;background:white;border-radius:10px;align-items:center;padding:14px 22px;margin-bottom:20px}.focus img{width:100%;border-radius:8px;background:#f4f4f0}
+.filters{gap:8px;margin:10px 0}input,select{padding:8px 12px;border-radius:6px;border:1px solid #ccd3ce;background:white;color:inherit;font:inherit}input{flex:1;min-width:160px}.scroll{overflow:auto;max-height:75vh;border-radius:10px;background:#fff}
+table{border-collapse:collapse;width:100%;white-space:nowrap;text-align:right}th,td{border-bottom:1px solid #e2e8e5;padding:11px 14px}th{position:sticky;top:0;color:#405950;background:#e5ede7;font-weight:500;z-index:2}td:first-child,th:first-child,td:nth-child(2),th:nth-child(2){text-align:left}
+tr:hover,tr.active{background:#eef6f1}tbody tr{cursor:pointer}.v{color:#075d50;font-weight:700}.warn{color:#9f481c}.rail{width:172px;position:relative;display:block;height:18px;background:linear-gradient(#e0e8e4,#e0e8e4) center/100% 2px no-repeat}.rail i{position:absolute;top:5px;width:8px;height:8px;border-radius:100%;background:#0d716585;transform:translateX(-50%)}.rail b{position:absolute;top:1px;height:16px;width:3px;background:#153b33}footer{padding:20px 0}small{color:#556b62}
+@media(max-width:780px){main{padding:18px 3vw}.focus{grid-template-columns:1fr;padding:15px;gap:6px}.focus img{display:none}.stats{grid-template-columns:1fr 1fr}.stats div{padding:9px 12px}.stats b{font-size:21px}}
+</style>
+<main>
+<header><h1>食指滑动摩擦</h1><nav><a href="index.html">全部资产</a><a href="parameters.csv">参数表</a><a href="sliding.json">逐组证据</a></nav></header>
+<p>每条记录按接触分组。三种水量共用瓶壁记录，两种肥皂盒共用外壳记录。统计时每条只计一次。点击物体查看往返数据。</p>
+<div class="stats"></div>
+<section class="focus"><img alt="模型六视图"><div><h2></h2><div id="details"></div><p id="notes"></p><a id="model">查看资产</a></div></section>
+<div class="filters"><input aria-label="搜索物体" placeholder="按名称查找"><select aria-label="筛选"><option value="all">全部资产</option><option value="review">有限、单组或弱信号</option><option value="worse">留出误差未改善</option><option value="shared">共用表面</option></select><output></output></div>
+<div class="scroll"><table><thead><tr><th>记录</th><th>物体</th><th>结果来源</th><th>原值</th><th>采用 μ</th><th>组数</th><th>分组估计 · 竖线为采用值</th><th>原值误差</th><th>留出误差</th></tr></thead><tbody></tbody></table></div>
+<footer><p>误差为逐组留出的三维受力方向误差中位数，越低越好。每次用其他组估计法向和切向，再用原值或其他组的中位数预测留出组。同一批记录既用于方法开发也用于诊断，不能代表新一轮采集或整手抓取的误差。</p>
+<p>组内可重复只说明本次采集的往返估计较一致。点列为观测分布。单组和弱换向结果仅供初始化。接触面受压、滚动和传感器偏置仍有影响。此处的 μ 适用于该指腹与相应表面的滑动，静摩擦与桌面摩擦未测。</p></footer>
+</main>
+<script>
+const [items,qualityLabels]=__SLIDES__,get=q=>document.querySelector(q),distinct=items.filter(r=>r.mu_kind==='index_sliding'),valid=distinct.filter(r=>r.mu_loo_deg!=null),worse=r=>r.mu_loo_deg!=null&&r.mu_loo_deg>=r.mu_prior_loo_deg;
+const fmt=x=>x==null?'—':x.toFixed(3),deg=x=>x==null?'—':x.toFixed(2)+'°',share=r=>r.mu_kind==='index_shared';
+const labels=r=>(share(r)?'共用 · ':'')+qualityLabels[r.mu_quality],values=r=>r.fit?.group_values||[];
+const hi=Math.max(1,...items.flatMap(values),...items.map(r=>r.mu_used))*1.05;
+const median=v=>{let a=v.sort((x,y)=>x-y);return (a[Math.floor((a.length-1)/2)]+a[Math.floor(a.length/2)])/2};
+function add(parent,tag,text,cls=''){let e=document.createElement(tag);e.textContent=text;e.className=cls;parent.append(e);return e}
+for(let [val,text] of [[distinct.length,'本批记录'],[distinct.filter(r=>r.mu_quality==='repeat').length,'组内可重复'],[valid.filter(r=>!worse(r)).length+' / '+valid.length,'留出误差改善'],[valid.length?deg(median(valid.map(r=>r.mu_prior_loo_deg)))+' → '+deg(median(valid.map(r=>r.mu_loo_deg))):'—','原值与新值的留出误差中位数']]){
+ const card=add(get('.stats'),'div','');add(card,'b',val);card.append(text);
+}
+const rows=items.slice().sort((a,b)=>(a.episode??999)-(b.episode??999)||Number(share(a))-Number(share(b)));
+function showItem(){
+ const shown=Array.from(get('tbody').children,tr=>tr.dataset.name);
+ get('.focus').hidden=!shown.length;
+ if(!shown.length)return;
+ const name=shown.includes(location.hash.slice(1))?location.hash.slice(1):shown[0];
+ const r=items.find(o=>o.name===name),f=r.fit;
+ get('h2').textContent=r.label+'　μ '+fmt(r.mu_used)+'　·　'+labels(r);
+ get('img').src=r.name+'/preview.jpg'; get('#model').href='index.html#'+r.name;
+ get('#details').textContent=f&&f.mu!=null?('第 '+r.episode+' 条'+(r.mu_region?' · '+r.mu_region:'')+(share(r)?' · 共用 '+items.find(a=>a.name===r.origin).label+' 的表面记录':'')+'　'+(f.method==='projected'?'局部投影':'整趟往返')+' '+f.groups+' 组　'+values(r).map(fmt).join(' / ')):f?'未得到可用的滑动值，保留类比初值。':'沿用旧样品的记录，本批未再测量。';
+ get('#notes').textContent=[r.mu_notes,f?.matched&&f.method==='opposing'?'局部配对对照值 '+fmt(f.matched.mu)+'（'+f.matched.groups+' 组）':'',worse(r)?'本次留出误差未优于原值':''].filter(Boolean).join('；');
+ for(const tr of document.querySelectorAll('tbody tr'))tr.classList.toggle('active',tr.dataset.name===r.name);
+}
+function render(){
+ const query=get('input').value.trim().toLowerCase(),mode=get('select').value,body=get('tbody');body.replaceChildren();
+ for(const r of rows){
+  if(!(r.name+' '+r.label+' '+r.label.replace(/水瓶/g,'瓶').replace(/包装盒/g,'盒')).toLowerCase().includes(query)||mode==='shared'&&!share(r)||mode==='review'&&['repeat','previous'].includes(r.mu_quality)||mode==='worse'&&!worse(r))continue;
+  const tr=add(body,'tr','');tr.dataset.name=r.name;tr.onclick=()=>{location.hash=r.name;get('.focus').scrollIntoView({block:'nearest'})};
+  add(tr,'td',r.episode??'—');add(add(tr,'td',''),'a',r.label).href='#'+r.name;
+  add(tr,'td',labels(r),['repeat','previous'].includes(r.mu_quality)?'':'warn');add(tr,'td',fmt(r.mu_index_prior));add(tr,'td',fmt(r.mu_used),'v');add(tr,'td',r.mu_groups??'—');
+  const rail=add(add(tr,'td',''),'span','','rail'); for(const v of values(r)){const pt=add(rail,'i','');pt.title=fmt(v);pt.style.left=Math.max(0,v/hi*100)+'%'}
+  add(rail,'b','').style.left=r.mu_used/hi*100+'%';
+  add(tr,'td',deg(r.mu_prior_loo_deg));add(tr,'td',deg(r.mu_loo_deg),worse(r)?'warn':'');
+ }
+ get('output').textContent=body.children.length?body.children.length+' 件':'没有匹配的物体';showItem()
+}
+get('input').oninput=render;get('select').onchange=render;window.onhashchange=showItem;render();
+</script></html>

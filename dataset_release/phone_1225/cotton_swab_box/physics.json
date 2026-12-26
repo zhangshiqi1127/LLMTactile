@@ -6,7 +6,7 @@
   "selected": {
     "mass_kg": 0.05109,
     "model": "rigid",
-    "friction": 0.3697429314
+    "friction": 0.5004188641334645
   },
   "density_kg_m3": 197.91892421957152,
   "mesh": {
@@ -50,14 +50,14 @@
     "density_kg_m3": 197.91892421957152,
     "environment_kwargs": {
       "cube_mass_kg": 0.05109,
-      "cube_friction": 0.3697429314,
-      "robot_friction": 0.3697429314
+      "cube_friction": 0.5004188641334645,
+      "robot_friction": 0.5004188641334645
     },
     "rigid_material": {
       "rho": 197.91892421957152,
-      "friction": 0.3697429314
+      "friction": 0.5004188641334645
     },
-    "rigid_hand_friction": 0.3697429314,
+    "rigid_hand_friction": 0.5004188641334645,
     "identification": {
       "distribution": "uniform_volume",
       "center_of_mass_m": [
@@ -86,22 +86,45 @@
       "density_split": null,
       "contact_index": {
         "family": "硬塑料",
-        "source": "dataset_release/52/simulation.csv",
-        "donors": {
-          "new_21": 0.358690117,
-          "phone_spray_bottle": 0.3807957458
-        },
-        "donor_methods": {
-          "new_21": "paired_candidate",
-          "phone_spray_bottle": "paired_candidate"
-        },
-        "mu": 0.3697429314,
-        "range_of_donors": [
-          0.358690117,
-          0.3807957458
+        "kind": "index_sliding",
+        "source": "sliding.json",
+        "dataset": "1225_friction",
+        "episode": 5,
+        "recorded_as": "cotton_swab_box",
+        "zone": null,
+        "mu": 0.5004188641334645,
+        "method": "opposing",
+        "quality": "repeat",
+        "groups": 5,
+        "observed_range": [
+          0.33373233075179703,
+          0.6156179942854532
         ],
-        "measured_on_this_specimen": false,
-        "kind": "surface_analogy"
+        "notes": [],
+        "loo_relative": 0.12799237048324294,
+        "loo_deg": 9.984184529780578,
+        "prior_loo_deg": 10.173220337746631,
+        "calibrated": false,
+        "measured_on_this_specimen": true,
+        "prior": {
+          "family": "硬塑料",
+          "source": "dataset_release/52/simulation.csv",
+          "donors": {
+            "new_21": 0.358690117,
+            "phone_spray_bottle": 0.3807957458
+          },
+          "donor_methods": {
+            "new_21": "paired_candidate",
+            "phone_spray_bottle": "paired_candidate"
+          },
+          "mu": 0.3697429314,
+          "range_of_donors": [
+            0.358690117,
+            0.3807957458
+          ],
+          "measured_on_this_specimen": false,
+          "kind": "surface_analogy"
+        }
       },
       "zones": [],
       "damage_force_N": null,
@@ -112,7 +135,7 @@
   },
   "notes": [
     "质量来自称重，尺寸含估计。密度按碰撞体积折算，质心和惯量来自假设的质量分布。",
-    "滑动系数使用相近表面初值，未测本件摩擦及损伤。"
+    "食指滑动记录 1225_friction 第 5 条，组内可重复。静摩擦、桌面摩擦和损伤未标定。"
   ],
   "visual_sha256": "2a8ab622de998344345e86ab735e338f805cdf3bc521835e21004710d0653c7f"
 }

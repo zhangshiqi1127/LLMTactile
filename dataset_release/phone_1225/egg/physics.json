@@ -6,7 +6,7 @@
   "selected": {
     "mass_kg": 0.05922,
     "model": "rigid",
-    "friction": 0.5140234269
+    "friction": 0.11516353113867858
   },
   "density_kg_m3": 1233.8379074822087,
   "mesh": {
@@ -50,14 +50,14 @@
     "density_kg_m3": 1233.8379074822087,
     "environment_kwargs": {
       "cube_mass_kg": 0.05922,
-      "cube_friction": 0.5140234269,
-      "robot_friction": 0.5140234269
+      "cube_friction": 0.11516353113867858,
+      "robot_friction": 0.11516353113867858
     },
     "rigid_material": {
       "rho": 1233.8379074822087,
-      "friction": 0.5140234269
+      "friction": 0.11516353113867858
     },
-    "rigid_hand_friction": 0.5140234269,
+    "rigid_hand_friction": 0.11516353113867858,
     "identification": {
       "distribution": "uniform_volume",
       "center_of_mass_m": [
@@ -86,20 +86,45 @@
       "density_split": null,
       "contact_index": {
         "family": "光滑硬壳",
-        "source": "dataset_release/52/simulation.csv",
-        "donors": {
-          "teacup": 0.5140234269
-        },
-        "donor_methods": {
-          "teacup": "paired_candidate"
-        },
-        "mu": 0.5140234269,
-        "range_of_donors": [
-          0.5140234269,
-          0.5140234269
+        "kind": "index_sliding",
+        "source": "sliding.json",
+        "dataset": "1225_friction",
+        "episode": 27,
+        "recorded_as": "egg",
+        "zone": null,
+        "mu": 0.11516353113867858,
+        "method": "projected",
+        "quality": "weak",
+        "groups": 9,
+        "observed_range": [
+          0.09723048078844682,
+          0.21620236929085734
         ],
-        "measured_on_this_specimen": false,
-        "kind": "surface_analogy"
+        "notes": [
+          "整趟换向证据不足，仅作局部有符号投影初值，可能含滚动"
+        ],
+        "loo_relative": null,
+        "loo_deg": null,
+        "prior_loo_deg": null,
+        "calibrated": false,
+        "measured_on_this_specimen": true,
+        "prior": {
+          "family": "光滑硬壳",
+          "source": "dataset_release/52/simulation.csv",
+          "donors": {
+            "teacup": 0.5140234269
+          },
+          "donor_methods": {
+            "teacup": "paired_candidate"
+          },
+          "mu": 0.5140234269,
+          "range_of_donors": [
+            0.5140234269,
+            0.5140234269
+          ],
+          "measured_on_this_specimen": false,
+          "kind": "surface_analogy"
+        }
       },
       "zones": [],
       "damage_force_N": null,
@@ -110,7 +135,8 @@
   },
   "notes": [
     "质量来自称重，尺寸含估计。密度按碰撞体积折算，质心和惯量来自假设的质量分布。",
-    "滑动系数使用相近表面初值，未测本件摩擦及损伤。"
+    "食指滑动记录 1225_friction 第 27 条，弱换向。静摩擦、桌面摩擦和损伤未标定。",
+    "整趟换向证据不足，仅作局部有符号投影初值，可能含滚动"
   ],
   "visual_sha256": "88093f61a9b08160db64f018f42703c70494ec76ac04d14d7c3e8139cce65ba2"
 }
