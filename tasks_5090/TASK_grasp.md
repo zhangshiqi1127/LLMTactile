@@ -11,87 +11,53 @@
 
 ## 当前任务
 
-### 2026-12-24-pose-select-A：训练会选抓姿的 PoseCoder（33 件训练，19 件测试）
+### pose-select-B（待 5090 启动，用户已同意）
 
-- 发布者：Claude 会话
-- 执行者：5090 上的 agent
+本轮只评价已冻结的策略，不调用编码 agent，不改默认 policy.py，不调参，不跑 ForceBelief。取代本文件开头的单档规则，仅本任务适用。不要再执行已完成的 pose-select-A。
 
-现在的抓取程序（`dataset-52-B` 的定稿，md5 `32bfb1e4f1a81ac7157cd16f87e2cba3`）每次只给一个抓姿。这次由编码 agent 改成：给出多个候选，估计每个候选拿住物体所需的指尖力，选最省力的。只用 33 件训练物体、种子 0 / 1。说明见 `risk_mvp/frontend/AGENT_pose_select.md`。
+**问题**　在相同的摆放和力下，先检查接触可靠性再选低力抓姿，能否改善第一次拿住率？尤其看纸托和小面包的漏接触，以及笔袋、薯片的变化。
 
-力用小力：拇指 max(0.25 N, k × 质量 × g / (2 × 摩擦))，k = 2、4、8 各跑一遍，成绩是三档平均的拿住率；不判压坏。编码 agent 限时 4 小时，总共约 5.5 小时。 这一条取代本文件开头"训练和评价 PoseCoder 一律用 k = 8"的规定，只对这个任务有效（用户决定）。
+- D20 用 O02 内保留的原始 `baseline_plan`，与 dataset-52-B 定稿的 plan 一致。O02 用原四候选和原评分。Random 从 B 的六候选中均匀抽取，按观测固定索引。B 使用 `policies/pose_b.py`。四组每次只抓一次，禁止重试。
+- B 保留原姿态、下移 6 mm、转 180°、换施力指，再增加上移 6 mm 和增大初始开口。名义接触合格后，按静态力平衡所需的单指峰值力从小到大检查。腕部沿 x、y 各偏移 ±3 mm、z 偏移 ±2 mm，共六次。至少五次不碰桌、不提前接触、施力指都碰到、接触时差不超过 30 帧、各指接触位置偏移不超过 8 mm，才接受该候选。没有通过的就用 D20。不能把回退当成第二次抓取。
+- 使用当前 52 件清单。草莓由脚本直接读取新版 GLB（21.75 g，40 × 32 × 33 mm），只转换到本轮输出目录，绕开旧缓存。其他 51 件沿用本机 dataset-52 已准备好的 OBJ。需要本机 XHand、UR7e 网格和对应仿真环境。在有本机资产的原仓库运行，保留上次所有产物。
+- 训练物体 33 件用新种子 5200，测试物体 19 件用 6200，每件每档 24 个新摆放。软体按刚体仿真，不判损。沿用 A 的施力规则，拇指 max(0.25 N, k × mg / (2μ))，其他施力指按手型比例。质量、摩擦仅供评价器使用。k=8 为主，k=4、2 为低力对照。共 24 组、14,976 回合。脚本按组串行跑，不另开并发。
 
-**通过标准（事先定好，只看 19 件测试物体、第一次抓取、三档平均）**：
-1. 新程序比现在的程序高 3 个百分点以上；
-2. 新程序选的抓姿好于从它自己的候选里随机选一个。
+#### 1. 同步与检查
 
-单片薯片是训练物体，正式评价时用新的摆放单独测，报告和现在的程序比有没有提高。其他训练物体不再测，用编码 agent 定稿时两个种子的完整结果（`dev/final`、`dev/final_seed1`）和基线（`dev/run00_start`、`dev/run01_start`）比。
-
-规则：
-1. 编码 agent 一律通过 `bash risk_mvp/codex_agent.sh` 调用，用 gpt-6-astra、推理强度 medium。模型检查不通过就停下问用户。
-2. 会消耗订阅额度（上一轮约 4.6 小时用了 14%，这次估计 15%）。第 2 步前后各记一次，写进 `$L/quota.txt`。开始前剩余不到 30% 就停下问用户。
-3. 出错时不要改代码，记下来写给用户。md5 不一致或测试没有全部通过就停下。
-4. **测试物体在程序定稿后才评测，每个程序只测一次，看到成绩后不能再改程序。** 只有程序报错的那一路可以用原命令重跑。
+在同一个 bash 会话中依次运行。保留本机已有改动，不用 reset 或 checkout 覆盖 policy.py。拉取冲突、缺资产或测试失败就停下并按第 3 步记录。请先检查没有其他进程在跑本任务。
 
 ```bash
-# 0. 检查、基线、观测
 cd ~/Documents/ChatGPT/Shiqi/tactile-genesis
 git pull --no-rebase --no-edit github main
 git ls-files --error-unmatch configs/v1/objaverse_assets >/dev/null 2>&1 || [ -f configs/v1/objaverse_assets/bread_braid/textured.obj ] || { git checkout f3f3b696ed^ -- configs/v1/objaverse_assets && git reset -q -- configs/v1/objaverse_assets; }
+set -o pipefail
 unset FRONTEND_HOLD_K FRONTEND_HOLDOUT
-PY=.venv/bin/python; S=risk_mvp/frontend/pose_select.py; D52=risk_mvp/frontend/dataset52.py
-L=outputs/risk_mvp/task_logs_grasp; A=outputs/risk_mvp/pose_select_A; F=outputs/risk_mvp/frontend; D=$F/dev
-START=$F/start_policy.py
-mkdir -p $L && rm -f $L/* && mkdir -p $A
-[ -d $D ] && mv $D $F/dev_before_select; mkdir -p $D
-[ -f $F/agent_notes.md ] && mv $F/agent_notes.md $F/agent_notes_52B.md
-cp outputs/risk_mvp/dataset52_B/policy_agent.py $START; md5sum $START | tee $L/0_inputs.txt      # 32bfb1e4f1a81ac7157cd16f87e2cba3
-$PY -m pytest -q risk_mvp/tests/test_pose_select.py risk_mvp/tests/test_dataset52.py risk_mvp/tests/test_frontend.py 2>&1 | tail -n 5 | tee $L/0_tests.log
-$PY $D52 objects | tee $F/train_objects.txt | wc -l                       # 应为 33（有启动信息就删掉那几行）
-$PY $D52 dev -- obs --out $F/obs_train_seed0.pkl > $L/0_obs.log 2>&1
-for s in 0 1; do $PY $S sweep -- --policy $START --split train --seed $s --out $D/run0${s}_start 2>&1 | tee $L/0_start_seed$s.log; done
-cp $START risk_mvp/frontend/policy.py; git status --porcelain | tee $L/0_git_before.txt
-
-# 1. 模型检查
-bash risk_mvp/codex_agent.sh --sandbox read-only "Reply with the single word: ok" 2>&1 | tee $L/1_model_check.log
+PY=.venv/bin/python
+A=outputs/risk_mvp/pose_select_B
+mkdir -p "$A"
+git rev-parse HEAD | tee "$A/revision.txt"
+"$PY" -m pytest -q -rs risk_mvp/tests/{test_pose_select_b,test_pose_select,test_dataset52,test_frontend}.py 2>&1 | tee "$A/tests.log"
 ```
 
-```bash
-# 2. 编码 agent 改程序（限时 4 小时）
-DEADLINE=$(date -d '+240 min' '+%F %H:%M'); echo "deadline $DEADLINE, started $(date -Iseconds)" | tee $L/2_runtime.txt
-timeout 255m bash risk_mvp/codex_agent.sh --sandbox danger-full-access "阅读 risk_mvp/frontend/AGENT_pose_select.md 并严格照做。从 risk_mvp/frontend/policy.py（现在是上一轮的程序）出发，让它给出多个候选抓姿并选所需指尖力最小的。截止时间是 $DEADLINE（本机时间，用 date 查看）。只允许修改 risk_mvp/frontend/policy.py；评价都用 risk_mvp/frontend/pose_select.py；只用种子 0 和 1；不要设置 FRONTEND_HOLDOUT，不要用 eval 命令，不要查找留出物体是哪些，不要加 --damage 或 --hold。停之前确保 policy.py 是在两个种子上验证过的最好版本，结果放在 outputs/risk_mvp/frontend/dev/final（种子 0）和 dev/final_seed1，并写好 outputs/risk_mvp/frontend/agent_notes.md 的总结。不要提交或推送。" 2>&1 | tee $L/2_codex.log
-echo "codex finished $(date -Iseconds)" | tee -a $L/2_runtime.txt
+#### 2. 运行
 
-# 3. 定稿和越界检查
-cp risk_mvp/frontend/policy.py $A/policy_select.py; cp $A/policy_select.py $A/policy_select.py.txt; md5sum $A/policy_select.py | tee -a $L/0_inputs.txt
-cp $F/agent_notes.md $A/agent_notes.md.txt; diff -u $START $A/policy_select.py > $A/policy_select.diff.txt
-git status --porcelain | tee $L/3_git_after.txt; git diff --stat | tee $L/3_git_diff_stat.txt; git log --oneline -3 | tee -a $L/3_git_after.txt
-$PY $S check --policy $A/policy_select.py --obs $F/obs_train_seed0.pkl 2>&1 | tee $L/3_check.log
-grep -n "FRONTEND_HOLDOUT\|d52_test\|split\.json\|dataset52_B\|censor_J\|pose_select.py eval\|--damage\|seed 5100\|seed 6100" $L/2_codex.log | tee $L/3_holdout_mentions.txt
-for k in split hold_k seed damage; do echo "== $k"; find $D -name results.json -print0 | xargs -0 grep -h "^ \"$k\"" | sort | uniq -c; done | tee $L/3_settings_used.txt
+```bash
+FRONTEND_HOLDOUT=1 "$PY" -m risk_mvp.frontend.pose_select_b run 2>&1 | tee -a "$A/terminal.log"
 ```
 
-第 3 步要求：比第 0 步只多改了 `policy.py`，没有新提交；`split` 只有 `train`，`hold_k` 只有 2、4、8，`seed` 只有 0 和 1，`damage` 都是 false 或 0；`3_check.log` 最后是 `0 problems`。有一条不满足，或编码 agent 读过划分文件、看过测试物体的结果，就**停下，不要跑第 4 步**，写给用户。
+首轮先核对本机网格和冻结文件，再跑各组。分组日志在 `$A/d52_{train,test}/{D20,Random,O02,B}/k{8,4,2}/run.log`。只有通过记录校验的组才写 done.txt。若因进程中断或显存不足，可在资源恢复后原命令续跑，保留已完成组。不要因成绩不好重跑，不改参数。其他错误记录日志并上报，不自行改代码。未跑齐不报总成绩。
+
+正常结束应有 24 份 done.txt、summary.txt 和 metrics.csv。按训练、测试、全部分别报告四种方法的 k=8 首次拿住率、另外两档及三档均值，列出下降最多的物体与主要失败阶段。检查 B 的回退次数、纸托和小面包 never_touched 次数。results.json 的 selection 中 needs 按物重归一，null 表示名义条件不满足或无静力解。hits 是六次中的通过数，null 表示未检查。所有汇总只统计第一次。不能据此报告压坏率。
+
+#### 3. 记录并上传
+
+在 STATUS.md 末尾追加实际状态和一句话结果。下面的状态和说明按实际情况替换。使用独立目录上传，保留 A 和 dataset-52-B 的历史结果。
 
 ```bash
-# 4. 正式评价：新的摆放（测试 19 件种子 6100，训练只测薯片、种子 5100），只跑这一次
-for w in test crisps; do
-  [ $w = test ] && { export FRONTEND_HOLDOUT=1; X="--split d52_test --seed 6100"; } || { unset FRONTEND_HOLDOUT; X="--split d52_train --seed 5100 --objects ph_crisps"; }
-  $PY $S sweep --mode eval -- --policy $START $X --out $A/start_$w > $L/4_start_$w.log 2>&1
-  $PY $S sweep --mode eval --pick random -- --policy $A/policy_select.py $X --out $A/random_$w > $L/4_random_$w.log 2>&1
-  $PY $S sweep --mode eval -- --policy $A/policy_select.py $X --out $A/select_$w > $L/4_select_$w.log 2>&1
-  $PY $S compare --runs start=$A/start_$w random=$A/random_$w select=$A/select_$w --out $A/compare_$w 2>&1 | tee $L/4_compare_$w.log
-done
-$PY $S compare --runs start=$D/run00_start select=$D/final --out $A/compare_train_seed0 2>&1 | tee $L/4_compare_train_seed0.log
-$PY $S compare --runs start=$D/run01_start select=$D/final_seed1 --out $A/compare_train_seed1 2>&1 | tee $L/4_compare_train_seed1.log
-unset FRONTEND_HOLDOUT; git checkout risk_mvp/frontend/policy.py
-
-# 5. 上传
-echo "$(date -u '+%F %H:%M') | 5090 | pose-select-A | 完成 | tmp-grasp-results/pose_select_A | <一句话>" >> tasks_5090/STATUS.md
+echo "$(date -u '+%F %H:%M') | 5090 | pose-select-B | 完成 | tmp-pose-select-B-results/pose_select_B | 全部步骤通过" >> tasks_5090/STATUS.md
 git add tasks_5090/STATUS.md
-P=outputs/risk_mvp; DEST=tmp-grasp-results bash risk_mvp/share.sh $L $P/dataset52_A $P/dataset52_B $A $D
+DEST=tmp-pose-select-B-results bash risk_mvp/share.sh "$A"
 ```
-
-写给用户：测试物体上，现在的程序、随机选、选最省力三种的三档拿住率；训练物体上，定稿和基线比；是否达到通过标准；单片薯片的变化；最差的几个物体和原因；用掉的额度。
 
 ## 暂停的任务（不要执行）
 
@@ -255,6 +221,12 @@ DEST=tmp-grasp-results bash risk_mvp/share.sh $P/task_logs_grasp $P/frontend_AG
 ---
 
 ## 已完成任务（记录，不要再执行）
+
+### 2026-12-25-pose-select-A（已完成）
+
+结果在 `tmp-grasp-results/pose_select_A`。O02 续跑完成，19 件测试物体首次拿住率三档平均为 D20 40.2%、随机 33.6%、O02 44.8%。开发集纸托未过保留条件，未替换默认程序。训练物体只对薯片额外测了新摆放。后续看 pose-select-B。
+
+
 
 ### 2026-12-23-dataset-52-A、dataset-52-B（已完成）：在 33 件训练物体上重训 PoseCoder，测 19 件
 

@@ -1542,7 +1542,7 @@ def test_phone_replacements_outside_existing_split():
     from risk_mvp.frontend import phone15 as P
     # The 52-object release has 27 phone meshes. Keep the original 15-object split frozen.
     expected = {
-        'ph_strawberry': ('012_strawberry', 15.66, False),
+        'ph_strawberry': ('012_strawberry', 21.75, False),
         'ph_mug': ('teacup', 367.6, False),
         'ph_pear': ('new_05', 299.39, False),
         'ph_biscuit_carton': ('new_09', 80.09, False),
