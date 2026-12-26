@@ -1,0 +1,90 @@
+<!doctype html><html lang="zh-CN"><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>XHand · 100 件物体图册</title>
+<style>
+*{box-sizing:border-box}body{margin:0;background:#f5f6f3;color:#192f36;font:15px/1.65 system-ui,"Noto Sans CJK SC",sans-serif;font-variant-numeric:tabular-nums}
+main{max-width:1392px;padding:36px 4%;margin:auto}header,nav,.line,.buttons{display:flex;align-items:center;justify-content:space-between;flex-wrap:wrap;gap:10px}
+small,.info,p,footer{color:#50656a}small{font-weight:650;letter-spacing:1px}h1,h2,h3,p{margin:0}h1{font-size:clamp(26px,4vw,39px);letter-spacing:-1px;line-height:1.4;margin:6px 0}
+a{color:#036e63;text-underline-offset:4px}header a{padding:5px}nav{padding:16px 0;margin:24px 0 0;border-top:1px solid #cad5d3}
+button,input{font:inherit;color:inherit;border:1px solid #ccd6d5;border-radius:7px;padding:7px 13px;background:white}button{cursor:pointer}button:hover{border-color:#0a7266}
+button.on{background:#15584f;border-color:#15584f;color:white}.buttons{gap:5px;justify-content:start}.buttons button{font-size:14px}
+#grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(265px,100%),1fr));gap:16px;margin:16px 0 24px}
+.card{text-align:left;padding:0;overflow:hidden;border-radius:12px;border:1px solid #dbe2e0;max-width:450px}
+.card img{display:block;width:100%;height:218px;object-fit:contain;background:#f4f4f0}
+.card b{font-size:18px}.card section{padding:14px 16px;border-top:1px solid #edf0ec}.info{font-size:14px}
+.tag{font-size:12px;color:#186459;background:#e5f1ed;padding:2px 8px;border-radius:5px}.tag.soft{color:#88420d;background:#fff0dd}
+.row{color:#304b50;font-size:14px;margin-top:9px;border-top:1px solid #e4e9e8;padding-top:9px}
+dialog{color:inherit;padding:20px 24px;border:0;border-radius:14px;max-width:min(720px,95vw);width:100%;max-height:94vh}
+dialog::backdrop{background:#17282ec7}#hero{width:100%;height:min(40vh,390px);object-fit:contain;border-radius:7px;background:#f4f4f0;margin:10px 0}
+#note{margin:12px 0;font-size:14px}#count{font-size:14px}footer{padding:12px 0 24px;border-top:1px solid #cad5d3}input{width:min(100%,224px)}
+@media(max-width:600px){main{padding-top:20px}nav{margin-top:12px}dialog{padding:14px}#grid{gap:10px}.card img{height:200px}}
+</style>
+<main>
+<header><div><small>XHAND　/　物体图册</small><h1>100 件抓取物体</h1><p>60 件手机重建 · 40 件仿真来源</p></div>
+<div><a href="size_check.webp">等比例对照</a><a href="simulation.csv">参数表</a><a href="manifest.json">资产路径</a><a href="sources.json">来源</a></div></header>
+<nav><div id="tabs" class="buttons"></div><input id="search" type="search" aria-label="搜索物体" placeholder="搜索名称、编号、来源"></nav>
+<div class="line"><p id="hint"></p><strong id="count"></strong></div><div id="grid"></div>
+<footer>夹宽来自源夹爪记录或中段截面，仅作尺寸初筛。新增 15 件尚未做 XHand 动态抓取验证。摩擦系数与接触材料有关，泊松比为参考值。<br>
+<a href="README.md">参数说明及复现</a>　<a href="credits.html">原始作者与许可</a>　<a href="https://huggingface.co/datasets/3dailab/SimSure-100K">SimSure-100K</a>　<a href="https://ycb-benchmarks.s3.amazonaws.com/index.html">YCB</a>　<a href="https://cave.cs.columbia.edu/repository/Squash/downloads">Squash</a></footer>
+</main>
+<dialog><div class="line"><h2></h2><button id="close" aria-label="关闭">关闭 ×</button></div>
+<img id="hero" alt="外观"><div id="choices" class="buttons"></div><div id="note"></div>
+<div class="line"><button id="prev">← 上一件</button><a id="settings">仿真参数 JSON</a><button id="next">下一件 →</button></div></dialog>
+<script>
+const data=/*DATA*/[], el=id=>document.getElementById(id), dlg=document.querySelector('dialog')
+const modes={'新增 15 件':r=>r.new,'全部 100 件':r=>true,'手机重建':r=>r.source==='phone','仿真来源':r=>r.source==='simulation','FEM 软体':r=>r.model==='fem'}
+let mode=Object.keys(modes)[0],rows=[],selected=0
+const metric=r=>[r.x_mm,r.y_mm,r.z_mm].map(Math.round).join(' × ')+' mm　'+(+r.mass_g.toFixed(2))+' g'
+const phys=r=>'μ '+r.mu_used.toFixed(3)+(r.model==='fem'?'　E '+(+(r.E_Pa/1000).toFixed(2))+' kPa　ν '+r.nu_assumed:'')
+const sources={plastic_index_proxy:'塑料外壳类比，取五件实物的食指滑动中位数',metal_index_proxy:'沿用金属文具盒的食指滑动参考',wood_reference_proxy:'沿用木块仿真参考',PRL_foam_brick_MJCF:'同款泡沫砖的 PRL 仿真设定',Squash_class_GelSight:'同类果蔬与 GelSight Mini 指垫的临界滑移拟合'}
+function render(){
+ const q=el('search').value.toLowerCase().trim()
+ rows=data.filter(r=>modes[mode](r)&&[r.name,r.id,r.dataset].join(' ').toLowerCase().includes(q))
+ for(const b of el('tabs').children)b.classList.toggle('on',b.textContent===mode)
+ el('count').textContent=rows.length+' 件'
+ el('hint').textContent=mode==='新增 15 件'?'点击卡片查看四个角度、与手的等比例对照及参数依据。':'点击查看物体尺寸、质量和仿真设置。'
+ el('grid').replaceChildren(...rows.map((r,i)=>{
+  const b=document.createElement('button')
+  b.className='card'
+  b.innerHTML='<img loading="lazy" alt=""><section><div class="line"><b></b><span class="tag"></span></div><div class="info"></div><div class="line row"><span></span><span></span></div></section>'
+  if(i<12)b.querySelector('img').loading='eager'
+  b.querySelector('img').src='../../'+r.preview
+  b.querySelector('b').textContent=r.name
+  const t=b.querySelector('.tag');t.textContent=r.model==='fem'?'FEM 软体':'刚体';t.classList.toggle('soft',r.model==='fem')
+  b.querySelector('.info').textContent=metric(r)
+  b.querySelector('.row span').textContent=r.new?r.dataset:(r.source==='phone'?'手机重建':'仿真来源')
+  b.querySelector('.row span:last-child').textContent=r.new?'夹宽 '+r.grip_mm.toFixed(1)+' mm':'μ '+r.mu_used.toFixed(3)
+  b.onclick=()=>detail(i);return b
+ }))
+}
+function detail(i){
+ selected=(i+rows.length)%rows.length
+ const r=rows[selected]
+ dlg.querySelector('h2').textContent=r.name
+ el('settings').href='../../'+r.settings
+ const hero=el('hero');hero.src='../../'+r.preview;hero.alt=r.name
+ const group=el('choices');group.replaceChildren()
+ if(r.new)['主视角','侧面','背面','俯视','与手对照'].forEach((s,j)=>{
+  const b=document.createElement('button');b.textContent=s;b.classList.toggle('on',j===0);b.onclick=()=>{
+    hero.src='views/'+r.id+'_'+(j===4?'size':j)+'.webp'
+    for(const button of group.children)button.classList.toggle('on',button===b)
+  };group.append(b)
+ })
+ const lines=[r.id+'　·　'+metric(r)+'　·　'+Math.round(r.density_kg_m3)+' kg/m³',phys(r)]
+ if(r.new){
+  lines.push(r.feature+'。代表夹宽 '+r.grip_mm.toFixed(1)+' mm。')
+  lines.push('摩擦依据为'+sources[r.mu_kind]+'。')
+  if(r.dataset==='Squash')lines.push('质量按扫描体积与同类密度推算，E 取同类压缩数据。')
+  if(r.id==='ycb_foam_brick')lines.push('弹性按同类 EVA 泡沫线性化，材料未经确认。')
+  if(r.id==='ycb_rubiks_cube')lines.push('质量参考同尺寸商品。')
+  if(r.id==='sq_star_fruit')lines.push('推算质量比同类第 5 百分位低约 0.2 g。')
+  if(r.dataset==='SimSure-100K')lines.push('部件锁在初始姿态，质量和惯量取自源仿真。')
+ }
+ el('note').replaceChildren(...lines.map(x=>{const p=document.createElement('p');p.textContent=x;return p}))
+ if(!dlg.open)dlg.showModal()
+}
+for(const m in modes){const b=document.createElement('button');b.textContent=m;b.onclick=()=>{mode=m;render()};el('tabs').append(b)}
+el('search').oninput=render;el('close').onclick=()=>dlg.close()
+el('prev').onclick=()=>detail(selected-1);el('next').onclick=()=>detail(selected+1)
+dlg.onkeydown=e=>{if(e.key==='ArrowLeft')detail(selected-1);if(e.key==='ArrowRight')detail(selected+1)}
+render()
+</script></html>

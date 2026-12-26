@@ -1,0 +1,119 @@
+"""目录和文件一致性检查，不推进仿真。"""
+
+import csv
+import hashlib
+import json
+from pathlib import Path
+
+import numpy as np
+import pytest
+
+HERE = Path(__file__).resolve().parent
+ROOT = HERE.parents[1]
+MANIFEST = json.loads((HERE / "manifest.json").read_text())
+DATA = MANIFEST["objects"]
+NEW = [x for x in DATA if x.get("new")]
+
+
+def test_ids_and_baselines():
+    assert (
+        len(DATA)
+        == len({r["id"].casefold() for r in DATA})
+        == len({r["name"] for r in DATA})
+        == 100
+    )
+    assert sum(r["source"] == "phone" for r in DATA) == 60
+    assert len(NEW) == 15
+    assert sum(r["model"] == "fem" for r in NEW) == 8
+    assert {r["id"] for r in NEW} == set(
+        json.loads((HERE / "sources.json").read_text())
+    )
+    with (HERE / "simulation.csv").open(encoding="utf-8-sig") as f:
+        assert [r["id"] for r in csv.DictReader(f)] == [r["id"] for r in DATA]
+    with (HERE.parent / "52/simulation.csv").open(encoding="utf-8-sig") as f:
+        prev = {r["id"]: r for r in csv.DictReader(f)}
+    assert len(prev) == 52
+    for r in DATA[:52]:
+        for k in ("mu_used", "mass_g"):
+            assert float(prev[r["id"]][k]) == r[k]
+    assert "Strawberry" not in [r["id"] for r in DATA]
+
+
+@pytest.mark.parametrize("r", NEW, ids=lambda r: r["id"])
+def test_parameters(r):
+    d = json.loads((ROOT / r["settings"]).read_text())
+    proof = d["identification"]
+    assert d["model"] == r["model"]
+    assert d["mass_kg"] * 1e3 == pytest.approx(r["mass_g"])
+    assert d["density_kg_m3"] * proof["volume_m3"] == pytest.approx(d["mass_kg"])
+    assert d["rigid_material"]["friction"] == r["mu_used"] > 0
+    assert proof["mu_kind"] == r["mu_kind"]
+    assert proof["damage_force_N"] is None
+    J = np.array(proof["inertia_at_com_kg_m2"])
+    a, b, c = np.linalg.eigvalsh(J)
+    assert a > 0 and a + b >= c and np.allclose(J, J.T)
+    assert (
+        np.max(
+            np.abs(proof["center_of_mass_m"]) * 2000 / [r["x_mm"], r["y_mm"], r["z_mm"]]
+        )
+        < 1
+    )
+    if r["model"] == "fem":
+        mat = d["fem_material"]
+        assert mat["E"] == r["E_Pa"] > 0 and 0 < mat["nu"] == r["nu_assumed"] < 0.5
+        assert np.sqrt(mat["friction_mu"] * d["hand_coup_friction"]) == pytest.approx(
+            r["mu_used"]
+        )
+        assert proof["nu_kind"] and proof["E_kind"]
+        assert (
+            r["quality"]["min_cell_m3"] > 0 and r["quality"]["tet_volume_error"] < 1e-4
+        )
+    if r["id"].startswith("ss_"):
+        assert (
+            proof["source_mu"] == [1.0] and r["mu_used"] != 1 and proof["source_grasps"]
+        )
+        assert proof["credit"]["license"].startswith("CC-BY")
+    widths = r["screen"]["eligible_mm"]
+    assert len(widths) >= 2 and min(widths) >= 38 and max(widths) <= 82
+    assert 25 <= r["mass_g"] <= 350 and not r["screen"]["xhand_tested"]
+    assert max(r["x_mm"], r["y_mm"], r["z_mm"]) <= 151
+    assert r["quality"]["max_bound_diff_mm"] <= 4
+    assert all(
+        (HERE / "views" / f"{r['id']}_{v}.webp").is_file() for v in [0, 1, 2, 3, "size"]
+    )
+
+
+@pytest.mark.parametrize("r", NEW, ids=lambda r: r["id"])
+def test_bundle(r):
+    folder = HERE / "assets" / r["id"]
+    if not folder.exists():
+        pytest.skip("运行 build.py --new-only 下载本地资产后验证")
+    import mujoco as mj
+    import trimesh as tm
+
+    # Local rebuilds may differ in compression, face ordering or library versions.
+    local = json.loads((folder / "summary.json").read_text())
+    assert local["id"] == r["id"] and set(local["files"]) == set(r["files"])
+    assert local["mu_used"] == pytest.approx(r["mu_used"])
+    assert local["mass_g"] == pytest.approx(r["mass_g"])
+    for f, h in local["files"].items():
+        assert hashlib.sha256((folder / f).read_bytes()).hexdigest() == h
+    model = mj.MjModel.from_xml_path(str(folder / "rigid.xml"))
+    assert model.nbody == 2 and model.body_mass[1] * 1e3 == pytest.approx(r["mass_g"])
+    assert np.allclose(model.geom_friction[1:, 0], r["mu_used"])
+    assert (
+        len(np.load(folder / "hulls.npz").files)
+        == model.ngeom - 1
+        == r["quality"]["convex_parts"]
+    )
+    mesh = tm.load(folder / "visual.glb", force="scene", process=False)
+    assert np.allclose(
+        mesh.extents[[0, 2, 1]] * 1e3, [r["x_mm"], r["y_mm"], r["z_mm"]], atol=0.01
+    )
+    if r["model"] == "fem":
+        with np.load(folder / "fem.npz") as data:
+            x = data["vertices_m"][data["tetrahedra"]]
+            dv = np.linalg.det(x[:, 1:] - x[:, 0, None]) / 6
+        assert dv.min() > 0 and dv.sum() * r["density_kg_m3"] * 1e3 == pytest.approx(
+            r["mass_g"], rel=1e-4
+        )
