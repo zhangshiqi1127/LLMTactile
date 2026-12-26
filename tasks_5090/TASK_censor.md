@@ -1,86 +1,65 @@
 # 5090 任务：ForceBelief 线（新物体）
 
-> 本文件放 ForceBelief（CensorBayes + 分配器）在 48 个物体上的任务。老的风险模型线任务在 `tasks_5090/TASK_risk.md`（不改），抓取线在 `tasks_5090/TASK_grasp.md`。
+> 本文件放 ForceBelief（CensorBayes + 分配器）的任务。老的风险模型线任务在 `tasks_5090/TASK_risk.md`（不改），抓取线在 `tasks_5090/TASK_grasp.md`。
 > **2026-12-15 起仓库不再跟踪 `configs/v1/objaverse_assets/`**（13 个 Objaverse 模型，约 40 MB，提交 f3f3b69）。`git pull` 会把这些文件从工作目录删掉；任务里 pull 之后加一行（同 `TASK_grasp.md`），从上一个提交把它们取回本机（取回后仍不被跟踪）。软体抓取和面包、纸杯、玻璃杯、茶杯、灯泡、鹅蛋都要用它们。
-> 编号带 `censor`。结果上传到 `tmp-censor-results/`（`DEST=tmp-censor-results bash risk_mvp/share.sh ...`），日志放 `outputs/risk_mvp/task_logs_censor`。文件开头是**当前任务**，执行这一节即可；后面的"已完成任务"只是记录，不要再执行。
+> 编号带 `censor`。结果目录与日志路径见各任务。文件开头是**当前任务**，执行这一节即可；后面的"已完成任务"只是记录，不要再执行。
 
 ---
 
 ## 当前任务
 
-### 2026-12-23-censor-J：用新的 PoseCoder 重训 ForceBelief，并试"至少要多大力"当分力器的下限
+### censor-K（待 5090 启动，用户已同意）
 
-- 发布者：Claude 会话（ForceBelief 线）
-- 执行者：5090 上的 agent（用户已同意）
+只执行本节。用已冻结的 O02 重新采集训练数据，重训 ForceBelief 的损伤先验、拟合防滑力下限，再评价 52 件物体。**不训练抓姿、不换默认 policy.py、不启动 pose-select-B**。如已有其他任务占用 GPU，等它结束，不中断。代码入口 `risk_mvp/frontend/censor_k.py`。
 
-`dataset-52-B` 的结果已核对，抓取程序定稿为 `outputs/risk_mvp/dataset52_B/policy_agent.py`（md5 `32bfb1e4f1a81ac7157cd16f87e2cba3`）。估计 3–4 小时机时，另问大模型 52 次易碎等级。不改抓取程序。
+- O02 为 `risk_mvp/frontend/policies/agent_O02.py`，MD5 为 `ec338727354a09e40a5ef002ef56bfc0`。D20 取 `tmp-grasp-results/dataset52_B/policy_agent.py.txt`，MD5 为 `32bfb1e4f1a81ac7157cd16f87e2cba3`。
+- 使用 dataset_release/52。新版草莓（21.75 g，40 × 32 × 33 mm）从 GLB 转成 K 独立的 OBJ，渲染、尺寸、训练和评价均走这个网格。其余 51 件复用本机准备好的 OBJ 和 J 的易碎等级。只给新版草莓渲染一次、调用一次原有 `censor ask`。沿用默认模型和推理强度，预检失败就记录并停下，不换模型、不因答案重问。
+- 所有物体按刚体仿真，按持续指尖力判损。采集和评价都只尝试一次。33 件训练物体，种子 2，每件 24 个摆放，拇指 0.25、0.5、1、2、4、8、16、32 N，共 6,336 回合。同一摆放在各档使用相同的隐藏阈值。训练用实际施力和损伤结果，`--prior outcomes`，不用真值阈值作标签。按 J 的配置从头训练 5 个成员、各 3000 步，按训练物体留一法拟合两指和三指下限系数。检查点留在本机。
+- 冻结后四组用相同的新摆放，33 件用种子 5300，19 件用 6300，每件 24 次，每组 1,248 回合，共 4,992 回合。禁用重试，不根据评价结果调整任何方法。训练用的易碎等级、质量、尺寸来自物体信息，19 件留出物体的抓取结果不参与拟合。
 
-比较四种定力方式，抓取程序、信念、摆放都一样，判压坏：
-1. `fixed_q10`：固定力 = 压坏信念的 10% 分位。
-2. `alloc_q10`：现在的分力器，下限 10% 分位，上限 20% 分位。
-3. `need_fixed`：固定力 = 至少要的力，不超过 20% 分位，不用分力器。
-4. `need_alloc`：分力器，下限换成至少要的力，上限不变。**要检验的是它。**
+| 方法 | 选姿 | 定力 |
+|---|---|---|
+| D20_need_alloc | D20 | 与 O02_need_alloc 共用 K 的先验、下限系数和分力器，只换抓姿 |
+| O02_fixed2 | O02 | 固定拇指 2 N，其他手指按手型比例 |
+| O02_alloc_q10 | O02 | 损伤分布的 10% 分位作下限，20% 分位作上限 |
+| O02_need_alloc | O02 | 用拟合的防滑力作下限，超过 20% 分位则截到该上限 |
 
-"至少要多大力"的系数只从 33 件训练物体的滑落结果来。**先定好系数再跑测试物体，看到测试成绩后不改。** 通过标准（事先定好）：19 件测试物体上，`need_alloc` 的拿住率比 `alloc_q10` 高 5 个百分点以上，压坏率最多高 1 个百分点。
+#### 1. 在 5090 原仓库同步、检查
 
-规则：
-1. 按顺序执行。某一步失败时不要改代码：记下来，能继续的步骤继续做，最后照常上传。
-2. md5 不一致、测试没有全部通过、照片不是 52 张，或 8 档数据补跑后仍不齐，就停下，上传日志。
-3. 问等级只能通过 `censor ask`，用它默认的模型和推理强度；模型检查不通过就停下问用户。锚点答案不一致时只记录，不重问。
-4. 不看测试成绩去改系数、信念或程序。每种方式只评测一次；只有程序报错的那一路可以用原命令重跑。
-5. **薯片检查**：第 2 步先跑 0.25 N 和 0.5 N。`dataset-52-B` 里薯片从 19/24 掉到 2/24，开发记录显示主要是默认力从 0.3 N 变成 2 N 造成的（旧抓姿用 2 N 也只有 1/12），但新抓姿在小力下还没测过。0.25 N 时，薯片既没拿住也没碎的次数超过 12/24，说明新抓姿本身不行：停下，写给用户，不跑后面的步骤。
+在同一 bash 会话运行。保留本机资产和已有改动。拉取冲突、版本不符、缺资产或测试失败，停止依赖步骤并按第 3 步记录。不要自行改代码或覆盖历史结果。
 
 ```bash
 cd ~/Documents/ChatGPT/Shiqi/tactile-genesis
 git pull --no-rebase --no-edit github main
 git ls-files --error-unmatch configs/v1/objaverse_assets >/dev/null 2>&1 || [ -f configs/v1/objaverse_assets/bread_braid/textured.obj ] || { git checkout f3f3b696ed^ -- configs/v1/objaverse_assets && git reset -q -- configs/v1/objaverse_assets; }
-unset FRONTEND_HOLD_K FRONTEND_HOLDOUT
-L=outputs/risk_mvp/task_logs_censor; J=outputs/risk_mvp/censor_J; POL=outputs/risk_mvp/dataset52_B/policy_agent.py
-D52=risk_mvp/frontend/dataset52.py; NF=risk_mvp/frontend/need_force.py; PY=.venv/bin/python
-mkdir -p $L && rm -f $L/* && mkdir -p $J/data $J/eval
-md5sum $POL | tee $L/0_inputs.txt          # 应为 32bfb1e4f1a81ac7157cd16f87e2cba3
-$PY -m pytest -q risk_mvp/tests/test_need_force.py risk_mvp/tests/test_dataset52.py risk_mvp/tests/test_censor_c.py risk_mvp/tests/test_frontend.py 2>&1 | tail -n 5 | tee $L/0_tests.log   # 有失败就停
-
-# 1. 照片和易碎等级（52 件）
-IDS=$($PY -c "import json;d=json.load(open('docs/dataset_52_split.json'));print(*[e['id'] for e in d['train']+d['test']])")
-$PY $D52 astra -- render --objects $IDS --out $J/astra > $L/1_render.log 2>&1; ls $J/astra/photos | wc -l      # 52
-$PY $D52 censor ask --photos $J/astra/photos --out $J/astra 2>&1 | tee $L/1_ask.log
-
-# 2. 8 档力，只用训练物体，两路并行
-lev() { $PY $D52 censor run --level $1 -- run --policy $POL --split d52_train --seed 0 --damage --out $J/data/L$1 > $L/2_L$1.log 2>&1; }
-lev 0.25 & lev 0.5 & wait
-$PY -c "import json;r=[x['final'] for x in json.load(open('$J/data/L0.25/results.json'))['records'] if x['object']=='ph_crisps'];b=sum(x not in ('held','broke') for x in r);print('crisps 0.25 N: held',r.count('held'),'broke',r.count('broke'),'dropped',b,'of',len(r),'STOP' if b>12 else 'OK')" | tee $L/2_crisps_check.txt     # STOP 就停在这里上传
-for p in "1 2" "4 8" "16 32"; do set -- $p; lev $1 & lev $2 & wait; done
-ls $J/data/L*/results.json $J/data/L*/level.json | wc -l      # 16，少了就用原命令补跑那一档
-
-# 3. 重训翻译器，定系数（只用训练物体）
-$PY $D52 censor train --data $J/data --grades $J/astra/grades.json --out $J/translator 2>&1 | tee $L/3_train.log
-$PY $D52 censor props --grades $J/astra/grades.json --belief $J/translator/belief.json --out $J/props 2>&1 | tee $L/3_props.log
-$PY $NF fit --data $J/data --props $J/props/translator.json --out $J/need.json 2>&1 | tee $L/3_need.log
-
-# 4. 四种方式，训练和测试各一次
-T=$J/props/translator.json
-one() { # 名字 划分
-  local R="run --policy $POL --split $2 --damage --out $J/eval/$1_$2"
-  case $1 in
-    fixed_q10)  $PY $D52 censor run --belief $T -- $R ;;
-    alloc_q10)  $PY $D52 censor run -- $R --hold moduleB_fb_q --astra $T ;;
-    need_fixed) $PY $NF run --need $J/need.json --fixed $T -- $R ;;
-    need_alloc) $PY $NF run --need $J/need.json -- $R --hold moduleB_fb_q --astra $T ;;
-  esac > $L/4_$1_$2.log 2>&1
-}
-for m in fixed_q10 alloc_q10 need_fixed need_alloc; do one $m d52_train & FRONTEND_HOLDOUT=1 one $m d52_test & wait; done
-for s in d52_train d52_test; do $PY $D52 table --runs $(for m in fixed_q10 alloc_q10 need_fixed need_alloc; do echo $m=$J/eval/${m}_$s; done) --out $J/table_$s 2>&1 | tee $L/5_table_$s.log; done
+set -o pipefail
+unset FRONTEND_HOLDOUT FRONTEND_HOLD_K
+PY=.venv/bin/python
+K=outputs/risk_mvp/censor_K
+mkdir -p "$K"
+git rev-parse HEAD | tee -a "$K/revision.txt"
+"$PY" -m pytest -q -rs risk_mvp/tests/{test_censor_k,test_need_force,test_dataset52,test_censor_c,test_frontend,test_pose_select_b,test_pose_select}.py 2>&1 | tee "$K/tests.log"
 ```
+
+#### 2. 启动，按组串行执行
 
 ```bash
-# 5. 上传（目录会整个替换，以前的结果一起传）
-echo "$(date -u '+%F %H:%M') | 5090 | censor-J | 完成 | tmp-censor-results/censor_J | <一句话>" >> tasks_5090/STATUS.md
-git add tasks_5090/STATUS.md
-DEST=tmp-censor-results bash risk_mvp/share.sh $J $(ls -d outputs/risk_mvp/censor_[D-H] 2>/dev/null) $L
+"$PY" -u -m risk_mvp.frontend.censor_k run 2>&1 | tee -a "$K/terminal.log"
 ```
 
-写给用户：四种方式的拿住、压坏、掉落；`need.json` 的系数；多少次"至少要的力"超过了上限（`over_cap`）；是否达到通过标准。
+按等级、八档采集、拟合、八组评价执行。只在留出评价子进程设置 FRONTEND_HOLDOUT。查看 `$K/logs/` 中各阶段的 log 和 done.txt。某组出错继续其他独立组，数据不全不训练，训练失败不评价，结果不全不出总表。中断或临时故障恢复后用原命令续跑，已完成组自动跳过。不要手动删除完成标记，不要并发跑同一目录，不要因分数低重跑。代码、资产或冻结参数变化时禁止混用结果。只能用 `"$PY" -m risk_mvp.frontend.censor_k report` 单独重建已有结果的汇总。
+
+#### 3. 记录、上传
+
+完成后检查 `$K/summary.txt`、`$K/metrics.csv`、`$K/need.json` 和 `$K/translator/translator.pt`。按训练物体、留出物体、全部分别报四组首次无损拿住、压坏、掉落、没抓到、中止和超过上限的次数。给出两指和三指系数、O02_need_alloc 相对另外三组的差异和主要退化物体，单列薯片、草莓、纸托和小面包。未完成就报告出错阶段和已有结果。
+
+按实际状态修改下面的“完成”和说明后执行。独立目录保留 J、抓取线和其他历史结果。上传前检查日志不含个人信息和凭证。仅上传结果和日志，模型文件留在 5090。
+
+```bash
+echo "$(date -u '+%F %H:%M') | 5090 | censor-K | 完成 | tmp-censor-K-results/censor_K | 全部步骤通过" >> tasks_5090/STATUS.md
+git add tasks_5090/STATUS.md
+DEST=tmp-censor-K-results bash risk_mvp/share.sh "$K"
+```
 
 ## 暂停的任务（不要执行）
 
@@ -234,6 +213,90 @@ DEST=tmp-censor-results bash risk_mvp/share.sh outputs/risk_mvp/censor_B outputs
 ---
 
 ## 已完成任务（记录，不要再执行）
+
+### 2026-12-23-censor-J（已完成）
+
+结果在 `tmp-censor-results/censor_J`。D20 测试 456 回合，need_alloc 和 alloc_q10 分别拿住 220、198 次，压坏 9、12 次，拿住率提升 4.82 个百分点，未过原目标。旧评价允许重试。K 使用新草莓、O02 和新摆放，D20 也重新评价。
+
+<details><summary>J 历史命令，不要执行</summary>
+
+
+
+- 发布者：Claude 会话（ForceBelief 线）
+- 执行者：5090 上的 agent（用户已同意）
+
+`dataset-52-B` 的结果已核对，抓取程序定稿为 `outputs/risk_mvp/dataset52_B/policy_agent.py`（md5 `32bfb1e4f1a81ac7157cd16f87e2cba3`）。估计 3–4 小时机时，另问大模型 52 次易碎等级。不改抓取程序。
+
+比较四种定力方式，抓取程序、信念、摆放都一样，判压坏：
+1. `fixed_q10`：固定力 = 压坏信念的 10% 分位。
+2. `alloc_q10`：现在的分力器，下限 10% 分位，上限 20% 分位。
+3. `need_fixed`：固定力 = 至少要的力，不超过 20% 分位，不用分力器。
+4. `need_alloc`：分力器，下限换成至少要的力，上限不变。**要检验的是它。**
+
+"至少要多大力"的系数只从 33 件训练物体的滑落结果来。**先定好系数再跑测试物体，看到测试成绩后不改。** 通过标准（事先定好）：19 件测试物体上，`need_alloc` 的拿住率比 `alloc_q10` 高 5 个百分点以上，压坏率最多高 1 个百分点。
+
+规则：
+1. 按顺序执行。某一步失败时不要改代码：记下来，能继续的步骤继续做，最后照常上传。
+2. md5 不一致、测试没有全部通过、照片不是 52 张，或 8 档数据补跑后仍不齐，就停下，上传日志。
+3. 问等级只能通过 `censor ask`，用它默认的模型和推理强度；模型检查不通过就停下问用户。锚点答案不一致时只记录，不重问。
+4. 不看测试成绩去改系数、信念或程序。每种方式只评测一次；只有程序报错的那一路可以用原命令重跑。
+5. **薯片检查**：第 2 步先跑 0.25 N 和 0.5 N。`dataset-52-B` 里薯片从 19/24 掉到 2/24，开发记录显示主要是默认力从 0.3 N 变成 2 N 造成的（旧抓姿用 2 N 也只有 1/12），但新抓姿在小力下还没测过。0.25 N 时，薯片既没拿住也没碎的次数超过 12/24，说明新抓姿本身不行：停下，写给用户，不跑后面的步骤。
+
+```bash
+cd ~/Documents/ChatGPT/Shiqi/tactile-genesis
+git pull --no-rebase --no-edit github main
+git ls-files --error-unmatch configs/v1/objaverse_assets >/dev/null 2>&1 || [ -f configs/v1/objaverse_assets/bread_braid/textured.obj ] || { git checkout f3f3b696ed^ -- configs/v1/objaverse_assets && git reset -q -- configs/v1/objaverse_assets; }
+unset FRONTEND_HOLD_K FRONTEND_HOLDOUT
+L=outputs/risk_mvp/task_logs_censor; J=outputs/risk_mvp/censor_J; POL=outputs/risk_mvp/dataset52_B/policy_agent.py
+D52=risk_mvp/frontend/dataset52.py; NF=risk_mvp/frontend/need_force.py; PY=.venv/bin/python
+mkdir -p $L && rm -f $L/* && mkdir -p $J/data $J/eval
+md5sum $POL | tee $L/0_inputs.txt          # 应为 32bfb1e4f1a81ac7157cd16f87e2cba3
+$PY -m pytest -q risk_mvp/tests/test_need_force.py risk_mvp/tests/test_dataset52.py risk_mvp/tests/test_censor_c.py risk_mvp/tests/test_frontend.py 2>&1 | tail -n 5 | tee $L/0_tests.log   # 有失败就停
+
+# 1. 照片和易碎等级（52 件）
+IDS=$($PY -c "import json;d=json.load(open('docs/dataset_52_split.json'));print(*[e['id'] for e in d['train']+d['test']])")
+$PY $D52 astra -- render --objects $IDS --out $J/astra > $L/1_render.log 2>&1; ls $J/astra/photos | wc -l      # 52
+$PY $D52 censor ask --photos $J/astra/photos --out $J/astra 2>&1 | tee $L/1_ask.log
+
+# 2. 8 档力，只用训练物体，两路并行
+lev() { $PY $D52 censor run --level $1 -- run --policy $POL --split d52_train --seed 0 --damage --out $J/data/L$1 > $L/2_L$1.log 2>&1; }
+lev 0.25 & lev 0.5 & wait
+$PY -c "import json;r=[x['final'] for x in json.load(open('$J/data/L0.25/results.json'))['records'] if x['object']=='ph_crisps'];b=sum(x not in ('held','broke') for x in r);print('crisps 0.25 N: held',r.count('held'),'broke',r.count('broke'),'dropped',b,'of',len(r),'STOP' if b>12 else 'OK')" | tee $L/2_crisps_check.txt     # STOP 就停在这里上传
+for p in "1 2" "4 8" "16 32"; do set -- $p; lev $1 & lev $2 & wait; done
+ls $J/data/L*/results.json $J/data/L*/level.json | wc -l      # 16，少了就用原命令补跑那一档
+
+# 3. 重训翻译器，定系数（只用训练物体）
+$PY $D52 censor train --data $J/data --grades $J/astra/grades.json --out $J/translator 2>&1 | tee $L/3_train.log
+$PY $D52 censor props --grades $J/astra/grades.json --belief $J/translator/belief.json --out $J/props 2>&1 | tee $L/3_props.log
+$PY $NF fit --data $J/data --props $J/props/translator.json --out $J/need.json 2>&1 | tee $L/3_need.log
+
+# 4. 四种方式，训练和测试各一次
+T=$J/props/translator.json
+one() { # 名字 划分
+  local R="run --policy $POL --split $2 --damage --out $J/eval/$1_$2"
+  case $1 in
+    fixed_q10)  $PY $D52 censor run --belief $T -- $R ;;
+    alloc_q10)  $PY $D52 censor run -- $R --hold moduleB_fb_q --astra $T ;;
+    need_fixed) $PY $NF run --need $J/need.json --fixed $T -- $R ;;
+    need_alloc) $PY $NF run --need $J/need.json -- $R --hold moduleB_fb_q --astra $T ;;
+  esac > $L/4_$1_$2.log 2>&1
+}
+for m in fixed_q10 alloc_q10 need_fixed need_alloc; do one $m d52_train & FRONTEND_HOLDOUT=1 one $m d52_test & wait; done
+for s in d52_train d52_test; do $PY $D52 table --runs $(for m in fixed_q10 alloc_q10 need_fixed need_alloc; do echo $m=$J/eval/${m}_$s; done) --out $J/table_$s 2>&1 | tee $L/5_table_$s.log; done
+```
+
+```bash
+# 5. 上传（目录会整个替换，以前的结果一起传）
+echo "$(date -u '+%F %H:%M') | 5090 | censor-J | 完成 | tmp-censor-results/censor_J | <一句话>" >> tasks_5090/STATUS.md
+git add tasks_5090/STATUS.md
+DEST=tmp-censor-results bash risk_mvp/share.sh $J $(ls -d outputs/risk_mvp/censor_[D-H] 2>/dev/null) $L
+```
+
+写给用户：四种方式的拿住、压坏、掉落；`need.json` 的系数；多少次"至少要的力"超过了上限（`over_cap`）；是否达到通过标准。
+
+
+</details>
+
 
 ### 2026-12-23-dataset-52-final（已完成）：按用户定的最终损伤区间重新生成 52 件清单
 
