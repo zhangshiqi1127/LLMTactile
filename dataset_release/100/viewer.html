@@ -40,5 +40,10 @@ c.onpointermove=e=>{if(drag){yaw-=(e.clientX-drag.clientX)*.009;pitch-=(e.client
 c.onlostpointercapture=()=>drag=null
 c.onwheel=e=>{e.preventDefault();zoom=Math.max(.5,Math.min(3,zoom*Math.exp(-.001*e.deltaY)));show()}
 onkeydown=e=>{if(e.target!==s&&['ArrowLeft','ArrowRight'].includes(e.key))select(ix+(e.key==='ArrowLeft'?-1:1))}
-select(0)
+function openLink(){
+ const index=rows.findIndex(item=>item.id===location.hash.slice(1))
+ select(Math.max(0,index))
+}
+onhashchange=openLink
+openLink()
 </script></html>

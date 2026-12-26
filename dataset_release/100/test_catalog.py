@@ -1,8 +1,10 @@
 """目录和文件一致性检查，不推进仿真。"""
 
+import base64
 import csv
 import hashlib
 import json
+import struct
 from pathlib import Path
 
 import numpy as np
@@ -24,7 +26,7 @@ def test_ids_and_baselines():
     )
     assert sum(r["source"] == "phone" for r in DATA) == 60
     assert len(NEW) == 15
-    assert sum(r["model"] == "fem" for r in NEW) == 8
+    assert sum(r["model"] == "fem" for r in NEW) == 5
     assert {r["id"] for r in NEW} == set(
         json.loads((HERE / "sources.json").read_text())
     )
@@ -37,6 +39,31 @@ def test_ids_and_baselines():
         for k in ("mu_used", "mass_g"):
             assert float(prev[r["id"]][k]) == r[k]
     assert "Strawberry" not in [r["id"] for r in DATA]
+    assert {p.stem for p in (HERE / "simulation").glob("*.json")} == {
+        r["id"] for r in NEW
+    }
+
+
+def test_local_preview_materials():
+    page = HERE / "interactive.html"
+    if not page.exists():
+        pytest.skip("生成离线三维预览后检查双面材质")
+
+    def materials(glb):
+        size = struct.unpack_from("<I", glb, 12)[0]
+        return json.loads(glb[20 : 20 + size])["materials"]
+
+    text = page.read_text()
+    marker = "const rows="
+    models, _ = json.JSONDecoder().raw_decode(text, text.index(marker) + len(marker))
+    assert [m["id"] for m in models] == [r["id"] for r in NEW]
+    for m in models:
+        full = (HERE / "assets" / m["id"] / "visual.glb").read_bytes()
+        sides = any(mat.get("doubleSided", False) for mat in materials(full))
+        proxy = materials(base64.b64decode(m["model"]))
+        assert len(proxy) == 1 and proxy[0].get("doubleSided", False) == sides
+        if m["id"] == "ss_pencil_sharpener":
+            assert sides
 
 
 @pytest.mark.parametrize("r", NEW, ids=lambda r: r["id"])

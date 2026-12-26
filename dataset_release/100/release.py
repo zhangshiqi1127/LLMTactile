@@ -215,8 +215,13 @@ def sheet(data):
 def archive(data):
     OUTPUT.mkdir(exist_ok=True)
     include = {p for p in HERE.iterdir() if p.is_file() and not p.name.startswith(".")}
-    for parent in [HERE / "simulation", HERE / "assets", PICS]:
-        include.update(p for p in parent.rglob("*") if p.is_file())
+    # 旧批次的本地模型会留在 assets 下，只打包当前清单中的物体。
+    for r in data:
+        if r.get("new"):
+            folder = HERE / "assets" / r["id"]
+            include.add(folder / "summary.json")
+            include.update(folder / name for name in r["files"])
+            include.update(PICS / f"{r['id']}_{v}.webp" for v in (0, 1, 2, 3, "size"))
     include.update(
         ROOT / s
         for r in data

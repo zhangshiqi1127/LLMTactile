@@ -23,13 +23,18 @@ SELECT = {
     "ss_burr_puzzle": ("663", "鲁班锁", "夹交叉木条，凹槽可供手指嵌入", 20),
     "ycb_rubiks_cube": ("077_rubiks_cube", "三阶魔方", "硬质方块，平面与棱角", 295),
     "ycb_foam_brick": ("061_foam_brick", "泡沫砖", "同量级方块，低质量和可压缩性", 310),
-    "sq_star_fruit": ("star-fruit-1", "杨桃", "纵棱之间有沟槽，摩擦低", 290),
-    "sq_artichoke": ("artichoke-1", "洋蓟", "多层苞片，末端有细柄", 295),
-    "sq_avocado": ("avocado-1", "牛油果", "粗糙表皮，椭圆曲面", 305),
+    "ss_candy_tin": ("0", "糖果铁盒", "扁平窄边，沿厚度夹盒身，避开上盖", 20),
+    "ss_yogurt": ("719", "杯装酸奶", "杯口外翻，下部收窄，避开封口撕片", 200),
+    "ss_webcam": ("1170", "电脑摄像头", "上部为圆筒机身，底部夹座中空，注意偏心", 315),
     "sq_mango": ("mango-1", "芒果", "弯曲侧面，两端不对称", 305),
     "sq_white_potato": ("white-potato-4", "白土豆", "凹凸表面和不规则截面", 305),
-    "sq_onion": ("onion-2", "洋葱", "近球形，局部尖端", 305),
-    "sq_turnip": ("turnip-1", "芜菁", "扁球根，侧面容易滚动", 305),
+    "sq_dragon_fruit": (
+        "dragon-fruit-2",
+        "火龙果",
+        "分量较重，表皮有突出鳞片，夹中段",
+        305,
+    ),
+    "sq_persimmon": ("persimmon-2", "柿子", "扁圆果身，避开顶部果萼", 305),
 }
 
 
@@ -71,10 +76,6 @@ def parameters(key, volume, ss_mass=None):
         # Select reference values separately from the measured Squash class summaries.
         nu, ref = {
             "sq_white_potato": (0.45, "potato"),
-            "sq_turnip": (0.45, "potato_proxy"),
-            "sq_artichoke": (0.295, "onion_proxy"),
-            "sq_onion": (0.295, "onion_midpoint"),
-            "sq_avocado": (0.33, "avocado"),
         }.get(key, (0.33, "avocado_proxy"))
         evidence.update(
             nu_kind=ref,
@@ -104,7 +105,7 @@ def parameters(key, volume, ss_mass=None):
         if key == "ycb_rubiks_cube":
             mass = 0.089
             evidence.update(mass_method="Cuboss_original_57mm_proxy")
-        if key in ("ss_burr_puzzle", "ss_film_camera"):
+        if key in ("ss_burr_puzzle", "ss_film_camera", "ss_candy_tin"):
             asset = "new_19" if key == "ss_burr_puzzle" else "new_22"
             mu = float(old[asset]["mu_used"])
             kind = "wood_reference_proxy" if asset == "new_19" else "metal_index_proxy"

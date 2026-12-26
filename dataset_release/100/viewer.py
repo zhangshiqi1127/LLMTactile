@@ -3,6 +3,7 @@
 import base64
 import html
 import json
+import struct
 
 import numpy as np
 import trimesh as tm
@@ -22,9 +23,19 @@ def credits():
                 f'<p>{SELECT[i][1]} · <a href="{c["source"]}">{c["title"]}</a>　{c["author"]}</p>'
             )
     out.append(
-        '<h2>YCB</h2><p>三阶魔方、泡沫砖来自 <a href="https://ycb-benchmarks.s3.amazonaws.com/index.html">The YCB Object and Model Set</a>，B. Calli、A. Singh、A. Walsman、S. Srinivasa、P. Abbeel、A. M. Dollar。<a href="https://creativecommons.org/licenses/by/4.0/">CC BY 4.0</a>。调整坐标轴并转换网格、贴图，生成碰撞、弹性和预览数据。</p><h2>Squash</h2><p>七类果蔬的扫描网格和类统计来自 <a href="https://cave.cs.columbia.edu/repository/Squash/downloads">Columbia CAVE · Squash</a>。本项目转换格式，生成体网格及预览。公开可下载不等于可任意再分发，请依原站授权使用。完整派生资产仅在本地生成。</p><a href="sources.json">原始文件索引</a> · <a href="README.md">参数资料</a></html>'
+        '<h2>YCB</h2><p>三阶魔方、泡沫砖来自 <a href="https://ycb-benchmarks.s3.amazonaws.com/index.html">The YCB Object and Model Set</a>，B. Calli、A. Singh、A. Walsman、S. Srinivasa、P. Abbeel、A. M. Dollar。<a href="https://creativecommons.org/licenses/by/4.0/">CC BY 4.0</a>。调整坐标轴并转换网格、贴图，生成碰撞、弹性和预览数据。</p><h2>Squash</h2><p>四类果蔬的扫描网格和类统计来自 <a href="https://cave.cs.columbia.edu/repository/Squash/downloads">Columbia CAVE · Squash</a>。本项目转换格式，生成体网格及预览。公开可下载不等于可任意再分发，请依原站授权使用。完整派生资产仅在本地生成。</p><a href="sources.json">原始文件索引</a> · <a href="README.md">参数资料</a></html>'
     )
     (HERE / "credits.html").write_text("".join(out))
+
+
+def needs_double_sided(path):
+    # OBJ 合并材质后无法再区分单面和双面。薄壳任一部分需要双面时保留两侧。
+    with path.open("rb") as f:
+        magic, version, _, size, chunk = struct.unpack("<4sIIII", f.read(20))
+        if magic != b"glTF" or version != 2 or chunk != 0x4E4F534A:
+            raise ValueError(f"无效 GLB 文件 {path}")
+        doc = json.loads(f.read(size))
+    return any(mat.get("doubleSided", False) for mat in doc.get("materials", []))
 
 
 def generate(fresh):
@@ -38,7 +49,10 @@ def generate(fresh):
         m.visual = tm.visual.TextureVisuals(
             uv=m.visual.uv,
             material=tm.visual.material.PBRMaterial(
-                baseColorTexture=tex, metallicFactor=0.0, roughnessFactor=0.6
+                baseColorTexture=tex,
+                metallicFactor=0.0,
+                roughnessFactor=0.6,
+                doubleSided=needs_double_sided(HERE / "assets" / i / "visual.glb"),
             ),
         )
         m.apply_transform(tm.transformations.rotation_matrix(-np.pi / 2, [1, 0, 0]))

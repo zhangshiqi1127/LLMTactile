@@ -28,7 +28,7 @@ dialog::backdrop{background:#17282ec7}#hero{width:100%;height:min(40vh,390px);ob
 </main>
 <dialog><div class="line"><h2></h2><button id="close" aria-label="关闭">关闭 ×</button></div>
 <img id="hero" alt="外观"><div id="choices" class="buttons"></div><div id="note"></div>
-<div class="line"><button id="prev">← 上一件</button><a id="settings">仿真参数 JSON</a><button id="next">下一件 →</button></div></dialog>
+<div class="line"><button id="prev">← 上一件</button><a id="rotate" hidden>旋转查看</a><a id="settings">仿真参数 JSON</a><button id="next">下一件 →</button></div></dialog>
 <script>
 const data=/*DATA*/[], el=id=>document.getElementById(id), dlg=document.querySelector('dialog')
 const modes={'新增 15 件':r=>r.new,'全部 100 件':r=>true,'手机重建':r=>r.source==='phone','仿真来源':r=>r.source==='simulation','FEM 软体':r=>r.model==='fem'}
@@ -61,6 +61,8 @@ function detail(i){
  const r=rows[selected]
  dlg.querySelector('h2').textContent=r.name
  el('settings').href='../../'+r.settings
+ el('rotate').hidden=!r.new||location.protocol!=='file:'
+ if(r.new)el('rotate').href='interactive.html#'+r.id
  const hero=el('hero');hero.src='../../'+r.preview;hero.alt=r.name
  const group=el('choices');group.replaceChildren()
  if(r.new)['主视角','侧面','背面','俯视','与手对照'].forEach((s,j)=>{
@@ -76,7 +78,6 @@ function detail(i){
   if(r.dataset==='Squash')lines.push('质量按扫描体积与同类密度推算，E 取同类压缩数据。')
   if(r.id==='ycb_foam_brick')lines.push('弹性按同类 EVA 泡沫线性化，材料未经确认。')
   if(r.id==='ycb_rubiks_cube')lines.push('质量参考同尺寸商品。')
-  if(r.id==='sq_star_fruit')lines.push('推算质量比同类第 5 百分位低约 0.2 g。')
   if(r.dataset==='SimSure-100K')lines.push('部件锁在初始姿态，质量和惯量取自源仿真。')
  }
  el('note').replaceChildren(...lines.map(x=>{const p=document.createElement('p');p.textContent=x;return p}))
