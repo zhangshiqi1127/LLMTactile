@@ -1,0 +1,243 @@
+<!doctype html>
+<html lang="zh-CN">
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>损伤力排序 · XHand 物体图册</title>
+<style>
+*{box-sizing:border-box}
+:root{--ink:#1a3136;--muted:#56696f;--green:#006955;--line:#dee6e3;--mint:#eaf8f2}
+body{margin:0;background:#f5f7f6;color:var(--ink);font:15px/1.5 system-ui,"Noto Sans CJK SC",sans-serif;font-variant-numeric:tabular-nums}
+main{max-width:1320px;margin:auto;padding:25px 3vw 50px}
+a{color:var(--green);text-underline-offset:4px}
+nav,.line,.group{display:flex;align-items:center;gap:10px;flex-wrap:wrap}
+nav,.line{justify-content:space-between}
+nav{font-size:14px;color:var(--muted)}
+h1{font-size:clamp(26px,3vw,34px);letter-spacing:-.04em;margin:16px 0 4px}
+p{margin:4px 0;color:var(--muted)}
+button,input,select{font:inherit;border:1px solid #cad6d2;border-radius:7px;background:white;color:inherit;padding:8px 12px}
+button,select{cursor:pointer}
+button:hover,a:hover{filter:brightness(.94)}
+button:focus-visible,input:focus-visible,select:focus-visible,a:focus-visible{outline:3px solid #73bcb1;outline-offset:2px}
+button:disabled{cursor:default;opacity:.5}
+.primary{background:var(--green);color:white;border-color:var(--green);font-weight:600}
+.box{background:white;border:1px solid var(--line);border-radius:13px;margin-top:20px;box-shadow:0 3px 12px #163d3510}
+.tools{padding:14px 16px;gap:12px}
+#filters{border-radius:9px;background:#f0f4f2;padding:4px;gap:2px}
+#filters button{background:transparent;padding:6px 13px;border-color:transparent;font-size:14px;color:#455d60}
+#filters button[data-mode=fresh]{color:var(--green);font-weight:750}
+#filters button[aria-pressed=true]{background:white;border-color:#dbe3df;box-shadow:0 1px 3px #183d3418;color:#123336}
+#search{max-width:210px}
+select,#search{font-size:14px}
+.hint{font-size:13px;padding:0 18px 13px;gap:6px;color:var(--muted)}
+#count{color:var(--ink)}
+table{border-collapse:separate;border-spacing:0;width:100%;text-align:left}
+th,td{border-top:1px solid var(--line);padding:8px 13px}
+th{position:sticky;top:0;background:#eff3f2;z-index:1;font-size:13px;font-weight:550;color:#455c60;padding-block:11px}
+td{font-weight:400}
+td:first-child,th:first-child{width:5%;text-align:center;font-size:13px;color:var(--muted)}
+td:nth-child(2){width:25%}
+td:nth-child(3),td:nth-child(4),th:nth-child(3),th:nth-child(4){white-space:nowrap;text-align:right}
+td:nth-child(3){width:10%}
+td:nth-child(4){width:8%}
+td:nth-child(5){width:25%}
+td:nth-child(6){font-size:14px;color:#4c6066}
+td:last-child{width:7%;text-align:center}
+.fresh td{background:#f2fbf7}
+.fresh td:first-child{box-shadow:inset 3px 0 var(--green)}
+.fresh td:nth-child(n+2):nth-child(-n+4){font-weight:750;color:var(--green);font-size:16px}
+tr:hover td{background:#ebf2f0}
+tr.fresh:hover td{background:#e4f6ee}
+.name{display:flex;align-items:center;gap:10px}
+.thumb{position:relative;width:46px;height:42px;flex:none;overflow:hidden;border-radius:5px;background:#f5f5f1}
+img{width:100%;height:100%;object-fit:contain}
+.thumb.cropped{background:#f5f7f9}
+.cropped img{position:absolute;left:50%;top:50%;height:auto;max-width:none}
+img[src*="/phone_1225/"]{width:300%;height:200%}
+.badge{font-weight:600;font-size:11px;color:var(--green);background:#d7f0e6;border-radius:4px;padding:2px 5px;white-space:nowrap}
+.badge.changed{background:#ffedc9;color:#93510a}
+.edit{padding:4px 10px;color:var(--green);border-color:#a6cebf;font-size:13px;white-space:nowrap}
+.scale,.bar{position:relative;margin:0 8px}
+.scale{height:16px;font-size:11px}
+.scale span,.dot{position:absolute;transform:translateX(-50%)}
+.bar{height:4px;background:#d9e3e0;border-radius:4px;color:#71858a}
+.bar i{position:absolute;height:100%;border-radius:5px;background:currentColor}
+.fresh .bar{color:#008369}
+.dot{width:10px;height:10px;top:-3px;border-radius:50%;background:currentColor;box-shadow:0 0 0 1.5px white}
+dialog{width:min(480px,94vw);color:inherit;border:0;border-radius:15px;padding:24px;box-shadow:0 12px 60px #192e3640}
+dialog::backdrop{background:#10293299}
+h2{margin:0;font-size:22px}
+dialog p{font-size:14px;margin:10px 0}
+#reason{background:#f2f6f5;border-radius:8px;padding:12px}
+.inputs{display:grid;grid-template-columns:1fr 1fr;gap:16px;margin:16px 0 6px}
+.inputs input{display:block;margin-top:6px;width:100%;font-size:18px}
+#feedback{margin:8px 0 22px;color:var(--green)}
+#feedback.error{color:#a52c1e}
+#empty{text-align:center;padding:20px}
+footer{font-size:14px;margin-top:16px}
+details{margin-top:9px;color:var(--muted)}
+summary{cursor:pointer;color:var(--green)}
+code{overflow-wrap:anywhere}
+@media(max-width:1030px){th:nth-child(5),td:nth-child(5){display:none}td:nth-child(2){width:33%}}
+@media(max-width:760px){main{padding:16px 10px}th,td{padding:9px 6px}th:nth-child(6),td:nth-child(6){display:none}
+ body{font-size:14px}.tools,.hint{padding-inline:8px}#filters{width:100%;justify-content:space-between}#filters button{padding:6px 5px;font-size:13px}
+ .fresh td:nth-child(n+2):nth-child(-n+4){font-size:14px}.name{gap:4px;flex-wrap:wrap}.thumb{display:none}th:first-child{white-space:nowrap}
+ .edit{padding:4px 6px}#search{width:46%}.actions{margin-top:4px}th{font-size:12px}.box{margin-top:12px}}
+@media print{main{padding:0}.box{box-shadow:none}nav,.tools,.actions,.edit,footer,.hint{display:none}th{position:static}tr{break-inside:avoid}td{padding-block:3px}}
+</style>
+<main>
+<nav><a href="index.html">← 100 件物体图册</a><span>单个接触区域 · 法向力 / N</span></nav>
+<div class="line">
+<div><h1>损伤力排序</h1><p>默认按区间中点从低到高排列。<strong style="color:var(--green)">绿色粗体为新增物体</strong>，原有物体供对照。</p></div>
+<div class="group actions"><button id="reset" disabled>撤销全部</button><button class="primary" id="export">导出初估表</button></div>
+</div>
+<div class="box">
+<div class="line tools">
+<div id="filters" class="group" aria-label="选择批次">
+<button data-mode="all" aria-pressed="true">全部</button><button data-mode="fresh">新增</button><button data-mode="base">原有</button><button data-mode="changed">已调整</button>
+</div>
+<div class="group"><input type="search" id="search" placeholder="搜索名称、编号或损伤" aria-label="搜索物体">
+<select id="order" aria-label="排序方式"><option value="mid">中点从低到高</option><option value="low">下限从低到高</option><option value="high">上限从低到高</option><option value="desc">中点从高到低</option></select></div>
+</div>
+<div class="line hint"><span id="count" aria-live="polite"></span><span>调整仅在当前页面生效，关闭前请导出。排序值相同的物体并列。</span></div>
+<table aria-label="损伤力区间排序">
+<thead><tr><th>排名</th><th>物体</th><th>区间 N</th><th>中点 N</th><th><div id="axis" class="scale" aria-label="对数刻度，单位牛顿"></div></th><th>损伤判据</th><th></th></tr></thead>
+<tbody id="body"></tbody>
+</table><p id="empty" hidden>没有匹配项，请切换批次或修改搜索条件。</p>
+</div>
+<footer>
+<p id="pending"></p>
+<p>横线为区间，圆点为算术中点，横轴使用对数刻度。区间存在重叠，排序不代表实测的损伤先后。</p>
+<details><summary>如何使用调整后的参数</summary>
+<p>导出的 CSV 保留全部新增物体及原始列顺序。核对后替换仓库中的 <code>dataset_release/100/damage_priors.csv</code>，在已有完整资产的项目根目录运行 <code>.venv/bin/python dataset_release/100/build.py --index-only --zip</code> 同步配置与图册。</p>
+</details>
+</footer>
+</main>
+<dialog id="editor"><form id="form">
+<div class="line"><h2 id="title"></h2><span class="badge">新增</span></div>
+<p id="basis"></p><p id="reason"></p>
+<div class="inputs"><label>下限 / N<input id="low" type="number" required step="any"></label><label>上限 / N<input id="high" type="number" required step="any"></label></div>
+<p id="feedback" role="status"></p>
+<div class="line"><button type="button" id="restore">恢复原值</button><div class="group"><button type="button" id="cancel">取消</button><button class="primary" id="apply">应用调整</button></div></div>
+</form></dialog>
+<script>
+const src=/*RANKING*/{}
+const el=id=>document.getElementById(id)
+const items=src.items, original=new Map(src.priors.map(row=>[row[0],row]))
+const mid=r=>(r.low+r.high)/2
+const fmt=v=>String(+v.toPrecision(12))
+const adjusted=r=>r.fresh&&(r.low!==+original.get(r.id)[2]||r.high!==+original.get(r.id)[3])
+let mode='all',editing,unexported=false
+function render(){
+ const key=el('order').value, value=r=>key==='desc'?-mid(r):key==='mid'?mid(r):r[key]
+ const ranked=items.slice().sort((a,b)=>value(a)-value(b)||a.low-b.low||a.high-b.high)
+ const counts={all:items.length,fresh:src.priors.length,base:items.length-src.priors.length,changed:items.filter(adjusted).length}
+ const labels={all:'全部',fresh:'新增',base:'原有',changed:'已调整'}
+ for(const b of el('filters').children){
+   const m=b.dataset.mode
+   b.textContent=labels[m]+' '+counts[m]
+   b.setAttribute('aria-pressed',m===mode)
+ }
+ el('export').textContent='导出 '+counts.fresh+' 件 CSV'
+ el('reset').disabled=!counts.changed
+ const q=el('search').value.trim().toLowerCase()
+ const lower=Math.min(.2,...items.map(r=>r.low)), upper=Math.max(200,...items.map(r=>r.high))
+ const pos=x=>100*(Math.log(x)-Math.log(lower))/(Math.log(upper)-Math.log(lower))
+ el('axis').replaceChildren()
+ for(const v of [.2,1,5,20,100,200]){
+   const tick=document.createElement('span');tick.textContent=v;tick.style.left=pos(v)+'%';el('axis').append(tick)
+ }
+ const rows=[]
+ let rank=0
+ ranked.forEach((r,i)=>{
+   if(!i||value(ranked[i-1])!==value(r))rank=i+1
+   if(mode==='fresh'&&!r.fresh||mode==='base'&&r.fresh||mode==='changed'&&!adjusted(r))return
+   if(![r.id,r.name,r.criterion].join(' ').toLowerCase().includes(q))return
+   const tr=document.createElement('tr')
+   tr.dataset.id=r.id;tr.classList.toggle('fresh',r.fresh)
+   tr.innerHTML='<td></td><td><div class="name"><div class="thumb"><img alt="" loading="lazy"></div><span></span></div></td><td></td><td></td><td><div class="bar"><i></i><span class="dot"></span></div></td><td></td><td></td>'
+   const c=tr.cells
+   c[0].textContent=rank
+   const image=c[1].querySelector('img')
+   image.src=r.preview
+   if(r.box){
+     const [w,h,x,y,bw,bh]=r.box
+     image.parentElement.classList.add('cropped')
+     image.style.width=80*w/Math.max(bw,bh)+'%'
+     image.style.transform=`translate(${-100*(x+bw/2)/w}%,${-100*(y+bh/2)/h}%)`
+     image.style.clipPath=`inset(0 0 ${600/h}% 50%)`
+   }
+   c[1].querySelector('span').textContent=r.name
+   c[1].title=r.id
+   c[2].textContent=fmt(r.low)+'–'+fmt(r.high)
+   c[3].textContent=fmt(mid(r))
+   const bar=c[4].querySelector('i')
+   bar.style.left=pos(r.low)+'%';bar.style.width=(pos(r.high)-pos(r.low))+'%'
+   c[4].querySelector('.dot').style.left=pos(mid(r))+'%'
+   c[5].textContent=r.criterion
+   if(r.fresh){
+     const tag=document.createElement('span');tag.className='badge'
+     tag.textContent=adjusted(r)?'已调整':'新增';tag.classList.toggle('changed',adjusted(r))
+     c[1].firstChild.append(tag)
+     const edit=document.createElement('button');edit.className='edit';edit.textContent='微调'
+     edit.setAttribute('aria-label','微调'+r.name);edit.onclick=()=>openEditor(r);c[6].append(edit)
+   }
+   rows.push(tr)
+ })
+ el('body').replaceChildren(...rows)
+ el('count').textContent='显示 '+rows.length+' / '+items.length+' 件，排名按全部物体计算'
+ el('empty').hidden=!!rows.length
+}
+function check(){
+ const low=el('low').valueAsNumber,high=el('high').valueAsNumber
+ const valid=low>0&&low<high&&Number.isFinite(low+high)
+ el('apply').disabled=!valid
+ el('feedback').classList.toggle('error',!valid)
+ el('feedback').textContent=valid?'调整后中点 '+fmt((low+high)/2)+' N':'下限须大于 0，上限须高于下限。'
+ return valid
+}
+function openEditor(r){
+ editing=r
+ const row=original.get(r.id)
+ el('title').textContent=r.name
+ el('basis').textContent='原区间 '+row[2]+'–'+row[3]+' N · '+r.criterion
+ el('reason').textContent=row[src.header.indexOf('notes')]
+ el('low').value=r.low;el('high').value=r.high;check()
+ el('editor').showModal();el('low').select()
+}
+el('restore').onclick=()=>{const row=original.get(editing.id);el('low').value=row[2];el('high').value=row[3];check()}
+el('form').oninput=check
+el('cancel').onclick=()=>el('editor').close()
+el('form').onsubmit=e=>{
+ e.preventDefault()
+ if(!check())return
+ editing.low=el('low').valueAsNumber;editing.high=el('high').valueAsNumber
+ unexported=items.some(adjusted)
+ el('editor').close();render()
+ const tr=Array.from(el('body').rows).find(x=>x.dataset.id===editing.id)
+ if(tr){tr.scrollIntoView({block:'center'});tr.querySelector('button').focus({preventScroll:true})}
+}
+el('filters').onclick=e=>{if(e.target.dataset.mode){mode=e.target.dataset.mode;render()}}
+el('search').oninput=el('order').onchange=render
+el('reset').onclick=()=>{
+ if(!confirm('撤销本页的全部调整，恢复初估表中的数值？'))return
+ for(const r of items.filter(adjusted)){const row=original.get(r.id);r.low=+row[2];r.high=+row[3]}
+ unexported=false;render()
+}
+el('export').onclick=()=>{
+ const changes=new Map(items.filter(adjusted).map(r=>[r.id,r]))
+ const data=src.priors.map(row=>{
+   const r=changes.get(row[0])
+   if(!r)return row
+   const result=row.slice();result[2]=String(r.low);result[3]=String(r.high);return result
+ })
+ const escape=s=>/[",\n\r]/.test(s)?'"'+s.replaceAll('"','""')+'"':s
+ const csv=[src.header,...data].map(row=>row.map(escape).join(',')).join('\n')+'\n'
+ const a=document.createElement('a')
+ a.download='damage_priors.csv';a.href=URL.createObjectURL(new Blob(['\ufeff',csv],{type:'text/csv;charset=utf-8'}))
+ a.click();setTimeout(()=>URL.revokeObjectURL(a.href),3000);unexported=false
+}
+window.addEventListener('beforeunload',e=>{if(unexported){e.preventDefault();e.returnValue=true}})
+el('pending').textContent='未纳入排序的 '+src.pending.length+' 件物体仍待标定，包括'+src.pending.join('、')+'。'
+render()
+</script>
+</html>

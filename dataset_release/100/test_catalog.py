@@ -78,6 +78,43 @@ def test_damage_scenarios():
             assert r[k] == v and table[key][k] == str(v)
 
 
+def test_damage_ranking():
+    page = (HERE / "damage-ranking.html").read_text()
+    marker = "const src="
+    payload, _ = json.JSONDecoder().raw_decode(page, page.index(marker) + len(marker))
+    with (HERE / "damage_priors.csv").open(encoding="utf-8-sig", newline="") as f:
+        assert [payload["header"], *payload["priors"]] == list(csv.reader(f))
+    fresh = {row[0] for row in payload["priors"]}
+    ranked = payload["items"]
+    expected = sorted(
+        (r for r in DATA if r["damage_low_N"] is not None),
+        key=lambda r: (r["damage_low_N"] + r["damage_high_N"], r["damage_low_N"]),
+    )
+    assert len(ranked) == 95 and len(fresh) == 43
+    assert payload["pending"] == [r["name"] for r in DATA if r["damage_low_N"] is None]
+    for item, row in zip(ranked, expected, strict=True):
+        assert item["id"] == row["id"]
+        assert item["fresh"] == (row["id"] in fresh)
+        assert (item["low"], item["high"]) == (
+            row["damage_low_N"],
+            row["damage_high_N"],
+        )
+    groups = (HERE / "damage-ranking.md").read_text().splitlines()
+    names = [[], []]
+    for line in groups:
+        if not line.startswith("| ") or line.startswith("| 中点"):
+            continue
+        _, _, _, old, new, _ = [s.strip() for s in line.split("|")]
+        if old != "—":
+            assert "**" not in old
+            names[0].extend(old.split("、"))
+        if new != "—":
+            assert new.startswith("**") and new.endswith("**")
+            names[1].extend(new[2:-2].split("、"))
+    for i in [0, 1]:
+        assert names[i] == [r["name"] for r in ranked if r["fresh"] == bool(i)]
+
+
 def test_damage_input_guards(tmp_path):
     from dataset_release import damage_priors
 

@@ -10,6 +10,7 @@ from pathlib import Path
 import numpy as np
 from catalog import BASE, HERE, PHONE, ROOT, SELECT, read, rows, save
 from PIL import Image, ImageDraw, ImageFont
+from ranking import write_rankings
 from scale import comparison, pinch_gaps
 
 from dataset_release import damage_priors
@@ -361,6 +362,7 @@ def publish(pack=False):
             ),
         )
     )
+    write_rankings(data)
     print("100 件目录通过", gaps)
     if pack:
         archive(data)
