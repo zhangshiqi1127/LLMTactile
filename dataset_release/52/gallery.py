@@ -6,8 +6,6 @@ import json
 import math
 import shutil
 import sys
-from collections import Counter
-from html import escape
 from pathlib import Path
 
 from build import BOWL, DOC, HERE, ROOT, ROWS, read, write
@@ -145,7 +143,7 @@ def val(o, key, precision=2):
 
 
 def progress(objects):
-    counts = Counter(o["parameters"]["simulation_friction"]["kind"] for o in objects)
+    """只更新本批图片清单，进度页由百件发布流程统一生成。"""
     old = read(OLD / "manifest.json")
     prev = {x["id"]: x for x in old["objects"]}
     records = []
@@ -174,84 +172,6 @@ def progress(objects):
     write(
         GALLERY / "manifest.json",
         {"source": str(DOC), "scale": old["scale"], "objects": records},
-    )
-    target = PROGRESS / "index.html"
-    html = target.read_text()
-    start = "  <!-- dataset-51-current-start -->"
-    end = "  <!-- dataset-51-current-end -->"
-    css = next(l for l in html.splitlines() if "<style>.gallery51{" in l)
-    out = [
-        start,
-        f"""  <div class="sub-h" id="dataset-52"><span class="tag ms">当前数据</span><h3>52 件物体的外观与参数</h3></div>
-  <p><b>27 件手机重建，25 件保留原仿真资产。</b>本次替换 7 件，新增喷雾瓶。含内容物饮料罐、香蕉毛绒玩具沿用空罐、毛绒兔的编号。原 12 训、3 测不变，其余 12 件实物暂未划分。</p>
-  <p><a href="../dataset_release/52/index.html">8 件实物 · 三维模型与逐视角对照</a>　<a href="../dataset_release/52/textures.html">3 件贴图修订前后</a>　<a href="../dataset_release/52/simulation.csv">52 件仿真参数 CSV</a>　<a href="../dataset_release/52/manifest.json">完整清单</a>　<a href="../dataset_release/52/interaction_candidates.json">27 件实物参数</a>　<a href="../dataset_release/52/damage-ranking.json">损伤区间</a></p>
-  <p><a href="../dataset_release/52/evidence.html">查看 52 件参数依据 · 摩擦复核、共旋按压曲线、损伤依据</a></p>
-  <p class="note">食指滑动 μ 有 {counts["paired_candidate"]} 件配对估计、{counts["previous_specimen"]} 件沿用上个样品、{counts["single_trial"]} 件单组试用。另 {counts["surface_analogy"]} 件按相近表面推算，{counts["hand_prior"]} 件用手指接触先验，{counts["reference"]} 件沿用参考。密度按所用几何体积换算。软体 E 是等效值，泊松比取同类压缩参考或材料假设，损伤力为仿真区间。点击摩擦依据查看逐件记录。</p>
-  <!-- dataset-51-gallery-start -->
-  <div class="sub-h" id="dataset-51-gallery"><span class="tag ms">当前外观</span><h3>52 件物体与 XHand 尺寸对照</h3></div>
-  <p>所有卡片使用相同正交比例，左侧为零位姿机械手。点击本轮 8 件物体可旋转查看模型，其他卡片可查看大图。</p>""",
-        css,
-    ]
-    for group in dict.fromkeys(o["group"] for o in objects):
-        pairs = [(o, r) for o, r in zip(objects, records) if o["group"] == group]
-        out.append(f'<h4>{group} · {len(pairs)} 件</h4><div class="gallery51">')
-        for o, r in pairs:
-            i = o["id"]
-            src = (GALLERY / r["image"]).resolve().relative_to(PROGRESS)
-            link = (
-                "../dataset_release/52/index.html#" + ROWS[i][0] if i in ROWS else src
-            )
-            badge = "<b>手机重建</b> " if o.get("source_package") else ""
-            out.append(
-                f"""<figure><a href="{link}"><img loading="lazy" src="{src}" alt="{escape(o["name"])}与 XHand 等比例外观"></a><figcaption>{badge}{escape(o["name"])}<span>{val(o, "bbox_mm", 1)} mm · {val(o, "mass_g")} g</span></figcaption></figure>"""
-            )
-        out.append("</div>")
-    out.append("""  <!-- dataset-51-gallery-end -->
-  <div class="sub-h"><span class="tag ms">参数</span><h3>52 件物体的仿真设置</h3></div>
-  <div class="tw" style="overflow-x:auto"><table><thead><tr><th>物体</th><th>资产</th><th>尺寸 mm</th><th>质量 g</th><th>参考摩擦</th><th>采用 μ</th><th>摩擦依据</th><th>E kPa</th><th>泊松比</th><th>密度 kg/m³</th><th>损伤力 N</th><th>复核提示</th></tr></thead><tbody>""")
-    for o in sorted(
-        objects, key=lambda o: sum(o["parameters"]["damage_force_N"]["value"])
-    ):
-        note = " | ".join(
-            k + " " + str(v["kind"]) for k, v in o["parameters"].items() if v
-        )
-        name = escape(o["name"])
-        if o["id"] in ROWS:
-            name = f"""<a href="../dataset_release/52/index.html#{ROWS[o["id"]][0]}">{name}</a>"""
-        path = o["asset_paths"]["genesis"]
-        cfg = read(ROOT / path)["identification"]
-        slide = cfg["contact_index"]
-        kind = {
-            "paired_candidate": "配对",
-            "previous_specimen": "前一样品",
-            "surface_analogy": "类比",
-            "hand_prior": "手指先验",
-            "single_trial": "单组",
-            "reference": "参考",
-        }[slide["kind"]]
-        cells = [
-            name,
-            ("手机" if o.get("source_package") else "原版")
-            + (" · 软" if o["representation"] == "deformable_candidate" else " · 刚"),
-            val(o, "bbox_mm", 1),
-            val(o, "mass_g"),
-            "—" if o["id"] == "phone_spray_bottle" else val(o, "reference_friction", 3),
-            f"{slide['value']:.3f}",
-            f'<a href="../dataset_release/52/evidence.html#{o["id"]}">{kind}</a>',
-            val(o, "young_modulus_kPa"),
-            val(o, "poisson_ratio", 3),
-            val(o, "density_kg_m3", 1),
-            val(o, "damage_force_N"),
-            '<div style="white-space:normal;min-width:225px">'
-            + escape(" ".join(cfg["review"]) or "—")
-            + "</div>",
-        ]
-        out.append(
-            f'<tr title="{escape(note)}"><td>' + "</td><td>".join(cells) + "</td></tr>"
-        )
-    out.extend(["</tbody></table></div>", end])
-    target.write_text(
-        html[: html.index(start)] + "\n".join(out) + html[html.index(end) + len(end) :]
     )
 
 

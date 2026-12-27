@@ -94,5 +94,14 @@ for(const m in modes){const b=document.createElement('button');b.textContent=m;b
 el('search').oninput=render;el('close').onclick=()=>dlg.close()
 el('prev').onclick=()=>detail(selected-1);el('next').onclick=()=>detail(selected+1)
 dlg.onkeydown=e=>{if(e.key==='ArrowLeft')detail(selected-1);if(e.key==='ArrowRight')detail(selected+1)}
-render()
+function openAsset(){
+ const id=location.hash.slice(1)
+ if(!data.some(r=>r.id===id&&r.new)){render();return}
+ el('search').value=''
+ mode=Object.keys(modes)[0]
+ render()
+ detail(rows.findIndex(r=>r.id===id))
+}
+window.addEventListener('hashchange',openAsset)
+openAsset()
 </script></html>

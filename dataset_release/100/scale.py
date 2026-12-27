@@ -52,22 +52,32 @@ def hand():
     return ref.render(ref.load_hand()[0])
 
 
-def comparison(visual, az, path):
+def projection(visual, az, scale, tilt=None):
     m = tm.load(visual, force="mesh", process=False)
-    # Same tilt, orthographic scale and ground line as the reference hand.
+    phone = visual.suffix == ".glb"
+    if phone:  # 手机 GLB 为 Y 向上，仿真 OBJ 为 Z 向上，长度均为米。
+        m.apply_transform(tm.transformations.rotation_matrix(np.pi / 2, [1, 0, 0]))
     a = np.deg2rad(az)
     right = np.array([-np.sin(a), np.cos(a), 0])
     front = np.array([np.cos(a), np.sin(a), 0])
     up = np.array([0, 0, 1])
-    axes = np.stack(
-        [right, 0.2431049 * front - 0.97 * up, -0.97 * front - 0.2431049 * up]
+    s, c = (
+        (0.2431049, 0.97)
+        if tilt is None
+        else (np.sin(np.radians(tilt)), np.cos(np.radians(tilt)))
     )
-    screen = m.vertices @ axes.T * ref.PXM
+    axes = np.stack([right, s * front - c * up, -c * front - s * up])
+    screen = m.vertices @ axes.T * scale
     screen[:, :2] -= screen[:, :2].min(axis=0) - 3
     screen[:, 2] += 400
     w, h = np.ceil(screen[:, :2].max(axis=0)).astype(int) + 3
     uv = m.visual.uv.copy()
     uv[:, 1] = 1 - uv[:, 1]
+    mat = m.visual.material
+    texture = mat.baseColorTexture if phone else mat.image
+    mask = None
+    if phone and mat.alphaMode == "MASK":
+        mask = np.asarray(texture.getchannel("A")) >= 255 * (mat.alphaCutoff or 0.5)
     depth, hits = raster(
         screen,
         np.asarray(m.faces),
@@ -77,16 +87,31 @@ def comparison(visual, az, path):
         w,
         True,
         orthographic=True,
+        cutout=mask,
     )
+    blend = phone and mat.alphaMode == "BLEND"
     color = sample_tex(
-        np.asarray(m.visual.material.image.convert("RGB")), hits[:, :, :2]
+        np.asarray(texture.convert("RGBA" if blend else "RGB")), hits[:, :, :2]
     )
-    shade = 0.68 + 0.32 * np.abs(hits[:, :, 4])
-    image = Image.fromarray(
-        np.dstack(
-            [np.clip(color * shade[..., None], 0, 255), 255 * (depth < 1e4)]
-        ).astype("uint8")
+    alpha = 255 * (depth < 1e4)
+    normal = np.abs(hits[:, :, 4])
+    if blend:
+        # 透明瓶和薄托只作静态预览。用双层透射近似，保留轮廓的掠射反光。
+        opacity = color[:, :, 3] / 255
+        if mat.baseColorFactor is not None:
+            opacity *= float(mat.baseColorFactor[3]) / 255
+        alpha = alpha * (1 - (1 - opacity) ** 2 * (1 - 0.86 * (1 - normal) ** 2))
+    shade = 0.68 + 0.32 * normal
+    return Image.fromarray(
+        np.dstack([np.clip(color[:, :, :3] * shade[..., None], 0, 255), alpha]).astype(
+            "uint8"
+        )
     )
+
+
+def comparison(visual, az, path):
+    image = projection(visual, az, ref.PXM)
+    w, h = image.size
     out = Image.new("RGB", (648, 354), "#f4f7f8")
     hv = hand()
     out.paste(hv, ((334 - hv.width) // 2, 316 - hv.height), hv)
@@ -96,3 +121,29 @@ def comparison(visual, az, path):
     draw.line([(425, 335), (495, 335)], fill="#466474", width=2)
     draw.text((502, 328), "50 mm", fill="#466474")
     out.save(path, quality=91)
+
+
+def progress_card(row, root, canvas):
+    """沿用前 52 件的 1100 px/m，改变角度展示薄件的大面，不按物体缩放。"""
+    from catalog import SELECT
+
+    if row.get("new"):
+        path = row["assets"]["visual_obj"]
+        az, tilt = SELECT[row["id"]][3], None
+    else:
+        path = row["assets"]["path"]
+        x, y, z = (row[k + "_mm"] for k in "xyz")
+        az = -90 if x >= y else 0
+        tilt = 60 if z < 0.7 * min(x, y) else 20
+        if row["id"] == "paper_towel":
+            az = 90
+    image = projection(root / path, az, 1100 * 3, tilt)
+    image = image.resize(
+        tuple(round(a / 3) for a in image.size), Image.Resampling.LANCZOS
+    )
+    x, y = 466 - image.width // 2, 286 - image.height
+    if x < 310 or x + image.width > canvas.width or y < 0:
+        raise ValueError((row["id"], image.size))
+    out = canvas.copy()
+    out.paste(image, (x, y), image)
+    return out

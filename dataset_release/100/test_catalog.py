@@ -44,6 +44,51 @@ def test_ids_and_baselines():
     }
 
 
+def test_progress_catalog():
+    """检查进度页实际嵌入的两份列表，避免只更新总数或图册链接。"""
+    import xml.etree.ElementTree as ET
+
+    from PIL import Image
+
+    progress = ROOT / "docs_progress"
+    page = (progress / "index.html").read_text(encoding="utf-8")
+
+    def block(key):
+        text = page.split(f"<!-- assets-{key}-start -->")[1].split(
+            f"<!-- assets-{key}-end -->"
+        )[0]
+        return ET.fromstring(f"<root>{text}</root>")
+
+    cards = block("gallery").findall(".//figure")
+    rows = block("table").findall("tr")
+    assert len(cards) == len(rows) == len(DATA)
+    by_id = {c.attrib["data-id"]: c for c in cards}
+    settings = {c.attrib["data-id"]: c for c in rows}
+    assert by_id.keys() == settings.keys() == {r["id"] for r in DATA}
+    assert len({card.find(".//img").attrib["src"] for card in cards}) == len(DATA)
+    for r in DATA:
+        card = by_id[r["id"]]
+        flags = card.attrib["data-groups"].split()
+        assert ("added" in flags) == (r["dataset"] != "52")
+        assert ("pending" in flags) == (r["damage_low_N"] is None)
+        assert r["source"] in flags and r["model"] in flags
+        assert card.find(".//strong").text == r["name"]
+        photo = card.find(".//img").attrib["src"]
+        with Image.open(progress / photo) as image:
+            assert image.size == (632, 289)
+            image.verify()
+        fields = settings[r["id"]].findall("td")
+        assert fields[0].find("a").attrib["href"] == photo
+        assert fields[3].text == f"{r['mass_g']:.2f}"
+        assert fields[5].text == f"{r['mu_used']:.3f}"
+        assert fields[10].text == (
+            "待标定"
+            if r["damage_low_N"] is None
+            else f"{r['damage_low_N']:g}–{r['damage_high_N']:g}"
+        )
+        assert fields[12].find("a").attrib["href"] == "../" + r["settings"]
+
+
 def test_damage_scenarios():
     from dataset_release import damage_priors
 
