@@ -8,67 +8,54 @@
 
 ## 当前任务
 
-### censor-N（待 5090 启动，用户已同意）
+### censor-O（待 5090 启动，用户已同意）
 
-只修复以下 7 件的视觉输入，重新渲染，检查后用原来的 VLM 各判断一次。**不重跑抓取，不重新训练，不改抓取用的 OBJ、碰撞、质量或损伤参数。** 使用原机器已准备好的 52 件资产，保留 K/L/M。程序在 `risk_mvp/frontend/censor_n.py`，仅向独立输出目录写入。
+只对 52 件物体重新渲染、重新询问 Astra。每件用一张图，左到右为正视、侧视、俯视。提供已知名称和清单重量，不给尺寸、阈值、旧回答或训练测试身份。只输出整件物体的易损等级（1 非常易碎，2 易碎，3 普通，4 较为坚固，5 非常坚固）和置信度。单片薯片、空蛋糕纸托是 1 级示例。仅用训练物体作示例，不强制改答案。
 
-| 物体 | 检查重点 |
-|---|---|
-| 番茄汤罐头、金枪鱼罐头 | 能看见红白、蓝色包装及罐身纹理 |
-| 小食品盒 | 能看见红白包装，不能仍是灰色软块 |
-| 马克杯 ds_new_23 | 红色杯身和杯柄，勿混淆 ph_mug |
-| 塑料碗 | 按 XML 的青绿色材质 |
-| 薄塑料餐盒 | 进度页的浅青色展示色，保留盒盖和棱纹 |
-| 大果冻 | 用 jelly_solid_v3/solid_surface.obj 替换空壳视觉模型，沿用黄色展示色。顶部封闭，无贯穿孔。仅影响视觉判断 |
+本次同时改变了视图、文字输入和分级，不单独归因于等级数量。不训练 ForceBelief、不跑抓取、不覆盖任何原数据和旧模型。注意是字母 O。
 
-#### 1. 同步、测试及渲染
+#### 1. 同步、测试、渲染
 
-在 5090 原仓库同一 bash 会话执行。不要覆盖原有改动，不并行启动其他实验。拉取失败、测试失败、哈希不符或缺文件时停下，按第 3 步记录。需要原机的 K 版 ycb 网格、dataset_44_snapshot_v1 的 PRL XML 和 PNG、实心果冻网格。缺失时报告具体路径，不替换为灰色图、不改代码。
+使用原 5090 仓库和同一个 bash 会话。只读复用 censor-N 的七件修复副本、K 的新版草莓及另外 44 件 YCB 目录中的原网格。保留 outputs/risk_mvp/censor_N/assets 与 censor_K/assets。遇到冲突、缺文件、哈希不符或测试失败就记录并停止后续步骤，不要改代码或拿旧图代替。
 
 ```bash
 cd ~/Documents/ChatGPT/Shiqi/tactile-genesis
 git pull --no-rebase --no-edit github main
 git ls-files --error-unmatch configs/v1/objaverse_assets >/dev/null 2>&1 || [ -f configs/v1/objaverse_assets/bread_braid/textured.obj ] || { git checkout f3f3b696ed^ -- configs/v1/objaverse_assets && git reset -q -- configs/v1/objaverse_assets; }
 set -o pipefail
-unset FRONTEND_HOLDOUT FRONTEND_HOLD_K
 PY=.venv/bin/python
-N=outputs/risk_mvp/censor_N
-mkdir -p "$N"
-git rev-parse HEAD | tee -a "$N/revision.txt"
-"$PY" -m pytest -q -rs risk_mvp/tests/{test_censor_n,test_censor_c,test_dataset52,test_censor_k,test_frontend}.py 2>&1 | tee "$N/tests.log"
+O=outputs/risk_mvp/censor_O
+mkdir -p "$O"
+git rev-parse HEAD | tee -a "$O/revision.txt"
+"$PY" -m pytest -q -rs risk_mvp/tests/{test_censor_o,test_censor_n,test_censor_c,test_dataset52}.py 2>&1 | tee "$O/tests.log"
 ```
 
-测试通过后再执行：
+测试通过后执行。已有完整 render.json 且只是续问时，不要重新渲染。
 
 ```bash
-"$PY" -u -m risk_mvp.frontend.censor_n render 2>&1 | tee "$N/render.log"
+"$PY" -u -m risk_mvp.frontend.censor_o render 2>&1 | tee "$O/render.log"
 ```
 
-核对 assets.json 和 render.json 各 7 项。**执行任务的 agent 打开 comparison.png 逐行看**，左边为原始输入、右边为修复后输入。检查上表七项，以及 UV 贴图是否错位、四视图是否完整、有无异常裁切或悬空。颜色检测不能代替检查果冻封口和包装贴图。任一项不合格就停在这里，保留图片并报告，不送入 VLM。全部合格直接继续。
+执行者打开 check_1.png 至 check_4.png 逐件检查 52 张三视图。确认无空白、异常裁切和灰色占位贴图，尤其检查小食品盒包装、红杯、两件罐头、餐盒、碗、实心果冻和新版草莓。单片薯片与空蛋糕纸托未使用支架或桌面。发现问题中止并记录，通过后直接继续。
 
-#### 2. 只对 7 张新图重新判断
+#### 2. 52 件全部重新判断
 
 ```bash
-"$PY" -u -m risk_mvp.frontend.censor_n ask 2>&1 | tee "$N/ask.log"
+"$PY" -u -m risk_mvp.frontend.censor_o ask 2>&1 | tee -a "$O/ask.log"
 ```
 
-沿用 censor ask 的默认模型、推理强度、提示词和等级。模型只看新四视图及尺寸，不提供正确答案、旧判断和对照图。预检不通过就停下，不换模型。临时中断后原命令续跑，成功解析的答案按图像和提示词缓存，不能因答案不理想重问。不要删除缓存，不上传 censor_N_private 下的调用日志。
+沿用项目默认模型、推理强度和预检。每件一次，不因判断与预期不同重问。中断恢复使用同一 ask 命令，已解析回答自动复用，输入有变动会停止。不要删除答案或上传同级目录 censor_O_private 中的调用日志。
 
 #### 3. 汇报和上传
 
-- 对照 comparison.csv 逐件报告物体名、材质、易碎等级和置信度的前后变化。grades_7.json 应恰好 7 件，grades.json 应有 52 件，另外 45 件与 K 相同。原回答不覆盖。尚未重训，不能用等级变化推断实际抓取成绩。
-- 只上传七张四视图、对照图、结果表及检查记录。原始贴图、生成的视觉模型和调用日志留本机。以下命令同样适用于中断，按实际情况改状态及说明。上传前检查无个人信息或凭证。
+检查 grades5.json 和 comparison.csv 各 52 件。分别汇报 33 件训练、19 件留出、全部的等级分布，列出 N 中原为 normal 的物体现在各有多少落在五档，并单列玉米、小食品盒、大果冻、草莓、单片薯片和空蛋糕纸托。等级变化不能直接当作抓取成绩。五级结果先单独保存，不传给旧三级训练入口。
+
+按实际结果修改状态和说明。失败也记录出错步骤，保留已有结果。上传前检查日志不含个人信息或凭证。
 
 ```bash
-R=outputs/risk_mvp/censor_N_review
-mkdir -p "$R"
-for f in revision.txt assets.json render.json comparison.png comparison.csv grades_7.json grades.json model.json tests.log; do
-  if [ -f "$N/$f" ]; then cp "$N/$f" "$R/"; fi
-done
-if [ -d "$N/photos" ]; then cp -R "$N/photos" "$R/"; fi
-echo "$(date -u '+%F %H:%M') | 5090 | censor-N | 完成 | tmp-censor-N-results/censor_N_review | 7 件视觉复核和 VLM 判断完成" >> tasks_5090/STATUS.md
+echo "$(date -u '+%F %H:%M') | 5090 | censor-O | 完成 | tmp-censor-O-results/censor_O | 52 件三视图和五级判断完成" >> tasks_5090/STATUS.md
 git add tasks_5090/STATUS.md
-DEST=tmp-censor-N-results bash risk_mvp/share.sh "$R"
+DEST=tmp-censor-O-results bash risk_mvp/share.sh "$O"
 ```
 
 ## 暂停的任务（不要执行）
@@ -223,6 +210,76 @@ DEST=tmp-censor-results bash risk_mvp/share.sh outputs/risk_mvp/censor_B outputs
 ---
 
 ## 已完成任务（记录，不要再执行）
+
+### censor-N（已完成）
+
+结果在 `tmp-censor-N-results/censor_N_review`。七件修复后重新判断，小食品盒识别为印刷纸盒，置信度 0.46 → 0.96，等级仍为普通。只有大果冻从普通变为易碎。
+
+<details><summary>N 历史任务，不要执行</summary>
+
+只修复以下 7 件的视觉输入，重新渲染，检查后用原来的 VLM 各判断一次。**不重跑抓取，不重新训练，不改抓取用的 OBJ、碰撞、质量或损伤参数。** 使用原机器已准备好的 52 件资产，保留 K/L/M。程序在 `risk_mvp/frontend/censor_n.py`，仅向独立输出目录写入。
+
+| 物体 | 检查重点 |
+|---|---|
+| 番茄汤罐头、金枪鱼罐头 | 能看见红白、蓝色包装及罐身纹理 |
+| 小食品盒 | 能看见红白包装，不能仍是灰色软块 |
+| 马克杯 ds_new_23 | 红色杯身和杯柄，勿混淆 ph_mug |
+| 塑料碗 | 按 XML 的青绿色材质 |
+| 薄塑料餐盒 | 进度页的浅青色展示色，保留盒盖和棱纹 |
+| 大果冻 | 用 jelly_solid_v3/solid_surface.obj 替换空壳视觉模型，沿用黄色展示色。顶部封闭，无贯穿孔。仅影响视觉判断 |
+
+#### 1. 同步、测试及渲染
+
+在 5090 原仓库同一 bash 会话执行。不要覆盖原有改动，不并行启动其他实验。拉取失败、测试失败、哈希不符或缺文件时停下，按第 3 步记录。需要原机的 K 版 ycb 网格、dataset_44_snapshot_v1 的 PRL XML 和 PNG、实心果冻网格。缺失时报告具体路径，不替换为灰色图、不改代码。
+
+```bash
+cd ~/Documents/ChatGPT/Shiqi/tactile-genesis
+git pull --no-rebase --no-edit github main
+git ls-files --error-unmatch configs/v1/objaverse_assets >/dev/null 2>&1 || [ -f configs/v1/objaverse_assets/bread_braid/textured.obj ] || { git checkout f3f3b696ed^ -- configs/v1/objaverse_assets && git reset -q -- configs/v1/objaverse_assets; }
+set -o pipefail
+unset FRONTEND_HOLDOUT FRONTEND_HOLD_K
+PY=.venv/bin/python
+N=outputs/risk_mvp/censor_N
+mkdir -p "$N"
+git rev-parse HEAD | tee -a "$N/revision.txt"
+"$PY" -m pytest -q -rs risk_mvp/tests/{test_censor_n,test_censor_c,test_dataset52,test_censor_k,test_frontend}.py 2>&1 | tee "$N/tests.log"
+```
+
+测试通过后再执行：
+
+```bash
+"$PY" -u -m risk_mvp.frontend.censor_n render 2>&1 | tee "$N/render.log"
+```
+
+核对 assets.json 和 render.json 各 7 项。**执行任务的 agent 打开 comparison.png 逐行看**，左边为原始输入、右边为修复后输入。检查上表七项，以及 UV 贴图是否错位、四视图是否完整、有无异常裁切或悬空。颜色检测不能代替检查果冻封口和包装贴图。任一项不合格就停在这里，保留图片并报告，不送入 VLM。全部合格直接继续。
+
+#### 2. 只对 7 张新图重新判断
+
+```bash
+"$PY" -u -m risk_mvp.frontend.censor_n ask 2>&1 | tee "$N/ask.log"
+```
+
+沿用 censor ask 的默认模型、推理强度、提示词和等级。模型只看新四视图及尺寸，不提供正确答案、旧判断和对照图。预检不通过就停下，不换模型。临时中断后原命令续跑，成功解析的答案按图像和提示词缓存，不能因答案不理想重问。不要删除缓存，不上传 censor_N_private 下的调用日志。
+
+#### 3. 汇报和上传
+
+- 对照 comparison.csv 逐件报告物体名、材质、易碎等级和置信度的前后变化。grades_7.json 应恰好 7 件，grades.json 应有 52 件，另外 45 件与 K 相同。原回答不覆盖。尚未重训，不能用等级变化推断实际抓取成绩。
+- 只上传七张四视图、对照图、结果表及检查记录。原始贴图、生成的视觉模型和调用日志留本机。以下命令同样适用于中断，按实际情况改状态及说明。上传前检查无个人信息或凭证。
+
+```bash
+R=outputs/risk_mvp/censor_N_review
+mkdir -p "$R"
+for f in revision.txt assets.json render.json comparison.png comparison.csv grades_7.json grades.json model.json tests.log; do
+  if [ -f "$N/$f" ]; then cp "$N/$f" "$R/"; fi
+done
+if [ -d "$N/photos" ]; then cp -R "$N/photos" "$R/"; fi
+echo "$(date -u '+%F %H:%M') | 5090 | censor-N | 完成 | tmp-censor-N-results/censor_N_review | 7 件视觉复核和 VLM 判断完成" >> tasks_5090/STATUS.md
+git add tasks_5090/STATUS.md
+DEST=tmp-censor-N-results bash risk_mvp/share.sh "$R"
+```
+
+</details>
+
 
 ### censor-M（已完成）
 
