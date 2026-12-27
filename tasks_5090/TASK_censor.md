@@ -8,11 +8,11 @@
 
 ## 当前任务
 
-### censor-Q（待 5090 启动，用户已同意）
+### censor-R（待 5090 启动，用户已同意）
 
-检验 P 的五级损伤先验能否提高首次无损抓取率。只跑 Q。基线直接用 K 的 O02_need_alloc，Q 只将 K 的 props/translator.json 换成 P 的 translator.json。保留 K 的 need.json、分力器、20% 分位上限、原网格和判损参数。沿用 K 运行时的 52 件清单，包括新版草莓和当时的网球阈值。修复后的图片仅用于生成 O 的等级，不替换抓取几何。不调用 Astra、不训练、不用真实阈值定力、不启用滑移收紧、不重试。
+只给 Q 的五级预测上限留出 10% 控制余量。每指目标力上限取 min(25 N, 0.9 × P 预测损伤阈值的 20% 分位)。先乘 0.9，再应用电机上限。实际判损阈值、风险惩罚、O02、P 的预测分布、K 的防滑系数和原有手型分力比例都不变。不要用真实阈值定力，不开滑移收紧，不加材质或结构，不问 Astra，不重训。只新跑 R，复用 K、Q 两组归档。
 
-**只在 RTX 5090 上运行。** 留出物体 19 件（种子 6300，456 次）先跑，训练物体 33 件（种子 5300，792 次）后跑。每件 24 个摆放，共 1,248 次。软体按刚体仿真，持续力判损。结果体现整套新输入的影响，不能单独归因于等级数量。
+**只在 RTX 5090 上运行。** 留出物体 19 件（种子 6300，456 次）先跑，训练物体 33 件（种子 5300，792 次）后跑。每件 24 个摆放，共 1,248 次。软体按刚体仿真，持续力判损。
 
 #### 1. 同步和检查
 
@@ -25,9 +25,9 @@ git ls-files --error-unmatch configs/v1/objaverse_assets >/dev/null 2>&1 || [ -f
 set -o pipefail
 unset FRONTEND_HOLDOUT FRONTEND_HOLD_K
 PY=.venv/bin/python
-Q=outputs/risk_mvp/censor_Q
-mkdir -p "$Q"
-git rev-parse HEAD | tee -a "$Q/revision.txt"
+R=outputs/risk_mvp/censor_R
+mkdir -p "$R"
+git rev-parse HEAD | tee -a "$R/revision.txt"
 nvidia-smi --query-gpu=index,name,memory.free --format=csv
 ```
 
@@ -36,27 +36,31 @@ nvidia-smi --query-gpu=index,name,memory.free --format=csv
 ```bash
 export CUDA_VISIBLE_DEVICES=0
 "$PY" -c 'from risk_mvp.frontend.censor_p import require_5090; print(require_5090())'
-"$PY" -m pytest -q risk_mvp/tests/test_censor_q.py | tee "$Q/tests.log"
+"$PY" -m pytest -q risk_mvp/tests/test_censor_q.py risk_mvp/tests/test_censor_r.py | tee "$R/tests.log"
 ```
 
 #### 2. 运行
 
 ```bash
-"$PY" -u -m risk_mvp.frontend.censor_q run 2>&1 | tee -a "$Q/terminal.log"
+"$PY" -u -m risk_mvp.frontend.censor_r run 2>&1 | tee -a "$R/terminal.log"
 ```
 
-日志在 `$Q/eval/O02_need_alloc_d52_{test,train}/run.log`。每批逐回合核对 K 的摆放、摩擦、质量、抓姿、判损阈值、防滑需求和 P 的预测上限。配对通过才写 done.txt。临时中断后同一命令续跑，跳过已完成批次；不根据成绩重跑。出错保留日志，不调参，不报不完整的总成绩。仅重做汇总可用 `"$PY" -m risk_mvp.frontend.censor_q report`。
+日志在 `$R/eval/O02_need_alloc_d52_{test,train}/run.log`。每批逐回合核对 K 的摆放、摩擦、质量、抓姿、判损阈值、防滑需求和预留 10% 后的上限。配对通过才写 done.txt。临时中断后同一命令续跑，跳过已完成批次；不根据成绩重跑。出错保留日志，不调参，不报不完整的总成绩。仅重做汇总可用 `"$PY" -m risk_mvp.frontend.censor_r report`。
 
 #### 3. 汇报和上传
 
-对照 summary.txt、metrics.csv、pairs.csv，分别报告留出、训练、全部的无损拿住、压坏、掉落、未抓到和中止。说明新增拿住与原成功转失败、增加和避免压坏的次数。检查 K 留出集中 90 次需求力超过上限且提起或保持时失触的结果。单列玉米、小食品盒、茄子、梨、塑料碗、漱口水瓶及退化最多的物体。
+以 Q 为主要对照。summary.txt 末尾是 R 相对 Q 的增减，表内新增和减少列则以 K 为准。按留出、训练和全部报告首次无损拿住、压坏、掉落、未抓到和中止。对照 metrics.csv 和 pairs.csv 分析：
 
-按实际情况修改下面状态和说明。失败也记录。确认日志不含个人信息或凭证，独立上传 Q 的结果。
+- Q_new_breaks：留出集 Q 相比 K 新增的 18 次压坏，有多少转为拿住、掉落、没抓到或仍然压坏。
+- Q_new_holds：留出集 Q 相比 K 新增的 28 次拿住，R 保留了多少次。
+- 单列纸杯蛋糕、茄子、梨、彩椒、玉米和小食品盒的变化。检查 R 自身是否出现新损伤。
+
+按实际情况修改下面状态和说明。失败也记录。确认日志不含个人信息或凭证，独立上传 R 的结果。
 
 ```bash
-echo "$(date -u '+%F %H:%M') | 5090 | censor-Q | 完成 | tmp-censor-Q-results/censor_Q | 1248 回合配对通过" >> tasks_5090/STATUS.md
+echo "$(date -u '+%F %H:%M') | 5090 | censor-R | 完成 | tmp-censor-R-results/censor_R | 1248 回合配对通过" >> tasks_5090/STATUS.md
 git add tasks_5090/STATUS.md
-DEST=tmp-censor-Q-results bash risk_mvp/share.sh "$Q"
+DEST=tmp-censor-R-results bash risk_mvp/share.sh "$R"
 ```
 
 ## 暂停的任务（不要执行）
@@ -211,6 +215,64 @@ DEST=tmp-censor-results bash risk_mvp/share.sh outputs/risk_mvp/censor_B outputs
 ---
 
 ## 已完成任务（记录，不要再执行）
+
+### censor-Q（已完成）
+
+结果在 `tmp-censor-Q-results/censor_Q`。留出集无损拿住 248/456、压坏 24/456，全部无损拿住 728/1248、压坏 61/1248。
+
+<details><summary>Q 历史任务，不要执行</summary>
+
+检验 P 的五级损伤先验能否提高首次无损抓取率。只跑 Q。基线直接用 K 的 O02_need_alloc，Q 只将 K 的 props/translator.json 换成 P 的 translator.json。保留 K 的 need.json、分力器、20% 分位上限、原网格和判损参数。沿用 K 运行时的 52 件清单，包括新版草莓和当时的网球阈值。修复后的图片仅用于生成 O 的等级，不替换抓取几何。不调用 Astra、不训练、不用真实阈值定力、不启用滑移收紧、不重试。
+
+**只在 RTX 5090 上运行。** 留出物体 19 件（种子 6300，456 次）先跑，训练物体 33 件（种子 5300，792 次）后跑。每件 24 个摆放，共 1,248 次。软体按刚体仿真，持续力判损。结果体现整套新输入的影响，不能单独归因于等级数量。
+
+#### 1. 同步和检查
+
+在 5090 原仓库同一个 bash 会话执行。先确认 GPU 空闲。保留旧网格、输出和本机已有修改。同步冲突、设备不符、测试失败、缺资产或哈希不符时停止依赖步骤，按第 3 步记录，不改代码或换设备。
+
+```bash
+cd ~/Documents/ChatGPT/Shiqi/tactile-genesis
+git pull --no-rebase --no-edit github main
+git ls-files --error-unmatch configs/v1/objaverse_assets >/dev/null 2>&1 || [ -f configs/v1/objaverse_assets/bread_braid/textured.obj ] || { git checkout f3f3b696ed^ -- configs/v1/objaverse_assets && git reset -q -- configs/v1/objaverse_assets; }
+set -o pipefail
+unset FRONTEND_HOLDOUT FRONTEND_HOLD_K
+PY=.venv/bin/python
+Q=outputs/risk_mvp/censor_Q
+mkdir -p "$Q"
+git rev-parse HEAD | tee -a "$Q/revision.txt"
+nvidia-smi --query-gpu=index,name,memory.free --format=csv
+```
+
+按实际编号指定唯一一张 RTX 5090，下面以 0 为例。
+
+```bash
+export CUDA_VISIBLE_DEVICES=0
+"$PY" -c 'from risk_mvp.frontend.censor_p import require_5090; print(require_5090())'
+"$PY" -m pytest -q risk_mvp/tests/test_censor_q.py | tee "$Q/tests.log"
+```
+
+#### 2. 运行
+
+```bash
+"$PY" -u -m risk_mvp.frontend.censor_q run 2>&1 | tee -a "$Q/terminal.log"
+```
+
+日志在 `$Q/eval/O02_need_alloc_d52_{test,train}/run.log`。每批逐回合核对 K 的摆放、摩擦、质量、抓姿、判损阈值、防滑需求和 P 的预测上限。配对通过才写 done.txt。临时中断后同一命令续跑，跳过已完成批次；不根据成绩重跑。出错保留日志，不调参，不报不完整的总成绩。仅重做汇总可用 `"$PY" -m risk_mvp.frontend.censor_q report`。
+
+#### 3. 汇报和上传
+
+对照 summary.txt、metrics.csv、pairs.csv，分别报告留出、训练、全部的无损拿住、压坏、掉落、未抓到和中止。说明新增拿住与原成功转失败、增加和避免压坏的次数。检查 K 留出集中 90 次需求力超过上限且提起或保持时失触的结果。单列玉米、小食品盒、茄子、梨、塑料碗、漱口水瓶及退化最多的物体。
+
+按实际情况修改下面状态和说明。失败也记录。确认日志不含个人信息或凭证，独立上传 Q 的结果。
+
+```bash
+echo "$(date -u '+%F %H:%M') | 5090 | censor-Q | 完成 | tmp-censor-Q-results/censor_Q | 1248 回合配对通过" >> tasks_5090/STATUS.md
+git add tasks_5090/STATUS.md
+DEST=tmp-censor-Q-results bash risk_mvp/share.sh "$Q"
+```
+
+</details>
+
 
 ### censor-P（已完成）
 
