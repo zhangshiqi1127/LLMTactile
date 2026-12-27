@@ -36,12 +36,64 @@ def test_ids_and_baselines():
         prev = {r["id"]: r for r in csv.DictReader(f)}
     assert len(prev) == 52
     for r in DATA[:52]:
-        for k in ("mu_used", "mass_g"):
+        for k in ("mu_used", "mass_g", "damage_low_N", "damage_high_N"):
             assert float(prev[r["id"]][k]) == r[k]
     assert "Strawberry" not in [r["id"] for r in DATA]
     assert {p.stem for p in (HERE / "simulation").glob("*.json")} == {
         r["id"] for r in NEW
     }
+
+
+def test_damage_scenarios():
+    from dataset_release import damage_priors
+
+    priors = damage_priors.load()
+    phone = HERE.parent / "phone_1225"
+    with (HERE / "simulation.csv").open(encoding="utf-8-sig") as f:
+        table = {r["id"]: r for r in csv.DictReader(f)}
+    with (phone / "parameters.csv").open(encoding="utf-8-sig") as f:
+        raw = {r["name"]: r for r in csv.DictReader(f)}
+    missing = {"bath_sponge", "jujube_cake", "mooncake_box", "paper_towel", "tissue"}
+    assert set(priors) == {r["id"] for r in DATA[52:]} - missing
+    assert sum(k in raw for k in priors) == 28
+    for r in DATA[52:]:
+        key = r["id"]
+        cfg = json.loads((ROOT / r["settings"]).read_text())
+        ident = cfg["identification"]
+        if key in raw:
+            assert (
+                cfg == json.loads((phone / key / "physics.json").read_text())["genesis"]
+            )
+            for k in damage_priors.columns(ident):
+                assert raw[key][k] == table[key][k]
+        if key in missing:
+            assert r["body_type"] == "soft" and ident["damage_force_N"] is None
+            assert not table[key]["damage_low_N"] and not table[key]["damage_high_N"]
+            continue
+        review = priors[key]
+        assert ident["damage_review"] == review and not review["measured"]
+        assert review["name"] == r["name"]
+        assert ident["damage_force_N"] == review["range_N"]
+        for k, v in damage_priors.columns(ident).items():
+            assert r[k] == v and table[key][k] == str(v)
+
+
+def test_damage_input_guards(tmp_path):
+    from dataset_release import damage_priors
+
+    src = damage_priors.SOURCE.read_text(encoding="utf-8-sig").splitlines()
+    path = tmp_path / "bad.csv"
+    for lo, hi in [("0", "5"), ("1", "nan"), ("2", "1"), ("2", "inf")]:
+        row = src[1].split(",")
+        row[2:4] = [lo, hi]
+        path.write_text(src[0] + "\n" + ",".join(row))
+        with pytest.raises(ValueError):
+            damage_priors.load(path)
+    with pytest.raises(ValueError):
+        damage_priors.assign(
+            {"damage_force_N": [3, 12], "damage_review": {"measured": True}},
+            damage_priors.load()["big_cookie"],
+        )
 
 
 def test_local_preview_materials():
@@ -75,7 +127,11 @@ def test_parameters(r):
     assert d["density_kg_m3"] * proof["volume_m3"] == pytest.approx(d["mass_kg"])
     assert d["rigid_material"]["friction"] == r["mu_used"] > 0
     assert proof["mu_kind"] == r["mu_kind"]
-    assert proof["damage_force_N"] is None
+    assert (
+        proof["damage_force_N"]
+        == r["damage_force_N"]
+        == [r["damage_low_N"], r["damage_high_N"]]
+    )
     J = np.array(proof["inertia_at_com_kg_m2"])
     a, b, c = np.linalg.eigvalsh(J)
     assert a > 0 and a + b >= c and np.allclose(J, J.T)

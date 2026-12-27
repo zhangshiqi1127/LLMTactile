@@ -20,7 +20,7 @@ dialog::backdrop{background:#17282ec7}#hero{width:100%;height:min(40vh,390px);ob
 </style>
 <main>
 <header><div><small>XHAND　/　物体图册</small><h1>100 件抓取物体</h1><p>60 件手机重建 · 40 件仿真来源</p></div>
-<div><a href="size_check.webp">等比例对照</a><a href="simulation.csv">参数表</a><a href="manifest.json">资产路径</a><a href="sources.json">来源</a></div></header>
+<div><a href="size_check.webp">等比例对照</a><a href="simulation.csv">参数表</a><a href="damage_priors.csv">损伤初估表</a><a href="manifest.json">资产路径</a><a href="sources.json">来源</a></div></header>
 <nav><div id="tabs" class="buttons"></div><input id="search" type="search" aria-label="搜索物体" placeholder="搜索名称、编号、来源"></nav>
 <div class="line"><p id="hint"></p><strong id="count"></strong></div><div id="grid"></div>
 <footer>夹宽来自源夹爪记录或中段截面，仅作尺寸初筛。新增 15 件尚未做 XHand 动态抓取验证。摩擦系数与接触材料有关，泊松比为参考值。<br>
@@ -32,6 +32,9 @@ dialog::backdrop{background:#17282ec7}#hero{width:100%;height:min(40vh,390px);ob
 <script>
 const data=/*DATA*/[], el=id=>document.getElementById(id), dlg=document.querySelector('dialog')
 const modes={'新增 15 件':r=>r.new,'全部 100 件':r=>true,'手机重建':r=>r.source==='phone','仿真来源':r=>r.source==='simulation','FEM 软体':r=>r.model==='fem'}
+modes['损伤初估 43 件']=r=>!!r.damage_note
+modes['损伤待定']=r=>r.damage_low_N==null
+const damage=r=>r.damage_low_N==null?'损伤力待定':(r.damage_note?'损伤力初估 ':'损伤区间 ')+r.damage_low_N+'–'+r.damage_high_N+' N'
 let mode=Object.keys(modes)[0],rows=[],selected=0
 const metric=r=>[r.x_mm,r.y_mm,r.z_mm].map(Math.round).join(' × ')+' mm　'+(+r.mass_g.toFixed(2))+' g'
 const phys=r=>'μ '+r.mu_used.toFixed(3)+(r.model==='fem'?'　E '+(+(r.E_Pa/1000).toFixed(2))+' kPa　ν '+r.nu_assumed:'')
@@ -53,6 +56,7 @@ function render(){
   b.querySelector('.info').textContent=metric(r)
   b.querySelector('.row span').textContent=r.new?r.dataset:(r.source==='phone'?'手机重建':'仿真来源')
   b.querySelector('.row span:last-child').textContent=r.new?'夹宽 '+r.grip_mm.toFixed(1)+' mm':'μ '+r.mu_used.toFixed(3)
+  const line=document.createElement('div');line.className='info';line.textContent=damage(r);b.querySelector('section').append(line)
   b.onclick=()=>detail(i);return b
  }))
 }
@@ -72,6 +76,9 @@ function detail(i){
   };group.append(b)
  })
  const lines=[r.id+'　·　'+metric(r)+'　·　'+Math.round(r.density_kg_m3)+' kg/m³',phys(r)]
+ lines.push(damage(r)+(r.damage_criterion?'　·　'+r.damage_criterion:''))
+ if(r.damage_note)lines.push(r.damage_note+' 仅供单接触区域的仿真估计，未经实物标定。')
+ if(r.damage_low_N==null)lines.push('实物标注为软体，暂按刚体仿真，待补按压和损伤标定。')
  if(r.new){
   lines.push(r.feature+'。代表夹宽 '+r.grip_mm.toFixed(1)+' mm。')
   lines.push('摩擦依据为'+sources[r.mu_kind]+'。')

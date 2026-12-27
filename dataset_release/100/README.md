@@ -24,7 +24,17 @@
 |[火龙果](simulation/sq_dragon_fruit.json)|Squash|77.5|332.90|1.123|99.3|0.33|
 |[柿子](simulation/sq_persimmon.json)|Squash|72.7|200.27|0.678|174.5|0.33|
 
-10 件刚体，5 件 FEM 软体。损伤力没有依据，新增项统一留空。表格四舍五入，计算使用 JSON 中的值。
+10 件刚体，5 件 FEM 软体。损伤力按下文的仿真情景设置。表格四舍五入，计算使用 JSON 中的值。
+
+### 损伤力初估和微调
+
+[43 件可编辑初估表](damage_priors.csv) 只含 28 件手机重建刚体和新增的 15 件仿真物体。连同原 52 件，95 件有力阈值区间。浴花、枣糕、月饼托、抽纸和便携纸巾暂缺按压标定，损伤力留空。替换的草莓仍沿用原 2–10 N。
+
+- 在表中改 `damage_low_N`、`damage_high_N` 两列，单位 N，下限应大于零且低于上限。保留物体编号和名称。改判据或依据时一并改 `criterion`、`notes`。本地已有全部资产时，执行 `.venv/bin/python dataset_release/100/build.py --index-only --zip` 同步两批发布配置、图册及百件压缩包，无需重建网格。缺少新增的 15 件模型时，先运行文末的 `--new-only`。
+- 单个接触区域内的法向力相加，按项目的[损伤判定](../../risk_mvp/damage.py)默认连续 3 个物理步超过给定阈值才判损伤。上下限给出仿真阈值的候选范围，不能解释为安全载荷或实测置信区间。5 件 FEM 的力值供使用力判据时参考，未换算为形变阈值。此处仅更新资产配置，不启用损伤判定。
+- `reference_ids` 以竖线分隔，对应[原 52 件参数](../52/simulation.csv)，用于比较材质、结构和损伤方式。区间根据接触部位与支撑条件调整。空瓶和火龙果另参考项目的[薄瓶](../../docs/dataset_48_nominal_parameter_review_v6.md)和[果蔬](../../docs/dataset_48_source_reconstruction_v7.md)记录，泡沫砖参考[泡沫块](../../docs/dataset_52_damage_review_v2.md)。假定水瓶盖拧紧、肥皂盒内的肥皂能支撑盒面。这些假设改变时应重新判断。
+- 鸡蛋参考[整蛋横向压缩试验表 3](https://www.international-agrophysics.org/pdf-106440-37284?filename=Influence+of+hen+egg.pdf#page=5)，该组破裂力均值为 36.43 N。指端形状和偏载不同，8–35 N 为手工选取的仿真范围。饼干参考原袋装饼干、蛋卷的脆断范围，结合跨度与厚度调整。[三点弯曲试验](https://pmc.ncbi.nlm.nih.gov/articles/PMC7817490/)的支撑条件不同，未直接移用断裂载荷。
+- 43 件均在配置的 `identification.damage_force_N` 写入上下限，在 `damage_review` 中记录依据及 `measured=false`。不确定性较大，尤其注意蛋壳接触方向、裸饼的弯折、果实成熟度和包装局部折痕。只提供整件默认接触区域的情景，未逐区测量。
 
 ### 如何筛选尺寸
 

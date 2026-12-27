@@ -40,7 +40,10 @@
         4.782160304733942e-05
       ]
     ],
-    "damage_force_N": null,
+    "damage_force_N": [
+      15.0,
+      60.0
+    ],
     "mu_kind": "plastic_index_proxy",
     "mass_method": "Cuboss_original_57mm_proxy",
     "mu_objects": {
@@ -77,7 +80,23 @@
       ]
     ],
     "volume_method": "closed_surface",
-    "inertia_method": "uniform_volume"
+    "inertia_method": "uniform_volume",
+    "damage_review": {
+      "name": "三阶魔方",
+      "range_N": [
+        15.0,
+        60.0
+      ],
+      "criterion": "卡脚断裂或转动永久卡滞",
+      "basis": "scenario",
+      "measured": false,
+      "source": "dataset_release/100/damage_priors.csv",
+      "reference_ids": [
+        "ext_008_plastic_bowl",
+        "new_18"
+      ],
+      "notes": "按拼接塑料壳和内部卡脚估计，正常转层不算损伤。"
+    }
   },
   "geometry": {
     "surface": "../assets/ycb_rubiks_cube/surface.obj",

@@ -53,7 +53,10 @@
         1.944342277633113e-05
       ]
     ],
-    "damage_force_N": null,
+    "damage_force_N": [
+      30.0,
+      100.0
+    ],
     "mu_kind": "PRL_foam_brick_MJCF",
     "mass_method": "YCB_object_list",
     "nu_kind": "EVA_proxy",
@@ -85,7 +88,23 @@
       ]
     ],
     "volume_method": "closed_surface",
-    "inertia_method": "uniform_volume"
+    "inertia_method": "uniform_volume",
+    "damage_review": {
+      "name": "泡沫砖",
+      "range_N": [
+        30.0,
+        100.0
+      ],
+      "criterion": "卸载后留下明显压痕或撕裂",
+      "basis": "scenario",
+      "measured": false,
+      "source": "dataset_release/100/damage_priors.csv",
+      "reference_ids": [
+        "new_25",
+        "phone_squeeze_toy"
+      ],
+      "notes": "沿用项目泡沫块历史情景，按高回弹材料估计，瞬时大变形不算损伤。"
+    }
   },
   "geometry": {
     "surface": "../assets/ycb_foam_brick/surface.obj",

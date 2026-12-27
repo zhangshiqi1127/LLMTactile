@@ -31,6 +31,7 @@ from geometry import (
 from scipy.spatial.transform import Rotation
 from simsure import assemble, source_glb
 
+from dataset_release import damage_priors
 from scripts.phone_mesh.export import geometry_check
 from scripts.phone_physics.assets import simulator
 
@@ -239,9 +240,9 @@ def build(key, dst, raw):
         volume_m3=volume,
         center_of_mass_m=com.tolist(),
         inertia_at_com_kg_m2=I.tolist(),
-        damage_force_N=None,
         **extra,
     )
+    damage_priors.assign(settings["identification"], damage_priors.load()[key])
     settings["geometry"] = {
         "surface": "surface.obj",
         "convex_parts": "hulls.npz",
@@ -264,7 +265,8 @@ def build(key, dst, raw):
         mu_kind=extra["mu_kind"],
         E_Pa=values["E_Pa"],
         nu_assumed=values["nu"],
-        damage_force_N=None,
+        damage_force_N=settings["identification"]["damage_force_N"],
+        **damage_priors.columns(settings["identification"]),
         screen=screen,
         quality=quality,
         **dict(zip(["x_mm", "y_mm", "z_mm"], (v.extents * 1000).round(3).tolist())),

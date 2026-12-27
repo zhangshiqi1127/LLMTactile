@@ -24,6 +24,7 @@ from batch import inspect
 from export import geometry_check
 from fill import filled_inertia, split_inertia
 
+from dataset_release import damage_priors
 from dataset_release.phone_1225 import sliding
 from scripts.phone_physics.assets import digest, geometry, simulator
 
@@ -124,6 +125,8 @@ def estimate(src, spec, groups, ref, record, dataset):
         "table_friction": None,
         "elastic_prior": elastic,
     }
+    if damage is None and obj["body_type"] == "rigid":
+        damage_priors.assign(ident, damage_priors.load()[name])
     gen = simulator(selected, geom["volume_m3"])
     gen["identification"] = ident
     notes = [
@@ -254,6 +257,7 @@ def build(source):
             "uv_unobserved": result["fill"],
             "fixed_shape": read(src / "reconstruction.json").get("fixed_shape", False),
             "notes": result["notes"],
+            **damage_priors.columns(i),
         }
         table.append(rec)
         entries.append(
@@ -294,6 +298,41 @@ def build(source):
     page(HERE, entries, False)
 
 
+def refresh_damage(reviews):
+    """只刷新已发布的参数，不要求本地有原始视频、重建缓存或触觉记录。"""
+    data = read(HERE / "manifest.json")
+    with (HERE / "parameters.csv").open(encoding="utf-8-sig") as f:
+        fields = next(csv.reader(f))
+    changed = False
+    for row in data["objects"]:
+        name = row["name"]
+        cfg = HERE / row["paths"]["genesis"]
+        params = HERE / row["paths"]["physics"]
+        gen, phys = read(cfg), read(params)
+        if gen != phys["genesis"]:
+            raise ValueError(name + " 两份仿真配置不一致")
+        ident = gen["identification"]
+        if name in reviews:
+            damage_priors.assign(ident, reviews[name])
+        if gen != phys["genesis"]:
+            phys["genesis"] = gen
+            save(params, phys)
+            save(cfg, gen)
+            changed = True
+        cols = damage_priors.columns(ident)
+        if any(k not in row or row[k] != v for k, v in cols.items()):
+            row.update(cols)
+            changed = True
+    if changed:
+        save(HERE / "manifest.json", data)
+        fields.extend(k for k in damage_priors.columns({}) if k not in fields)
+        with (HERE / "parameters.csv").open("w", encoding="utf-8-sig", newline="") as f:
+            w = csv.DictWriter(f, fields, extrasaction="ignore", lineterminator="\n")
+            w.writeheader()
+            w.writerows(data["objects"])
+        page(HERE, data["objects"], False)
+
+
 def page(dest, items, local, compare=False):
     cards = []
     for j, r in enumerate(items, 1):
@@ -309,11 +348,16 @@ def page(dest, items, local, compare=False):
             r["mu_quality"]
         ]
         water = f"　·　水位 {r['level_mm']:g} mm" if r["level_mm"] else ""
+        damage = "损伤区间待定"
+        if r.get("damage_low_N") is not None:
+            origin = "沿用" if r["damage_basis"] == "previous_specimen" else "初估"
+            damage = f"损伤力{origin} {r['damage_low_N']:g}–{r['damage_high_N']:g} N"
         cards.append(f"""<article id="{name}" data-soft="{int(r["body_type"] == "soft")}" data-weak="{int(quality < 0.85)}">
         <a class="shot" href="{link}"><img width="960" height="640" loading="lazy" src="{name}/preview.jpg" alt="{r["label"]}六视图"></a>
         <section><div class="id">{j:02d}　/　{name}</div><h2>{r["label"]} <b>{r["mass_g"]:g} g</b></h2>
         <div>{r["x_mm"]:g} × {r["y_mm"]:g} × {r["z_mm"]:g} mm{water}</div>
         <div class="score"><span{weak}>轮廓 IoU {quality:.1%}</span>　<a href="friction.html#{name}">μ {r["mu_used"]:.3f} · {status}</a></div>
+        <div class="score">{damage}　{html.escape(r.get("damage_criterion") or "")}</div>
         <nav><a href="{link}">{"旋转与对照" if local else "六视图"}</a><a href="{paths["glb"]}">GLB</a>{extra}<a href="{paths["ply"]}">PLY</a><a href="{paths["physics"]}">参数</a></nav>
         <details><summary>建模说明</summary>{html.escape(r["notes"])}<p>{html.escape(" ".join(r["warnings"][1:]))}</p></details></section></article>""")
     template = (HERE / "template.html").read_text()

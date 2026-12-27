@@ -12,6 +12,8 @@ from catalog import BASE, HERE, PHONE, ROOT, SELECT, read, rows, save
 from PIL import Image, ImageDraw, ImageFont
 from scale import comparison, pinch_gaps
 
+from dataset_release import damage_priors
+
 GALLERY = ROOT / "docs_progress/img/dataset_52"
 PICS = HERE / "views"
 OUTPUT = ROOT / "outputs"
@@ -53,7 +55,17 @@ def previous():
                         "dependency_" + f.relative_to((ROOT / p).parent).as_posix()
                     ] = rel(f)
         row = {
-            k: r[k] for k in ["id", "name", "source", "model", "mu_kind", "settings"]
+            k: r[k]
+            for k in [
+                "id",
+                "name",
+                "source",
+                "model",
+                "mu_kind",
+                "settings",
+                "damage_basis",
+                "damage_criterion",
+            ]
         }
         for k in [
             "x_mm",
@@ -102,6 +114,7 @@ def previous():
             settings=paths["genesis"],
             E_Pa=r["E_prior_Pa"],
             nu_assumed=r["nu_prior"],
+            **{k: r[k] for k in damage_priors.columns({})},
         )
         out.append(row)
     return out
@@ -110,6 +123,7 @@ def previous():
 def additions():
     PICS.mkdir(exist_ok=True)
     out = []
+    reviews = damage_priors.load()
     for i, (_, name, _, az) in SELECT.items():
         path = HERE / "assets" / i
         item = read(path / "summary.json")
@@ -117,6 +131,22 @@ def additions():
             if hashlib.sha256((path / filename).read_bytes()).hexdigest() != checksum:
                 raise ValueError(filename)
         active = read(path / "genesis.json")
+        ident = active["identification"]
+        if reviews[i]["name"] != name:
+            raise ValueError(i + " 损伤情景名称不一致")
+        if (
+            ident.get("damage_review") != reviews[i]
+            or ident.get("damage_force_N") != reviews[i]["range_N"]
+        ):
+            damage_priors.assign(ident, reviews[i])
+            save(path / "genesis.json", active)
+            item["files"]["genesis.json"] = hashlib.sha256(
+                (path / "genesis.json").read_bytes()
+            ).hexdigest()
+            item.update(
+                damage_force_N=ident["damage_force_N"], **damage_priors.columns(ident)
+            )
+            save(path / "summary.json", item)
         for v in range(4):
             shutil.copyfile(path / f"view{v}.webp", PICS / f"{i}_{v}.webp")
         comparison(path / "visual.obj", az, PICS / f"{i}_size.webp")
@@ -243,6 +273,18 @@ def archive(data):
 
 
 def publish(pack=False):
+    from dataset_release.phone_1225.build import refresh_damage
+
+    reviews = damage_priors.load()
+    expected = {
+        r["name"]: r["label"]
+        for r in read(PHONE / "manifest.json")["objects"]
+        if r["body_type"] == "rigid" and r["name"] != "Strawberry"
+    }
+    expected.update({k: spec[1] for k, spec in SELECT.items()})
+    if {k: v["name"] for k, v in reviews.items()} != expected:
+        raise ValueError("损伤初估表与本批物体不匹配，请检查编号和名称")
+    refresh_damage(reviews)
     prior = previous()
     fresh = additions()
     data = prior + fresh
@@ -278,6 +320,8 @@ def publish(pack=False):
         "nu_assumed",
         "damage_low_N",
         "damage_high_N",
+        "damage_basis",
+        "damage_criterion",
         "grip_mm",
         "settings",
     ]
@@ -305,6 +349,9 @@ def publish(pack=False):
         }
         for r in fresh + prior
     ]
+    for row in slim:
+        if row["id"] in reviews:
+            row["damage_note"] = reviews[row["id"]]["notes"]
     html = (HERE / "template.html").read_text()
     (HERE / "index.html").write_text(
         html.replace(
