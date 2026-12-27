@@ -28,7 +28,7 @@
 
 ### 损伤力初估和微调
 
-[损伤力排序与微调](damage-ranking.html) · [相同区间并排对照](damage-ranking.md)
+[损伤力排序与微调](damage-ranking.html) · [相同区间并排对照](damage-ranking.md) · [12 月 27 日调整前后与判断依据](damage-review-1227.md)
 
 默认按区间中点升序，绿色粗体标出新增的 43 件。原有 52 件只读。选择「微调」可修改上下限并查看新排名。页面改动只在当前会话生效，关闭前请导出 CSV。导出始终包含全部 43 件，不受筛选影响。
 
@@ -36,8 +36,8 @@
 
 - 在表中改 `damage_low_N`、`damage_high_N` 两列，单位 N，下限应大于零且低于上限。保留物体编号和名称。改判据或依据时一并改 `criterion`、`notes`。本地已有全部资产时，执行 `.venv/bin/python dataset_release/100/build.py --index-only --zip` 同步两批发布配置、图册及百件压缩包，无需重建网格。缺少新增的 15 件模型时，先运行文末的 `--new-only`。
 - 单个接触区域内的法向力相加，按项目的[损伤判定](../../risk_mvp/damage.py)默认连续 3 个物理步超过给定阈值才判损伤。上下限给出仿真阈值的候选范围，不能解释为安全载荷或实测置信区间。5 件 FEM 的力值供使用力判据时参考，未换算为形变阈值。此处仅更新资产配置，不启用损伤判定。
-- `reference_ids` 以竖线分隔，对应[原 52 件参数](../52/simulation.csv)，用于比较材质、结构和损伤方式。区间根据接触部位与支撑条件调整。空瓶和火龙果另参考项目的[薄瓶](../../docs/dataset_48_nominal_parameter_review_v6.md)和[果蔬](../../docs/dataset_48_source_reconstruction_v7.md)记录，泡沫砖参考[泡沫块](../../docs/dataset_52_damage_review_v2.md)。假定水瓶盖拧紧、肥皂盒内的肥皂能支撑盒面。这些假设改变时应重新判断。
-- 鸡蛋参考[整蛋横向压缩试验表 3](https://www.international-agrophysics.org/pdf-106440-37284?filename=Influence+of+hen+egg.pdf#page=5)，该组破裂力均值为 36.43 N。指端形状和偏载不同，8–35 N 为手工选取的仿真范围。饼干参考原袋装饼干、蛋卷的脆断范围，结合跨度与厚度调整。[三点弯曲试验](https://pmc.ncbi.nlm.nih.gov/articles/PMC7817490/)的支撑条件不同，未直接移用断裂载荷。
+- `reference_ids` 以竖线分隔，对应[原 52 件参数](../52/simulation.csv)，用于比较材质、结构和损伤方式。区间根据接触部位与支撑条件调整。假设透明瓶均拧紧瓶盖，夹在瓶身中段。两个肥皂盒都按合盖夹侧壁估计，内皂与夹点之间的间隙未知，共用损伤区间。质量和惯量分别保留。
+- 鸡蛋与饼干参照其他样品的[整蛋横向压缩试验](https://www.international-agrophysics.org/pdf-106440-37284?filename=Influence+of+hen+egg.pdf#page=5)和[饼干三点弯曲试验](https://documents.thermofisher.com/TFS-Assets/MSD/Application-Notes/crunchiness-biscuits-texture-analysis-rheometer-en-v293.pdf#page=4)。滑动载荷仅用于检查量级。火龙果和泡沫砖另参考项目[果蔬记录](../../docs/dataset_48_source_reconstruction_v7.md)和[泡沫块记录](../../docs/dataset_52_damage_review_v2.md)。
 - 43 件均在配置的 `identification.damage_force_N` 写入上下限，在 `damage_review` 中记录依据及 `measured=false`。不确定性较大，尤其注意蛋壳接触方向、裸饼的弯折、果实成熟度和包装局部折痕。只提供整件默认接触区域的情景，未逐区测量。
 
 ### 如何筛选尺寸
