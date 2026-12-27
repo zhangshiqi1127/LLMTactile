@@ -142,3 +142,4 @@ git commit -m "status: grasp-AO 完成" && git pull --no-rebase --no-edit github
 2026-12-27 14:59 | Mac | censor-P | 停下 | 本地日志 | 本机 CPU 进程已全部终止，未生成权重，不使用该次运行。
 2026-12-27 14:59 | Mac | censor-P | 改代码 | e88bd591 | 限定 RTX 5090，复用 K 的抓取记录、原网格和 O 的五级输入。6 项离线校验通过，待 5090 启动。
 2026-12-27 15:06 | 5090 | censor-P | 完成 | tmp-censor-P-results/censor_P | RTX 5090 五级先验 5×3000 步，留出集 20% 分位误差 2.005→1.667 倍，未跑抓取
+2026-12-27 15:42 | Mac | censor-Q | 改代码 | 31f53ac7 | 复用 K 对照和防滑参数，接入 P 先验。3 项离线检查通过，待 RTX 5090 启动。
