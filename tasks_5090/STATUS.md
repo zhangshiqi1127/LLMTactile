@@ -137,3 +137,4 @@ git commit -m "status: grasp-AO 完成" && git pull --no-rebase --no-edit github
 2026-12-27 08:21 | 5090 | censor-M | 完成 | tmp-censor-M-results/censor_M | 1248 回合配对通过，M 相对 L 无损拿住 737→787、压坏 136→40，保留 L 挽回的 38/43 次
 2026-12-27 08:57 | Mac | censor-N | 改代码 | c92e489c | 独立渲染 7 件，按原提示词复核并合并等级，不改抓取网格。109 项测试通过，1 项缺资产跳过，待 5090 启动。
 2026-12-27 09:03 | 5090 | censor-N | 完成 | tmp-censor-N-results/censor_N_review | 七件四视图逐张复核通过，VLM 各判断一次，仅大果冻由普通变易碎，其余 45 件沿用 K，未重训
+2026-12-27 09:20 | Mac | censor-O | 改代码 | 507f29b7 | 复用 N 的七件修复和新版草莓，生成三视图，用名称和重量重评五级。33 项测试通过，1 项缺资产跳过，待 5090 启动。
