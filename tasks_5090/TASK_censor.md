@@ -8,60 +8,57 @@
 
 ## 当前任务
 
-### censor-S（待 5090 启动，用户已同意）
+### censor-T（待 5090 启动，用户已同意）
 
-只验证增加材质和结构信息能否改善预测。沿用 O 的 52 张三视图、已知物体名称和重量。Astra 只补充主要接触材质、薄壁、内部空腔、填充物、硬芯或骨架、多孔属性。允许未知，不问损伤形式、不重评五级和置信度。沿用 P 的网格尺寸和质量、K 的 6293 条有效记录和相同训练设置。只在训练物体中选择有变化的属性列。保留原网络主体、损失和 5 个种子，输入层增加对应列。
+**仅在 RTX 5090 上运行。** 用 S 的材质和结构先验替换 R 采用的 P 先验，看首次无损拿住率和压坏率如何变化。只跑 T，直接复用 K、R 原始记录。保留冻结的 O02、K 的网格和判损清单、同一套防滑系数与 SOCP 分力器。每指上限为 min(25 N, 0.9 × S 预测的 20% 分位)。损伤阈值不变，不使用真实阈值定力，不启用滑移收紧，不重试。不问 Astra，不重训。
 
-**只在 RTX 5090 上训练，不能用 CPU 或其他设备代替。** 不重渲染、不采集新数据、不跑抓取、不改变控制余量。本轮只看首次抓取前的预测，不根据测试结果调参或重问。
+复用 R 全部 1,248 个摆放。先评 19 件留出物体（种子 6300，456 次），再评 33 件训练物体（种子 5300，792 次）。每件 24 次。软体按刚体仿真，按持续力判损。核对每次抓姿、摆放、质量、摩擦、判损阈值、防滑需求和新上限。保留 K 当时的新版草莓网格与网球区间。
 
 #### 1. 同步和检查
 
-在 5090 原仓库同一个 bash 会话执行。确认没有其他任务占用 GPU，保留原数据。拉取冲突、设备不符、测试未通过、资产校验失败就停止对应步骤，记下错误，不自行改程序。
+在 5090 原仓库同一个 bash 会话执行。先确认 GPU 空闲。保留旧网格、输出和本机已有修改。同步冲突、设备不符、测试失败、缺资产或哈希不符时停止依赖步骤，按第 3 步记录，不改代码或换设备。
 
 ```bash
 cd ~/Documents/ChatGPT/Shiqi/tactile-genesis
 git pull --no-rebase --no-edit github main
 git ls-files --error-unmatch configs/v1/objaverse_assets >/dev/null 2>&1 || [ -f configs/v1/objaverse_assets/bread_braid/textured.obj ] || { git checkout f3f3b696ed^ -- configs/v1/objaverse_assets && git reset -q -- configs/v1/objaverse_assets; }
 set -o pipefail
+unset FRONTEND_HOLDOUT FRONTEND_HOLD_K
 PY=.venv/bin/python
-S=outputs/risk_mvp/censor_S
-mkdir -p "$S"
-git rev-parse HEAD | tee -a "$S/revision.txt"
+T=outputs/risk_mvp/censor_T
+mkdir -p "$T"
+git rev-parse HEAD | tee -a "$T/revision.txt"
 nvidia-smi --query-gpu=index,name,memory.free --format=csv
 ```
 
-按实际编号指定唯一一张 RTX 5090，以下以 0 为例。
+按实际编号指定唯一一张 RTX 5090，下面以 0 为例。
 
 ```bash
 export CUDA_VISIBLE_DEVICES=0
 "$PY" -c 'from risk_mvp.frontend.censor_p import require_5090; print(require_5090())'
-"$PY" -m pytest -q risk_mvp/tests/test_censor_{p,s}.py | tee "$S/tests.log"
+"$PY" -m pytest -q risk_mvp/tests/test_censor_q.py risk_mvp/tests/test_censor_r.py risk_mvp/tests/test_censor_t.py | tee "$T/tests.log"
 ```
 
-#### 2. 获取属性并重训
+#### 2. 运行
 
 ```bash
-"$PY" -u -m risk_mvp.frontend.censor_s ask 2>&1 | tee -a "$S/ask.log"
+"$PY" -u -m risk_mvp.frontend.censor_t run 2>&1 | tee -a "$T/terminal.log"
 ```
 
-模型预检失败不换模型。每件只问一次，中断后原命令续问，自动跳过成功的回答。检查 attributes.csv 共 52 件，报告未知项和明显识别问题，不手工改标签。成功后继续训练。
-
-```bash
-"$PY" -u -m risk_mvp.frontend.censor_s train 2>&1 | tee "$S/train.log"
-```
-
-检查 settings.json 的 GPU、6293 个样本、5 个成员各 3000 步，以及 translator.pt、translator.json、belief.json 和 encoding.json。模型权重留在 5090。只重建汇总时用 `"$PY" -m risk_mvp.frontend.censor_s report`。
+日志在 `$T/eval/O02_need_alloc_d52_{test,train}/run.log`。每批逐回合核对 K 的摆放、摩擦、质量、抓姿、判损阈值、防滑需求和预留 10% 后的上限。配对通过才写 done.txt。临时中断后同一命令续跑，跳过已完成批次；不根据成绩重跑。出错保留日志，不调参，不报不完整的总成绩。仅重做汇总可用 `"$PY" -m risk_mvp.frontend.censor_t report`。
 
 #### 3. 汇报和上传
 
-对比 P 和 S 的训练集、留出集、全部物体的预测中位数与 20% 分位误差，越接近 1 越好。报告 19 件留出物体中有多少改善、多少变差。结合 attributes.csv 和 comparison.csv 单列玉米、小食品盒、梨、茄子、纸杯蛋糕、彩椒、塑料碗与退化最大的物体。表中 cap 按 P 原始定义取 20% 分位并限制在 25 N，本轮不施力、不报告抓取成功率。
+- 以 R 为主要对照，读 R_vs_T.csv 和 summary.txt 末尾。分留出、训练、全部报告无损拿住、压坏、掉落、未抓到的次数和比例。分别统计新增成功、原成功转失败、新增压坏和避免压坏。
+- test_other17 是去掉玉米和小食品盒的另外 17 件留出物体，作为补充分析。单列玉米、小食品盒、梨、茄子、饼干纸盒、纸杯蛋糕、彩椒和退化最多的物体。
+- metrics.csv 和 pairs.csv 同时提供 K、R、T 数据，其中 metrics.csv 的增减列相对 K。记录求解警告与失败次数，不要根据结果改参数或重跑。
 
-按实际情况修改以下状态和说明。失败也要记录，上传前检查日志不含个人信息和凭证，不上传 censor_S_private。只替换 S 专用结果目录。
+未完成也要记录实际状态及失败步骤。不上传个人信息或凭证，单独上传 T 的结果。
 
 ```bash
-echo "$(date -u '+%F %H:%M') | 5090 | censor-S | 完成 | tmp-censor-S-results/censor_S | 完成材质与结构判断及五级先验重训" >> tasks_5090/STATUS.md
+echo "$(date -u '+%F %H:%M') | 5090 | censor-T | 完成 | tmp-censor-T-results/censor_T | 1248 回合配对通过" >> tasks_5090/STATUS.md
 git add tasks_5090/STATUS.md
-DEST=tmp-censor-S-results bash risk_mvp/share.sh "$S"
+DEST=tmp-censor-T-results bash risk_mvp/share.sh "$T"
 ```
 
 ## 暂停的任务（不要执行）
@@ -216,6 +213,69 @@ DEST=tmp-censor-results bash risk_mvp/share.sh outputs/risk_mvp/censor_B outputs
 ---
 
 ## 已完成任务（记录，不要再执行）
+
+### censor-S（已完成）
+
+结果在 `tmp-censor-S-results/censor_S`。RTX 5090 上五个成员各完成 3000 步。留出集损伤中位数和 20% 分位的平均倍数误差为 1.356、1.462，未执行抓取。
+
+<details><summary>S 历史任务，不要执行</summary>
+
+只验证增加材质和结构信息能否改善预测。沿用 O 的 52 张三视图、已知物体名称和重量。Astra 只补充主要接触材质、薄壁、内部空腔、填充物、硬芯或骨架、多孔属性。允许未知，不问损伤形式、不重评五级和置信度。沿用 P 的网格尺寸和质量、K 的 6293 条有效记录和相同训练设置。只在训练物体中选择有变化的属性列。保留原网络主体、损失和 5 个种子，输入层增加对应列。
+
+**只在 RTX 5090 上训练，不能用 CPU 或其他设备代替。** 不重渲染、不采集新数据、不跑抓取、不改变控制余量。本轮只看首次抓取前的预测，不根据测试结果调参或重问。
+
+#### 1. 同步和检查
+
+在 5090 原仓库同一个 bash 会话执行。确认没有其他任务占用 GPU，保留原数据。拉取冲突、设备不符、测试未通过、资产校验失败就停止对应步骤，记下错误，不自行改程序。
+
+```bash
+cd ~/Documents/ChatGPT/Shiqi/tactile-genesis
+git pull --no-rebase --no-edit github main
+git ls-files --error-unmatch configs/v1/objaverse_assets >/dev/null 2>&1 || [ -f configs/v1/objaverse_assets/bread_braid/textured.obj ] || { git checkout f3f3b696ed^ -- configs/v1/objaverse_assets && git reset -q -- configs/v1/objaverse_assets; }
+set -o pipefail
+PY=.venv/bin/python
+S=outputs/risk_mvp/censor_S
+mkdir -p "$S"
+git rev-parse HEAD | tee -a "$S/revision.txt"
+nvidia-smi --query-gpu=index,name,memory.free --format=csv
+```
+
+按实际编号指定唯一一张 RTX 5090，以下以 0 为例。
+
+```bash
+export CUDA_VISIBLE_DEVICES=0
+"$PY" -c 'from risk_mvp.frontend.censor_p import require_5090; print(require_5090())'
+"$PY" -m pytest -q risk_mvp/tests/test_censor_{p,s}.py | tee "$S/tests.log"
+```
+
+#### 2. 获取属性并重训
+
+```bash
+"$PY" -u -m risk_mvp.frontend.censor_s ask 2>&1 | tee -a "$S/ask.log"
+```
+
+模型预检失败不换模型。每件只问一次，中断后原命令续问，自动跳过成功的回答。检查 attributes.csv 共 52 件，报告未知项和明显识别问题，不手工改标签。成功后继续训练。
+
+```bash
+"$PY" -u -m risk_mvp.frontend.censor_s train 2>&1 | tee "$S/train.log"
+```
+
+检查 settings.json 的 GPU、6293 个样本、5 个成员各 3000 步，以及 translator.pt、translator.json、belief.json 和 encoding.json。模型权重留在 5090。只重建汇总时用 `"$PY" -m risk_mvp.frontend.censor_s report`。
+
+#### 3. 汇报和上传
+
+对比 P 和 S 的训练集、留出集、全部物体的预测中位数与 20% 分位误差，越接近 1 越好。报告 19 件留出物体中有多少改善、多少变差。结合 attributes.csv 和 comparison.csv 单列玉米、小食品盒、梨、茄子、纸杯蛋糕、彩椒、塑料碗与退化最大的物体。表中 cap 按 P 原始定义取 20% 分位并限制在 25 N，本轮不施力、不报告抓取成功率。
+
+按实际情况修改以下状态和说明。失败也要记录，上传前检查日志不含个人信息和凭证，不上传 censor_S_private。只替换 S 专用结果目录。
+
+```bash
+echo "$(date -u '+%F %H:%M') | 5090 | censor-S | 完成 | tmp-censor-S-results/censor_S | 完成材质与结构判断及五级先验重训" >> tasks_5090/STATUS.md
+git add tasks_5090/STATUS.md
+DEST=tmp-censor-S-results bash risk_mvp/share.sh "$S"
+```
+
+</details>
+
 
 ### censor-R（已完成）
 
