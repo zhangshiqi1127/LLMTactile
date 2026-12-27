@@ -75,12 +75,15 @@ def training_data(grades, info):
     return samples, C.group_prior(inst, 'outcomes')
 
 
-def train(out):
+def train(out, *, extra=None):
     gpu = require_5090()
     print('CUDA:0', gpu, flush=True)
     out.mkdir(exist_ok=True, parents=True)
     torch.set_num_threads(1)
-    grades, info = inputs()
+    if extra is None:
+        grades, info = inputs()
+    else:
+        grades, info = K.read(GRADES), K.read(extra['features'])
     samples, prior = training_data(grades, info)
     dim = samples[0]['cards'].shape[-1]
     print(len(samples), 'samples', dim, 'features', prior, flush=True)
@@ -95,14 +98,15 @@ def train(out):
     ens.device = 'cpu'
     ens.nets = [net.cpu() for net in ens.nets]
     torch.save(dict(ensemble=ens, group_prior=prior, grades=grades, objects=sorted(D.split()['d52_train']),
-                    grade_order=LEVELS), out/'translator.pt')
+                    grade_order=LEVELS, **({'semantic_inputs': extra['semantic_inputs']} if extra else {})), out/'translator.pt')
     with patch.object(C, 'GRADES', LEVELS):
         predictions = C.belief(ens, grades, info)
     K.save(out/'belief.json', predictions)
     props = {o: dict(mass_kg=info[o]['mass_kg'], safe_force_N=[v['median_N']]*2,
                      sigma_log=v['sigma_log'], source='translator', trust=v['trust']) for o,v in predictions.items()}
     K.save(out/'translator.json', props)
-    report(out)
+    if extra is None:
+        report(out)
 
 
 def predicted(v):
@@ -111,9 +115,10 @@ def predicted(v):
     return med, med*math.exp(NormalDist().inv_cdf(.2)*v['sigma_log'])
 
 
-def report(out):
+def report(out, *, baseline_p=None):
     # 只有完成训练、写出预测后才在这里读取 K 评价时的阈值区间。
     old, new = K.read(BASE/'translator/belief.json'), K.read(out/'belief.json')
+    models = {'K':old, 'P':new} if baseline_p is None else {'P':baseline_p, 'S':new}
     grades, objs = K.read(GRADES), D.all_objects()
     rows = []
     for split, ids in D.split().items():
@@ -123,7 +128,7 @@ def report(out):
             q20 = lo*(hi/lo)**.2
             row = dict(split=split, object=oid, name=objs[oid]['name'], grade=grades[oid]['grade'],
                        reference_median=truth, reference_q20=q20)
-            for tag, model in [('K',old), ('P',new)]:
+            for tag, model in models.items():
                 median, q = predicted(model[oid])
                 row.update({tag+'_median':median, tag+'_q20':q, tag+'_cap':min(25., q),
                             tag+'_median_logerr':abs(math.log(median/truth)),
@@ -137,7 +142,7 @@ def report(out):
     lines = ['分组 方法 件数 中位预测平均倍数误差 20%分位平均倍数误差 中位预测在两倍内的件数（倍数为几何平均）']
     for split in (*D.split(), 'all'):
         group = [r for r in rows if split == 'all' or r['split'] == split]
-        for tag in ('K','P'):
+        for tag in models:
             errors = [math.exp(np.mean([r[tag+'_'+m+'_logerr'] for r in group])) for m in ('median','q20')]
             good = sum(r[tag+'_within2'] for r in group)
             lines.append(f'{split} {tag} {len(group)} {errors[0]:.3f} {errors[1]:.3f} {good}')
