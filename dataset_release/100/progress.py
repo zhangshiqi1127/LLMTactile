@@ -60,7 +60,13 @@ def item(r, image, reference):
     kind = KINDS[r["mu_kind"]]
     source = "手机重建" if r["source"] == "phone" else "仿真来源"
     fem = r["model"] == "fem"
+    # 发布前已校验尺寸、质量、密度、摩擦、FEM 材料及损伤区间，只有损伤区间允许待定。
     pending = r["damage_low_N"] is None
+    mark = (
+        ""
+        if pending
+        else '<span class="asset-ready" role="img" aria-label="已建好" title="已建好 · 仿真参数已齐，含估计值"></span>'
+    )
     damage = (
         "待标定" if pending else f"{fmt(r['damage_low_N'])}–{fmt(r['damage_high_N'])}"
     )
@@ -89,7 +95,7 @@ def item(r, image, reference):
     flags.append("base" if r["dataset"] == "52" else "added")
     card = f"""<figure data-id="{key}" data-groups="{" ".join(flags)}">
 <a class="photo" href="{image}" aria-label="放大{name}与 XHand 的对照图"><img loading="lazy" width="632" height="289" src="{image}" alt="{name}与 XHand 等比例外观" /></a>
-<figcaption><div><strong>{name}</strong><small>{source}</small></div>
+<figcaption><div><strong>{name}{mark}</strong><small>{source}</small></div>
 <span>{size} mm · {mass} g</span>
 <div><span>{model} · μ {friction}</span><b>{damage}{"" if pending else " N"}</b></div>
 <nav>{extra}<a href="../{r["settings"]}">配置</a></nav></figcaption></figure>"""
@@ -104,7 +110,7 @@ def item(r, image, reference):
         )
         review = (evidence_record or {}).get("notes") or r.get("feature")
     cells = [
-        f'<a href="{image}" class="photo">{name}</a>',
+        f'<a href="{image}" class="photo">{name}</a>{mark}',
         f"{source} · {model}",
         size,
         mass,
@@ -174,7 +180,7 @@ def write_progress(data):
         "phone": "手机重建",
         "simulation": "仿真来源",
         "fem": "FEM 软体",
-        "rated": "有损伤力",
+        "rated": "已建好",
         "pending": "待标定",
     }
     blocks = {

@@ -78,6 +78,11 @@ def test_progress_catalog():
             assert image.size == (632, 289)
             image.verify()
         fields = settings[r["id"]].findall("td")
+        for node in (card.find(".//strong"), fields[0]):
+            marks = node.findall('span[@class="asset-ready"]')
+            assert len(marks) == int(r["damage_low_N"] is not None)
+            if marks:
+                assert marks[0].get("aria-label") == "已建好"
         assert fields[0].find("a").attrib["href"] == photo
         assert fields[3].text == f"{r['mass_g']:.2f}"
         assert fields[5].text == f"{r['mu_used']:.3f}"
