@@ -141,3 +141,4 @@ git commit -m "status: grasp-AO 完成" && git pull --no-rebase --no-edit github
 2026-12-27 09:43 | 5090 | censor-O | 完成 | tmp-censor-O-results/censor_O | 52 件三视图逐件检查通过，Astra 五级分布 3/19/14/7/9，原普通 33 件分为 0/14/14/5/0，未训练或抓取
 2026-12-27 14:59 | Mac | censor-P | 停下 | 本地日志 | 本机 CPU 进程已全部终止，未生成权重，不使用该次运行。
 2026-12-27 14:59 | Mac | censor-P | 改代码 | e88bd591 | 限定 RTX 5090，复用 K 的抓取记录、原网格和 O 的五级输入。6 项离线校验通过，待 5090 启动。
+2026-12-27 15:06 | 5090 | censor-P | 完成 | tmp-censor-P-results/censor_P | RTX 5090 五级先验 5×3000 步，留出集 20% 分位误差 2.005→1.667 倍，未跑抓取
