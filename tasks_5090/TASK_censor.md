@@ -8,25 +8,22 @@
 
 ## 当前任务
 
-### censor-K（待 5090 启动，用户已同意）
+### censor-L（待 5090 启动，用户已同意）
 
-只执行本节。用已冻结的 O02 重新采集训练数据，重训 ForceBelief 的损伤先验、拟合防滑力下限，再评价 52 件物体。**不训练抓姿、不换默认 policy.py、不启动 pose-select-B**。如已有其他任务占用 GPU，等它结束，不中断。代码入口 `risk_mvp/frontend/censor_k.py`。
+**只做仿真，禁止用于真机。** 这次要回答：K 中提起或保持时失去接触，有多少次能靠改变指尖力上限挽回，又有多少次会压坏？不重训、不调参、不调用大模型、不开滑移收紧。不启动其他任务。
 
-- O02 为 `risk_mvp/frontend/policies/agent_O02.py`，MD5 为 `ec338727354a09e40a5ef002ef56bfc0`。D20 取 `tmp-grasp-results/dataset52_B/policy_agent.py.txt`，MD5 为 `32bfb1e4f1a81ac7157cd16f87e2cba3`。
-- 使用 dataset_release/52。新版草莓（21.75 g，40 × 32 × 33 mm）从 GLB 转成 K 独立的 OBJ，渲染、尺寸、训练和评价均走这个网格。其余 51 件复用本机准备好的 OBJ 和 J 的易碎等级。只给新版草莓渲染一次、调用一次原有 `censor ask`。沿用默认模型和推理强度，预检失败就记录并停下，不换模型、不因答案重问。
-- 所有物体按刚体仿真，按持续指尖力判损。采集和评价都只尝试一次。33 件训练物体，种子 2，每件 24 个摆放，拇指 0.25、0.5、1、2、4、8、16、32 N，共 6,336 回合。同一摆放在各档使用相同的隐藏阈值。训练用实际施力和损伤结果，`--prior outcomes`，不用真值阈值作标签。按 J 的配置从头训练 5 个成员、各 3000 步，按训练物体留一法拟合两指和三指下限系数。检查点留在本机。
-- 冻结后四组用相同的新摆放，33 件用种子 5300，19 件用 6300，每件 24 次，每组 1,248 回合，共 4,992 回合。禁用重试，不根据评价结果调整任何方法。训练用的易碎等级、质量、尺寸来自物体信息，19 件留出物体的抓取结果不参与拟合。
-
-| 方法 | 选姿 | 定力 |
+| 组别 | 每根施力手指的目标力上限 | 执行 |
 |---|---|---|
-| D20_need_alloc | D20 | 与 O02_need_alloc 共用 K 的先验、下限系数和分力器，只换抓姿 |
-| O02_fixed2 | O02 | 固定拇指 2 N，其他手指按手型比例 |
-| O02_alloc_q10 | O02 | 损伤分布的 10% 分位作下限，20% 分位作上限 |
-| O02_need_alloc | O02 | 用拟合的防滑力作下限，超过 20% 分位则截到该上限 |
+| K | ForceBelief 的 20% 分位，最高 25 N | 复用 `tmp-censor-K-results/censor_K/eval/O02_need_alloc_d52_*`，不重跑 |
+| oracle | 当前摆放的仿真损伤阈值与 25 N 中的较小值 | 新跑 |
 
-#### 1. 在 5090 原仓库同步、检查
+两组均用冻结的 O02、K 的易碎度预测和两指/三指防滑系数、同一个 SOCP 分力器和原风险惩罚。只改变硬上限，起始力和分力下限仍按原规则截到该上限。硬上限约束控制器的目标力，实际接触力可能超调。两组都用持续力判损，软体按刚体仿真，首次失败就结束，不允许重试。oracle 的真值仅用于仿真对照，不能解释为可部署的成功率上界。
 
-在同一 bash 会话运行。保留本机资产和已有改动。拉取冲突、版本不符、缺资产或测试失败，停止依赖步骤并按第 3 步记录。不要自行改代码或覆盖历史结果。
+沿用 K 的 52 件清单，包含新版草莓 21.75 g。网球参数后来改过，脚本从 K 的提交恢复当时的 manifest 到 L 的输出目录，不改工作树和 K 的记录。训练物体 33 件种子 5300，留出物体 19 件种子 6300，每件 24 个相同摆放，每组 1,248 回合。仅补跑 oracle 两个批次共 1,248 回合，先留出、后训练。核对 K 的代码、参数、OBJ、摆放、抓姿和损伤阈值。
+
+#### 1. 同步和测试
+
+在 5090 原仓库用同一个 bash 会话执行。保留 K 的本机网格，不重做资产。确认没有同任务或占用 GPU 的其他仿真。同步冲突、缺资产、参数版本不符或测试失败，停下并按第 3 步记录，禁止自行改代码、跳过校验或重采样。
 
 ```bash
 cd ~/Documents/ChatGPT/Shiqi/tactile-genesis
@@ -35,30 +32,31 @@ git ls-files --error-unmatch configs/v1/objaverse_assets >/dev/null 2>&1 || [ -f
 set -o pipefail
 unset FRONTEND_HOLDOUT FRONTEND_HOLD_K
 PY=.venv/bin/python
-K=outputs/risk_mvp/censor_K
-mkdir -p "$K"
-git rev-parse HEAD | tee -a "$K/revision.txt"
-"$PY" -m pytest -q -rs risk_mvp/tests/{test_censor_k,test_need_force,test_dataset52,test_censor_c,test_frontend,test_pose_select_b,test_pose_select}.py 2>&1 | tee "$K/tests.log"
+L=outputs/risk_mvp/censor_L
+mkdir -p "$L"
+git rev-parse HEAD | tee -a "$L/revision.txt"
+"$PY" -m pytest -q -rs risk_mvp/tests/{test_censor_l,test_censor_k,test_need_force,test_dataset52,test_censor_c,test_frontend}.py 2>&1 | tee "$L/tests.log"
 ```
 
-#### 2. 启动，按组串行执行
+#### 2. 运行
 
 ```bash
-"$PY" -u -m risk_mvp.frontend.censor_k run 2>&1 | tee -a "$K/terminal.log"
+"$PY" -u -m risk_mvp.frontend.censor_l run 2>&1 | tee -a "$L/terminal.log"
 ```
 
-按等级、八档采集、拟合、八组评价执行。只在留出评价子进程设置 FRONTEND_HOLDOUT。查看 `$K/logs/` 中各阶段的 log 和 done.txt。某组出错继续其他独立组，数据不全不训练，训练失败不评价，结果不全不出总表。中断或临时故障恢复后用原命令续跑，已完成组自动跳过。不要手动删除完成标记，不要并发跑同一目录，不要因分数低重跑。代码、资产或冻结参数变化时禁止混用结果。只能用 `"$PY" -m risk_mvp.frontend.censor_k report` 单独重建已有结果的汇总。
+按批次串行。日志在 `$L/eval/oracle_d52_{test,train}/run.log`。通过逐回合配对检查才写 done.txt。某批次失败时脚本仍会尝试另一批次。临时故障恢复后原命令续跑，保留已成功的组。不要删除完成标记，不因成绩重跑。校验失败或仍有错误就上传现有结果和日志，不报告不完整的总成绩。只重新汇总用 `"$PY" -m risk_mvp.frontend.censor_l report`。
 
-#### 3. 记录、上传
+#### 3. 汇报和上传
 
-完成后检查 `$K/summary.txt`、`$K/metrics.csv`、`$K/need.json` 和 `$K/translator/translator.pt`。按训练物体、留出物体、全部分别报四组首次无损拿住、压坏、掉落、没抓到、中止和超过上限的次数。给出两指和三指系数、O02_need_alloc 相对另外三组的差异和主要退化物体，单列薯片、草莓、纸托和小面包。未完成就报告出错阶段和已有结果。
-
-按实际状态修改下面的“完成”和说明后执行。独立目录保留 J、抓取线和其他历史结果。上传前检查日志不含个人信息和凭证。仅上传结果和日志，模型文件留在 5090。
+- `summary.txt` 分训练、留出、全部，报告两组首次无损拿住、压坏、掉落、未抓到和中止。对照 K，同时报原失败转成功、原成功转失败和新增压坏次数。
+- `metrics.csv` 有每个物体和按 **K 原结果** 固定的子集。留出物体的 late_over_cap 是 K 提起或保持时失去接触且需求超过预测上限的 90 次，late_with_room 是其余 28 次。分别报挽回、仍掉落、转为压坏的次数。
+- `pairs.csv` 一行对应一个摆放。检查小食品盒、玉米、梨、茄子、饼干纸盒，并列出损伤增加最多的物体。区分指令上限和实际峰值持续力。只报告观察到的变化，不改策略。
+- 在 STATUS.md 末尾追加实际状态和一句话结果。按实际情况修改以下示例。使用独立目录，保留 K 和其他实验。检查日志不含个人信息和凭证。
 
 ```bash
-echo "$(date -u '+%F %H:%M') | 5090 | censor-K | 完成 | tmp-censor-K-results/censor_K | 全部步骤通过" >> tasks_5090/STATUS.md
+echo "$(date -u '+%F %H:%M') | 5090 | censor-L | 完成 | tmp-censor-L-results/censor_L | 全部步骤通过" >> tasks_5090/STATUS.md
 git add tasks_5090/STATUS.md
-DEST=tmp-censor-K-results bash risk_mvp/share.sh "$K"
+DEST=tmp-censor-L-results bash risk_mvp/share.sh "$L"
 ```
 
 ## 暂停的任务（不要执行）
@@ -213,6 +211,66 @@ DEST=tmp-censor-results bash risk_mvp/share.sh outputs/risk_mvp/censor_B outputs
 ---
 
 ## 已完成任务（记录，不要再执行）
+
+### censor-K（已完成）
+
+结果在 `tmp-censor-K-results/censor_K`。O02_need_alloc 留出 238/456 次无损拿住、10 次压坏、154 次掉落、54 次未抓到。首次抓取，软体按刚体仿真。下列命令仅供追溯。
+
+<details><summary>K 历史任务，不要执行</summary>
+
+只执行本节。用已冻结的 O02 重新采集训练数据，重训 ForceBelief 的损伤先验、拟合防滑力下限，再评价 52 件物体。**不训练抓姿、不换默认 policy.py、不启动 pose-select-B**。如已有其他任务占用 GPU，等它结束，不中断。代码入口 `risk_mvp/frontend/censor_k.py`。
+
+- O02 为 `risk_mvp/frontend/policies/agent_O02.py`，MD5 为 `ec338727354a09e40a5ef002ef56bfc0`。D20 取 `tmp-grasp-results/dataset52_B/policy_agent.py.txt`，MD5 为 `32bfb1e4f1a81ac7157cd16f87e2cba3`。
+- 使用 dataset_release/52。新版草莓（21.75 g，40 × 32 × 33 mm）从 GLB 转成 K 独立的 OBJ，渲染、尺寸、训练和评价均走这个网格。其余 51 件复用本机准备好的 OBJ 和 J 的易碎等级。只给新版草莓渲染一次、调用一次原有 `censor ask`。沿用默认模型和推理强度，预检失败就记录并停下，不换模型、不因答案重问。
+- 所有物体按刚体仿真，按持续指尖力判损。采集和评价都只尝试一次。33 件训练物体，种子 2，每件 24 个摆放，拇指 0.25、0.5、1、2、4、8、16、32 N，共 6,336 回合。同一摆放在各档使用相同的隐藏阈值。训练用实际施力和损伤结果，`--prior outcomes`，不用真值阈值作标签。按 J 的配置从头训练 5 个成员、各 3000 步，按训练物体留一法拟合两指和三指下限系数。检查点留在本机。
+- 冻结后四组用相同的新摆放，33 件用种子 5300，19 件用 6300，每件 24 次，每组 1,248 回合，共 4,992 回合。禁用重试，不根据评价结果调整任何方法。训练用的易碎等级、质量、尺寸来自物体信息，19 件留出物体的抓取结果不参与拟合。
+
+| 方法 | 选姿 | 定力 |
+|---|---|---|
+| D20_need_alloc | D20 | 与 O02_need_alloc 共用 K 的先验、下限系数和分力器，只换抓姿 |
+| O02_fixed2 | O02 | 固定拇指 2 N，其他手指按手型比例 |
+| O02_alloc_q10 | O02 | 损伤分布的 10% 分位作下限，20% 分位作上限 |
+| O02_need_alloc | O02 | 用拟合的防滑力作下限，超过 20% 分位则截到该上限 |
+
+#### 1. 在 5090 原仓库同步、检查
+
+在同一 bash 会话运行。保留本机资产和已有改动。拉取冲突、版本不符、缺资产或测试失败，停止依赖步骤并按第 3 步记录。不要自行改代码或覆盖历史结果。
+
+```bash
+cd ~/Documents/ChatGPT/Shiqi/tactile-genesis
+git pull --no-rebase --no-edit github main
+git ls-files --error-unmatch configs/v1/objaverse_assets >/dev/null 2>&1 || [ -f configs/v1/objaverse_assets/bread_braid/textured.obj ] || { git checkout f3f3b696ed^ -- configs/v1/objaverse_assets && git reset -q -- configs/v1/objaverse_assets; }
+set -o pipefail
+unset FRONTEND_HOLDOUT FRONTEND_HOLD_K
+PY=.venv/bin/python
+K=outputs/risk_mvp/censor_K
+mkdir -p "$K"
+git rev-parse HEAD | tee -a "$K/revision.txt"
+"$PY" -m pytest -q -rs risk_mvp/tests/{test_censor_k,test_need_force,test_dataset52,test_censor_c,test_frontend,test_pose_select_b,test_pose_select}.py 2>&1 | tee "$K/tests.log"
+```
+
+#### 2. 启动，按组串行执行
+
+```bash
+"$PY" -u -m risk_mvp.frontend.censor_k run 2>&1 | tee -a "$K/terminal.log"
+```
+
+按等级、八档采集、拟合、八组评价执行。只在留出评价子进程设置 FRONTEND_HOLDOUT。查看 `$K/logs/` 中各阶段的 log 和 done.txt。某组出错继续其他独立组，数据不全不训练，训练失败不评价，结果不全不出总表。中断或临时故障恢复后用原命令续跑，已完成组自动跳过。不要手动删除完成标记，不要并发跑同一目录，不要因分数低重跑。代码、资产或冻结参数变化时禁止混用结果。只能用 `"$PY" -m risk_mvp.frontend.censor_k report` 单独重建已有结果的汇总。
+
+#### 3. 记录、上传
+
+完成后检查 `$K/summary.txt`、`$K/metrics.csv`、`$K/need.json` 和 `$K/translator/translator.pt`。按训练物体、留出物体、全部分别报四组首次无损拿住、压坏、掉落、没抓到、中止和超过上限的次数。给出两指和三指系数、O02_need_alloc 相对另外三组的差异和主要退化物体，单列薯片、草莓、纸托和小面包。未完成就报告出错阶段和已有结果。
+
+按实际状态修改下面的“完成”和说明后执行。独立目录保留 J、抓取线和其他历史结果。上传前检查日志不含个人信息和凭证。仅上传结果和日志，模型文件留在 5090。
+
+```bash
+echo "$(date -u '+%F %H:%M') | 5090 | censor-K | 完成 | tmp-censor-K-results/censor_K | 全部步骤通过" >> tasks_5090/STATUS.md
+git add tasks_5090/STATUS.md
+DEST=tmp-censor-K-results bash risk_mvp/share.sh "$K"
+```
+
+</details>
+
 
 ### 2026-12-23-censor-J（已完成）
 
