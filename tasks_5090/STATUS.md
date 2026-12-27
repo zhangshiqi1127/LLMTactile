@@ -145,3 +145,4 @@ git commit -m "status: grasp-AO 完成" && git pull --no-rebase --no-edit github
 2026-12-27 15:42 | Mac | censor-Q | 改代码 | 31f53ac7 | 复用 K 对照和防滑参数，接入 P 先验。3 项离线检查通过，待 RTX 5090 启动。
 2026-12-27 16:23 | 5090 | censor-Q | 完成 | tmp-censor-Q-results/censor_Q | RTX 5090 上 1248 回合配对通过，留出集无损拿住 238→248、压坏 10→24，全部无损拿住 735→728，两批各有一次求解精度警告
 2026-12-27 16:30 | Mac | censor-R | 改代码 | be8f67e8 | 只调整五级预测上限，追踪新增压坏和新增拿住。7 项离线检查通过，待 RTX 5090 启动。
+2026-12-27 17:16 | 5090 | censor-R | 完成 | tmp-censor-R-results/censor_R | RTX 5090 完成 1248 回合配对，留出集 Q→R 无损拿住 248→252、压坏 24→14，全部新增损伤 3 次、避免 12 次，留出集一次求解精度警告
