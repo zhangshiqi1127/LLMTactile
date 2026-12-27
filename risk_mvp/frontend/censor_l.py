@@ -234,10 +234,10 @@ def run(root):
     report(root)
 
 
-def run_batches(root, module):
+def run_batches(root, module, prefix='oracle'):
     failed = []
     for split in JOBS:
-        out = root/'eval'/f'oracle_{split}'
+        out = root/'eval'/f'{prefix}_{split}'
         out.mkdir(parents=True, exist_ok=True)
         done = out/'done.txt'
         if done.exists() and (out/'results.json').exists():
