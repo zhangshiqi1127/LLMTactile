@@ -9,19 +9,19 @@ import pytest
 from risk_mvp.frontend import censor_l as L, censor_k as K, slip_reflex as S
 
 
-def loop(thresholds):
+def loop(thresholds, fraction=1.):
     sc = SimpleNamespace(E=3, object_pose=lambda: (np.zeros((3, 3)), np.tile(np.eye(3), (3, 1, 1))))
     fingers = ('thumb', 'index', 'middle')
     targets = {f: np.full(3, 2. if f == 'thumb' else 1.) for f in fingers}
     props = dict(safe_force_N=[2., 2.], sigma_log=.5)
-    return L.cap_loop(K.read(L.SOURCE/'need.json'))(
+    return L.cap_loop(K.read(L.SOURCE/'need.json'), fraction)(
         sc, fingers, targets, .1, S.object_hazard([2., 2.], sigma=.5), slip=False,
         q='moduleB_fb_q', props=props, thresholds=thresholds)
 
 
-def test_cap_from_closing_through_allocation():
-    caps = [.8, 6., 25.]
-    lp = loop([.8, 6., 40.])
+@pytest.mark.parametrize('fraction, caps', [(1., [.8, 6., 25.]), (.9, [.72, 5.4, 25.])])
+def test_cap_from_closing_through_allocation(fraction, caps):
+    lp = loop([.8, 6., 40.], fraction)
     floors = np.minimum(lp.need, caps)
     assert np.allclose(lp.targets['thumb'], floors)
     assert np.allclose(lp.targets['index'], floors/2)

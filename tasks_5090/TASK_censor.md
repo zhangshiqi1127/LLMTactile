@@ -8,22 +8,21 @@
 
 ## 当前任务
 
-### censor-L（待 5090 启动，用户已同意）
+### censor-M（待 5090 启动，用户已同意）
 
-**只做仿真，禁止用于真机。** 这次要回答：K 中提起或保持时失去接触，有多少次能靠改变指尖力上限挽回，又有多少次会压坏？不重训、不调参、不调用大模型、不开滑移收紧。不启动其他任务。
+只跑仿真。检验给力控留出 10% 余量后，能否减少 L 的压坏，同时保留已挽回的抓取。真值只用于仿真诊断，不用于真机。**只补跑 M，K、L 用仓库归档。** 不重训，不调参，不开滑移收紧，不启动其他任务。
 
-| 组别 | 每根施力手指的目标力上限 | 执行 |
+| 组别 | 每指目标力上限 | 来源 |
 |---|---|---|
-| K | ForceBelief 的 20% 分位，最高 25 N | 复用 `tmp-censor-K-results/censor_K/eval/O02_need_alloc_d52_*`，不重跑 |
-| oracle | 当前摆放的仿真损伤阈值与 25 N 中的较小值 | 新跑 |
+| K | ForceBelief 预测的 20% 分位，最高 25 N | tmp-censor-K-results/censor_K |
+| L | min(真实损伤阈值, 25 N) | tmp-censor-L-results/censor_L |
+| M | min(0.9 × 真实损伤阈值, 25 N) | 本轮新跑 |
 
-两组均用冻结的 O02、K 的易碎度预测和两指/三指防滑系数、同一个 SOCP 分力器和原风险惩罚。只改变硬上限，起始力和分力下限仍按原规则截到该上限。硬上限约束控制器的目标力，实际接触力可能超调。两组都用持续力判损，软体按刚体仿真，首次失败就结束，不允许重试。oracle 的真值仅用于仿真对照，不能解释为可部署的成功率上界。
+只在目标力上限上乘 0.9，先乘后取电机上限。**物体判损仍用原始阈值**。合拢、预加载和分力器统一应用这个上限，保留 O02、原防滑需求估计、风险惩罚和 SOCP。用 K 的资产清单、网格和新草莓，软体按刚体仿真，只抓一次。每件 24 个摆放。先跑 19 件留出物体（种子 6300，456 次），再跑 33 件训练物体（种子 5300，792 次），合计 1,248 次。
 
-沿用 K 的 52 件清单，包含新版草莓 21.75 g。网球参数后来改过，脚本从 K 的提交恢复当时的 manifest 到 L 的输出目录，不改工作树和 K 的记录。训练物体 33 件种子 5300，留出物体 19 件种子 6300，每件 24 个相同摆放，每组 1,248 回合。仅补跑 oracle 两个批次共 1,248 回合，先留出、后训练。核对 K 的代码、参数、OBJ、摆放、抓姿和损伤阈值。
+#### 1. 同步和检查
 
-#### 1. 同步和测试
-
-在 5090 原仓库用同一个 bash 会话执行。保留 K 的本机网格，不重做资产。确认没有同任务或占用 GPU 的其他仿真。同步冲突、缺资产、参数版本不符或测试失败，停下并按第 3 步记录，禁止自行改代码、跳过校验或重采样。
+用原 5090 仓库和已有网格，在同一 bash 会话执行。先确认没有其他任务占用 GPU。拉取冲突、缺资产、版本不符、测试失败或配对失败时，保留日志，按第 3 步记录，不自行改代码或重做资产。
 
 ```bash
 cd ~/Documents/ChatGPT/Shiqi/tactile-genesis
@@ -32,31 +31,31 @@ git ls-files --error-unmatch configs/v1/objaverse_assets >/dev/null 2>&1 || [ -f
 set -o pipefail
 unset FRONTEND_HOLDOUT FRONTEND_HOLD_K
 PY=.venv/bin/python
-L=outputs/risk_mvp/censor_L
-mkdir -p "$L"
-git rev-parse HEAD | tee -a "$L/revision.txt"
-"$PY" -m pytest -q -rs risk_mvp/tests/{test_censor_l,test_censor_k,test_need_force,test_dataset52,test_censor_c,test_frontend}.py 2>&1 | tee "$L/tests.log"
+M=outputs/risk_mvp/censor_M
+mkdir -p "$M"
+git rev-parse HEAD | tee -a "$M/revision.txt"
+"$PY" -m pytest -q -rs risk_mvp/tests/{test_censor_m,test_censor_l,test_censor_k,test_need_force,test_dataset52,test_censor_c,test_frontend}.py 2>&1 | tee "$M/tests.log"
 ```
 
 #### 2. 运行
 
 ```bash
-"$PY" -u -m risk_mvp.frontend.censor_l run 2>&1 | tee -a "$L/terminal.log"
+"$PY" -u -m risk_mvp.frontend.censor_m run 2>&1 | tee -a "$M/terminal.log"
 ```
 
-按批次串行。日志在 `$L/eval/oracle_d52_{test,train}/run.log`。通过逐回合配对检查才写 done.txt。某批次失败时脚本仍会尝试另一批次。临时故障恢复后原命令续跑，保留已成功的组。不要删除完成标记，不因成绩重跑。校验失败或仍有错误就上传现有结果和日志，不报告不完整的总成绩。只重新汇总用 `"$PY" -m risk_mvp.frontend.censor_l report`。
+两个批次串行。脚本先校验 K、L 的输入和结果，再核对 M 与 K 的摆放、抓姿、质量、摩擦、判损阈值、重试次数和目标上限。日志在 `$M/eval/oracle_d52_{test,train}/run.log`，结果中的 cap_fraction 为 0.9。通过校验后写 done.txt。中断或临时故障恢复后原命令续跑，不删除完成标记。不得因成绩差重跑。未跑齐不报总成绩。仅重建汇总用 `"$PY" -m risk_mvp.frontend.censor_m report`。
 
 #### 3. 汇报和上传
 
-- `summary.txt` 分训练、留出、全部，报告两组首次无损拿住、压坏、掉落、未抓到和中止。对照 K，同时报原失败转成功、原成功转失败和新增压坏次数。
-- `metrics.csv` 有每个物体和按 **K 原结果** 固定的子集。留出物体的 late_over_cap 是 K 提起或保持时失去接触且需求超过预测上限的 90 次，late_with_room 是其余 28 次。分别报挽回、仍掉落、转为压坏的次数。
-- `pairs.csv` 一行对应一个摆放。检查小食品盒、玉米、梨、茄子、饼干纸盒，并列出损伤增加最多的物体。区分指令上限和实际峰值持续力。只报告观察到的变化，不改策略。
-- 在 STATUS.md 末尾追加实际状态和一句话结果。按实际情况修改以下示例。使用独立目录，保留 K 和其他实验。检查日志不含个人信息和凭证。
+- 按训练、留出、全部分别报告 K/L/M 首次无损拿住、压坏、掉落、没抓到和中止。summary.txt 末尾单列 M 相对 L 的变化，表内的新增与减少均相对 K。
+- metrics.csv 的 L_new_breaks 是 L 相对 K 新增的 77 次压坏（训练 40，留出 37）。列出 M 挽回、仍压坏、转掉落和没抓到的次数。另报 K 留出集中原有的 90 次 late_over_cap 和 28 次 late_with_room。
+- pairs.csv 每个摆放一行。检查玉米、小食品盒、梨、茄子、饼干纸盒，并说明哪些物体原本拿住、降低上限后掉落。区分控制目标与实际持续力，发生损伤时峰值统计含判坏当步。
+- 追加实际状态，按结果修改下面的状态和说明，再上传。只替换 M 专用结果目录。检查日志不含个人信息或凭证。
 
 ```bash
-echo "$(date -u '+%F %H:%M') | 5090 | censor-L | 完成 | tmp-censor-L-results/censor_L | 全部步骤通过" >> tasks_5090/STATUS.md
+echo "$(date -u '+%F %H:%M') | 5090 | censor-M | 完成 | tmp-censor-M-results/censor_M | 全部步骤通过" >> tasks_5090/STATUS.md
 git add tasks_5090/STATUS.md
-DEST=tmp-censor-L-results bash risk_mvp/share.sh "$L"
+DEST=tmp-censor-M-results bash risk_mvp/share.sh "$M"
 ```
 
 ## 暂停的任务（不要执行）
@@ -211,6 +210,64 @@ DEST=tmp-censor-results bash risk_mvp/share.sh outputs/risk_mvp/censor_B outputs
 ---
 
 ## 已完成任务（记录，不要再执行）
+
+### censor-L（已完成）
+
+结果在 `tmp-censor-L-results/censor_L`。1,248 次配对通过。留出集无损拿住 238 → 251，压坏 10 → 47。全部无损拿住 735 → 737，压坏 60 → 136，新增压坏 77 次，避免 1 次。
+
+<details><summary>L 历史任务，不要执行</summary>
+
+**只做仿真，禁止用于真机。** 这次要回答：K 中提起或保持时失去接触，有多少次能靠改变指尖力上限挽回，又有多少次会压坏？不重训、不调参、不调用大模型、不开滑移收紧。不启动其他任务。
+
+| 组别 | 每根施力手指的目标力上限 | 执行 |
+|---|---|---|
+| K | ForceBelief 的 20% 分位，最高 25 N | 复用 `tmp-censor-K-results/censor_K/eval/O02_need_alloc_d52_*`，不重跑 |
+| oracle | 当前摆放的仿真损伤阈值与 25 N 中的较小值 | 新跑 |
+
+两组均用冻结的 O02、K 的易碎度预测和两指/三指防滑系数、同一个 SOCP 分力器和原风险惩罚。只改变硬上限，起始力和分力下限仍按原规则截到该上限。硬上限约束控制器的目标力，实际接触力可能超调。两组都用持续力判损，软体按刚体仿真，首次失败就结束，不允许重试。oracle 的真值仅用于仿真对照，不能解释为可部署的成功率上界。
+
+沿用 K 的 52 件清单，包含新版草莓 21.75 g。网球参数后来改过，脚本从 K 的提交恢复当时的 manifest 到 L 的输出目录，不改工作树和 K 的记录。训练物体 33 件种子 5300，留出物体 19 件种子 6300，每件 24 个相同摆放，每组 1,248 回合。仅补跑 oracle 两个批次共 1,248 回合，先留出、后训练。核对 K 的代码、参数、OBJ、摆放、抓姿和损伤阈值。
+
+#### 1. 同步和测试
+
+在 5090 原仓库用同一个 bash 会话执行。保留 K 的本机网格，不重做资产。确认没有同任务或占用 GPU 的其他仿真。同步冲突、缺资产、参数版本不符或测试失败，停下并按第 3 步记录，禁止自行改代码、跳过校验或重采样。
+
+```bash
+cd ~/Documents/ChatGPT/Shiqi/tactile-genesis
+git pull --no-rebase --no-edit github main
+git ls-files --error-unmatch configs/v1/objaverse_assets >/dev/null 2>&1 || [ -f configs/v1/objaverse_assets/bread_braid/textured.obj ] || { git checkout f3f3b696ed^ -- configs/v1/objaverse_assets && git reset -q -- configs/v1/objaverse_assets; }
+set -o pipefail
+unset FRONTEND_HOLDOUT FRONTEND_HOLD_K
+PY=.venv/bin/python
+L=outputs/risk_mvp/censor_L
+mkdir -p "$L"
+git rev-parse HEAD | tee -a "$L/revision.txt"
+"$PY" -m pytest -q -rs risk_mvp/tests/{test_censor_l,test_censor_k,test_need_force,test_dataset52,test_censor_c,test_frontend}.py 2>&1 | tee "$L/tests.log"
+```
+
+#### 2. 运行
+
+```bash
+"$PY" -u -m risk_mvp.frontend.censor_l run 2>&1 | tee -a "$L/terminal.log"
+```
+
+按批次串行。日志在 `$L/eval/oracle_d52_{test,train}/run.log`。通过逐回合配对检查才写 done.txt。某批次失败时脚本仍会尝试另一批次。临时故障恢复后原命令续跑，保留已成功的组。不要删除完成标记，不因成绩重跑。校验失败或仍有错误就上传现有结果和日志，不报告不完整的总成绩。只重新汇总用 `"$PY" -m risk_mvp.frontend.censor_l report`。
+
+#### 3. 汇报和上传
+
+- `summary.txt` 分训练、留出、全部，报告两组首次无损拿住、压坏、掉落、未抓到和中止。对照 K，同时报原失败转成功、原成功转失败和新增压坏次数。
+- `metrics.csv` 有每个物体和按 **K 原结果** 固定的子集。留出物体的 late_over_cap 是 K 提起或保持时失去接触且需求超过预测上限的 90 次，late_with_room 是其余 28 次。分别报挽回、仍掉落、转为压坏的次数。
+- `pairs.csv` 一行对应一个摆放。检查小食品盒、玉米、梨、茄子、饼干纸盒，并列出损伤增加最多的物体。区分指令上限和实际峰值持续力。只报告观察到的变化，不改策略。
+- 在 STATUS.md 末尾追加实际状态和一句话结果。按实际情况修改以下示例。使用独立目录，保留 K 和其他实验。检查日志不含个人信息和凭证。
+
+```bash
+echo "$(date -u '+%F %H:%M') | 5090 | censor-L | 完成 | tmp-censor-L-results/censor_L | 全部步骤通过" >> tasks_5090/STATUS.md
+git add tasks_5090/STATUS.md
+DEST=tmp-censor-L-results bash risk_mvp/share.sh "$L"
+```
+
+</details>
+
 
 ### censor-K（已完成）
 
