@@ -8,15 +8,15 @@
 
 ## 当前任务
 
-### censor-O（待 5090 启动，用户已同意）
+### censor-P（待 5090 启动，用户已同意）
 
-只对 52 件物体重新渲染、重新询问 Astra。每件用一张图，左到右为正视、侧视、俯视。提供已知名称和清单重量，不给尺寸、阈值、旧回答或训练测试身份。只输出整件物体的易损等级（1 非常易碎，2 易碎，3 普通，4 较为坚固，5 非常坚固）和置信度。单片薯片、空蛋糕纸托是 1 级示例。仅用训练物体作示例，不强制改答案。
+**只能在 RTX 5090 上训练。禁止在 Mac 或其他设备上训练，不允许 CPU 回退。** 本次只重训 ForceBelief 的损伤先验，检查 52 件物体的首次预测。O02、网络主体、训练步数、五个成员及采样方式不变。沿用 K 的真实网格尺寸和质量，将原三级输入替换成 O 的五级与置信度。不要调用 Astra，不重采数据，不改防滑下限，不跑抓取。
 
-本次同时改变了视图、文字输入和分级，不单独归因于等级数量。不训练 ForceBelief、不跑抓取、不覆盖任何原数据和旧模型。注意是字母 O。
+用 K 已归档的 33 件训练物体、8 档力、每件每档 24 次，共 6336 条记录，其中 6293 条提供有效删失观测。先验仅用实际施力及损伤记录拟合。19 件留出物体不参与拟合。设备检查不通过、网格或质量不符、测试失败则停止并记录，不自行改程序或换设备。
 
-#### 1. 同步、测试、渲染
+#### 1. 同步和检查
 
-使用原 5090 仓库和同一个 bash 会话。只读复用 censor-N 的七件修复副本、K 的新版草莓及另外 44 件 YCB 目录中的原网格。保留 outputs/risk_mvp/censor_N/assets 与 censor_K/assets。遇到冲突、缺文件、哈希不符或测试失败就记录并停止后续步骤，不要改代码或拿旧图代替。
+在原 5090 仓库同一 bash 会话执行，保留 K 的本机网格及新版草莓。先确认 5090 空闲。
 
 ```bash
 cd ~/Documents/ChatGPT/Shiqi/tactile-genesis
@@ -24,38 +24,36 @@ git pull --no-rebase --no-edit github main
 git ls-files --error-unmatch configs/v1/objaverse_assets >/dev/null 2>&1 || [ -f configs/v1/objaverse_assets/bread_braid/textured.obj ] || { git checkout f3f3b696ed^ -- configs/v1/objaverse_assets && git reset -q -- configs/v1/objaverse_assets; }
 set -o pipefail
 PY=.venv/bin/python
-O=outputs/risk_mvp/censor_O
-mkdir -p "$O"
-git rev-parse HEAD | tee -a "$O/revision.txt"
-"$PY" -m pytest -q -rs risk_mvp/tests/{test_censor_o,test_censor_n,test_censor_c,test_dataset52}.py 2>&1 | tee "$O/tests.log"
+P=outputs/risk_mvp/censor_P
+mkdir -p "$P"
+git rev-parse HEAD | tee "$P/revision.txt"
+nvidia-smi --query-gpu=index,name,memory.free --format=csv
 ```
 
-测试通过后执行。已有完整 render.json 且只是续问时，不要重新渲染。
+根据实际设备编号设置 CUDA_VISIBLE_DEVICES，让进程只看见一张 RTX 5090。以下例子为编号 0。
 
 ```bash
-"$PY" -u -m risk_mvp.frontend.censor_o render 2>&1 | tee "$O/render.log"
+export CUDA_VISIBLE_DEVICES=0
+"$PY" -c 'from risk_mvp.frontend.censor_p import require_5090; print(require_5090())'
+"$PY" -m pytest -q risk_mvp/tests/test_censor_p.py | tee "$P/tests.log"
 ```
 
-执行者打开 check_1.png 至 check_4.png 逐件检查 52 张三视图。确认无空白、异常裁切和灰色占位贴图，尤其检查小食品盒包装、红杯、两件罐头、餐盒、碗、实心果冻和新版草莓。单片薯片与空蛋糕纸托未使用支架或桌面。发现问题中止并记录，通过后直接继续。
-
-#### 2. 52 件全部重新判断
+#### 2. 从头训练一次
 
 ```bash
-"$PY" -u -m risk_mvp.frontend.censor_o ask 2>&1 | tee -a "$O/ask.log"
+"$PY" -u -m risk_mvp.frontend.censor_p train 2>&1 | tee "$P/train.log"
 ```
 
-沿用项目默认模型、推理强度和预检。每件一次，不因判断与预期不同重问。中断恢复使用同一 ask 命令，已解析回答自动复用，输入有变动会停止。不要删除答案或上传同级目录 censor_O_private 中的调用日志。
+检查 settings.json 的 GPU 名称、6293 个有效样本和日志中五个成员各完成 3000 步。保存 translator.pt 在 5090 本机。只需重新生成比较表时运行 `"$PY" -m risk_mvp.frontend.censor_p report`。不要重新训练或根据留出集改参数。
 
 #### 3. 汇报和上传
 
-检查 grades5.json 和 comparison.csv 各 52 件。分别汇报 33 件训练、19 件留出、全部的等级分布，列出 N 中原为 normal 的物体现在各有多少落在五档，并单列玉米、小食品盒、大果冻、草莓、单片薯片和空蛋糕纸托。等级变化不能直接当作抓取成绩。五级结果先单独保存，不传给旧三级训练入口。
-
-按实际结果修改状态和说明。失败也记录出错步骤，保留已有结果。上传前检查日志不含个人信息或凭证。
+对比 K 与 P 的预测中位数、20% 分位和 25 N 限幅后的上限，分别报 33、19、52 件。误差倍数越接近 1 越好。列出玉米、小食品盒、梨、灯泡、塑料碗、草莓和薯片的变化。仿真参考值取 K 当时的区间，训练不读它作为标签。没有新的抓取成功率。记录、上传前检查日志不含个人信息，按实际状态改写下方说明，出错也上传已有日志。
 
 ```bash
-echo "$(date -u '+%F %H:%M') | 5090 | censor-O | 完成 | tmp-censor-O-results/censor_O | 52 件三视图和五级判断完成" >> tasks_5090/STATUS.md
+echo "$(date -u '+%F %H:%M') | 5090 | censor-P | 完成 | tmp-censor-P-results/censor_P | RTX 5090 完成五级先验训练与 52 件预测对比" >> tasks_5090/STATUS.md
 git add tasks_5090/STATUS.md
-DEST=tmp-censor-O-results bash risk_mvp/share.sh "$O"
+DEST=tmp-censor-P-results bash risk_mvp/share.sh "$P"
 ```
 
 ## 暂停的任务（不要执行）
@@ -210,6 +208,63 @@ DEST=tmp-censor-results bash risk_mvp/share.sh outputs/risk_mvp/censor_B outputs
 ---
 
 ## 已完成任务（记录，不要再执行）
+
+### censor-O（已完成）
+
+结果在 `tmp-censor-O-results/censor_O`。52 件五级易损程度分布为 3、19、14、7、9 件，原普通 33 件分为 0、14、14、5、0 件。只更新了视觉判断。
+
+<details><summary>O 历史任务，不要执行</summary>
+
+只对 52 件物体重新渲染、重新询问 Astra。每件用一张图，左到右为正视、侧视、俯视。提供已知名称和清单重量，不给尺寸、阈值、旧回答或训练测试身份。只输出整件物体的易损等级（1 非常易碎，2 易碎，3 普通，4 较为坚固，5 非常坚固）和置信度。单片薯片、空蛋糕纸托是 1 级示例。仅用训练物体作示例，不强制改答案。
+
+本次同时改变了视图、文字输入和分级，不单独归因于等级数量。不训练 ForceBelief、不跑抓取、不覆盖任何原数据和旧模型。注意是字母 O。
+
+#### 1. 同步、测试、渲染
+
+使用原 5090 仓库和同一个 bash 会话。只读复用 censor-N 的七件修复副本、K 的新版草莓及另外 44 件 YCB 目录中的原网格。保留 outputs/risk_mvp/censor_N/assets 与 censor_K/assets。遇到冲突、缺文件、哈希不符或测试失败就记录并停止后续步骤，不要改代码或拿旧图代替。
+
+```bash
+cd ~/Documents/ChatGPT/Shiqi/tactile-genesis
+git pull --no-rebase --no-edit github main
+git ls-files --error-unmatch configs/v1/objaverse_assets >/dev/null 2>&1 || [ -f configs/v1/objaverse_assets/bread_braid/textured.obj ] || { git checkout f3f3b696ed^ -- configs/v1/objaverse_assets && git reset -q -- configs/v1/objaverse_assets; }
+set -o pipefail
+PY=.venv/bin/python
+O=outputs/risk_mvp/censor_O
+mkdir -p "$O"
+git rev-parse HEAD | tee -a "$O/revision.txt"
+"$PY" -m pytest -q -rs risk_mvp/tests/{test_censor_o,test_censor_n,test_censor_c,test_dataset52}.py 2>&1 | tee "$O/tests.log"
+```
+
+测试通过后执行。已有完整 render.json 且只是续问时，不要重新渲染。
+
+```bash
+"$PY" -u -m risk_mvp.frontend.censor_o render 2>&1 | tee "$O/render.log"
+```
+
+执行者打开 check_1.png 至 check_4.png 逐件检查 52 张三视图。确认无空白、异常裁切和灰色占位贴图，尤其检查小食品盒包装、红杯、两件罐头、餐盒、碗、实心果冻和新版草莓。单片薯片与空蛋糕纸托未使用支架或桌面。发现问题中止并记录，通过后直接继续。
+
+#### 2. 52 件全部重新判断
+
+```bash
+"$PY" -u -m risk_mvp.frontend.censor_o ask 2>&1 | tee -a "$O/ask.log"
+```
+
+沿用项目默认模型、推理强度和预检。每件一次，不因判断与预期不同重问。中断恢复使用同一 ask 命令，已解析回答自动复用，输入有变动会停止。不要删除答案或上传同级目录 censor_O_private 中的调用日志。
+
+#### 3. 汇报和上传
+
+检查 grades5.json 和 comparison.csv 各 52 件。分别汇报 33 件训练、19 件留出、全部的等级分布，列出 N 中原为 normal 的物体现在各有多少落在五档，并单列玉米、小食品盒、大果冻、草莓、单片薯片和空蛋糕纸托。等级变化不能直接当作抓取成绩。五级结果先单独保存，不传给旧三级训练入口。
+
+按实际结果修改状态和说明。失败也记录出错步骤，保留已有结果。上传前检查日志不含个人信息或凭证。
+
+```bash
+echo "$(date -u '+%F %H:%M') | 5090 | censor-O | 完成 | tmp-censor-O-results/censor_O | 52 件三视图和五级判断完成" >> tasks_5090/STATUS.md
+git add tasks_5090/STATUS.md
+DEST=tmp-censor-O-results bash risk_mvp/share.sh "$O"
+```
+
+</details>
+
 
 ### censor-N（已完成）
 
