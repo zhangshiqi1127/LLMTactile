@@ -8,21 +8,22 @@
 
 ## 当前任务
 
-### censor-M（待 5090 启动，用户已同意）
+### censor-N（待 5090 启动，用户已同意）
 
-只跑仿真。检验给力控留出 10% 余量后，能否减少 L 的压坏，同时保留已挽回的抓取。真值只用于仿真诊断，不用于真机。**只补跑 M，K、L 用仓库归档。** 不重训，不调参，不开滑移收紧，不启动其他任务。
+只修复以下 7 件的视觉输入，重新渲染，检查后用原来的 VLM 各判断一次。**不重跑抓取，不重新训练，不改抓取用的 OBJ、碰撞、质量或损伤参数。** 使用原机器已准备好的 52 件资产，保留 K/L/M。程序在 `risk_mvp/frontend/censor_n.py`，仅向独立输出目录写入。
 
-| 组别 | 每指目标力上限 | 来源 |
-|---|---|---|
-| K | ForceBelief 预测的 20% 分位，最高 25 N | tmp-censor-K-results/censor_K |
-| L | min(真实损伤阈值, 25 N) | tmp-censor-L-results/censor_L |
-| M | min(0.9 × 真实损伤阈值, 25 N) | 本轮新跑 |
+| 物体 | 检查重点 |
+|---|---|
+| 番茄汤罐头、金枪鱼罐头 | 能看见红白、蓝色包装及罐身纹理 |
+| 小食品盒 | 能看见红白包装，不能仍是灰色软块 |
+| 马克杯 ds_new_23 | 红色杯身和杯柄，勿混淆 ph_mug |
+| 塑料碗 | 按 XML 的青绿色材质 |
+| 薄塑料餐盒 | 进度页的浅青色展示色，保留盒盖和棱纹 |
+| 大果冻 | 用 jelly_solid_v3/solid_surface.obj 替换空壳视觉模型，沿用黄色展示色。顶部封闭，无贯穿孔。仅影响视觉判断 |
 
-只在目标力上限上乘 0.9，先乘后取电机上限。**物体判损仍用原始阈值**。合拢、预加载和分力器统一应用这个上限，保留 O02、原防滑需求估计、风险惩罚和 SOCP。用 K 的资产清单、网格和新草莓，软体按刚体仿真，只抓一次。每件 24 个摆放。先跑 19 件留出物体（种子 6300，456 次），再跑 33 件训练物体（种子 5300，792 次），合计 1,248 次。
+#### 1. 同步、测试及渲染
 
-#### 1. 同步和检查
-
-用原 5090 仓库和已有网格，在同一 bash 会话执行。先确认没有其他任务占用 GPU。拉取冲突、缺资产、版本不符、测试失败或配对失败时，保留日志，按第 3 步记录，不自行改代码或重做资产。
+在 5090 原仓库同一 bash 会话执行。不要覆盖原有改动，不并行启动其他实验。拉取失败、测试失败、哈希不符或缺文件时停下，按第 3 步记录。需要原机的 K 版 ycb 网格、dataset_44_snapshot_v1 的 PRL XML 和 PNG、实心果冻网格。缺失时报告具体路径，不替换为灰色图、不改代码。
 
 ```bash
 cd ~/Documents/ChatGPT/Shiqi/tactile-genesis
@@ -31,31 +32,43 @@ git ls-files --error-unmatch configs/v1/objaverse_assets >/dev/null 2>&1 || [ -f
 set -o pipefail
 unset FRONTEND_HOLDOUT FRONTEND_HOLD_K
 PY=.venv/bin/python
-M=outputs/risk_mvp/censor_M
-mkdir -p "$M"
-git rev-parse HEAD | tee -a "$M/revision.txt"
-"$PY" -m pytest -q -rs risk_mvp/tests/{test_censor_m,test_censor_l,test_censor_k,test_need_force,test_dataset52,test_censor_c,test_frontend}.py 2>&1 | tee "$M/tests.log"
+N=outputs/risk_mvp/censor_N
+mkdir -p "$N"
+git rev-parse HEAD | tee -a "$N/revision.txt"
+"$PY" -m pytest -q -rs risk_mvp/tests/{test_censor_n,test_censor_c,test_dataset52,test_censor_k,test_frontend}.py 2>&1 | tee "$N/tests.log"
 ```
 
-#### 2. 运行
+测试通过后再执行：
 
 ```bash
-"$PY" -u -m risk_mvp.frontend.censor_m run 2>&1 | tee -a "$M/terminal.log"
+"$PY" -u -m risk_mvp.frontend.censor_n render 2>&1 | tee "$N/render.log"
 ```
 
-两个批次串行。脚本先校验 K、L 的输入和结果，再核对 M 与 K 的摆放、抓姿、质量、摩擦、判损阈值、重试次数和目标上限。日志在 `$M/eval/oracle_d52_{test,train}/run.log`，结果中的 cap_fraction 为 0.9。通过校验后写 done.txt。中断或临时故障恢复后原命令续跑，不删除完成标记。不得因成绩差重跑。未跑齐不报总成绩。仅重建汇总用 `"$PY" -m risk_mvp.frontend.censor_m report`。
+核对 assets.json 和 render.json 各 7 项。**执行任务的 agent 打开 comparison.png 逐行看**，左边为原始输入、右边为修复后输入。检查上表七项，以及 UV 贴图是否错位、四视图是否完整、有无异常裁切或悬空。颜色检测不能代替检查果冻封口和包装贴图。任一项不合格就停在这里，保留图片并报告，不送入 VLM。全部合格直接继续。
+
+#### 2. 只对 7 张新图重新判断
+
+```bash
+"$PY" -u -m risk_mvp.frontend.censor_n ask 2>&1 | tee "$N/ask.log"
+```
+
+沿用 censor ask 的默认模型、推理强度、提示词和等级。模型只看新四视图及尺寸，不提供正确答案、旧判断和对照图。预检不通过就停下，不换模型。临时中断后原命令续跑，成功解析的答案按图像和提示词缓存，不能因答案不理想重问。不要删除缓存，不上传 censor_N_private 下的调用日志。
 
 #### 3. 汇报和上传
 
-- 按训练、留出、全部分别报告 K/L/M 首次无损拿住、压坏、掉落、没抓到和中止。summary.txt 末尾单列 M 相对 L 的变化，表内的新增与减少均相对 K。
-- metrics.csv 的 L_new_breaks 是 L 相对 K 新增的 77 次压坏（训练 40，留出 37）。列出 M 挽回、仍压坏、转掉落和没抓到的次数。另报 K 留出集中原有的 90 次 late_over_cap 和 28 次 late_with_room。
-- pairs.csv 每个摆放一行。检查玉米、小食品盒、梨、茄子、饼干纸盒，并说明哪些物体原本拿住、降低上限后掉落。区分控制目标与实际持续力，发生损伤时峰值统计含判坏当步。
-- 追加实际状态，按结果修改下面的状态和说明，再上传。只替换 M 专用结果目录。检查日志不含个人信息或凭证。
+- 对照 comparison.csv 逐件报告物体名、材质、易碎等级和置信度的前后变化。grades_7.json 应恰好 7 件，grades.json 应有 52 件，另外 45 件与 K 相同。原回答不覆盖。尚未重训，不能用等级变化推断实际抓取成绩。
+- 只上传七张四视图、对照图、结果表及检查记录。原始贴图、生成的视觉模型和调用日志留本机。以下命令同样适用于中断，按实际情况改状态及说明。上传前检查无个人信息或凭证。
 
 ```bash
-echo "$(date -u '+%F %H:%M') | 5090 | censor-M | 完成 | tmp-censor-M-results/censor_M | 全部步骤通过" >> tasks_5090/STATUS.md
+R=outputs/risk_mvp/censor_N_review
+mkdir -p "$R"
+for f in revision.txt assets.json render.json comparison.png comparison.csv grades_7.json grades.json model.json tests.log; do
+  if [ -f "$N/$f" ]; then cp "$N/$f" "$R/"; fi
+done
+if [ -d "$N/photos" ]; then cp -R "$N/photos" "$R/"; fi
+echo "$(date -u '+%F %H:%M') | 5090 | censor-N | 完成 | tmp-censor-N-results/censor_N_review | 7 件视觉复核和 VLM 判断完成" >> tasks_5090/STATUS.md
 git add tasks_5090/STATUS.md
-DEST=tmp-censor-M-results bash risk_mvp/share.sh "$M"
+DEST=tmp-censor-N-results bash risk_mvp/share.sh "$R"
 ```
 
 ## 暂停的任务（不要执行）
@@ -210,6 +223,63 @@ DEST=tmp-censor-results bash risk_mvp/share.sh outputs/risk_mvp/censor_B outputs
 ---
 
 ## 已完成任务（记录，不要再执行）
+
+### censor-M（已完成）
+
+结果在 `tmp-censor-M-results/censor_M`。真实阈值的 90% 作为目标力上限，1,248 回合配对通过。留出无损拿住 279/456、压坏 3/456，全部无损拿住 787/1248、压坏 40/1248。仅作诊断。
+
+<details><summary>M 历史任务，不要执行</summary>
+
+只跑仿真。检验给力控留出 10% 余量后，能否减少 L 的压坏，同时保留已挽回的抓取。真值只用于仿真诊断，不用于真机。**只补跑 M，K、L 用仓库归档。** 不重训，不调参，不开滑移收紧，不启动其他任务。
+
+| 组别 | 每指目标力上限 | 来源 |
+|---|---|---|
+| K | ForceBelief 预测的 20% 分位，最高 25 N | tmp-censor-K-results/censor_K |
+| L | min(真实损伤阈值, 25 N) | tmp-censor-L-results/censor_L |
+| M | min(0.9 × 真实损伤阈值, 25 N) | 本轮新跑 |
+
+只在目标力上限上乘 0.9，先乘后取电机上限。**物体判损仍用原始阈值**。合拢、预加载和分力器统一应用这个上限，保留 O02、原防滑需求估计、风险惩罚和 SOCP。用 K 的资产清单、网格和新草莓，软体按刚体仿真，只抓一次。每件 24 个摆放。先跑 19 件留出物体（种子 6300，456 次），再跑 33 件训练物体（种子 5300，792 次），合计 1,248 次。
+
+#### 1. 同步和检查
+
+用原 5090 仓库和已有网格，在同一 bash 会话执行。先确认没有其他任务占用 GPU。拉取冲突、缺资产、版本不符、测试失败或配对失败时，保留日志，按第 3 步记录，不自行改代码或重做资产。
+
+```bash
+cd ~/Documents/ChatGPT/Shiqi/tactile-genesis
+git pull --no-rebase --no-edit github main
+git ls-files --error-unmatch configs/v1/objaverse_assets >/dev/null 2>&1 || [ -f configs/v1/objaverse_assets/bread_braid/textured.obj ] || { git checkout f3f3b696ed^ -- configs/v1/objaverse_assets && git reset -q -- configs/v1/objaverse_assets; }
+set -o pipefail
+unset FRONTEND_HOLDOUT FRONTEND_HOLD_K
+PY=.venv/bin/python
+M=outputs/risk_mvp/censor_M
+mkdir -p "$M"
+git rev-parse HEAD | tee -a "$M/revision.txt"
+"$PY" -m pytest -q -rs risk_mvp/tests/{test_censor_m,test_censor_l,test_censor_k,test_need_force,test_dataset52,test_censor_c,test_frontend}.py 2>&1 | tee "$M/tests.log"
+```
+
+#### 2. 运行
+
+```bash
+"$PY" -u -m risk_mvp.frontend.censor_m run 2>&1 | tee -a "$M/terminal.log"
+```
+
+两个批次串行。脚本先校验 K、L 的输入和结果，再核对 M 与 K 的摆放、抓姿、质量、摩擦、判损阈值、重试次数和目标上限。日志在 `$M/eval/oracle_d52_{test,train}/run.log`，结果中的 cap_fraction 为 0.9。通过校验后写 done.txt。中断或临时故障恢复后原命令续跑，不删除完成标记。不得因成绩差重跑。未跑齐不报总成绩。仅重建汇总用 `"$PY" -m risk_mvp.frontend.censor_m report`。
+
+#### 3. 汇报和上传
+
+- 按训练、留出、全部分别报告 K/L/M 首次无损拿住、压坏、掉落、没抓到和中止。summary.txt 末尾单列 M 相对 L 的变化，表内的新增与减少均相对 K。
+- metrics.csv 的 L_new_breaks 是 L 相对 K 新增的 77 次压坏（训练 40，留出 37）。列出 M 挽回、仍压坏、转掉落和没抓到的次数。另报 K 留出集中原有的 90 次 late_over_cap 和 28 次 late_with_room。
+- pairs.csv 每个摆放一行。检查玉米、小食品盒、梨、茄子、饼干纸盒，并说明哪些物体原本拿住、降低上限后掉落。区分控制目标与实际持续力，发生损伤时峰值统计含判坏当步。
+- 追加实际状态，按结果修改下面的状态和说明，再上传。只替换 M 专用结果目录。检查日志不含个人信息或凭证。
+
+```bash
+echo "$(date -u '+%F %H:%M') | 5090 | censor-M | 完成 | tmp-censor-M-results/censor_M | 全部步骤通过" >> tasks_5090/STATUS.md
+git add tasks_5090/STATUS.md
+DEST=tmp-censor-M-results bash risk_mvp/share.sh "$M"
+```
+
+</details>
+
 
 ### censor-L（已完成）
 
