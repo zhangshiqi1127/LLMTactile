@@ -144,3 +144,4 @@ git commit -m "status: grasp-AO 完成" && git pull --no-rebase --no-edit github
 2026-12-27 15:06 | 5090 | censor-P | 完成 | tmp-censor-P-results/censor_P | RTX 5090 五级先验 5×3000 步，留出集 20% 分位误差 2.005→1.667 倍，未跑抓取
 2026-12-27 15:42 | Mac | censor-Q | 改代码 | 31f53ac7 | 复用 K 对照和防滑参数，接入 P 先验。3 项离线检查通过，待 RTX 5090 启动。
 2026-12-27 16:23 | 5090 | censor-Q | 完成 | tmp-censor-Q-results/censor_Q | RTX 5090 上 1248 回合配对通过，留出集无损拿住 238→248、压坏 10→24，全部无损拿住 735→728，两批各有一次求解精度警告
+2026-12-27 16:30 | Mac | censor-R | 改代码 | be8f67e8 | 只调整五级预测上限，追踪新增压坏和新增拿住。7 项离线检查通过，待 RTX 5090 启动。
