@@ -1231,10 +1231,11 @@
           ],
           "kind": "legacy_scenario_candidate",
           "source": "docs/dataset_48_nominal_parameter_review_v9.json",
-          "note": "按用户要求沿用旧版单接触区域经验范围；不是对应实物实测，几何改变后需要复核。 此区间来自替换前对象，换为真实重建对象后仅作历史经验候选，须重新验证。",
-          "criterion": "薄玻璃破裂",
+          "note": "照片能看出灯罩与灯身接缝，无法确认灯罩为薄玻璃。沿用原情景，排除螺口和底部触点受力。",
+          "criterion": "灯罩开裂或接缝永久分离",
           "enabled": false,
-          "transfer_status": "legacy_range_transferred_unvalidated_for_new_instance"
+          "transfer_status": "legacy_range_transferred_unvalidated_for_new_instance",
+          "review_source": "dataset_release/52/damage_evidence.json"
         },
         "simulation_friction": {
           "value": 0.446441498615302,
@@ -1344,7 +1345,21 @@
         "来源包 native_check 仅为无接触短时重力检查，不是抓取验证。",
         "损伤阈值未由本次实物测得；新物体留空，替换物体的历史区间需重新验证。"
       ],
-      "simulation_sha256": "1167ea5311922f2f301041b0721e0a8c62f02043a39a39fb531a0c3ac6cd3110"
+      "previous_parameters": {
+        "damage_force_N": {
+          "value": [
+            10,
+            60
+          ],
+          "kind": "legacy_scenario_candidate",
+          "source": "docs/dataset_48_nominal_parameter_review_v9.json",
+          "note": "按用户要求沿用旧版单接触区域经验范围；不是对应实物实测，几何改变后需要复核。 此区间来自替换前对象，换为真实重建对象后仅作历史经验候选，须重新验证。",
+          "criterion": "薄玻璃破裂",
+          "enabled": false,
+          "transfer_status": "legacy_range_transferred_unvalidated_for_new_instance"
+        }
+      },
+      "simulation_sha256": "41e95cdca65d78a4f14d07cc89276774b76d13d0d37d3a999db2ad2dd9b6f66e"
     },
     {
       "id": "056_tennis_ball",
@@ -1408,13 +1423,13 @@
         },
         "damage_force_N": {
           "value": [
-            40,
-            100
+            100,
+            300
           ],
-          "kind": "legacy_scenario_candidate",
-          "source": "docs/dataset_48_nominal_parameter_review_v9.json",
-          "note": "按用户要求沿用旧版单接触区域经验范围；不是对应实物实测，几何改变后需要复核。",
-          "criterion": "破裂或不可恢复损坏",
+          "source": "dataset_release/52/damage_evidence.json",
+          "kind": "literature_scenario",
+          "note": "按完好的标准充气网球、圆钝指腹受压估计。旧区间可能把可恢复压缩判成损伤。平板试验只用于核对数量级，100–300 N 为仿真假设。未测得指夹破坏点。",
+          "criterion": "球壳开裂或卸载后明显永久变形",
           "enabled": false
         },
         "simulation_friction": {
@@ -1430,9 +1445,20 @@
       ],
       "selection_status": "已纳入当前离线清单",
       "previous_parameters": {
-        "density_kg_m3": null
+        "density_kg_m3": null,
+        "damage_force_N": {
+          "value": [
+            40,
+            100
+          ],
+          "kind": "legacy_scenario_candidate",
+          "source": "docs/dataset_48_nominal_parameter_review_v9.json",
+          "note": "按用户要求沿用旧版单接触区域经验范围；不是对应实物实测，几何改变后需要复核。",
+          "criterion": "破裂或不可恢复损坏",
+          "enabled": false
+        }
       },
-      "simulation_sha256": "530953be28f8afe0a67d7fc95c08683f9cc0ed7ba2a58e51a76c3548897598fe"
+      "simulation_sha256": "0eb294fbb750b97ce513f93b32c0c467497cc235d1e7417075523719989989ae"
     },
     {
       "id": "005_tomato_soup_can",
@@ -4028,7 +4054,7 @@
         "仅完成静态网格校验，未验证接触与损伤。",
         "按用户要求沿用旧版单接触区域经验范围；不是对应实物实测，几何改变后需要复核。 新实物沿用该候选值，尚未针对本件实物验证。"
       ],
-      "simulation_sha256": "abf57fb41f0d0da9a1f92b389741351353d30cc3e25ea26ea09a89ca11a521d3"
+      "simulation_sha256": "49264d5ec64c29737e85f53fe2025530d48fe369cbadecb1de07aed59ec3b599"
     },
     {
       "id": "new_12",

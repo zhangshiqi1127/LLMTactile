@@ -53,6 +53,16 @@ def write_rankings(data):
             continue
         if not (lo and hi and 0 < lo < hi):
             raise ValueError(key + " 的损伤区间无效")
+        settings = HERE.parents[1] / obj["settings"]
+        info = json.loads(settings.read_text(encoding="utf-8"))["identification"]
+        review = info["damage_review"]
+        if (
+            info.get("damage_N", info.get("damage_force_N")) != [lo, hi]
+            or review["range_N"] != [lo, hi]
+            or review["criterion"] != obj["damage_criterion"]
+            or review["basis"] != obj["damage_basis"]
+        ):
+            raise ValueError(key + " 仿真配置与排序依据未同步")
         if key in edits:
             row = edits[key]
             if (
@@ -68,6 +78,9 @@ def write_rankings(data):
                 "low": lo,
                 "high": hi,
                 "criterion": obj["damage_criterion"],
+                "basis": review["basis"],
+                "notes": review["notes"],
+                "measured": review["measured"],
                 "preview": "../../" + obj["preview"],
                 "box": preview_box(obj["preview"]),
                 "fresh": key in edits,

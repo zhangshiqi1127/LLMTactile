@@ -51,33 +51,43 @@
     "elastic": null,
     "press_trace": null,
     "damage_review": {
-      "criterion": "破裂或不可恢复损坏",
-      "source": "docs/dataset_48_nominal_parameter_review_v9.json",
-      "basis": "scenario",
+      "criterion": "球壳开裂或卸载后明显永久变形",
+      "source": "dataset_release/52/damage_evidence.json",
+      "basis": "literature_scenario",
       "measured": false,
       "original_N": [
         40,
         100
       ],
-      "notes": "沿用旧版单接触区域经验范围。不是对应实物实测，几何改变后需要复核。",
-      "literature": [],
+      "notes": "按完好的标准充气网球、圆钝指腹受压估计。旧区间可能把可恢复压缩判成损伤。平板试验只用于核对数量级，100–300 N 为仿真假设。未测得指夹破坏点。",
+      "literature": [
+        {
+          "url": "https://www.itftennis.com/media/15648/2026-technical-booklet.pdf#page=14",
+          "condition": "ITF 形变测试总载荷约 95.64 N，还会继续压缩至规定行程后测回程形变。测试载荷不等于破裂力。"
+        },
+        {
+          "url": "https://etheses.whiterose.ac.uk/id/eprint/14607/1/576971.pdf#page=105",
+          "condition": "第 6 章图 6.2 中充气网球准静态压缩至约 25 mm 时载荷达数百牛，接触形状与指腹不同。"
+        }
+      ],
       "range_N": [
-        40,
-        100
+        100,
+        300
       ]
     },
     "damage_N": [
-      40,
-      100
+      100,
+      300
     ],
-    "damage_kind": "legacy_scenario_candidate",
+    "damage_kind": "literature_scenario",
     "damage_measured": false,
     "check": {
       "source": "https://www.physics.sydney.edu.au/~cross/PUBLICATIONS/31.%20Spin.pdf",
       "inertia_factor": 0.55
     },
     "review": [
-      "空心球惯量按 I=0.55mR² 估算，原碰撞球保持不变。"
+      "空心球惯量按 I=0.55mR² 估算，原碰撞球保持不变。",
+      "按完好的标准充气网球、圆钝指腹受压估计。旧区间可能把可恢复压缩判成损伤。平板试验只用于核对数量级，100–300 N 为仿真假设。未测得指夹破坏点。"
     ]
   }
 }

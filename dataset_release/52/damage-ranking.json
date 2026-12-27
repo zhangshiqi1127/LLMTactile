@@ -704,10 +704,11 @@
         ],
         "kind": "legacy_scenario_candidate",
         "source": "docs/dataset_48_nominal_parameter_review_v9.json",
-        "note": "按用户要求沿用旧版单接触区域经验范围；不是对应实物实测，几何改变后需要复核。 此区间来自替换前对象，换为真实重建对象后仅作历史经验候选，须重新验证。",
-        "criterion": "薄玻璃破裂",
+        "note": "照片能看出灯罩与灯身接缝，无法确认灯罩为薄玻璃。沿用原情景，排除螺口和底部触点受力。",
+        "criterion": "灯罩开裂或接缝永久分离",
         "enabled": false,
-        "transfer_status": "legacy_range_transferred_unvalidated_for_new_instance"
+        "transfer_status": "legacy_range_transferred_unvalidated_for_new_instance",
+        "review_source": "dataset_release/52/damage_evidence.json"
       },
       "new_candidate": true,
       "midpoint_N": 35.0,
@@ -824,24 +825,6 @@
       "new_candidate": true,
       "midpoint_N": 60.0,
       "baseline_index": 48
-    },
-    {
-      "id": "056_tennis_ball",
-      "name": "网球",
-      "damage_force_N": {
-        "value": [
-          40,
-          100
-        ],
-        "kind": "legacy_scenario_candidate",
-        "source": "docs/dataset_48_nominal_parameter_review_v9.json",
-        "note": "按用户要求沿用旧版单接触区域经验范围；不是对应实物实测，几何改变后需要复核。",
-        "criterion": "破裂或不可恢复损坏",
-        "enabled": false
-      },
-      "new_candidate": false,
-      "midpoint_N": 70.0,
-      "baseline_index": 8
     },
     {
       "id": "teacup",
@@ -972,6 +955,24 @@
       "new_candidate": true,
       "midpoint_N": 120.0,
       "baseline_index": 35
+    },
+    {
+      "id": "056_tennis_ball",
+      "name": "网球",
+      "damage_force_N": {
+        "value": [
+          100,
+          300
+        ],
+        "source": "dataset_release/52/damage_evidence.json",
+        "kind": "literature_scenario",
+        "note": "按完好的标准充气网球、圆钝指腹受压估计。旧区间可能把可恢复压缩判成损伤。平板试验只用于核对数量级，100–300 N 为仿真假设。未测得指夹破坏点。",
+        "criterion": "球壳开裂或卸载后明显永久变形",
+        "enabled": false
+      },
+      "new_candidate": false,
+      "midpoint_N": 200.0,
+      "baseline_index": 8
     }
   ]
 }

@@ -95,6 +95,13 @@ def test_damage_ranking():
     for item, row in zip(ranked, expected, strict=True):
         assert item["id"] == row["id"]
         assert item["fresh"] == (row["id"] in fresh)
+        info = json.loads((ROOT / row["settings"]).read_text())["identification"]
+        review = info["damage_review"]
+        assert item["basis"] == review["basis"] == row["damage_basis"]
+        assert item["criterion"] == review["criterion"] == row["damage_criterion"]
+        assert item["notes"] == review["notes"] and item["notes"].strip()
+        assert item["measured"] is review["measured"]
+        assert [item["low"], item["high"]] == review["range_N"]
         assert (item["low"], item["high"]) == (
             row["damage_low_N"],
             row["damage_high_N"],

@@ -35,16 +35,19 @@ th,td{border-top:1px solid var(--line);padding:8px 13px}
 th{position:sticky;top:0;background:#eff3f2;z-index:1;font-size:13px;font-weight:550;color:#455c60;padding-block:11px}
 td{font-weight:400}
 td:first-child,th:first-child{width:5%;text-align:center;font-size:13px;color:var(--muted)}
-td:nth-child(2){width:25%}
-td:nth-child(3),td:nth-child(4),th:nth-child(3),th:nth-child(4){white-space:nowrap;text-align:right}
+td:nth-child(2){width:22%}
+:is(td,th):nth-child(n+3):nth-child(-n+5){white-space:nowrap;text-align:right}
 td:nth-child(3){width:10%}
 td:nth-child(4){width:8%}
-td:nth-child(5){width:25%}
-td:nth-child(6){font-size:14px;color:#4c6066}
+td:nth-child(5){width:10%}
+td:nth-child(6){width:19%}
+td:nth-child(7){font-size:14px;color:#4c6066}
+td small{display:block;font-size:12px;color:var(--muted)}
+.why{font-size:13px;white-space:nowrap;border:none;padding:4px 6px;color:var(--green);background:transparent;text-decoration:underline;text-underline-offset:4px}
 td:last-child{width:7%;text-align:center}
 .fresh td{background:#f2fbf7}
 .fresh td:first-child{box-shadow:inset 3px 0 var(--green)}
-.fresh td:nth-child(n+2):nth-child(-n+4){font-weight:750;color:var(--green);font-size:16px}
+.fresh td:nth-child(n+2):nth-child(-n+5){font-weight:750;color:var(--green);font-size:16px}
 tr:hover td{background:#ebf2f0}
 tr.fresh:hover td{background:#e4f6ee}
 .name{display:flex;align-items:center;gap:10px}
@@ -77,12 +80,12 @@ footer{font-size:14px;margin-top:16px}
 details{margin-top:9px;color:var(--muted)}
 summary{cursor:pointer;color:var(--green)}
 code{overflow-wrap:anywhere}
-@media(max-width:1030px){th:nth-child(5),td:nth-child(5){display:none}td:nth-child(2){width:33%}}
-@media(max-width:760px){main{padding:16px 10px}th,td{padding:9px 6px}th:nth-child(6),td:nth-child(6){display:none}
+@media(max-width:1030px){th:nth-child(6),td:nth-child(6){display:none}td:nth-child(2){width:33%}}
+@media(max-width:760px){main{padding:16px 10px}th,td{padding:9px 4px}td:nth-child(2){width:auto}th:nth-child(7),td:nth-child(7){display:none}th span{display:none}
  body{font-size:14px}.tools,.hint{padding-inline:8px}#filters{width:100%;justify-content:space-between}#filters button{padding:6px 5px;font-size:13px}
- .fresh td:nth-child(n+2):nth-child(-n+4){font-size:14px}.name{gap:4px;flex-wrap:wrap}.thumb{display:none}th:first-child{white-space:nowrap}
+ .fresh td:nth-child(n+2):nth-child(-n+5){font-size:14px}.name{gap:4px;flex-wrap:wrap}.thumb{display:none}th:first-child{white-space:nowrap}
  .edit{padding:4px 6px}#search{width:46%}.actions{margin-top:4px}th{font-size:12px}.box{margin-top:12px}}
-@media print{main{padding:0}.box{box-shadow:none}nav,.tools,.actions,.edit,footer,.hint{display:none}th{position:static}tr{break-inside:avoid}td{padding-block:3px}}
+@media print{main{padding:0}.box{box-shadow:none}nav,.tools,.actions,.edit,.why,footer,.hint{display:none}th{position:static}tr{break-inside:avoid}td{padding-block:3px}}
 </style>
 <main>
 <nav><a href="index.html">← 100 件物体图册</a><span>单个接触区域 · 法向力 / N</span></nav>
@@ -96,22 +99,26 @@ code{overflow-wrap:anywhere}
 <button data-mode="all" aria-pressed="true">全部</button><button data-mode="fresh">新增</button><button data-mode="base">原有</button><button data-mode="changed">已调整</button>
 </div>
 <div class="group"><input type="search" id="search" placeholder="搜索名称、编号或损伤" aria-label="搜索物体">
-<select id="order" aria-label="排序方式"><option value="mid">中点从低到高</option><option value="low">下限从低到高</option><option value="high">上限从低到高</option><option value="desc">中点从高到低</option></select></div>
+<select id="order" aria-label="排序方式"><option value="mid">中点从低到高</option><option value="median">抽样中位从低到高</option><option value="low">下限从低到高</option><option value="high">上限从低到高</option><option value="desc">中点从高到低</option></select></div>
 </div>
-<div class="line hint"><span id="count" aria-live="polite"></span><span>调整仅在当前页面生效，关闭前请导出。排序值相同的物体并列。</span></div>
+<div class="line hint"><span id="count" aria-live="polite"></span><span>中点取算术平均，圆点为对数均匀抽样中位数。调整后请在关闭前导出。</span></div>
 <table aria-label="损伤力区间排序">
-<thead><tr><th>排名</th><th>物体</th><th>区间 N</th><th>中点 N</th><th><div id="axis" class="scale" aria-label="对数刻度，单位牛顿"></div></th><th>损伤判据</th><th></th></tr></thead>
+<thead><tr><th>排名</th><th>物体</th><th>区间 N</th><th>中点<span> N</span></th><th><span>抽样</span>中位<span> N</span></th><th><div id="axis" class="scale" aria-label="对数刻度，单位牛顿"></div></th><th>损伤判据</th><th></th></tr></thead>
 <tbody id="body"></tbody>
 </table><p id="empty" hidden>没有匹配项，请切换批次或修改搜索条件。</p>
 </div>
 <footer>
 <p id="pending"></p>
-<p>横线为区间，圆点为算术中点，横轴使用对数刻度。区间存在重叠，排序不代表实测的损伤先后。</p>
+<p>横线为区间，横轴使用对数刻度。抽样中位数为上下限乘积的平方根，未乘局部修正系数。区间存在重叠，排序不代表实测的损伤先后。</p>
 <details><summary>如何使用调整后的参数</summary>
 <p>导出的 CSV 保留全部新增物体及原始列顺序。核对后替换仓库中的 <code>dataset_release/100/damage_priors.csv</code>，在已有完整资产的项目根目录运行 <code>.venv/bin/python dataset_release/100/build.py --index-only --zip</code> 同步配置与图册。</p>
 </details>
 </footer>
 </main>
+<dialog id="review"><form method="dialog">
+<h2 id="reviewName"></h2><p id="reviewBasis"></p><p id="reviewNote"></p>
+<button class="primary">关闭</button>
+</form></dialog>
 <dialog id="editor"><form id="form">
 <div class="line"><h2 id="title"></h2><span class="badge">新增</span></div>
 <p id="basis"></p><p id="reason"></p>
@@ -124,11 +131,15 @@ const src=/*RANKING*/{}
 const el=id=>document.getElementById(id)
 const items=src.items, original=new Map(src.priors.map(row=>[row[0],row]))
 const mid=r=>(r.low+r.high)/2
+const median=r=>Math.sqrt(r.low*r.high)
+const showMedian=r=>+median(r).toPrecision(3)
+const evidence={scenario:'仿真假设',user_final:'已确认区间',buckling_recovered:'观察到回弹',visible_fracture:'观察到断裂',suspected_set:'疑似残余形变',context_only:'同类资料',literature_scenario:'文献参考估计',class_test:'同类试验'}
+const basis=r=>r.measured?'本件实测':(evidence[r.basis]||'估计')
 const fmt=v=>String(+v.toPrecision(12))
 const adjusted=r=>r.fresh&&(r.low!==+original.get(r.id)[2]||r.high!==+original.get(r.id)[3])
 let mode='all',editing,unexported=false
 function render(){
- const key=el('order').value, value=r=>key==='desc'?-mid(r):key==='mid'?mid(r):r[key]
+ const key=el('order').value, value=r=>key==='desc'?-mid(r):key==='mid'?mid(r):key==='median'?median(r):r[key]
  const ranked=items.slice().sort((a,b)=>value(a)-value(b)||a.low-b.low||a.high-b.high)
  const counts={all:items.length,fresh:src.priors.length,base:items.length-src.priors.length,changed:items.filter(adjusted).length}
  const labels={all:'全部',fresh:'新增',base:'原有',changed:'已调整'}
@@ -140,10 +151,10 @@ function render(){
  el('export').textContent='导出 '+counts.fresh+' 件 CSV'
  el('reset').disabled=!counts.changed
  const q=el('search').value.trim().toLowerCase()
- const lower=Math.min(.2,...items.map(r=>r.low)), upper=Math.max(200,...items.map(r=>r.high))
+ const lower=Math.min(.2,...items.map(r=>r.low)), upper=Math.max(300,...items.map(r=>r.high))
  const pos=x=>100*(Math.log(x)-Math.log(lower))/(Math.log(upper)-Math.log(lower))
  el('axis').replaceChildren()
- for(const v of [.2,1,5,20,100,200]){
+ for(const v of [.2,1,5,20,100,300]){
    const tick=document.createElement('span');tick.textContent=v;tick.style.left=pos(v)+'%';el('axis').append(tick)
  }
  const rows=[]
@@ -151,10 +162,10 @@ function render(){
  ranked.forEach((r,i)=>{
    if(!i||value(ranked[i-1])!==value(r))rank=i+1
    if(mode==='fresh'&&!r.fresh||mode==='base'&&r.fresh||mode==='changed'&&!adjusted(r))return
-   if(![r.id,r.name,r.criterion].join(' ').toLowerCase().includes(q))return
+   if(![r.id,r.name,r.criterion,basis(r)].join(' ').toLowerCase().includes(q))return
    const tr=document.createElement('tr')
    tr.dataset.id=r.id;tr.classList.toggle('fresh',r.fresh)
-   tr.innerHTML='<td></td><td><div class="name"><div class="thumb"><img alt="" loading="lazy"></div><span></span></div></td><td></td><td></td><td><div class="bar"><i></i><span class="dot"></span></div></td><td></td><td></td>'
+   tr.innerHTML='<td></td><td><div class="name"><div class="thumb"><img alt="" loading="lazy"></div><span></span></div></td><td></td><td></td><td></td><td><div class="bar"><i></i><span class="dot"></span></div></td><td></td><td></td>'
    const c=tr.cells
    c[0].textContent=rank
    const image=c[1].querySelector('img')
@@ -170,16 +181,30 @@ function render(){
    c[1].title=r.id
    c[2].textContent=fmt(r.low)+'–'+fmt(r.high)
    c[3].textContent=fmt(mid(r))
-   const bar=c[4].querySelector('i')
+   c[4].textContent=showMedian(r)
+   const bar=c[5].querySelector('i')
    bar.style.left=pos(r.low)+'%';bar.style.width=(pos(r.high)-pos(r.low))+'%'
-   c[4].querySelector('.dot').style.left=pos(mid(r))+'%'
-   c[5].textContent=r.criterion
+   c[5].querySelector('.dot').style.left=pos(median(r))+'%'
+   c[6].textContent=r.criterion
+   const label=document.createElement('small')
+   label.textContent=basis(r)
+   c[6].append(label)
    if(r.fresh){
      const tag=document.createElement('span');tag.className='badge'
      tag.textContent=adjusted(r)?'已调整':'新增';tag.classList.toggle('changed',adjusted(r))
      c[1].firstChild.append(tag)
      const edit=document.createElement('button');edit.className='edit';edit.textContent='微调'
-     edit.setAttribute('aria-label','微调'+r.name);edit.onclick=()=>openEditor(r);c[6].append(edit)
+     edit.setAttribute('aria-label','微调'+r.name);edit.onclick=()=>openEditor(r);c[7].append(edit)
+   }else{
+     const why=document.createElement('button');why.className='why';why.textContent='依据'
+     why.setAttribute('aria-label','查看'+r.name+'的依据')
+     why.onclick=()=>{
+       el('reviewName').textContent=r.name+' · '+fmt(r.low)+'–'+fmt(r.high)+' N'
+       el('reviewBasis').textContent=basis(r)+' · '+r.criterion
+       el('reviewNote').textContent=r.notes
+       el('review').showModal()
+     }
+     c[7].append(why)
    }
    rows.push(tr)
  })
@@ -192,7 +217,7 @@ function check(){
  const valid=low>0&&low<high&&Number.isFinite(low+high)
  el('apply').disabled=!valid
  el('feedback').classList.toggle('error',!valid)
- el('feedback').textContent=valid?'调整后中点 '+fmt((low+high)/2)+' N':'下限须大于 0，上限须高于下限。'
+ el('feedback').textContent=valid?'调整后中点 '+fmt((low+high)/2)+' N · 抽样中位 '+showMedian({low,high})+' N':'下限须大于 0，上限须高于下限。'
  return valid
 }
 function openEditor(r){
@@ -200,7 +225,7 @@ function openEditor(r){
  const row=original.get(r.id)
  el('title').textContent=r.name
  el('basis').textContent='原区间 '+row[2]+'–'+row[3]+' N · '+r.criterion
- el('reason').textContent=row[src.header.indexOf('notes')]
+ el('reason').textContent=basis(r)+' · '+r.notes
  el('low').value=r.low;el('high').value=r.high;check()
  el('editor').showModal();el('low').select()
 }
