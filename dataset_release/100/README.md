@@ -2,6 +2,14 @@
 
 [图册](index.html) · [新增物体与手等比例对照](size_check.webp) · [参数表](simulation.csv) · [文件路径](manifest.json) · [作者和许可](credits.html)
 
+鸡蛋使用[固定托座](../fixtures/egg/base.glb)，托座不计入物体总数。在 `scene.build` 之前调用 [add_egg_on_stand](../../risk_mvp/egg_stand.py) 创建两个独立物体，仅将鸡蛋作为抓取目标。坐标单位为米，原点在托座底面中心。鸡蛋钝端朝下，底部嵌入托口约 7.8 mm。托座尺寸为估计值，接触摩擦未标定。可用 `python -m risk_mvp.egg_stand` 导出双节点预览。
+
+```python
+from risk_mvp.egg_stand import add_egg_on_stand
+
+fixture, egg = add_egg_on_stand(scene, origin=(x, y, table_z))
+```
+
 12 月 28 日用 [透明软杯](../phone_1225/index.html#soft_cup) 替换浴花。原有的薄塑料杯 `new_13` 仍保留。两只杯子的尺寸、质量和抗侧压能力不同。
 
 原 [52 件](../52/README.md) 加上 [12 月 25 日实物批次](../phone_1225/manifest.json) 的 33 件，再补充 15 件仿真资产。草莓在两份旧清单中是同一次更新，只保留编号 012_strawberry。60 件手机来源、40 件仿真来源。原有训练、测试划分保持不变。总表含 69 件刚体和 31 件 FEM 软体，100 件都已填写质量、密度、摩擦及损伤情景。软体另有等效 E 和假设 ν。参数齐备不代表已通过整手抓取验证。
