@@ -38,15 +38,14 @@ hundred_stage() { "$PY" -u -m risk_mvp.frontend.hundred "$@" 2>&1 | tee -a "$A/l
 "$PY" -m pytest -q risk_mvp/tests/{test_hundred,test_egg_stand,test_censor_s}.py | tee "$A/logs/tests.log"
 ```
 
-#### 1. 从草莓静置失败处继续
+#### 1. 从 render 继续
 
-上次 99 件通过，鸡蛋稳定。拉取更新后保留原目录、prepare.json 和 assets_input.json，直接续跑下方命令。脚本校验旧版本和资产哈希，复用通过的 99 件。草莓用独立副本，按静置后的旋转修正朝向，最多三次，不改原 K 文件、几何尺寸、质量、损伤阈值或稳定标准。仍不稳定则报告并停止，不删草莓。
+100 件静置已全部通过。保留原输出目录和 protocol.json，完成第 0 步后直接启动 render。脚本会先核对旧清单、脚本及网格，保留旧记录并更新协议，不重跑静置。仅全新环境没有 protocol.json 时才需要 prepare。
 
 ```bash
-hundred_stage prepare && hundred_stage render
+if [ ! -f "$A/protocol.json" ]; then hundred_stage prepare || exit 1; fi
+hundred_stage render
 ```
-
-prepare.json 需有 100 件且全部 stable，特别核对鸡蛋的位移、倾角和高度。需确认鸡蛋在托座上且手碰托座计碰桌，不能把非凸托座合成实心凸包。新增物体会尝试修正初始放置朝向；仍不稳定则停止并报告，不删物体。已有 protocol.json 的续跑无需再 prepare。
 
 执行者检查 check_1.png 到 check_4.png 的 48 张三视图，每行左到右为正、侧、俯。确认外观正确，无错误占位、裁切或遮挡。通过后执行：
 

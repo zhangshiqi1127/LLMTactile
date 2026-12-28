@@ -39,38 +39,50 @@ N_LAYOUTS = 24
 def check_assets():
     D.split()
     D.prepared(ROOT)
-    K.freeze(
-        ROOT / "protocol.json",
-        dict(
-            table=K.digest(D.TABLE),
-            split=K.digest(D.SPLIT),
-            meshes=K.digest(ROOT / "prepare.json"),
-            fixture=K.digest(D.egg_stand.BASE),
-            seeds=SEEDS,
-            collect=COLLECT,
-            dev=DEV,
-            layouts=N_LAYOUTS,
-            friction="mu_used",
-            files={
-                str(Path(p).resolve().relative_to(H.ROOT)): K.digest(p)
-                for p in [
-                    *H.LOCKED,
-                    __file__,
-                    D.__file__,
-                    S.__file__,
-                    O.__file__,
-                    P.CB.__file__,
-                    R.__file__,
-                    PS.__file__,
-                    D.egg_stand.__file__,
-                    C.__file__,
-                    N.__file__,
-                    FB.__file__,
-                    K.agent_O02.__file__,
-                ]
-            },
-        ),
+    path = ROOT / "protocol.json"
+    protocol = dict(
+        table=K.digest(D.TABLE),
+        split=K.digest(D.SPLIT),
+        meshes=K.digest(ROOT / "prepare.json"),
+        fixture=K.digest(D.egg_stand.BASE),
+        seeds=SEEDS,
+        collect=COLLECT,
+        dev=list(DEV),
+        layouts=N_LAYOUTS,
+        friction="mu_used",
+        files={
+            str(Path(p).resolve().relative_to(H.ROOT)): K.digest(p)
+            for p in [
+                *H.LOCKED,
+                __file__,
+                D.__file__,
+                S.__file__,
+                O.__file__,
+                P.CB.__file__,
+                R.__file__,
+                PS.__file__,
+                D.egg_stand.__file__,
+                C.__file__,
+                N.__file__,
+                FB.__file__,
+                K.agent_O02.__file__,
+            ]
+        },
     )
+    # 只迁移上次 100 件静置完成、尚未渲染时的版本。其余参数和所有资产必须逐项一致。
+    if path.exists() and not (ROOT / "render.json").exists():
+        prior = K.read(path)
+        expected = dict(
+            protocol,
+            files={
+                **protocol["files"],
+                "risk_mvp/frontend/hundred.py": "ab2f4ddf39e89059bf926ea295c8f10abd375be32e0d30af25890402718169b6",
+            },
+        )
+        if prior == expected:
+            K.freeze(ROOT / "protocol_before_render.json", prior)
+            K.save(path, protocol)
+    K.freeze(path, protocol)
 
 
 def render():

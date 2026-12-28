@@ -318,9 +318,10 @@ def test_resume_strawberry_only(monkeypatch, tmp_path):
     from contextlib import nullcontext
 
     archive = Path("tmp-hundred-results/hundred_review")
-    old = K.read(archive / "assets_input.json")
+    import json, subprocess
+    old = json.loads(subprocess.check_output(["git", "show", f"a4a3d1dd:{archive}/assets_input.json"]))
     K.save(tmp_path / "assets_input.json", old)
-    rows = K.read(archive / "prepare.json")
+    rows = json.loads(subprocess.check_output(["git", "show", f"a4a3d1dd:{archive}/prepare.json"]))
     assert [o for o, r in rows.items() if not r["stable"]] == [K.BERRY]
     K.save(tmp_path / "prepare.json", rows)
     monkeypatch.setattr(X.P, "require_5090", lambda: "fake")
@@ -351,3 +352,21 @@ def test_resume_strawberry_only(monkeypatch, tmp_path):
     assert len(calls) == 2 and calls[0] is None
     assert K.read(tmp_path / "assets_input_before_berry.json") == old
     assert K.read(tmp_path / "prepare.json")[K.BERRY]["stable"]
+
+
+def test_resume_real_prepare_protocol(tmp_path, monkeypatch):
+    saved = Path("tmp-hundred-results/hundred_review")
+    import subprocess
+
+    for name in ("prepare.json", "protocol.json"):
+        blob = subprocess.check_output(["git", "show", f"99dbc83b:{saved/name}"])
+        (tmp_path / name).write_bytes(blob)
+    monkeypatch.setattr(X, "ROOT", tmp_path)
+    monkeypatch.setattr(D, "prepared", lambda root: None)
+    X.check_assets()
+    X.check_assets()
+    assert K.read(tmp_path / "protocol.json")["dev"] == [100, 101]
+    assert (tmp_path / "protocol_before_render.json").is_file()
+    monkeypatch.setattr(X, "DEV", (100, 102))
+    with pytest.raises(ValueError, match="变化"):
+        X.check_assets()
