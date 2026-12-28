@@ -8,11 +8,13 @@
 
 ## 当前任务
 
-### censor-T（待 5090 启动，用户已同意）
+### censor-U（待 5090 启动，用户已同意）
 
-**仅在 RTX 5090 上运行。** 用 S 的材质和结构先验替换 R 采用的 P 先验，看首次无损拿住率和压坏率如何变化。只跑 T，直接复用 K、R 原始记录。保留冻结的 O02、K 的网格和判损清单、同一套防滑系数与 SOCP 分力器。每指上限为 min(25 N, 0.9 × S 预测的 20% 分位)。损伤阈值不变，不使用真实阈值定力，不启用滑移收紧，不重试。不问 Astra，不重训。
+**只在 RTX 5090 原仓库运行。** 检验 S 的五个模型对同一物体的预测分歧，能否帮助决定指尖力上限。只跑 U，复用 T 归档。O02、S 的先验和风险惩罚、K 的防滑系数和原网格、SOCP 分力器、10% 控制余量与真实判损条件不变。不开滑移收紧、不重试、不问 Astra、不训练。
 
-复用 R 全部 1,248 个摆放。先评 19 件留出物体（种子 6300，456 次），再评 33 件训练物体（种子 5300，792 次）。每件 24 次。软体按刚体仿真，按持续力判损。核对每次抓姿、摆放、质量、摩擦、判损阈值、防滑需求和新上限。保留 K 当时的新版草莓网格与网球区间。
+1. 只读取本机自行训练的 `outputs/risk_mvp/censor_S/translator.pt`。缺失或无法复现 S 时停下，不下载、替换或重训。按 S 的相同编码前向计算每个成员的损伤阈值中位数。分歧为五个对数中位数的标准差，和单个物体的预测分布宽度分开记录。
+2. 用 33 件训练物体的分歧作为参照。分歧排名 p 为严格小于该分歧的比例加上相等比例的一半。每件物体的分位数固定为 0.30 − 0.20 × p。中间位置为 T 的 20%，分歧越大越保守，上限取 min(25 N, 0.9 × S 对应分位数的力)。不使用留出物体结果或真实阈值定力。caps.csv 记录每件的五个预测、分歧、分位数和两版上限。
+3. 按 T 的原摆放和种子配对。每件 24 次，先留出 19 件（6300，456 次），再训练 33 件（5300，792 次），合计 1248 次。软体按刚体仿真，按持续力判损。
 
 #### 1. 同步和检查
 
@@ -25,9 +27,9 @@ git ls-files --error-unmatch configs/v1/objaverse_assets >/dev/null 2>&1 || [ -f
 set -o pipefail
 unset FRONTEND_HOLDOUT FRONTEND_HOLD_K
 PY=.venv/bin/python
-T=outputs/risk_mvp/censor_T
-mkdir -p "$T"
-git rev-parse HEAD | tee -a "$T/revision.txt"
+U=outputs/risk_mvp/censor_U
+mkdir -p "$U"
+git rev-parse HEAD | tee -a "$U/revision.txt"
 nvidia-smi --query-gpu=index,name,memory.free --format=csv
 ```
 
@@ -36,29 +38,29 @@ nvidia-smi --query-gpu=index,name,memory.free --format=csv
 ```bash
 export CUDA_VISIBLE_DEVICES=0
 "$PY" -c 'from risk_mvp.frontend.censor_p import require_5090; print(require_5090())'
-"$PY" -m pytest -q risk_mvp/tests/test_censor_q.py risk_mvp/tests/test_censor_r.py risk_mvp/tests/test_censor_t.py | tee "$T/tests.log"
+"$PY" -m pytest -q risk_mvp/tests/test_censor_t.py risk_mvp/tests/test_censor_u.py | tee "$U/tests.log"
 ```
 
 #### 2. 运行
 
 ```bash
-"$PY" -u -m risk_mvp.frontend.censor_t run 2>&1 | tee -a "$T/terminal.log"
+"$PY" -u -m risk_mvp.frontend.censor_u run 2>&1 | tee -a "$U/terminal.log"
 ```
 
-日志在 `$T/eval/O02_need_alloc_d52_{test,train}/run.log`。每批逐回合核对 K 的摆放、摩擦、质量、抓姿、判损阈值、防滑需求和预留 10% 后的上限。配对通过才写 done.txt。临时中断后同一命令续跑，跳过已完成批次；不根据成绩重跑。出错保留日志，不调参，不报不完整的总成绩。仅重做汇总可用 `"$PY" -m risk_mvp.frontend.censor_t report`。
+日志在 `$U/eval/O02_need_alloc_d52_{test,train}/run.log`。每批逐回合核对 K 的摆放、摩擦、质量、抓姿、判损阈值、防滑需求和预留 10% 后的上限。配对通过才写 done.txt。临时中断后同一命令续跑，跳过已完成批次；不根据成绩重跑。出错保留日志，不调参，不报不完整的总成绩。仅重做汇总可用 `"$PY" -m risk_mvp.frontend.censor_u report`。
 
 #### 3. 汇报和上传
 
-- 以 R 为主要对照，读 R_vs_T.csv 和 summary.txt 末尾。分留出、训练、全部报告无损拿住、压坏、掉落、未抓到的次数和比例。分别统计新增成功、原成功转失败、新增压坏和避免压坏。
-- test_other17 是去掉玉米和小食品盒的另外 17 件留出物体，作为补充分析。单列玉米、小食品盒、梨、茄子、饼干纸盒、纸杯蛋糕、彩椒和退化最多的物体。
-- metrics.csv 和 pairs.csv 同时提供 K、R、T 数据，其中 metrics.csv 的增减列相对 K。记录求解警告与失败次数，不要根据结果改参数或重跑。
+以 T 为主要对照，查看 T_vs_U.csv 和 summary.txt 末尾，报告留出、训练、全部的成功、压坏、掉落和未抓到。列出新增和失去的成功、避免和新增的损伤。另看不含玉米和小食品盒的其余 17 件。metrics.csv 里的增减相对 K。
 
-未完成也要记录实际状态及失败步骤。不上传个人信息或凭证，单独上传 T 的结果。
+分开报告训练和留出两个划分中，分歧较大（分位数低于 20%）和其余物体两组。比较 T 原来的上限超过仿真阈值的比例（cap_above_threshold 除以 n）和压坏率，检验分歧是否真能提示风险。再检查 U 是否改善，列出玉米、小食品盒、茄子、纸杯蛋糕、饼干纸盒和退化最大的物体。只在汇总时用真实阈值分析，不根据结果改参数。记录求解警告和失败次数。
+
+按实际状态修改下面的说明，失败也记录，不上传模型权重、个人信息或凭证。
 
 ```bash
-echo "$(date -u '+%F %H:%M') | 5090 | censor-T | 完成 | tmp-censor-T-results/censor_T | 1248 回合配对通过" >> tasks_5090/STATUS.md
+echo "$(date -u '+%F %H:%M') | 5090 | censor-U | 完成 | tmp-censor-U-results/censor_U | 1248 回合配对通过" >> tasks_5090/STATUS.md
 git add tasks_5090/STATUS.md
-DEST=tmp-censor-T-results bash risk_mvp/share.sh "$T"
+DEST=tmp-censor-U-results bash risk_mvp/share.sh "$U"
 ```
 
 ## 暂停的任务（不要执行）
@@ -213,6 +215,66 @@ DEST=tmp-censor-results bash risk_mvp/share.sh outputs/risk_mvp/censor_B outputs
 ---
 
 ## 已完成任务（记录，不要再执行）
+
+### censor-T（已完成）
+
+结果在 `tmp-censor-T-results/censor_T`。留出集首次无损拿住 268/456，压坏 32/456。全部首次无损拿住 762/1248，压坏 68/1248。其余 17 件留出物体共拿住 233/408。
+
+<details><summary>T 历史任务，不要执行</summary>
+
+**仅在 RTX 5090 上运行。** 用 S 的材质和结构先验替换 R 采用的 P 先验，看首次无损拿住率和压坏率如何变化。只跑 T，直接复用 K、R 原始记录。保留冻结的 O02、K 的网格和判损清单、同一套防滑系数与 SOCP 分力器。每指上限为 min(25 N, 0.9 × S 预测的 20% 分位)。损伤阈值不变，不使用真实阈值定力，不启用滑移收紧，不重试。不问 Astra，不重训。
+
+复用 R 全部 1,248 个摆放。先评 19 件留出物体（种子 6300，456 次），再评 33 件训练物体（种子 5300，792 次）。每件 24 次。软体按刚体仿真，按持续力判损。核对每次抓姿、摆放、质量、摩擦、判损阈值、防滑需求和新上限。保留 K 当时的新版草莓网格与网球区间。
+
+#### 1. 同步和检查
+
+在 5090 原仓库同一个 bash 会话执行。先确认 GPU 空闲。保留旧网格、输出和本机已有修改。同步冲突、设备不符、测试失败、缺资产或哈希不符时停止依赖步骤，按第 3 步记录，不改代码或换设备。
+
+```bash
+cd ~/Documents/ChatGPT/Shiqi/tactile-genesis
+git pull --no-rebase --no-edit github main
+git ls-files --error-unmatch configs/v1/objaverse_assets >/dev/null 2>&1 || [ -f configs/v1/objaverse_assets/bread_braid/textured.obj ] || { git checkout f3f3b696ed^ -- configs/v1/objaverse_assets && git reset -q -- configs/v1/objaverse_assets; }
+set -o pipefail
+unset FRONTEND_HOLDOUT FRONTEND_HOLD_K
+PY=.venv/bin/python
+T=outputs/risk_mvp/censor_T
+mkdir -p "$T"
+git rev-parse HEAD | tee -a "$T/revision.txt"
+nvidia-smi --query-gpu=index,name,memory.free --format=csv
+```
+
+按实际编号指定唯一一张 RTX 5090，下面以 0 为例。
+
+```bash
+export CUDA_VISIBLE_DEVICES=0
+"$PY" -c 'from risk_mvp.frontend.censor_p import require_5090; print(require_5090())'
+"$PY" -m pytest -q risk_mvp/tests/test_censor_q.py risk_mvp/tests/test_censor_r.py risk_mvp/tests/test_censor_t.py | tee "$T/tests.log"
+```
+
+#### 2. 运行
+
+```bash
+"$PY" -u -m risk_mvp.frontend.censor_t run 2>&1 | tee -a "$T/terminal.log"
+```
+
+日志在 `$T/eval/O02_need_alloc_d52_{test,train}/run.log`。每批逐回合核对 K 的摆放、摩擦、质量、抓姿、判损阈值、防滑需求和预留 10% 后的上限。配对通过才写 done.txt。临时中断后同一命令续跑，跳过已完成批次；不根据成绩重跑。出错保留日志，不调参，不报不完整的总成绩。仅重做汇总可用 `"$PY" -m risk_mvp.frontend.censor_t report`。
+
+#### 3. 汇报和上传
+
+- 以 R 为主要对照，读 R_vs_T.csv 和 summary.txt 末尾。分留出、训练、全部报告无损拿住、压坏、掉落、未抓到的次数和比例。分别统计新增成功、原成功转失败、新增压坏和避免压坏。
+- test_other17 是去掉玉米和小食品盒的另外 17 件留出物体，作为补充分析。单列玉米、小食品盒、梨、茄子、饼干纸盒、纸杯蛋糕、彩椒和退化最多的物体。
+- metrics.csv 和 pairs.csv 同时提供 K、R、T 数据，其中 metrics.csv 的增减列相对 K。记录求解警告与失败次数，不要根据结果改参数或重跑。
+
+未完成也要记录实际状态及失败步骤。不上传个人信息或凭证，单独上传 T 的结果。
+
+```bash
+echo "$(date -u '+%F %H:%M') | 5090 | censor-T | 完成 | tmp-censor-T-results/censor_T | 1248 回合配对通过" >> tasks_5090/STATUS.md
+git add tasks_5090/STATUS.md
+DEST=tmp-censor-T-results bash risk_mvp/share.sh "$T"
+```
+
+</details>
+
 
 ### censor-S（已完成）
 
