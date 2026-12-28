@@ -160,3 +160,4 @@ git commit -m "status: grasp-AO 完成" && git pull --no-rebase --no-edit github
 2026-12-28 13:27 | Mac | - | 改代码 | f30b343f | 增加鸡蛋固定托座与场景加载函数，双节点模型和几何检查通过，未跑仿真。
 2026-12-28 15:42 | Mac | hundred-A | 改代码 | a659840a | 固定原 52 件加新增 18 件训练，30 件全新测试。20 项离线检查通过，实际摆放、重训和首次对照待 RTX 5090 运行。
 2026-12-28 15:55 | 5090 | hundred-A | 未完成 | tmp-hundred-results/hundred_review | RTX 5090 阶段1 prepare 失败，99/100 稳定，ph_strawberry 位移17.81mm、倾角67.35°均超限，鸡蛋稳定，未渲染或训练评估
+2026-12-28 16:15 | Mac | hundred-A | 改代码 | 99d4662e | 优先 full 再跑 Best k=8，取消本轮基线与消融。可从草莓静置失败处续跑。25 项离线检查通过，待 RTX 5090 复核静置。
