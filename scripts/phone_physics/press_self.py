@@ -73,7 +73,7 @@ def loading_suffix(x, tolerance=1.5):
     return j + int(np.argmin(x[j:]))
 
 
-def extract(tr, j, k, start, *, visual_confirmation=False):
+def extract(tr, j, k, start, *, visual_confirmation=False, fit_after_s=None):
     zero, noise, free_start, source = tare(tr, start)
     window = tr.meta["loading_windows"][k - 1]
     steps = [s for s in tr.steps if s["cycle"] == k and s["phase"] == "load"]
@@ -82,8 +82,15 @@ def extract(tr, j, k, start, *, visual_confirmation=False):
     end = next(
         (s["time_s"] for s in steps if s["wrist_N"][2] - zero[2] >= 8.0), window["end"]
     )
+    # A video-reviewed placement may interrupt loading. Keep the *original*
+    # unloaded tare and posture, but do not pool the placement with the press.
+    free_end = start
+    if fit_after_s is not None:
+        if not start <= fit_after_s < end:
+            raise ValueError("复核起点超出按压轮")
+        start = fit_after_s
     hf = (tr.t >= start) & (tr.t <= end)
-    free = (tr.t >= free_start) & (tr.t < start)
+    free = (tr.t >= free_start) & (tr.t < free_end)
     if not hf.any() or not free.any():
         raise ValueError("缺少触觉帧")
     baseline = np.median(tr.force[free, :, 2], axis=0)
@@ -110,7 +117,7 @@ def extract(tr, j, k, start, *, visual_confirmation=False):
     if len(x) < 4 or f[-1] - f[0] < max(0.5, 6 * noise):
         raise ValueError("有效信号弱或位移不足")
     rot = orientations(
-        np.median(tr.q[(tr.wt >= free_start) & (tr.wt < start)], 0)[None], j
+        np.median(tr.q[(tr.wt >= free_start) & (tr.wt < free_end)], 0)[None], j
     )[0]
     return {
         "episode": tr.meta["episode"],
@@ -290,6 +297,8 @@ def asset(result, hashes):
     result["mesh"] = mesh
     if summary.get("mass_g"):
         summary["density_kg_m3"] = summary["mass_g"] / 1000 / mesh["volume_m3"]
+    if result.get("plane_reference"):
+        return  # The calibrated model builds its own fit and simulation mesh.
     if summary["body"] != "soft" or mesh["thin_shell"]:
         if "shell" not in result.get("setup", {}):
             result["issues"].append("按刚体或薄壳处理，仅输出按压响应")
@@ -436,6 +445,11 @@ def collect(root, info, sizes, cfg, report, episode, groups, media):
                 "rate_mm_s": rate,
                 "steps_mm": list(steps),
                 "setup": row.get("setup", {}),
+                **(
+                    {"plane_reference": cfg["plane_reference"]}
+                    if cfg.get("plane_reference")
+                    else {}
+                ),
                 "nu_range": row.get("nu_range"),
                 "nu_assumed": row.get("nu_assumed", 0.4),
                 "radius_mm": float(tr.radii[0] * 1000),
@@ -460,7 +474,18 @@ def collect(root, info, sizes, cfg, report, episode, groups, media):
         good = []
         for i, start in enumerate(tr.meta["cycle_starts_s"], 1):
             try:
-                c = extract(tr, j, i, start, visual_confirmation=i in reviewed)
+                c = extract(
+                    tr,
+                    j,
+                    i,
+                    start,
+                    visual_confirmation=i in reviewed,
+                    fit_after_s=row.get("fit_after_s", {}).get(str(i)),
+                )
+                if cfg.get("plane_reference"):
+                    from .press_calibrated import recovery
+
+                    c["recovery"] = recovery(tr, c, i)
                 good.append(c)
             except ValueError as err:
                 c = {"episode": k, "cycle": i, "excluded": str(err)}
@@ -481,6 +506,9 @@ def collect(root, info, sizes, cfg, report, episode, groups, media):
 def run(root, info, sizes, cfg, report, episode, join=None, profile_path=None):
     from .press_shared import apply
 
+    reference = cfg.get("plane_reference")
+    if reference and (profile_path or join):
+        raise ValueError("硬平面标定模式请按单批次运行，不叠加跨物体参考")
     groups = {}
     media = {}
     report.update(
@@ -538,7 +566,13 @@ def run(root, info, sizes, cfg, report, episode, join=None, profile_path=None):
         )
     if profile_path:
         report["reference_sha256"] = digest(profile_path)
-    apply(report, read(profile_path) if profile_path else None)
+    artifacts = {}
+    if reference:
+        from .press_calibrated import calibrate
+
+        artifacts = calibrate(report, reference)
+    else:
+        apply(report, read(profile_path) if profile_path else None)
     for r in report["results"]:
         if "indentation" in r:
             s = r["summary"]
@@ -546,7 +580,15 @@ def run(root, info, sizes, cfg, report, episode, join=None, profile_path=None):
                 f"{r['name']}  {s['E_load_range_N'][0]:g}–{s['E_load_range_N'][1]:g} N 条件 E {s['E_candidate_Pa'] / 1000:.2f} kPa，假设 ν {s['nu_assumed']}"
             )
     out = reserve(("press_joint_" if join else "press_") + cfg["dataset"])
-    write(out / "hand_profile.json", report["shared_reference"])
+    for name, (surface, tet) in artifacts.items():
+        sub = out / name
+        sub.mkdir()
+        (sub / "press_proxy.ply").write_bytes(surface)
+        np.savez_compressed(sub / "candidate_tets.npz", **tet)
+    write(
+        out / ("plane.json" if reference else "hand_profile.json"),
+        report["shared_reference"],
+    )
     write(
         out / "parameters.json",
         [

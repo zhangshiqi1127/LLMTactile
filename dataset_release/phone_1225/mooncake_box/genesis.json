@@ -1,5 +1,5 @@
 {
-  "model": "rigid",
+  "model": "fem",
   "mass_kg": 0.0013,
   "density_kg_m3": 189.73809510630738,
   "environment_kwargs": {
@@ -12,6 +12,28 @@
     "friction": 1.002841637468204
   },
   "rigid_hand_friction": 1.002841637468204,
+  "fem_material": {
+    "E": 3012797.93037179,
+    "nu": 0.36,
+    "rho": 189.73809510630738,
+    "model": "linear_corotated",
+    "friction_mu": 1.257114187299886
+  },
+  "hand_coup_friction": 0.8,
+  "fem_options": {
+    "use_implicit_solver": true,
+    "damping_alpha": 0.0,
+    "damping_beta": 0.0,
+    "pcg_threshold": 1e-11,
+    "n_pcg_iterations": 1200
+  },
+  "sim_options": {
+    "dt": 0.0001
+  },
+  "fem_mesh_options": {
+    "quality": false,
+    "nobisect": false
+  },
   "identification": {
     "distribution": "uniform_volume",
     "center_of_mass_m": [
@@ -84,7 +106,10 @@
       }
     },
     "zones": [],
-    "damage_force_N": null,
+    "damage_force_N": [
+      2.0,
+      5.0
+    ],
     "static_friction": null,
     "table_friction": null,
     "elastic_prior": {
@@ -92,6 +117,47 @@
       "E_Pa": 117768731.1,
       "nu": 0.36,
       "kind": "analogy_only"
+    },
+    "damage_review": {
+      "name": "月饼托",
+      "range_N": [
+        2.0,
+        5.0
+      ],
+      "criterion": "不可恢复的折痕或塌陷",
+      "basis": "scenario",
+      "measured": false,
+      "source": "dataset_release/100/damage_priors.csv",
+      "reference_ids": [
+        "new_13",
+        "phone_cupcake_liner"
+      ],
+      "notes": "薄托首轮约 3.8 N 后继续下压时腕力回落，后两轮较软。按薄壁失稳给出情景，未确认折痕的发生时刻。"
+    },
+    "press": {
+      "dataset": "1228_press_index",
+      "episode": 1,
+      "assumed_nu_range": [
+        0.3,
+        0.42
+      ],
+      "reference": "1219_press_index",
+      "law_fit": "linear_corotated",
+      "load_N": [
+        1.0,
+        2.0
+      ],
+      "test_mae_mm": 0.7406637822780298,
+      "fit_cycle_E_Pa": [
+        5807243.069201718,
+        2120654.9195524403
+      ],
+      "calibrated_material": false,
+      "notes": "透明薄托，按倒扣、近底板中央受力近似。首轮约 3.8 N 后力回落，次轮明显变软，仅拟合低载段。方向和壁厚存在不确定性。",
+      "flags": [
+        "ν 使用假设区间中点，硬平面仅有一轮，等效 E 只适用于相似加载",
+        "独立拟合轮不足或分轮 E 相差超过两倍，材料初值可信度低"
+      ]
     }
   }
 }

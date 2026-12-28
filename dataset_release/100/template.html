@@ -28,12 +28,12 @@ dialog::backdrop{background:#17282ec7}#hero{width:100%;height:min(40vh,390px);ob
 </main>
 <dialog><div class="line"><h2></h2><button id="close" aria-label="关闭">关闭 ×</button></div>
 <img id="hero" alt="外观"><div id="choices" class="buttons"></div><div id="note"></div>
-<div class="line"><button id="prev">← 上一件</button><a id="rotate" hidden>旋转查看</a><a id="settings">仿真参数 JSON</a><button id="next">下一件 →</button></div></dialog>
+<div class="line"><button id="prev">← 上一件</button><a id="rotate" hidden>旋转查看</a><a id="press" hidden>按压对照</a><a id="settings">仿真参数 JSON</a><button id="next">下一件 →</button></div></dialog>
 <script>
 const data=/*DATA*/[], el=id=>document.getElementById(id), dlg=document.querySelector('dialog')
 const modes={'新增 15 件':r=>r.new,'全部 100 件':r=>true,'手机重建':r=>r.source==='phone','仿真来源':r=>r.source==='simulation','FEM 软体':r=>r.model==='fem'}
-modes['损伤初估 43 件']=r=>!!r.damage_note
-modes['损伤待定']=r=>r.damage_low_N==null
+modes['损伤初估 48 件']=r=>!!r.damage_note
+if(data.some(r=>r.damage_low_N==null))modes['损伤待定']=r=>r.damage_low_N==null
 const damage=r=>r.damage_low_N==null?'损伤力待定':(r.damage_note?'损伤力初估 ':'损伤区间 ')+r.damage_low_N+'–'+r.damage_high_N+' N'
 let mode=Object.keys(modes)[0],rows=[],selected=0
 const metric=r=>[r.x_mm,r.y_mm,r.z_mm].map(Math.round).join(' × ')+' mm　'+(+r.mass_g.toFixed(2))+' g'
@@ -64,6 +64,8 @@ function detail(i){
  selected=(i+rows.length)%rows.length
  const r=rows[selected]
  dlg.querySelector('h2').textContent=r.name
+ el('press').hidden=!r.E_method
+ if(r.E_method)el('press').href='../phone_1225/press.html#'+r.id
  el('settings').href='../../'+r.settings
  el('rotate').hidden=!r.new||location.protocol!=='file:'
  if(r.new)el('rotate').href='interactive.html#'+r.id
@@ -77,6 +79,7 @@ function detail(i){
  })
  const lines=[r.id+'　·　'+metric(r)+'　·　'+Math.round(r.density_kg_m3)+' kg/m³',phys(r)]
  lines.push(damage(r)+(r.damage_criterion?'　·　'+r.damage_criterion:''))
+ if(r.E_method)lines.push('食指按压 '+r.E_method+'，ν 取假设范围 '+r.nu_range.join('–')+' 的中点。第三轮行程误差 '+r.E_test_mae_mm.toFixed(2)+' mm。密度对应按压代理网格。')
  if(r.damage_note)lines.push(r.damage_note+' 仅供单接触区域的仿真估计，未经实物标定。')
  if(r.damage_low_N==null)lines.push('实物标注为软体，暂按刚体仿真，待补按压和损伤标定。')
  if(r.new){
@@ -96,9 +99,10 @@ el('prev').onclick=()=>detail(selected-1);el('next').onclick=()=>detail(selected
 dlg.onkeydown=e=>{if(e.key==='ArrowLeft')detail(selected-1);if(e.key==='ArrowRight')detail(selected+1)}
 function openAsset(){
  const id=location.hash.slice(1)
- if(!data.some(r=>r.id===id&&r.new)){render();return}
+ const target=data.find(r=>r.id===id)
+ if(!target){render();return}
  el('search').value=''
- mode=Object.keys(modes)[0]
+ mode=target.new?Object.keys(modes)[0]:'全部 100 件'
  render()
  detail(rows.findIndex(r=>r.id===id))
 }

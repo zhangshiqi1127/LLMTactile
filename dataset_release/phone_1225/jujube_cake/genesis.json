@@ -1,5 +1,5 @@
 {
-  "model": "rigid",
+  "model": "fem",
   "mass_kg": 0.086,
   "density_kg_m3": 776.2525109951421,
   "environment_kwargs": {
@@ -12,6 +12,19 @@
     "friction": 0.8611681619860907
   },
   "rigid_hand_friction": 0.8611681619860907,
+  "fem_material": {
+    "E": 629462.7058970836,
+    "nu": 0.25,
+    "rho": 776.2525109951421,
+    "model": "linear_corotated",
+    "friction_mu": 0.9270132540231271
+  },
+  "hand_coup_friction": 0.8,
+  "fem_options": {
+    "use_implicit_solver": true,
+    "damping_alpha": 0.0,
+    "damping_beta": 0.01
+  },
   "identification": {
     "distribution": "uniform_volume",
     "center_of_mass_m": [
@@ -81,7 +94,10 @@
       }
     },
     "zones": [],
-    "damage_force_N": null,
+    "damage_force_N": [
+      4.0,
+      12.0
+    ],
     "static_friction": null,
     "table_friction": null,
     "elastic_prior": {
@@ -89,6 +105,49 @@
       "E_Pa": 538306.9608,
       "nu": 0.25,
       "kind": "analogy_only"
+    },
+    "damage_review": {
+      "name": "枣糕",
+      "range_N": [
+        4.0,
+        12.0
+      ],
+      "criterion": "糕体明显压溃或残留深凹",
+      "basis": "scenario",
+      "measured": false,
+      "source": "dataset_release/100/damage_priors.csv",
+      "reference_ids": [
+        "phone_mini_bread",
+        "new_27"
+      ],
+      "notes": "按较紧实糕体估计。首轮卸载回到 1 N 时仍有约 3.8 mm 行程差，可能含包装与手指迟滞，不能定位损伤点。"
+    },
+    "press": {
+      "dataset": "1228_press_index",
+      "episode": 5,
+      "assumed_nu_range": [
+        0.15,
+        0.35
+      ],
+      "reference": "1219_press_index",
+      "law_fit": "linear_corotated",
+      "load_N": [
+        1.0,
+        4.0
+      ],
+      "test_mae_mm": 0.5637892477736764,
+      "fit_cycle_E_Pa": [
+        1572063.2101293977,
+        274770.43692881236
+      ],
+      "calibrated_material": false,
+      "notes": "枣糕下方有包装垫层。首轮摆放有人手介入，保留起始空载零点，20 秒后才取加载曲线。",
+      "flags": [
+        "ν 使用假设区间中点，硬平面仅有一轮，等效 E 只适用于相似加载",
+        "独立拟合轮不足或分轮 E 相差超过两倍，材料初值可信度低",
+        "重复轮行程差异大",
+        "对硬平面校正敏感"
+      ]
     }
   }
 }

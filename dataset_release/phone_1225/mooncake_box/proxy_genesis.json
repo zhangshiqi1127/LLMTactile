@@ -1,0 +1,171 @@
+{
+  "model": "fem",
+  "mass_kg": 0.0013,
+  "density_kg_m3": 190.34445410021667,
+  "environment_kwargs": {
+    "cube_mass_kg": 0.0013,
+    "cube_friction": 1.002841637468204,
+    "robot_friction": 1.002841637468204
+  },
+  "rigid_material": {
+    "rho": 190.34445410021667,
+    "friction": 1.002841637468204
+  },
+  "rigid_hand_friction": 1.002841637468204,
+  "fem_material": {
+    "E": 3012797.93037179,
+    "nu": 0.36,
+    "rho": 190.34445410021667,
+    "model": "linear_corotated",
+    "friction_mu": 1.257114187299886
+  },
+  "hand_coup_friction": 0.8,
+  "fem_options": {
+    "use_implicit_solver": true,
+    "damping_alpha": 0.0,
+    "damping_beta": 0.0,
+    "pcg_threshold": 1e-11,
+    "n_pcg_iterations": 1200
+  },
+  "sim_options": {
+    "dt": 0.0001
+  },
+  "fem_mesh_options": {
+    "quality": false,
+    "nobisect": false
+  },
+  "identification": {
+    "distribution": "uniform_volume",
+    "center_of_mass_m": [
+      -5.8875038560084524e-08,
+      -4.301037040362529e-08,
+      -0.0010271542536595011
+    ],
+    "inertia_at_com_kg_m2": [
+      [
+        5.238628344597529e-07,
+        -1.427633948136078e-12,
+        4.788448267349747e-13
+      ],
+      [
+        -1.427633948136078e-12,
+        5.238622999593795e-07,
+        -1.7481807353350367e-13
+      ],
+      [
+        4.788448267349747e-13,
+        -1.7481807353350367e-13,
+        7.672621297164282e-07
+      ]
+    ],
+    "liquid": null,
+    "density_split": null,
+    "contact_index": {
+      "family": "薄塑料",
+      "kind": "index_sliding",
+      "source": "sliding.json",
+      "dataset": "1225_friction",
+      "episode": 1,
+      "recorded_as": "mooncake_box",
+      "zone": null,
+      "mu": 1.002841637468204,
+      "method": "opposing",
+      "quality": "limited",
+      "groups": 6,
+      "observed_range": [
+        0.7439373607961173,
+        1.7305086605078015
+      ],
+      "notes": [
+        "组间波动或留一误差较大",
+        "不同往返的跨度较大",
+        "往返接触位置偏移超过 5 mm",
+        "局部匹配结果有差异"
+      ],
+      "loo_relative": 0.27666668918206005,
+      "loo_deg": 8.974875880874151,
+      "prior_loo_deg": 11.090844537711515,
+      "calibrated": false,
+      "measured_on_this_specimen": true,
+      "prior": {
+        "family": "薄塑料",
+        "source": "dataset_release/52/simulation.csv",
+        "donors": {
+          "new_13": 0.6915528033
+        },
+        "donor_methods": {
+          "new_13": "paired_candidate"
+        },
+        "mu": 0.6915528033,
+        "range_of_donors": [
+          0.6915528033,
+          0.6915528033
+        ],
+        "measured_on_this_specimen": false,
+        "kind": "surface_analogy"
+      }
+    },
+    "zones": [],
+    "damage_force_N": [
+      2.0,
+      5.0
+    ],
+    "static_friction": null,
+    "table_friction": null,
+    "elastic_prior": {
+      "donor": "new_13",
+      "E_Pa": 117768731.1,
+      "nu": 0.36,
+      "kind": "analogy_only"
+    },
+    "damage_review": {
+      "name": "月饼托",
+      "range_N": [
+        2.0,
+        5.0
+      ],
+      "criterion": "不可恢复的折痕或塌陷",
+      "basis": "scenario",
+      "measured": false,
+      "source": "dataset_release/100/damage_priors.csv",
+      "reference_ids": [
+        "new_13",
+        "phone_cupcake_liner"
+      ],
+      "notes": "薄托首轮约 3.8 N 后继续下压时腕力回落，后两轮较软。按薄壁失稳给出情景，未确认折痕的发生时刻。"
+    },
+    "press": {
+      "dataset": "1228_press_index",
+      "episode": 1,
+      "assumed_nu_range": [
+        0.3,
+        0.42
+      ],
+      "reference": "1219_press_index",
+      "law_fit": "linear_corotated",
+      "load_N": [
+        1.0,
+        2.0
+      ],
+      "test_mae_mm": 0.7406637822780298,
+      "fit_cycle_E_Pa": [
+        5807243.069201718,
+        2120654.9195524403
+      ],
+      "calibrated_material": false,
+      "notes": "透明薄托，按倒扣、近底板中央受力近似。首轮约 3.8 N 后力回落，次轮明显变软，仅拟合低载段。方向和壁厚存在不确定性。",
+      "flags": [
+        "ν 使用假设区间中点，硬平面仅有一轮，等效 E 只适用于相似加载",
+        "独立拟合轮不足或分轮 E 相差超过两倍，材料初值可信度低"
+      ]
+    }
+  },
+  "mesh": {
+    "press_proxy": "press_proxy.ply",
+    "candidate_tets": "candidate_tets.npz",
+    "sha256": {
+      "press_proxy.ply": "141e480634f7b7898e3e596f641225b75e1e143ee4413e455b085496aa45e7e0",
+      "candidate_tets.npz": "73835d9d2e476318b3a8a0177fd49d1d5492e48ca399eb242b918f823cc27157"
+    }
+  }
+}

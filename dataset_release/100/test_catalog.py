@@ -103,23 +103,23 @@ def test_damage_scenarios():
         table = {r["id"]: r for r in csv.DictReader(f)}
     with (phone / "parameters.csv").open(encoding="utf-8-sig") as f:
         raw = {r["name"]: r for r in csv.DictReader(f)}
-    missing = {"bath_sponge", "jujube_cake", "mooncake_box", "paper_towel", "tissue"}
-    assert set(priors) == {r["id"] for r in DATA[52:]} - missing
-    assert sum(k in raw for k in priors) == 28
+    assert set(priors) == {r["id"] for r in DATA[52:]}
+    assert sum(k in raw for k in priors) == 33
     for r in DATA[52:]:
         key = r["id"]
         cfg = json.loads((ROOT / r["settings"]).read_text())
         ident = cfg["identification"]
         if key in raw:
+            main = json.loads((phone / key / "genesis.json").read_text())
             assert (
-                cfg == json.loads((phone / key / "physics.json").read_text())["genesis"]
+                main
+                == json.loads((phone / key / "physics.json").read_text())["genesis"]
             )
+            assert main["identification"]["damage_review"] == ident["damage_review"]
+            if r["model"] == "rigid":
+                assert cfg == main
             for k in damage_priors.columns(ident):
                 assert raw[key][k] == table[key][k]
-        if key in missing:
-            assert r["body_type"] == "soft" and ident["damage_force_N"] is None
-            assert not table[key]["damage_low_N"] and not table[key]["damage_high_N"]
-            continue
         review = priors[key]
         assert ident["damage_review"] == review and not review["measured"]
         assert review["name"] == r["name"]
@@ -140,7 +140,7 @@ def test_damage_ranking():
         (r for r in DATA if r["damage_low_N"] is not None),
         key=lambda r: (r["damage_low_N"] + r["damage_high_N"], r["damage_low_N"]),
     )
-    assert len(ranked) == 95 and len(fresh) == 43
+    assert len(ranked) == 100 and len(fresh) == 48
     assert payload["pending"] == [r["name"] for r in DATA if r["damage_low_N"] is None]
     for item, row in zip(ranked, expected, strict=True):
         assert item["id"] == row["id"]
@@ -293,4 +293,43 @@ def test_bundle(r):
             dv = np.linalg.det(x[:, 1:] - x[:, 0, None]) / 6
         assert dv.min() > 0 and dv.sum() * r["density_kg_m3"] * 1e3 == pytest.approx(
             r["mass_g"], rel=1e-4
+        )
+
+
+def test_calibrated_press_release():
+    from dataset_release.phone_1225.indentation import validate
+
+    phone = HERE.parent / "phone_1225"
+    report = json.loads((phone / "press.json").read_text())
+    samples = {
+        r["id"]: r
+        for r in DATA
+        if r["dataset"] == "phone_1225" and r["body_type"] == "soft"
+    }
+    assert len(samples) == len(report["objects"]) == 5
+    assert sum(r["model"] == "fem" for r in DATA) == 31
+    for name, r in samples.items():
+        item = report["objects"][name]
+        m = validate(phone / name, item)
+        cfg = json.loads((ROOT / r["settings"]).read_text())
+        assert r["settings"] == r["assets"]["proxy_genesis"]
+        assert cfg["model"] == r["model"] == "fem"
+        assert cfg["identification"]["press"]["calibrated_material"] is False
+        assert r["nu_assumed"] == pytest.approx(np.mean(item["nu_range"]))
+        assert cfg["fem_material"]["nu"] == r["nu_assumed"]
+        assert cfg["fem_material"]["rho"] == r["density_kg_m3"]
+        assert cfg["rigid_hand_friction"] == r["mu_used"]
+        assert cfg["density_kg_m3"] * m.volume * 1000 == pytest.approx(r["mass_g"])
+        fit = item["fit"]
+        assert cfg["fem_material"]["E"] == r["E_Pa"] == fit["E_Pa"] > 0
+        assert not fit["at_limit"]
+        assert [c["role"] for c in fit["cycle_travel"]] == ["fit", "fit", "test"]
+        d, f = np.asarray(item["unit_curve_mm_N_per_MPa"]).T
+        loads = np.asarray(fit["load_N"]) * 1e6 / r["E_Pa"]
+        assert loads[-1] <= f[-1]
+        x = np.interp(loads, np.r_[0, f], np.r_[0, d])
+        pred = x - x[0] + fit["hand_mm"]
+        np.testing.assert_allclose(pred, fit["predicted_mm"])
+        assert np.mean(np.abs(pred - fit["test_mm"])[1:]) == pytest.approx(
+            r["E_test_mae_mm"]
         )

@@ -1,0 +1,38 @@
+{
+  "dataset": "1228_press_index",
+  "mode": "object_press",
+  "camera": "cam_front",
+  "size": [640, 480],
+  "roi": [155, 215, 370, 435],
+  "plane_reference": "1219_press_index",
+  "episodes": [
+    {
+      "episode": 1, "name": "mooncake_box", "fingers": ["index"],
+      "nu_assumed": 0.36, "nu_range": [0.30, 0.42],
+      "setup": {"rotation_deg": [180, 0, 0], "ring_samples": 448, "ring_stride": 8, "load_max_N": 2.0},
+      "notes": "透明薄托，按倒扣、近底板中央受力近似。首轮约 3.8 N 后力回落，次轮明显变软，仅拟合低载段。方向和壁厚存在不确定性。"
+    },
+    {
+      "episode": 2, "name": "bath_sponge", "fingers": ["index"],
+      "nu_assumed": 0.18, "nu_range": [0.06, 0.30],
+      "setup": {"porous_envelope": true, "load_max_N": 3.0},
+      "notes": "等效体包含网纱空隙，仅代表整团压缩。深压采用可压缩 Neo-Hookean，转入共旋模型有偏差。"
+    },
+    {
+      "episode": 3, "name": "tissue", "fingers": ["index"],
+      "nu_assumed": 0.20, "nu_range": [0.08, 0.32],
+      "notes": "小包平放，纸层和包装合并，适用厚度方向。"
+    },
+    {
+      "episode": 4, "name": "paper_towel", "fingers": ["index"],
+      "nu_assumed": 0.20, "nu_range": [0.08, 0.32],
+      "notes": "整包平放，按压抽取口附近。余量、空腔和测点会影响结果。"
+    },
+    {
+      "episode": 5, "name": "jujube_cake", "fingers": ["index"],
+      "nu_assumed": 0.25, "nu_range": [0.15, 0.35],
+      "fit_after_s": {"1": 20.0},
+      "notes": "枣糕下方有包装垫层。首轮摆放有人手介入，保留起始空载零点，20 秒后才取加载曲线。"
+    }
+  ]
+}

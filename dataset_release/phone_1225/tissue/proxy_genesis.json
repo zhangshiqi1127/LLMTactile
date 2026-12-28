@@ -1,0 +1,153 @@
+{
+  "model": "fem",
+  "mass_kg": 0.019350000000000003,
+  "density_kg_m3": 220.55601111442164,
+  "environment_kwargs": {
+    "cube_mass_kg": 0.019350000000000003,
+    "cube_friction": 0.6337354006166762,
+    "robot_friction": 0.6337354006166762
+  },
+  "rigid_material": {
+    "rho": 220.55601111442164,
+    "friction": 0.6337354006166762
+  },
+  "rigid_hand_friction": 0.6337354006166762,
+  "fem_material": {
+    "E": 71857.15266781955,
+    "nu": 0.2,
+    "rho": 220.55601111442164,
+    "model": "linear_corotated",
+    "friction_mu": 0.5020256974934738
+  },
+  "hand_coup_friction": 0.8,
+  "fem_options": {
+    "use_implicit_solver": true,
+    "damping_alpha": 0.0,
+    "damping_beta": 0.01
+  },
+  "identification": {
+    "distribution": "uniform_volume",
+    "center_of_mass_m": [
+      -0.0004429606093350646,
+      -2.843875844890133e-05,
+      8.827776620381993e-07
+    ],
+    "inertia_at_com_kg_m2": [
+      [
+        5.23754069688851e-06,
+        -2.0395902203830744e-08,
+        1.2198132958622515e-08
+      ],
+      [
+        -2.0395902203830744e-08,
+        9.05137565920666e-06,
+        2.303834492058218e-09
+      ],
+      [
+        1.2198132958622515e-08,
+        2.303834492058218e-09,
+        1.2543254335689308e-05
+      ]
+    ],
+    "liquid": null,
+    "density_split": null,
+    "contact_index": {
+      "family": "塑料膜",
+      "kind": "index_sliding",
+      "source": "sliding.json",
+      "dataset": "1225_friction",
+      "episode": 16,
+      "recorded_as": "tissue",
+      "zone": null,
+      "mu": 0.6337354006166762,
+      "method": "opposing",
+      "quality": "repeat",
+      "groups": 6,
+      "observed_range": [
+        0.5182973383146473,
+        0.9268319552206402
+      ],
+      "notes": [
+        "往返接触位置偏移超过 5 mm"
+      ],
+      "loo_relative": 0.1914438049868821,
+      "loo_deg": 8.610394136522494,
+      "prior_loo_deg": 15.849002239580546,
+      "calibrated": false,
+      "measured_on_this_specimen": true,
+      "prior": {
+        "family": "塑料膜",
+        "source": "dataset_release/52/simulation.csv",
+        "donors": {
+          "phone_cookie_pack": 1.045505336
+        },
+        "donor_methods": {
+          "phone_cookie_pack": "paired_candidate"
+        },
+        "mu": 1.045505336,
+        "range_of_donors": [
+          1.045505336,
+          1.045505336
+        ],
+        "measured_on_this_specimen": false,
+        "kind": "surface_analogy"
+      }
+    },
+    "zones": [],
+    "damage_force_N": [
+      12.0,
+      30.0
+    ],
+    "static_friction": null,
+    "table_friction": null,
+    "elastic_prior": null,
+    "damage_review": {
+      "name": "便携纸巾",
+      "range_N": [
+        12.0,
+        30.0
+      ],
+      "criterion": "外膜封口开裂或纸叠严重折损",
+      "basis": "scenario",
+      "measured": false,
+      "source": "dataset_release/100/damage_priors.csv",
+      "reference_ids": [
+        "new_30",
+        "new_12"
+      ],
+      "notes": "沿用软包装类比，纸叠较密。反复加载到约 10 N，未标注破裂。夹封边时偏低。"
+    },
+    "press": {
+      "dataset": "1228_press_index",
+      "episode": 3,
+      "assumed_nu_range": [
+        0.08,
+        0.32
+      ],
+      "reference": "1219_press_index",
+      "law_fit": "linear_corotated",
+      "load_N": [
+        1.0,
+        4.0
+      ],
+      "test_mae_mm": 0.27217886677191955,
+      "fit_cycle_E_Pa": [
+        65912.83692782036,
+        77440.83094562405
+      ],
+      "calibrated_material": false,
+      "notes": "小包平放，纸层和包装合并，适用厚度方向。",
+      "flags": [
+        "ν 使用假设区间中点，硬平面仅有一轮，等效 E 只适用于相似加载"
+      ]
+    }
+  },
+  "mesh": {
+    "press_proxy": "press_proxy.ply",
+    "candidate_tets": "candidate_tets.npz",
+    "sha256": {
+      "press_proxy.ply": "403ad47ef9c703c35ffc46a5b0d05a5a548b4917d9b8ec8eab4a0562fc2f8e44",
+      "candidate_tets.npz": "1d873fe13465215465b04bdc2656a90e698e4832393a0247bf4262d9fce3016f"
+    }
+  }
+}

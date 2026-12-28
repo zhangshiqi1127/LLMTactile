@@ -60,7 +60,7 @@ def item(r, image, reference):
     kind = KINDS[r["mu_kind"]]
     source = "手机重建" if r["source"] == "phone" else "仿真来源"
     fem = r["model"] == "fem"
-    # 发布前已校验尺寸、质量、密度、摩擦、FEM 材料及损伤区间，只有损伤区间允许待定。
+    # 对勾仅表示仿真字段齐备，包含估计值。
     pending = r["damage_low_N"] is None
     mark = (
         ""
@@ -81,6 +81,10 @@ def item(r, image, reference):
         extra = (
             f'<a href="../dataset_release/phone_1225/index.html#{key}">六视图与模型</a>'
         )
+        if fem:
+            extra += (
+                f'<a href="../dataset_release/phone_1225/press.html#{key}">按压</a>'
+            )
     elif r.get("new"):
         evidence = "../dataset_release/100/README.md#参数依据"
         extra = f'<a href="../dataset_release/100/index.html#{key}">多视角对照</a>'
@@ -181,7 +185,7 @@ def write_progress(data):
         "simulation": "仿真来源",
         "fem": "FEM 软体",
         "rated": "已建好",
-        "pending": "待标定",
+        **({"pending": "待标定"} if counts["pending"] else {}),
     }
     blocks = {
         "summary": f"<h3>{len(data)} 件物体与 XHand 尺寸对照</h3>",

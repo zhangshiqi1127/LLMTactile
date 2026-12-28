@@ -25,7 +25,7 @@ from export import geometry_check
 from fill import filled_inertia, split_inertia
 
 from dataset_release import damage_priors
-from dataset_release.phone_1225 import sliding
+from dataset_release.phone_1225 import indentation, sliding
 from scripts.phone_physics.assets import digest, geometry, simulator
 
 
@@ -295,7 +295,7 @@ def build(source):
         },
     )
     sliding.report(HERE, entries, lookup)
-    page(HERE, entries, False)
+    refresh_damage(damage_priors.load())
 
 
 def refresh_damage(reviews):
@@ -303,8 +303,10 @@ def refresh_damage(reviews):
     data = read(HERE / "manifest.json")
     with (HERE / "parameters.csv").open(encoding="utf-8-sig") as f:
         fields = next(csv.reader(f))
+    report = read(HERE / "press.json")
     changed = False
     for row in data["objects"]:
+        before = dict(row, paths=row["paths"].copy())
         name = row["name"]
         cfg = HERE / row["paths"]["genesis"]
         params = HERE / row["paths"]["physics"]
@@ -314,11 +316,18 @@ def refresh_damage(reviews):
         ident = gen["identification"]
         if name in reviews:
             damage_priors.assign(ident, reviews[name])
-        if gen != phys["genesis"]:
-            phys["genesis"] = gen
+        phys["genesis"] = gen
+        if row["body_type"] == "soft":
+            proxy = indentation.apply(HERE / name, phys, row, report)
+            save(HERE / name / "proxy_genesis.json", proxy)
+            gen = phys["genesis"]
+        else:
+            row.update(dict.fromkeys(indentation.COLUMNS))
+        if phys != read(params):
             save(params, phys)
             save(cfg, gen)
             changed = True
+        changed |= before != row
         cols = damage_priors.columns(ident)
         if any(k not in row or row[k] != v for k, v in cols.items()):
             row.update(cols)
@@ -326,11 +335,13 @@ def refresh_damage(reviews):
     if changed:
         save(HERE / "manifest.json", data)
         fields.extend(k for k in damage_priors.columns({}) if k not in fields)
+        fields.extend(k for k in indentation.COLUMNS if k not in fields)
         with (HERE / "parameters.csv").open("w", encoding="utf-8-sig", newline="") as f:
             w = csv.DictWriter(f, fields, extrasaction="ignore", lineterminator="\n")
             w.writeheader()
             w.writerows(data["objects"])
-        page(HERE, data["objects"], False)
+    page(HERE, data["objects"], False)
+    indentation.page(HERE, data["objects"], report)
 
 
 def page(dest, items, local, compare=False):
@@ -352,6 +363,8 @@ def page(dest, items, local, compare=False):
         if r.get("damage_low_N") is not None:
             origin = "沿用" if r["damage_basis"] == "previous_specimen" else "初估"
             damage = f"损伤力{origin} {r['damage_low_N']:g}–{r['damage_high_N']:g} N"
+        if r.get("E_Pa"):
+            damage += f'<br><a href="press.html#{name}">E {r["E_Pa"] / 1000:.3g} kPa　ν {r["nu_assumed"]:.2f} · 按压对照</a>'
         cards.append(f"""<article id="{name}" data-soft="{int(r["body_type"] == "soft")}" data-weak="{int(quality < 0.85)}">
         <a class="shot" href="{link}"><img width="960" height="640" loading="lazy" src="{name}/preview.jpg" alt="{r["label"]}六视图"></a>
         <section><div class="id">{j:02d}　/　{name}</div><h2>{r["label"]} <b>{r["mass_g"]:g} g</b></h2>
@@ -384,6 +397,8 @@ def portable(source, target, previous=None):
         "sections.png",
         "friction.html",
         "sliding.json",
+        "press.json",
+        "press.html",
     ):
         shutil.copyfile(HERE / f, target / f)
     for row in data["objects"]:
@@ -428,6 +443,7 @@ def portable(source, target, previous=None):
 def verify(base, with_obj=False):
     data = read(base / "manifest.json")
     specs = read(base / "sources.json")["items"]
+    report = read(base / "press.json")
     evidence = read(base / "sliding.json")
     lookup = sliding.assignments(evidence, specs)
     entries = {r["name"]: r for r in data["objects"]}
@@ -561,6 +577,15 @@ def verify(base, with_obj=False):
                 or np.ptp(np.asarray(mat.baseColorTexture)[:, :, 3]) < 100
             ):
                 raise ValueError(name + " 透明度丢失")
+        if row["body_type"] == "soft":
+            proxy = indentation.apply(loc, phys, row.copy(), report)
+            if (
+                proxy != read(loc / "proxy_genesis.json")
+                or gen != phys["genesis"]
+                or row["E_Pa"] != proxy["fem_material"]["E"]
+                or row["nu_assumed"] != proxy["fem_material"]["nu"]
+            ):
+                raise ValueError(name + " 软体发布参数不一致")
         props[name] = phys
     for name, item in specs.items():
         if orig := item.get("visual_source"):
@@ -595,7 +620,11 @@ if __name__ == "__main__":
     ap.add_argument(
         "--previous", type=Path, help="上一版目录，仅为本地离线包生成同视角对照"
     )
+    ap.add_argument("--press", type=Path, help="导入审核后的完整批次按压报告")
     args = ap.parse_args()
+    if args.press:
+        indentation.import_report(args.press)
+        refresh_damage(damage_priors.load())
     if args.source:
         build(args.source)
     verify(HERE)

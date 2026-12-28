@@ -33,7 +33,7 @@ def preview_box(path):
 
 
 def write_rankings(data):
-    # 新批次包含 28 件手机重建和 15 件仿真物体，不能只按 new 字段判断。
+    # 新批次包含 33 件手机重建和 15 件仿真物体，不能只按 new 字段判断。
     with (HERE / "damage_priors.csv").open(encoding="utf-8-sig", newline="") as f:
         header, *priors = csv.reader(f)
     edits = {row[0]: dict(zip(header, row, strict=True)) for row in priors}
@@ -116,7 +116,9 @@ def write_rankings(data):
         lines.append(
             f"| {fmt(mid)} | {fmt(lo)}–{fmt(hi)} | {'、'.join(old) or '—'} | {extra} |"
         )
-    lines.extend(["", "待定，未参与排序的物体有" + "、".join(pending) + "。", ""])
+    if pending:
+        lines.extend(["", "待定，未参与排序的物体有" + "、".join(pending) + "。"])
+    lines.append("")
     (HERE / "damage-ranking.md").write_text("\n".join(lines), encoding="utf-8")
     payload = json.dumps(
         {"items": ranked, "pending": pending, "header": header, "priors": priors},

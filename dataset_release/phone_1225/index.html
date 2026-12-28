@@ -12,8 +12,8 @@ details{border-top:1px solid #e3eae6;padding-top:10px;margin-top:15px}summary{cu
 </style>
 <main>
 <header><div><strong>手机实物　/　2026.12.25</strong><h1>34 份重建资产</h1></div>
-<nav><a href="sections.png">新旧剖面对照</a><a href="friction.html">食指摩擦</a><a href="parameters.csv">参数表</a><a href="manifest.json">资产清单</a><a href="README.md">说明</a></nav></header>
-<p>32 个新增采集目录，另含空肥皂盒和替换后的草莓。尺寸为局部宽、深、高。测量方向按照片确定，缺失轴由外形估计。称重来自记录，点击 μ 可查看食指滑动估计及共用关系。静摩擦、桌面摩擦和弹性未在本批测量。标为软体的 5 件暂用刚体配置。</p>
+<nav><a href="sections.png">新旧剖面对照</a><a href="friction.html">食指摩擦</a><a href="press.html">软体按压</a><a href="parameters.csv">参数表</a><a href="manifest.json">资产清单</a><a href="README.md">说明</a></nav></header>
+<p>32 个新增采集目录，另含空肥皂盒和替换后的草莓。尺寸为局部宽、深、高。测量方向按照片确定，缺失轴由外形估计。称重来自记录，点击 μ 可查看食指滑动估计及共用关系。5 件软体采用真机按压拟合的等效 E，ν 取假设区间中点。静摩擦、桌面摩擦与损伤力未经标定。</p>
 <p>轮廓 IoU 表示模型与相邻视频帧分割的重合度。低于 85% 的条目标为橙色。相邻帧与照片用于开发和复核，分数不能代表独立拍摄精度。</p>
 <div class="filters"><input type="search" placeholder="按中文名或目录名查找" aria-label="查找物体"><button aria-pressed="true" data-mode="all">全部</button><button aria-pressed="false" data-mode="weak">复核轮廓</button><button aria-pressed="false" data-mode="soft">软体</button><output></output></div>
 <div class="grid"><article id="Strawberry" data-soft="0" data-weak="0">
@@ -28,9 +28,9 @@ details{border-top:1px solid #e3eae6;padding-top:10px;margin-top:15px}summary{cu
         <section><div class="id">02　/　bath_sponge</div><h2>浴花 <b>19.8 g</b></h2>
         <div>110 × 103 × 85 mm</div>
         <div class="score"><span>轮廓 IoU 86.9%</span>　<a href="friction.html#bath_sponge">μ 0.763 · 有限往返</a></div>
-        <div class="score">损伤区间待定　</div>
+        <div class="score">损伤力初估 20–60 N<br><a href="press.html#bath_sponge">E 5.98 kPa　ν 0.18 · 按压对照</a>　网纱撕裂或捆扎点脱开</div>
         <nav><a href="bath_sponge/preview.jpg">六视图</a><a href="bath_sponge/bath_sponge.glb">GLB</a><a href="bath_sponge/bath_sponge_surface.ply">PLY</a><a href="bath_sponge/physics.json">参数</a></nav>
-        <details><summary>建模说明</summary>网纱折叠和网眼疏密参照照片。白色挂绳按收拢垂放姿态沿表面回绕，长度及折层连接为近似。<p>约 67.1% 的 UV 像素缺直接观测，已用多尺度空间插值填补。 法线贴图由明暗和色差近似推算。微小起伏只在着色时显示。 缺观测比例按原始多视角融合计算，未计入后续局部贴图或材质替换。 局部纹理相关性偏低，需检查反光、模糊和位置偏差。 质量来自称重，尺寸含估计。密度按碰撞体积折算，质心和惯量来自假设的质量分布。 食指滑动记录 1225_friction 第 2 条，有限往返。静摩擦、桌面摩擦和损伤未标定。 只有两组往返 往返接触位置偏移超过 5 mm 暂用刚体。弹性参数仅供初始化。</p></details></section></article><article id="big_cookie" data-soft="0" data-weak="0">
+        <details><summary>建模说明</summary>网纱折叠和网眼疏密参照照片。白色挂绳按收拢垂放姿态沿表面回绕，长度及折层连接为近似。<p>约 67.1% 的 UV 像素缺直接观测，已用多尺度空间插值填补。 法线贴图由明暗和色差近似推算。微小起伏只在着色时显示。 缺观测比例按原始多视角融合计算，未计入后续局部贴图或材质替换。 局部纹理相关性偏低，需检查反光、模糊和位置偏差。 质量来自称重，尺寸含估计。密度按碰撞体积折算，质心和惯量来自假设的质量分布。 食指滑动记录 1225_friction 第 2 条，有限往返。静摩擦、桌面摩擦和损伤未标定。 只有两组往返 往返接触位置偏移超过 5 mm 等效 E 来自食指按压，ν 为假设区间中点。四面体请配用 proxy_genesis.json。等效体包含网纱空隙，仅代表整团压缩。深压采用可压缩 Neo-Hookean，转入共旋模型有偏差。</p></details></section></article><article id="big_cookie" data-soft="0" data-weak="0">
         <a class="shot" href="big_cookie/preview.jpg"><img width="960" height="640" loading="lazy" src="big_cookie/preview.jpg" alt="大饼干六视图"></a>
         <section><div class="id">03　/　big_cookie</div><h2>大饼干 <b>13.72 g</b></h2>
         <div>74 × 53 × 6 mm</div>
@@ -140,16 +140,16 @@ details{border-top:1px solid #e3eae6;padding-top:10px;margin-top:15px}summary{cu
         <section><div class="id">18　/　jujube_cake</div><h2>枣糕 <b>86 g</b></h2>
         <div>85 × 55 × 28 mm</div>
         <div class="score"><span>轮廓 IoU 94.0%</span>　<a href="friction.html#jujube_cake">μ 0.861 · 有限往返</a></div>
-        <div class="score">损伤区间待定　</div>
+        <div class="score">损伤力初估 4–12 N<br><a href="press.html#jujube_cake">E 629 kPa　ν 0.25 · 按压对照</a>　糕体明显压溃或残留深凹</div>
         <nav><a href="jujube_cake/preview.jpg">六视图</a><a href="jujube_cake/jujube_cake.glb">GLB</a><a href="jujube_cake/jujube_cake_surface.ply">PLY</a><a href="jujube_cake/physics.json">参数</a></nav>
-        <details><summary>建模说明</summary>利用顶面明暗估计裂纹起伏，深色枣块和阴影可能影响估计。碎屑未单独建模。<p>未采用的照片为 p5 约 2.8% 的 UV 像素缺直接观测，已用三维邻域或面板照片填补。 法线贴图由明暗和色差近似推算。微小起伏只在着色时显示。 局部纹理相关性偏低，需检查反光、模糊和位置偏差。 优化后留出轮廓分数下降，请对比初始模型。 质量来自称重，尺寸含估计。密度按碰撞体积折算，质心和惯量来自假设的质量分布。 食指滑动记录 1225_friction 第 26 条，有限往返。静摩擦、桌面摩擦和损伤未标定。 只有两组往返 暂用刚体。弹性参数仅供初始化。</p></details></section></article><article id="mooncake_box" data-soft="1" data-weak="0">
+        <details><summary>建模说明</summary>利用顶面明暗估计裂纹起伏，深色枣块和阴影可能影响估计。碎屑未单独建模。<p>未采用的照片为 p5 约 2.8% 的 UV 像素缺直接观测，已用三维邻域或面板照片填补。 法线贴图由明暗和色差近似推算。微小起伏只在着色时显示。 局部纹理相关性偏低，需检查反光、模糊和位置偏差。 优化后留出轮廓分数下降，请对比初始模型。 质量来自称重，尺寸含估计。密度按碰撞体积折算，质心和惯量来自假设的质量分布。 食指滑动记录 1225_friction 第 26 条，有限往返。静摩擦、桌面摩擦和损伤未标定。 只有两组往返 等效 E 来自食指按压，ν 为假设区间中点。四面体请配用 proxy_genesis.json。枣糕下方有包装垫层。首轮摆放有人手介入，保留起始空载零点，20 秒后才取加载曲线。</p></details></section></article><article id="mooncake_box" data-soft="1" data-weak="0">
         <a class="shot" href="mooncake_box/preview.jpg"><img width="960" height="640" loading="lazy" src="mooncake_box/preview.jpg" alt="月饼托六视图"></a>
         <section><div class="id">19　/　mooncake_box</div><h2>月饼托 <b>1.3 g</b></h2>
         <div>53 × 53 × 31 mm</div>
         <div class="score"><span>轮廓 IoU 89.4%</span>　<a href="friction.html#mooncake_box">μ 1.003 · 有限往返</a></div>
-        <div class="score">损伤区间待定　</div>
+        <div class="score">损伤力初估 2–5 N<br><a href="press.html#mooncake_box">E 3.01e+03 kPa　ν 0.36 · 按压对照</a>　不可恢复的折痕或塌陷</div>
         <nav><a href="mooncake_box/preview.jpg">六视图</a><a href="mooncake_box/mooncake_box.glb">GLB</a><a href="mooncake_box/mooncake_box_surface.ply">PLY</a><a href="mooncake_box/physics.json">参数</a></nav>
-        <details><summary>建模说明</summary>增加底部压出的方形凹圈，保留内外薄壁、卷边和纵向压纹。透光和壁厚近似，未模拟折射。<p>未采用的照片为 p5、p6、p7 使用指定纯色材质，避免烘焙背景。贴图相关性不反映透明材质的质量。 质量来自称重，尺寸含估计。密度按碰撞体积折算，质心和惯量来自假设的质量分布。 食指滑动记录 1225_friction 第 1 条，有限往返。静摩擦、桌面摩擦和损伤未标定。 组间波动或留一误差较大 不同往返的跨度较大 往返接触位置偏移超过 5 mm 局部匹配结果有差异 暂用刚体。弹性参数仅供初始化。</p></details></section></article><article id="mouse" data-soft="0" data-weak="0">
+        <details><summary>建模说明</summary>增加底部压出的方形凹圈，保留内外薄壁、卷边和纵向压纹。透光和壁厚近似，未模拟折射。<p>未采用的照片为 p5、p6、p7 使用指定纯色材质，避免烘焙背景。贴图相关性不反映透明材质的质量。 质量来自称重，尺寸含估计。密度按碰撞体积折算，质心和惯量来自假设的质量分布。 食指滑动记录 1225_friction 第 1 条，有限往返。静摩擦、桌面摩擦和损伤未标定。 组间波动或留一误差较大 不同往返的跨度较大 往返接触位置偏移超过 5 mm 局部匹配结果有差异 等效 E 来自食指按压，ν 为假设区间中点。四面体请配用 proxy_genesis.json。透明薄托，按倒扣、近底板中央受力近似。首轮约 3.8 N 后力回落，次轮明显变软，仅拟合低载段。方向和壁厚存在不确定性。</p></details></section></article><article id="mouse" data-soft="0" data-weak="0">
         <a class="shot" href="mouse/preview.jpg"><img width="960" height="640" loading="lazy" src="mouse/preview.jpg" alt="鼠标六视图"></a>
         <section><div class="id">20　/　mouse</div><h2>鼠标 <b>81.88 g</b></h2>
         <div>112 × 63 × 35 mm</div>
@@ -168,9 +168,9 @@ details{border-top:1px solid #e3eae6;padding-top:10px;margin-top:15px}summary{cu
         <section><div class="id">22　/　paper_towel</div><h2>抽纸 <b>102 g</b></h2>
         <div>139 × 91 × 55 mm</div>
         <div class="score"><span>轮廓 IoU 95.9%</span>　<a href="friction.html#paper_towel">μ 0.918 · 组内可重复</a></div>
-        <div class="score">损伤区间待定　</div>
+        <div class="score">损伤力初估 10–30 N<br><a href="press.html#paper_towel">E 20.1 kPa　ν 0.20 · 按压对照</a>　抽取口撕开或整包严重折损</div>
         <nav><a href="paper_towel/preview.jpg">六视图</a><a href="paper_towel/paper_towel.glb">GLB</a><a href="paper_towel/paper_towel_surface.ply">PLY</a><a href="paper_towel/physics.json">参数</a></nav>
-        <details><summary>建模说明</summary>依据实拍补全两端绿色封口边框，保留纸层和薄膜收口，降低折痕幅度。<p>约 1.7% 的 UV 像素缺直接观测，已用三维邻域或面板照片填补。 法线贴图由明暗和色差近似推算。微小起伏只在着色时显示。 局部纹理相关性偏低，需检查反光、模糊和位置偏差。 质量来自称重，尺寸含估计。密度按碰撞体积折算，质心和惯量来自假设的质量分布。 食指滑动记录 1225_friction 第 17 条，组内可重复。静摩擦、桌面摩擦和损伤未标定。 往返接触位置偏移超过 5 mm 暂用刚体。缺少相似按压数据，弹性未定。</p></details></section></article><article id="power_bank" data-soft="0" data-weak="0">
+        <details><summary>建模说明</summary>依据实拍补全两端绿色封口边框，保留纸层和薄膜收口，降低折痕幅度。<p>约 1.7% 的 UV 像素缺直接观测，已用三维邻域或面板照片填补。 法线贴图由明暗和色差近似推算。微小起伏只在着色时显示。 局部纹理相关性偏低，需检查反光、模糊和位置偏差。 质量来自称重，尺寸含估计。密度按碰撞体积折算，质心和惯量来自假设的质量分布。 食指滑动记录 1225_friction 第 17 条，组内可重复。静摩擦、桌面摩擦和损伤未标定。 往返接触位置偏移超过 5 mm 等效 E 来自食指按压，ν 为假设区间中点。四面体请配用 proxy_genesis.json。整包平放，按压抽取口附近。余量、空腔和测点会影响结果。</p></details></section></article><article id="power_bank" data-soft="0" data-weak="0">
         <a class="shot" href="power_bank/preview.jpg"><img width="960" height="640" loading="lazy" src="power_bank/preview.jpg" alt="充电宝六视图"></a>
         <section><div class="id">23　/　power_bank</div><h2>充电宝 <b>183.83 g</b></h2>
         <div>78 × 77 × 29 mm</div>
@@ -231,9 +231,9 @@ details{border-top:1px solid #e3eae6;padding-top:10px;margin-top:15px}summary{cu
         <section><div class="id">31　/　tissue</div><h2>便携纸巾 <b>19.35 g</b></h2>
         <div>74 × 54 × 25 mm</div>
         <div class="score"><span>轮廓 IoU 90.9%</span>　<a href="friction.html#tissue">μ 0.634 · 组内可重复</a></div>
-        <div class="score">损伤区间待定　</div>
+        <div class="score">损伤力初估 12–30 N<br><a href="press.html#tissue">E 71.9 kPa　ν 0.20 · 按压对照</a>　外膜封口开裂或纸叠严重折损</div>
         <nav><a href="tissue/preview.jpg">六视图</a><a href="tissue/tissue.glb">GLB</a><a href="tissue/tissue_surface.ply">PLY</a><a href="tissue/physics.json">参数</a></nav>
-        <details><summary>建模说明</summary>根据老虎图案、商标和侧面条码校正正反面与端部方向。两端纸层与薄膜以闭合表面表示。<p>约 1.6% 的 UV 像素缺直接观测，已用三维邻域或面板照片填补。 法线贴图由明暗和色差近似推算。微小起伏只在着色时显示。 局部纹理相关性偏低，需检查反光、模糊和位置偏差。 质量来自称重，尺寸含估计。密度按碰撞体积折算，质心和惯量来自假设的质量分布。 食指滑动记录 1225_friction 第 16 条，组内可重复。静摩擦、桌面摩擦和损伤未标定。 往返接触位置偏移超过 5 mm 暂用刚体。缺少相似按压数据，弹性未定。</p></details></section></article><article id="trash_bag" data-soft="0" data-weak="0">
+        <details><summary>建模说明</summary>根据老虎图案、商标和侧面条码校正正反面与端部方向。两端纸层与薄膜以闭合表面表示。<p>约 1.6% 的 UV 像素缺直接观测，已用三维邻域或面板照片填补。 法线贴图由明暗和色差近似推算。微小起伏只在着色时显示。 局部纹理相关性偏低，需检查反光、模糊和位置偏差。 质量来自称重，尺寸含估计。密度按碰撞体积折算，质心和惯量来自假设的质量分布。 食指滑动记录 1225_friction 第 16 条，组内可重复。静摩擦、桌面摩擦和损伤未标定。 往返接触位置偏移超过 5 mm 等效 E 来自食指按压，ν 为假设区间中点。四面体请配用 proxy_genesis.json。小包平放，纸层和包装合并，适用厚度方向。</p></details></section></article><article id="trash_bag" data-soft="0" data-weak="0">
         <a class="shot" href="trash_bag/preview.jpg"><img width="960" height="640" loading="lazy" src="trash_bag/preview.jpg" alt="垃圾袋卷六视图"></a>
         <section><div class="id">32　/　trash_bag</div><h2>垃圾袋卷 <b>61.85 g</b></h2>
         <div>116 × 38 × 38 mm</div>

@@ -262,7 +262,7 @@ el('export').onclick=()=>{
  a.click();setTimeout(()=>URL.revokeObjectURL(a.href),3000);unexported=false
 }
 window.addEventListener('beforeunload',e=>{if(unexported){e.preventDefault();e.returnValue=true}})
-el('pending').textContent='未纳入排序的 '+src.pending.length+' 件物体仍待标定，包括'+src.pending.join('、')+'。'
+if(src.pending.length)el('pending').textContent='未纳入排序的 '+src.pending.length+' 件物体仍待标定，包括'+src.pending.join('、')+'。'
 render()
 </script>
 </html>

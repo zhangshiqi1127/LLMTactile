@@ -5,8 +5,10 @@
   "measured_mass_kg": 0.102,
   "selected": {
     "mass_kg": 0.102,
-    "model": "rigid",
-    "friction": 0.917679883113857
+    "model": "fem",
+    "friction": 0.917679883113857,
+    "E_Pa": 20135.85171627295,
+    "nu": 0.2
   },
   "density_kg_m3": 163.64565467810382,
   "mesh": {
@@ -45,7 +47,7 @@
     ]
   },
   "genesis": {
-    "model": "rigid",
+    "model": "fem",
     "mass_kg": 0.102,
     "density_kg_m3": 163.64565467810382,
     "environment_kwargs": {
@@ -58,6 +60,19 @@
       "friction": 0.917679883113857
     },
     "rigid_hand_friction": 0.917679883113857,
+    "fem_material": {
+      "E": 20135.85171627295,
+      "nu": 0.2,
+      "rho": 163.64565467810382,
+      "model": "linear_corotated",
+      "friction_mu": 1.0526704598398278
+    },
+    "hand_coup_friction": 0.8,
+    "fem_options": {
+      "use_implicit_solver": true,
+      "damping_alpha": 0.0,
+      "damping_beta": 0.01
+    },
     "identification": {
       "distribution": "uniform_volume",
       "center_of_mass_m": [
@@ -127,17 +142,60 @@
         }
       },
       "zones": [],
-      "damage_force_N": null,
+      "damage_force_N": [
+        10.0,
+        30.0
+      ],
       "static_friction": null,
       "table_friction": null,
-      "elastic_prior": null
+      "elastic_prior": null,
+      "damage_review": {
+        "name": "抽纸",
+        "range_N": [
+          10.0,
+          30.0
+        ],
+        "criterion": "抽取口撕开或整包严重折损",
+        "basis": "scenario",
+        "measured": false,
+        "source": "dataset_release/100/damage_priors.csv",
+        "reference_ids": [
+          "new_30",
+          "phone_coffee_box"
+        ],
+        "notes": "软包有预切抽取口且空隙随余量变化，夹开口附近取低端。厚度方向压缩不直接判坏。"
+      },
+      "press": {
+        "dataset": "1228_press_index",
+        "episode": 4,
+        "assumed_nu_range": [
+          0.08,
+          0.32
+        ],
+        "reference": "1219_press_index",
+        "law_fit": "linear_corotated",
+        "load_N": [
+          1.0,
+          4.0
+        ],
+        "test_mae_mm": 0.17249177351445485,
+        "fit_cycle_E_Pa": [
+          18684.006269105786,
+          21452.10946194427
+        ],
+        "calibrated_material": false,
+        "notes": "整包平放，按压抽取口附近。余量、空腔和测点会影响结果。",
+        "flags": [
+          "ν 使用假设区间中点，硬平面仅有一轮，等效 E 只适用于相似加载"
+        ]
+      }
     }
   },
   "notes": [
     "质量来自称重，尺寸含估计。密度按碰撞体积折算，质心和惯量来自假设的质量分布。",
     "食指滑动记录 1225_friction 第 17 条，组内可重复。静摩擦、桌面摩擦和损伤未标定。",
     "往返接触位置偏移超过 5 mm",
-    "暂用刚体。缺少相似按压数据，弹性未定。"
+    "等效 E 来自食指按压，ν 为假设区间中点。四面体请配用 proxy_genesis.json。整包平放，按压抽取口附近。余量、空腔和测点会影响结果。"
   ],
   "visual_sha256": "c6fedba6ec0daece1c12a528a710ea482eac8c9a8688c8a1ac846fc87cae6707"
 }

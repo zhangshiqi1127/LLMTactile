@@ -114,10 +114,19 @@ def previous():
             assets=paths,
             preview=rel(PHONE / i / "preview.jpg"),
             settings=paths["genesis"],
-            E_Pa=r["E_prior_Pa"],
-            nu_assumed=r["nu_prior"],
+            E_Pa=r["E_Pa"],
+            nu_assumed=r["nu_assumed"],
             **{k: r[k] for k in damage_priors.columns({})},
         )
+        if r["body_type"] == "soft":
+            # Pair density and settings with the mesh actually used in the inverse solve.
+            row.update(
+                settings=paths["proxy_genesis"],
+                density_kg_m3=r["proxy_density_kg_m3"],
+                E_method=r["E_method"],
+                nu_range=[r["nu_low"], r["nu_high"]],
+                E_test_mae_mm=r["E_test_mae_mm"],
+            )
         out.append(row)
     return out
 
@@ -204,6 +213,14 @@ def validate(data, gaps):
         for field in ["x_mm", "y_mm", "z_mm", "mass_g", "mu_used", "density_kg_m3"]:
             if not r[field] or not np.isfinite(r[field]) or r[field] <= 0:
                 raise ValueError([r["id"], field])
+        if not 0 < (r["damage_low_N"] or 0) < (r["damage_high_N"] or 0) < np.inf:
+            raise ValueError(r["id"] + " 缺少有效损伤情景")
+        if (
+            r["dataset"] == "phone_1225"
+            and r["body_type"] == "soft"
+            and r["model"] != "fem"
+        ):
+            raise ValueError(r["id"] + " 软体缺少 FEM 配置")
         if r["model"] == "fem" and not (
             r["E_Pa"] and r["E_Pa"] > 0 and 0 < r["nu_assumed"] < 0.5
         ):
@@ -247,6 +264,25 @@ def sheet(data):
 def archive(data):
     OUTPUT.mkdir(exist_ok=True)
     include = {p for p in HERE.iterdir() if p.is_file() and not p.name.startswith(".")}
+    include.update(
+        PHONE / p
+        for p in (
+            "sliding.json",
+            "friction.html",
+            "sections.png",
+            "manifest.json",
+            "sources.json",
+            "press.json",
+            "press.html",
+            "parameters.csv",
+            "index.html",
+            "README.md",
+        )
+    )
+    # 手机图册另含沿用旧编号的草莓。保留图册内相对链接。
+    for entry in read(PHONE / "manifest.json")["objects"]:
+        include.update(PHONE / file for file in entry["paths"].values())
+        include.add(PHONE / entry["name"] / "preview.jpg")
     # 旧批次的本地模型会留在 assets 下，只打包当前清单中的物体。
     for r in data:
         if r.get("new"):
@@ -281,7 +317,7 @@ def publish(pack=False):
     expected = {
         r["name"]: r["label"]
         for r in read(PHONE / "manifest.json")["objects"]
-        if r["body_type"] == "rigid" and r["name"] != "Strawberry"
+        if r["name"] != "Strawberry"
     }
     expected.update({k: spec[1] for k, spec in SELECT.items()})
     if {k: v["name"] for k, v in reviews.items()} != expected:

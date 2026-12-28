@@ -73,14 +73,21 @@
       "damage_low_N": 2,
       "damage_high_N": 10,
       "damage_criterion": null,
-      "damage_basis": "previous_specimen"
+      "damage_basis": "previous_specimen",
+      "E_Pa": null,
+      "nu_assumed": null,
+      "nu_low": null,
+      "nu_high": null,
+      "E_method": null,
+      "E_test_mae_mm": null,
+      "proxy_density_kg_m3": null
     },
     {
       "name": "bath_sponge",
       "label": "浴花",
       "version": "bath_sponge_v10",
       "body_type": "soft",
-      "model": "rigid",
+      "model": "fem",
       "mass_g": 19.8,
       "x_mm": 110.0,
       "y_mm": 103.0,
@@ -135,7 +142,10 @@
         "ply": "bath_sponge/bath_sponge_surface.ply",
         "physics": "bath_sponge/physics.json",
         "genesis": "bath_sponge/genesis.json",
-        "guide": "bath_sponge/reconstruction.json"
+        "guide": "bath_sponge/reconstruction.json",
+        "press_proxy": "bath_sponge/press_proxy.ply",
+        "candidate_tets": "bath_sponge/candidate_tets.npz",
+        "proxy_genesis": "bath_sponge/proxy_genesis.json"
       },
       "warnings": [
         "辅助拟合。形状和视角有人工提示，三轴尺寸受输入约束，每组三帧共用粗标注。网纱折叠和网眼疏密参照照片。白色挂绳按收拢垂放姿态沿表面回绕，长度及折层连接为近似。",
@@ -147,12 +157,19 @@
         "食指滑动记录 1225_friction 第 2 条，有限往返。静摩擦、桌面摩擦和损伤未标定。",
         "只有两组往返",
         "往返接触位置偏移超过 5 mm",
-        "暂用刚体。弹性参数仅供初始化。"
+        "等效 E 来自食指按压，ν 为假设区间中点。四面体请配用 proxy_genesis.json。等效体包含网纱空隙，仅代表整团压缩。深压采用可压缩 Neo-Hookean，转入共旋模型有偏差。"
       ],
-      "damage_low_N": null,
-      "damage_high_N": null,
-      "damage_criterion": null,
-      "damage_basis": null
+      "damage_low_N": 20.0,
+      "damage_high_N": 60.0,
+      "damage_criterion": "网纱撕裂或捆扎点脱开",
+      "damage_basis": "scenario",
+      "E_Pa": 5976.817628368593,
+      "nu_assumed": 0.18,
+      "nu_low": 0.06,
+      "nu_high": 0.3,
+      "E_method": "1228_press_index/2",
+      "E_test_mae_mm": 0.7419329658502234,
+      "proxy_density_kg_m3": 44.30063314777789
     },
     {
       "name": "big_cookie",
@@ -225,7 +242,14 @@
       "damage_low_N": 2.0,
       "damage_high_N": 12.0,
       "damage_criterion": "饼身首次明显断裂",
-      "damage_basis": "scenario"
+      "damage_basis": "scenario",
+      "E_Pa": null,
+      "nu_assumed": null,
+      "nu_low": null,
+      "nu_high": null,
+      "E_method": null,
+      "E_test_mae_mm": null,
+      "proxy_density_kg_m3": null
     },
     {
       "name": "blackboard_eraser",
@@ -302,7 +326,14 @@
       "damage_low_N": 15.0,
       "damage_high_N": 55.0,
       "damage_criterion": "底托开裂或脱胶",
-      "damage_basis": "scenario"
+      "damage_basis": "scenario",
+      "E_Pa": null,
+      "nu_assumed": null,
+      "nu_low": null,
+      "nu_high": null,
+      "E_method": null,
+      "E_test_mae_mm": null,
+      "proxy_density_kg_m3": null
     },
     {
       "name": "charger",
@@ -377,7 +408,14 @@
       "damage_low_N": 40.0,
       "damage_high_N": 120.0,
       "damage_criterion": "外壳破裂或接缝永久张开",
-      "damage_basis": "scenario"
+      "damage_basis": "scenario",
+      "E_Pa": null,
+      "nu_assumed": null,
+      "nu_low": null,
+      "nu_high": null,
+      "E_method": null,
+      "E_test_mae_mm": null,
+      "proxy_density_kg_m3": null
     },
     {
       "name": "clear_water_bottle_empty",
@@ -472,7 +510,14 @@
       "damage_low_N": 12.0,
       "damage_high_N": 35.0,
       "damage_criterion": "瓶壁留下永久折痕",
-      "damage_basis": "scenario"
+      "damage_basis": "scenario",
+      "E_Pa": null,
+      "nu_assumed": null,
+      "nu_low": null,
+      "nu_high": null,
+      "E_method": null,
+      "E_test_mae_mm": null,
+      "proxy_density_kg_m3": null
     },
     {
       "name": "clear_water_bottle_full",
@@ -567,7 +612,14 @@
       "damage_low_N": 18.0,
       "damage_high_N": 45.0,
       "damage_criterion": "瓶壁留下永久折痕",
-      "damage_basis": "scenario"
+      "damage_basis": "scenario",
+      "E_Pa": null,
+      "nu_assumed": null,
+      "nu_low": null,
+      "nu_high": null,
+      "E_method": null,
+      "E_test_mae_mm": null,
+      "proxy_density_kg_m3": null
     },
     {
       "name": "clear_water_bottle_half",
@@ -662,7 +714,14 @@
       "damage_low_N": 15.0,
       "damage_high_N": 40.0,
       "damage_criterion": "瓶壁留下永久折痕",
-      "damage_basis": "scenario"
+      "damage_basis": "scenario",
+      "E_Pa": null,
+      "nu_assumed": null,
+      "nu_low": null,
+      "nu_high": null,
+      "E_method": null,
+      "E_test_mae_mm": null,
+      "proxy_density_kg_m3": null
     },
     {
       "name": "clip",
@@ -739,7 +798,14 @@
       "damage_low_N": 12.0,
       "damage_high_N": 60.0,
       "damage_criterion": "夹臂开裂或弹簧座永久变形",
-      "damage_basis": "scenario"
+      "damage_basis": "scenario",
+      "E_Pa": null,
+      "nu_assumed": null,
+      "nu_low": null,
+      "nu_high": null,
+      "E_method": null,
+      "E_test_mae_mm": null,
+      "proxy_density_kg_m3": null
     },
     {
       "name": "coil",
@@ -815,7 +881,14 @@
       "damage_low_N": 30.0,
       "damage_high_N": 60.0,
       "damage_criterion": "芯管永久压扁或开裂",
-      "damage_basis": "scenario"
+      "damage_basis": "scenario",
+      "E_Pa": null,
+      "nu_assumed": null,
+      "nu_low": null,
+      "nu_high": null,
+      "E_method": null,
+      "E_test_mae_mm": null,
+      "proxy_density_kg_m3": null
     },
     {
       "name": "cold_medicine_box",
@@ -887,7 +960,14 @@
       "damage_low_N": 8.0,
       "damage_high_N": 30.0,
       "damage_criterion": "纸盒出现不可恢复折痕",
-      "damage_basis": "scenario"
+      "damage_basis": "scenario",
+      "E_Pa": null,
+      "nu_assumed": null,
+      "nu_low": null,
+      "nu_high": null,
+      "E_method": null,
+      "E_test_mae_mm": null,
+      "proxy_density_kg_m3": null
     },
     {
       "name": "cotton_swab_box",
@@ -960,7 +1040,14 @@
       "damage_low_N": 15.0,
       "damage_high_N": 40.0,
       "damage_criterion": "桶壁永久折白或盖缘破裂",
-      "damage_basis": "scenario"
+      "damage_basis": "scenario",
+      "E_Pa": null,
+      "nu_assumed": null,
+      "nu_low": null,
+      "nu_high": null,
+      "E_method": null,
+      "E_test_mae_mm": null,
+      "proxy_density_kg_m3": null
     },
     {
       "name": "earbud_case",
@@ -1032,7 +1119,14 @@
       "damage_low_N": 15.0,
       "damage_high_N": 50.0,
       "damage_criterion": "盒面永久压痕或角部塌陷",
-      "damage_basis": "scenario"
+      "damage_basis": "scenario",
+      "E_Pa": null,
+      "nu_assumed": null,
+      "nu_low": null,
+      "nu_high": null,
+      "E_method": null,
+      "E_test_mae_mm": null,
+      "proxy_density_kg_m3": null
     },
     {
       "name": "egg",
@@ -1108,7 +1202,14 @@
       "damage_low_N": 15.0,
       "damage_high_N": 40.0,
       "damage_criterion": "蛋壳出现首条裂纹",
-      "damage_basis": "scenario"
+      "damage_basis": "scenario",
+      "E_Pa": null,
+      "nu_assumed": null,
+      "nu_low": null,
+      "nu_high": null,
+      "E_method": null,
+      "E_test_mae_mm": null,
+      "proxy_density_kg_m3": null
     },
     {
       "name": "face_cream",
@@ -1183,7 +1284,14 @@
       "damage_low_N": 40.0,
       "damage_high_N": 120.0,
       "damage_criterion": "罐身或盖缘开裂",
-      "damage_basis": "scenario"
+      "damage_basis": "scenario",
+      "E_Pa": null,
+      "nu_assumed": null,
+      "nu_low": null,
+      "nu_high": null,
+      "E_method": null,
+      "E_test_mae_mm": null,
+      "proxy_density_kg_m3": null
     },
     {
       "name": "folding_umbrella",
@@ -1259,7 +1367,14 @@
       "damage_low_N": 30.0,
       "damage_high_N": 90.0,
       "damage_criterion": "伞骨弯折后不能复位或布面破损",
-      "damage_basis": "scenario"
+      "damage_basis": "scenario",
+      "E_Pa": null,
+      "nu_assumed": null,
+      "nu_low": null,
+      "nu_high": null,
+      "E_method": null,
+      "E_test_mae_mm": null,
+      "proxy_density_kg_m3": null
     },
     {
       "name": "glue_stick",
@@ -1333,14 +1448,21 @@
       "damage_low_N": 15.0,
       "damage_high_N": 40.0,
       "damage_criterion": "外筒永久压瘪或旋转机构卡死",
-      "damage_basis": "scenario"
+      "damage_basis": "scenario",
+      "E_Pa": null,
+      "nu_assumed": null,
+      "nu_low": null,
+      "nu_high": null,
+      "E_method": null,
+      "E_test_mae_mm": null,
+      "proxy_density_kg_m3": null
     },
     {
       "name": "jujube_cake",
       "label": "枣糕",
       "version": "jujube_cake_v6",
       "body_type": "soft",
-      "model": "rigid",
+      "model": "fem",
       "mass_g": 86,
       "x_mm": 85.0,
       "y_mm": 55.0,
@@ -1393,7 +1515,10 @@
         "ply": "jujube_cake/jujube_cake_surface.ply",
         "physics": "jujube_cake/physics.json",
         "genesis": "jujube_cake/genesis.json",
-        "guide": "jujube_cake/reconstruction.json"
+        "guide": "jujube_cake/reconstruction.json",
+        "press_proxy": "jujube_cake/press_proxy.ply",
+        "candidate_tets": "jujube_cake/candidate_tets.npz",
+        "proxy_genesis": "jujube_cake/proxy_genesis.json"
       },
       "warnings": [
         "辅助拟合。形状和视角有人工提示，三轴尺寸受输入约束，每组三帧共用粗标注。利用顶面明暗估计裂纹起伏，深色枣块和阴影可能影响估计。碎屑未单独建模。",
@@ -1405,19 +1530,26 @@
         "质量来自称重，尺寸含估计。密度按碰撞体积折算，质心和惯量来自假设的质量分布。",
         "食指滑动记录 1225_friction 第 26 条，有限往返。静摩擦、桌面摩擦和损伤未标定。",
         "只有两组往返",
-        "暂用刚体。弹性参数仅供初始化。"
+        "等效 E 来自食指按压，ν 为假设区间中点。四面体请配用 proxy_genesis.json。枣糕下方有包装垫层。首轮摆放有人手介入，保留起始空载零点，20 秒后才取加载曲线。"
       ],
-      "damage_low_N": null,
-      "damage_high_N": null,
-      "damage_criterion": null,
-      "damage_basis": null
+      "damage_low_N": 4.0,
+      "damage_high_N": 12.0,
+      "damage_criterion": "糕体明显压溃或残留深凹",
+      "damage_basis": "scenario",
+      "E_Pa": 629462.7058970836,
+      "nu_assumed": 0.25,
+      "nu_low": 0.15,
+      "nu_high": 0.35,
+      "E_method": "1228_press_index/5",
+      "E_test_mae_mm": 0.5637892477736764,
+      "proxy_density_kg_m3": 776.2525075266265
     },
     {
       "name": "mooncake_box",
       "label": "月饼托",
       "version": "mooncake_box_v6",
       "body_type": "soft",
-      "model": "rigid",
+      "model": "fem",
       "mass_g": 1.3,
       "x_mm": 53.0,
       "y_mm": 53.0,
@@ -1469,7 +1601,10 @@
         "ply": "mooncake_box/mooncake_box_surface.ply",
         "physics": "mooncake_box/physics.json",
         "genesis": "mooncake_box/genesis.json",
-        "guide": "mooncake_box/reconstruction.json"
+        "guide": "mooncake_box/reconstruction.json",
+        "press_proxy": "mooncake_box/press_proxy.ply",
+        "candidate_tets": "mooncake_box/candidate_tets.npz",
+        "proxy_genesis": "mooncake_box/proxy_genesis.json"
       },
       "warnings": [
         "辅助拟合。形状和视角有人工提示，三轴尺寸受输入约束，每组三帧共用粗标注。增加底部压出的方形凹圈，保留内外薄壁、卷边和纵向压纹。透光和壁厚近似，未模拟折射。",
@@ -1481,12 +1616,19 @@
         "不同往返的跨度较大",
         "往返接触位置偏移超过 5 mm",
         "局部匹配结果有差异",
-        "暂用刚体。弹性参数仅供初始化。"
+        "等效 E 来自食指按压，ν 为假设区间中点。四面体请配用 proxy_genesis.json。透明薄托，按倒扣、近底板中央受力近似。首轮约 3.8 N 后力回落，次轮明显变软，仅拟合低载段。方向和壁厚存在不确定性。"
       ],
-      "damage_low_N": null,
-      "damage_high_N": null,
-      "damage_criterion": null,
-      "damage_basis": null
+      "damage_low_N": 2.0,
+      "damage_high_N": 5.0,
+      "damage_criterion": "不可恢复的折痕或塌陷",
+      "damage_basis": "scenario",
+      "E_Pa": 3012797.93037179,
+      "nu_assumed": 0.36,
+      "nu_low": 0.3,
+      "nu_high": 0.42,
+      "E_method": "1228_press_index/1",
+      "E_test_mae_mm": 0.7406637822780298,
+      "proxy_density_kg_m3": 190.34445410021667
     },
     {
       "name": "mouse",
@@ -1562,7 +1704,14 @@
       "damage_low_N": 30.0,
       "damage_high_N": 90.0,
       "damage_criterion": "上壳开裂或按键卸载后不能复位",
-      "damage_basis": "scenario"
+      "damage_basis": "scenario",
+      "E_Pa": null,
+      "nu_assumed": null,
+      "nu_low": null,
+      "nu_high": null,
+      "E_method": null,
+      "E_test_mae_mm": null,
+      "proxy_density_kg_m3": null
     },
     {
       "name": "opaque_water_bottle",
@@ -1638,14 +1787,21 @@
       "damage_low_N": 18.0,
       "damage_high_N": 40.0,
       "damage_criterion": "瓶壁留下永久折痕",
-      "damage_basis": "scenario"
+      "damage_basis": "scenario",
+      "E_Pa": null,
+      "nu_assumed": null,
+      "nu_low": null,
+      "nu_high": null,
+      "E_method": null,
+      "E_test_mae_mm": null,
+      "proxy_density_kg_m3": null
     },
     {
       "name": "paper_towel",
       "label": "抽纸",
       "version": "paper_towel_v4",
       "body_type": "soft",
-      "model": "rigid",
+      "model": "fem",
       "mass_g": 102,
       "x_mm": 139.0,
       "y_mm": 91.0,
@@ -1698,7 +1854,10 @@
         "ply": "paper_towel/paper_towel_surface.ply",
         "physics": "paper_towel/physics.json",
         "genesis": "paper_towel/genesis.json",
-        "guide": "paper_towel/reconstruction.json"
+        "guide": "paper_towel/reconstruction.json",
+        "press_proxy": "paper_towel/press_proxy.ply",
+        "candidate_tets": "paper_towel/candidate_tets.npz",
+        "proxy_genesis": "paper_towel/proxy_genesis.json"
       },
       "warnings": [
         "辅助拟合。形状和视角有人工提示，三轴尺寸受输入约束，每组三帧共用粗标注。依据实拍补全两端绿色封口边框，保留纸层和薄膜收口，降低折痕幅度。",
@@ -1708,12 +1867,19 @@
         "质量来自称重，尺寸含估计。密度按碰撞体积折算，质心和惯量来自假设的质量分布。",
         "食指滑动记录 1225_friction 第 17 条，组内可重复。静摩擦、桌面摩擦和损伤未标定。",
         "往返接触位置偏移超过 5 mm",
-        "暂用刚体。缺少相似按压数据，弹性未定。"
+        "等效 E 来自食指按压，ν 为假设区间中点。四面体请配用 proxy_genesis.json。整包平放，按压抽取口附近。余量、空腔和测点会影响结果。"
       ],
-      "damage_low_N": null,
-      "damage_high_N": null,
-      "damage_criterion": null,
-      "damage_basis": null
+      "damage_low_N": 10.0,
+      "damage_high_N": 30.0,
+      "damage_criterion": "抽取口撕开或整包严重折损",
+      "damage_basis": "scenario",
+      "E_Pa": 20135.85171627295,
+      "nu_assumed": 0.2,
+      "nu_low": 0.08,
+      "nu_high": 0.32,
+      "E_method": "1228_press_index/4",
+      "E_test_mae_mm": 0.17249177351445485,
+      "proxy_density_kg_m3": 163.64565442769475
     },
     {
       "name": "power_bank",
@@ -1788,7 +1954,14 @@
       "damage_low_N": 40.0,
       "damage_high_N": 120.0,
       "damage_criterion": "外壳永久凹陷或接缝张开",
-      "damage_basis": "scenario"
+      "damage_basis": "scenario",
+      "E_Pa": null,
+      "nu_assumed": null,
+      "nu_low": null,
+      "nu_high": null,
+      "E_method": null,
+      "E_test_mae_mm": null,
+      "proxy_density_kg_m3": null
     },
     {
       "name": "screwdriver",
@@ -1869,7 +2042,14 @@
       "damage_low_N": 40.0,
       "damage_high_N": 120.0,
       "damage_criterion": "手柄开裂或与杆部松脱",
-      "damage_basis": "scenario"
+      "damage_basis": "scenario",
+      "E_Pa": null,
+      "nu_assumed": null,
+      "nu_low": null,
+      "nu_high": null,
+      "E_method": null,
+      "E_test_mae_mm": null,
+      "proxy_density_kg_m3": null
     },
     {
       "name": "small_cookie",
@@ -1941,7 +2121,14 @@
       "damage_low_N": 2.0,
       "damage_high_N": 12.0,
       "damage_criterion": "饼身首次明显断裂",
-      "damage_basis": "scenario"
+      "damage_basis": "scenario",
+      "E_Pa": null,
+      "nu_assumed": null,
+      "nu_low": null,
+      "nu_high": null,
+      "E_method": null,
+      "E_test_mae_mm": null,
+      "proxy_density_kg_m3": null
     },
     {
       "name": "soapbox",
@@ -2018,7 +2205,14 @@
       "damage_low_N": 15.0,
       "damage_high_N": 60.0,
       "damage_criterion": "盒盖永久变形或卡扣断裂",
-      "damage_basis": "scenario"
+      "damage_basis": "scenario",
+      "E_Pa": null,
+      "nu_assumed": null,
+      "nu_low": null,
+      "nu_high": null,
+      "E_method": null,
+      "E_test_mae_mm": null,
+      "proxy_density_kg_m3": null
     },
     {
       "name": "soapbox_empty",
@@ -2095,7 +2289,14 @@
       "damage_low_N": 15.0,
       "damage_high_N": 60.0,
       "damage_criterion": "盒盖永久变形或卡扣断裂",
-      "damage_basis": "scenario"
+      "damage_basis": "scenario",
+      "E_Pa": null,
+      "nu_assumed": null,
+      "nu_low": null,
+      "nu_high": null,
+      "E_method": null,
+      "E_test_mae_mm": null,
+      "proxy_density_kg_m3": null
     },
     {
       "name": "stapler",
@@ -2171,7 +2372,14 @@
       "damage_low_N": 40.0,
       "damage_high_N": 110.0,
       "damage_criterion": "塑料上盖开裂或金属滑道永久变形",
-      "damage_basis": "scenario"
+      "damage_basis": "scenario",
+      "E_Pa": null,
+      "nu_assumed": null,
+      "nu_low": null,
+      "nu_high": null,
+      "E_method": null,
+      "E_test_mae_mm": null,
+      "proxy_density_kg_m3": null
     },
     {
       "name": "sunflower_ornament",
@@ -2250,7 +2458,14 @@
       "damage_low_N": 12.0,
       "damage_high_N": 55.0,
       "damage_criterion": "花盆裂开或盆壁永久折白",
-      "damage_basis": "scenario"
+      "damage_basis": "scenario",
+      "E_Pa": null,
+      "nu_assumed": null,
+      "nu_low": null,
+      "nu_high": null,
+      "E_method": null,
+      "E_test_mae_mm": null,
+      "proxy_density_kg_m3": null
     },
     {
       "name": "thermos",
@@ -2325,14 +2540,21 @@
       "damage_low_N": 40.0,
       "damage_high_N": 120.0,
       "damage_criterion": "杯身金属外壁永久凹陷",
-      "damage_basis": "scenario"
+      "damage_basis": "scenario",
+      "E_Pa": null,
+      "nu_assumed": null,
+      "nu_low": null,
+      "nu_high": null,
+      "E_method": null,
+      "E_test_mae_mm": null,
+      "proxy_density_kg_m3": null
     },
     {
       "name": "tissue",
       "label": "便携纸巾",
       "version": "tissue_v8",
       "body_type": "soft",
-      "model": "rigid",
+      "model": "fem",
       "mass_g": 19.35,
       "x_mm": 74.0,
       "y_mm": 54.0,
@@ -2383,7 +2605,10 @@
         "ply": "tissue/tissue_surface.ply",
         "physics": "tissue/physics.json",
         "genesis": "tissue/genesis.json",
-        "guide": "tissue/reconstruction.json"
+        "guide": "tissue/reconstruction.json",
+        "press_proxy": "tissue/press_proxy.ply",
+        "candidate_tets": "tissue/candidate_tets.npz",
+        "proxy_genesis": "tissue/proxy_genesis.json"
       },
       "warnings": [
         "辅助拟合。形状和视角有人工提示，三轴尺寸受输入约束，每组三帧共用粗标注。根据老虎图案、商标和侧面条码校正正反面与端部方向。两端纸层与薄膜以闭合表面表示。",
@@ -2393,12 +2618,19 @@
         "质量来自称重，尺寸含估计。密度按碰撞体积折算，质心和惯量来自假设的质量分布。",
         "食指滑动记录 1225_friction 第 16 条，组内可重复。静摩擦、桌面摩擦和损伤未标定。",
         "往返接触位置偏移超过 5 mm",
-        "暂用刚体。缺少相似按压数据，弹性未定。"
+        "等效 E 来自食指按压，ν 为假设区间中点。四面体请配用 proxy_genesis.json。小包平放，纸层和包装合并，适用厚度方向。"
       ],
-      "damage_low_N": null,
-      "damage_high_N": null,
-      "damage_criterion": null,
-      "damage_basis": null
+      "damage_low_N": 12.0,
+      "damage_high_N": 30.0,
+      "damage_criterion": "外膜封口开裂或纸叠严重折损",
+      "damage_basis": "scenario",
+      "E_Pa": 71857.15266781955,
+      "nu_assumed": 0.2,
+      "nu_low": 0.08,
+      "nu_high": 0.32,
+      "E_method": "1228_press_index/3",
+      "E_test_mae_mm": 0.27217886677191955,
+      "proxy_density_kg_m3": 220.55601111442164
     },
     {
       "name": "trash_bag",
@@ -2474,7 +2706,14 @@
       "damage_low_N": 12.0,
       "damage_high_N": 35.0,
       "damage_criterion": "卷膜破裂或产生贯穿孔",
-      "damage_basis": "scenario"
+      "damage_basis": "scenario",
+      "E_Pa": null,
+      "nu_assumed": null,
+      "nu_low": null,
+      "nu_high": null,
+      "E_method": null,
+      "E_test_mae_mm": null,
+      "proxy_density_kg_m3": null
     },
     {
       "name": "vitamin_d_box",
@@ -2548,7 +2787,14 @@
       "damage_low_N": 12.0,
       "damage_high_N": 40.0,
       "damage_criterion": "瓶壁永久折白或盖缘裂开",
-      "damage_basis": "scenario"
+      "damage_basis": "scenario",
+      "E_Pa": null,
+      "nu_assumed": null,
+      "nu_low": null,
+      "nu_high": null,
+      "E_method": null,
+      "E_test_mae_mm": null,
+      "proxy_density_kg_m3": null
     },
     {
       "name": "wet_wipe",
@@ -2625,7 +2871,14 @@
       "damage_low_N": 12.0,
       "damage_high_N": 35.0,
       "damage_criterion": "封边开裂或包装漏液",
-      "damage_basis": "scenario"
+      "damage_basis": "scenario",
+      "E_Pa": null,
+      "nu_assumed": null,
+      "nu_low": null,
+      "nu_high": null,
+      "E_method": null,
+      "E_test_mae_mm": null,
+      "proxy_density_kg_m3": null
     }
   ],
   "object_count": 34,

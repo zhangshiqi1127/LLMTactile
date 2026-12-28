@@ -1,0 +1,163 @@
+{
+  "model": "fem",
+  "mass_kg": 0.0198,
+  "density_kg_m3": 44.30063314777789,
+  "environment_kwargs": {
+    "cube_mass_kg": 0.0198,
+    "cube_friction": 0.7625330932553098,
+    "robot_friction": 0.7625330932553098
+  },
+  "rigid_material": {
+    "rho": 44.30063314777789,
+    "friction": 0.7625330932553098
+  },
+  "rigid_hand_friction": 0.7625330932553098,
+  "fem_material": {
+    "E": 5976.817628368593,
+    "nu": 0.18,
+    "rho": 44.30063314777789,
+    "model": "linear_corotated",
+    "friction_mu": 0.7268208978868888
+  },
+  "hand_coup_friction": 0.8,
+  "fem_options": {
+    "use_implicit_solver": true,
+    "damping_alpha": 0.0,
+    "damping_beta": 0.01
+  },
+  "identification": {
+    "distribution": "uniform_volume",
+    "center_of_mass_m": [
+      0.002473983743153975,
+      0.000368696767456129,
+      -0.0007818007168500521
+    ],
+    "inertia_at_com_kg_m2": [
+      [
+        1.637208820748513e-05,
+        -6.629353855638655e-08,
+        -2.1318722081523503e-07
+      ],
+      [
+        -6.629353855638655e-08,
+        1.781960624607702e-05,
+        -5.178940609791953e-07
+      ],
+      [
+        -2.1318722081523503e-07,
+        -5.178940609791953e-07,
+        2.0781356040240404e-05
+      ]
+    ],
+    "liquid": null,
+    "density_split": null,
+    "contact_index": {
+      "family": "弹性多孔材料",
+      "kind": "index_sliding",
+      "source": "sliding.json",
+      "dataset": "1225_friction",
+      "episode": 2,
+      "recorded_as": "bath_sponge",
+      "zone": null,
+      "mu": 0.7625330932553098,
+      "method": "opposing",
+      "quality": "limited",
+      "groups": 2,
+      "observed_range": [
+        0.6221033881866224,
+        0.9029627983239974
+      ],
+      "notes": [
+        "只有两组往返",
+        "往返接触位置偏移超过 5 mm"
+      ],
+      "loo_relative": 0.38125473948247623,
+      "loo_deg": 18.122323082845874,
+      "prior_loo_deg": 19.103714261245287,
+      "calibrated": false,
+      "measured_on_this_specimen": true,
+      "prior": {
+        "family": "弹性多孔材料",
+        "source": "dataset_release/52/simulation.csv",
+        "donors": {
+          "new_25": 0.9556226378,
+          "phone_squeeze_toy": 0.9502416852
+        },
+        "donor_methods": {
+          "new_25": "paired_candidate",
+          "phone_squeeze_toy": "paired_candidate"
+        },
+        "mu": 0.9529321614999999,
+        "range_of_donors": [
+          0.9502416852,
+          0.9556226378
+        ],
+        "measured_on_this_specimen": false,
+        "kind": "surface_analogy"
+      }
+    },
+    "zones": [],
+    "damage_force_N": [
+      20.0,
+      60.0
+    ],
+    "static_friction": null,
+    "table_friction": null,
+    "elastic_prior": {
+      "donor": "new_25",
+      "E_Pa": 13646.77388,
+      "nu": 0.22,
+      "kind": "analogy_only"
+    },
+    "damage_review": {
+      "name": "浴花",
+      "range_N": [
+        20.0,
+        60.0
+      ],
+      "criterion": "网纱撕裂或捆扎点脱开",
+      "basis": "scenario",
+      "measured": false,
+      "source": "dataset_release/100/damage_priors.csv",
+      "reference_ids": [
+        "new_25",
+        "new_28"
+      ],
+      "notes": "按宽指腹夹住网团估计，网纱比泡棉更易局部勾破。可恢复压缩与卸载滞后不算损伤，未做撕裂试验。"
+    },
+    "press": {
+      "dataset": "1228_press_index",
+      "episode": 2,
+      "assumed_nu_range": [
+        0.06,
+        0.3
+      ],
+      "reference": "1219_press_index",
+      "law_fit": "compressible_neo_hookean",
+      "load_N": [
+        1.0,
+        3.0
+      ],
+      "test_mae_mm": 0.7419329658502234,
+      "fit_cycle_E_Pa": [
+        6591.283692782036,
+        5675.054078361572
+      ],
+      "calibrated_material": false,
+      "notes": "等效体包含网纱空隙，仅代表整团压缩。深压采用可压缩 Neo-Hookean，转入共旋模型有偏差。",
+      "flags": [
+        "ν 使用假设区间中点，硬平面仅有一轮，等效 E 只适用于相似加载",
+        "部分轮次未完整记录卸载至 1 N，不能判断恢复程度",
+        "多孔包络使用可压缩 Neo-Hookean 大变形拟合，转入共旋模型为近似"
+      ]
+    }
+  },
+  "mesh": {
+    "press_proxy": "press_proxy.ply",
+    "candidate_tets": "candidate_tets.npz",
+    "sha256": {
+      "press_proxy.ply": "4cbe4fb3cc8c42e9ab4110f3b5eb7b148832741c46c78703d118e475de1ef4b4",
+      "candidate_tets.npz": "167091ae1b2a561c5081479822e824e4d4b5bbb98acb1b6ab2c61dc82c0a90dc"
+    }
+  }
+}

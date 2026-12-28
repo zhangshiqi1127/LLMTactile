@@ -183,13 +183,15 @@ def template(
     *,
     corotated=False,
     valid_prefix=False,
+    prepared=False,
+    mesh_out=None,
 ):
     """Constrain mean transverse translation and mean rotation, allow vertical motion."""
     import tetgen
 
     if not (0 <= nu < 0.5 and radius_mm > 0 and penalty > 0):
         raise ValueError("接触参数无效")
-    m, _ = proxy(mesh)
+    m = mesh if prepared else proxy(mesh)[0]
     if not m.is_volume or m.body_count != 1 or len(m.faces) > 5200:
         raise ValueError("需要单个封闭可简化物体")
     v, t, *_ = tetgen.TetGen(
@@ -197,6 +199,8 @@ def template(
     ).tetrahedralize(switches="pq1.3/7YQa" + format(m.volume / 500, ".14f"))
     if len(v) > 6000:
         raise ValueError("有限元网格过大")
+    if mesh_out is not None:
+        mesh_out.update(vertices_m=v.copy(), tetrahedra=t.copy())
     v = np.array(v, dtype=float) * 1000
     t = np.asarray(t, np.int32)
     dist, ids = cKDTree(v).query(m.vertices * 1000)

@@ -8,6 +8,8 @@
 
 [单指按压与材料参数](../../docs/phone_press.md)支持分步、连续下压和跨记录共享参考。用 `./identify_physics press 数据集名 --objects 物体名` 提取响应，原有清单遵循项目分类，新物体按 object.json 的 body_type 决定是否估计等效 E。
 
+[12 月 28 日五件软体](../../dataset_release/phone_1225/README.md#食指按压) 使用同速硬平面校正。运行 `./identify_physics press 1228_press_index` 查看第三轮行程预测及敏感性。
+
 ## 食指往返辨识与同表面变体
 
 `./identify_physics friction 1225_friction` 在输出目录额外写入 `sliding.json`。[本批汇总](../../dataset_release/phone_1225/README.md)包含资产字段、有效组数、未改善的记录及复核方法。
