@@ -96,9 +96,9 @@ def estimate(src, spec, groups, ref, record, dataset):
                 "region": region,
                 "axis": axis,
                 "range_normalized": [start, end],
-                "index_sliding": prop
-                if prop.get("zone") == region
-                else contact(family, groups, ref),
+                "index_sliding": (
+                    prop if prop.get("zone") == region else contact(family, groups, ref)
+                ),
                 "damage_force_N": None,
             }
         )
@@ -135,7 +135,7 @@ def estimate(src, spec, groups, ref, record, dataset):
     if prop.get("episode"):
         src_label = "共用外壳记录" if prop["kind"] == "index_shared" else "食指滑动记录"
         notes.append(
-            f"{src_label} {dataset} 第 {prop['episode']} 条，{sliding.STATUS[prop['quality']]}。静摩擦、桌面摩擦和损伤未标定。"
+            f"{src_label} {prop['dataset']} 第 {prop['episode']} 条，{sliding.STATUS[prop['quality']]}。静摩擦、桌面摩擦和损伤未标定。"
         )
         notes.extend(prop["notes"])
     else:
@@ -242,18 +242,20 @@ def build(source):
             },
             "mass_model": i["distribution"],
             "water_g": water.get("net_mass_g"),
-            "level_mm": round(water["height_from_base_mm"], 2)
-            if water.get("height_from_base_mm")
-            else None,
+            "level_mm": (
+                round(water["height_from_base_mm"], 2)
+                if water.get("height_from_base_mm")
+                else None
+            ),
             **sliding.columns(i["contact_index"]),
             "E_prior_Pa": elastic.get("E_Pa"),
             "nu_prior": elastic.get("nu"),
             "E_source": elastic.get("donor"),
             "frames": result["holdout_count"],
             "silhouette_iou": round(result["fitted"]["iou"], 5),
-            "texture_ncc": None
-            if result["tinted"]
-            else result["fitted"]["texture_ncc"],
+            "texture_ncc": (
+                None if result["tinted"] else result["fitted"]["texture_ncc"]
+            ),
             "uv_unobserved": result["fill"],
             "fixed_shape": read(src / "reconstruction.json").get("fixed_shape", False),
             "notes": result["notes"],
@@ -351,7 +353,9 @@ def page(dest, items, local, compare=False):
         paths = r["paths"]
         link = f"{name}/viewer.html" if local else f"{name}/preview.jpg"
         extra = f'<a href="{name}/{name}.obj">OBJ</a>' if local else ""
-        if compare:
+        if local and (dest / name / "compare.html").is_file():
+            extra += f'<a href="{name}/compare.html">实拍对照</a>'
+        elif compare:
             extra += f'<a href="compare.html#{name}">新旧对照</a>'
         quality = r["silhouette_iou"]
         weak = ' class="weak"' if quality < 0.85 else ""
@@ -365,19 +369,21 @@ def page(dest, items, local, compare=False):
             damage = f"损伤力{origin} {r['damage_low_N']:g}–{r['damage_high_N']:g} N"
         if r.get("E_Pa"):
             damage += f'<br><a href="press.html#{name}">E {r["E_Pa"] / 1000:.3g} kPa　ν {r["nu_assumed"]:.2f} · 按压对照</a>'
-        cards.append(f"""<article id="{name}" data-soft="{int(r["body_type"] == "soft")}" data-weak="{int(quality < 0.85)}">
+        cards.append(
+            f"""<article id="{name}" data-soft="{int(r["body_type"] == "soft")}" data-weak="{int(quality < 0.85)}">
         <a class="shot" href="{link}"><img width="960" height="640" loading="lazy" src="{name}/preview.jpg" alt="{r["label"]}六视图"></a>
         <section><div class="id">{j:02d}　/　{name}</div><h2>{r["label"]} <b>{r["mass_g"]:g} g</b></h2>
         <div>{r["x_mm"]:g} × {r["y_mm"]:g} × {r["z_mm"]:g} mm{water}</div>
         <div class="score"><span{weak}>轮廓 IoU {quality:.1%}</span>　<a href="friction.html#{name}">μ {r["mu_used"]:.3f} · {status}</a></div>
         <div class="score">{damage}　{html.escape(r.get("damage_criterion") or "")}</div>
         <nav><a href="{link}">{"旋转与对照" if local else "六视图"}</a><a href="{paths["glb"]}">GLB</a>{extra}<a href="{paths["ply"]}">PLY</a><a href="{paths["physics"]}">参数</a></nav>
-        <details><summary>建模说明</summary>{html.escape(r["notes"])}<p>{html.escape(" ".join(r["warnings"][1:]))}</p></details></section></article>""")
+        <details><summary>建模说明</summary>{html.escape(r["notes"])}<p>{html.escape(" ".join(r["warnings"][1:]))}</p></details></section></article>"""
+        )
     template = (HERE / "template.html").read_text()
     if compare:
         template = template.replace(
             '<nav><a href="sections.png">',
-            '<nav><a href="compare.html#bath_sponge/p1">实拍与新旧外观</a><a href="sections.png">',
+            '<nav><a href="compare.html#folding_umbrella/p1">实拍与新旧外观</a><a href="sections.png">',
         )
     (dest / "index.html").write_text(
         template.replace("__CARDS__", "".join(cards)).replace(
@@ -413,6 +419,8 @@ def portable(source, target, previous=None):
         for p in (src / "asset").iterdir():
             if p.suffix in (".png", ".mtl", ".obj"):
                 shutil.copyfile(p, out / p.name)
+        if (src / "compare.html").is_file():
+            shutil.copyfile(src / "compare.html", out / "compare.html")
         for rel in (
             "viewer.html",
             "comparison.jpg",
@@ -621,7 +629,21 @@ if __name__ == "__main__":
         "--previous", type=Path, help="上一版目录，仅为本地离线包生成同视角对照"
     )
     ap.add_argument("--press", type=Path, help="导入审核后的完整批次按压报告")
+    ap.add_argument(
+        "--friction",
+        type=Path,
+        nargs="+",
+        help="原批次和补录批次的摩擦输出目录，与 --source 同用",
+    )
     args = ap.parse_args()
+    if args.friction:
+        if not args.source:
+            ap.error("--friction 需要 --source 以同步资产配置")
+        evidence = sliding.combine(
+            [read(base / "sliding.json") for base in args.friction],
+            read(HERE / "sources.json")["items"],
+        )
+        save(HERE / "sliding.json", evidence)
     if args.press:
         indentation.import_report(args.press)
         refresh_damage(damage_priors.load())

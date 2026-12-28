@@ -2,6 +2,8 @@
 
 [图册](index.html) · [新增物体与手等比例对照](size_check.webp) · [参数表](simulation.csv) · [文件路径](manifest.json) · [作者和许可](credits.html)
 
+12 月 28 日用 [透明软杯](../phone_1225/index.html#soft_cup) 替换浴花。原有的薄塑料杯 `new_13` 仍保留。两只杯子的尺寸、质量和抗侧压能力不同。
+
 原 [52 件](../52/README.md) 加上 [12 月 25 日实物批次](../phone_1225/manifest.json) 的 33 件，再补充 15 件仿真资产。草莓在两份旧清单中是同一次更新，只保留编号 012_strawberry。60 件手机来源、40 件仿真来源。原有训练、测试划分保持不变。总表含 69 件刚体和 31 件 FEM 软体，100 件都已填写质量、密度、摩擦及损伤情景。软体另有等效 E 和假设 ν。参数齐备不代表已通过整手抓取验证。
 
 仓库的 `docs_progress/index.html#dataset-100` 展示全部 100 件与 XHand 的等比例对照，卡片和参数表同步筛选。点「本批新增」查看新增的 33 件实物和 15 件仿真资产。已备齐本地模型时，运行 `.venv/bin/python dataset_release/100/build.py --index-only` 同步进度页、图册与参数。沿用前 52 件的 1100 像素/米正交比例，薄件选择更容易看清大面的视角，透明件的显示是近似效果。
@@ -57,7 +59,7 @@ outputs/.venv-restore/bin/python dataset_release/100/restore.py
 
 [五件实物的按压对照](../phone_1225/press.html) · [实测行程、模型和敏感性](../phone_1225/press.json) · [方法与局限](../phone_1225/README.md#食指按压)
 
-`1228_press_index` 每件前两轮拟合，第三轮检查。月饼托和枣糕的分轮 E 差异超过两倍，建议用分轮值检查仿真对刚度的敏感性。浴花将网团简化为等效连续体。ν 为假设范围中点，损伤力为单接触区域估计，均未独立测量。
+`1228_press_index` 每件前两轮拟合，第三轮检查。月饼托和枣糕的分轮 E 差异超过两倍，建议用分轮值检查仿真对刚度的敏感性。[透明软杯](../phone_1225/press.html#soft_cup) 另用 `1228_press_index_1` 第 1、3 轮侧压拟合，第 4 轮行程误差 2.60 mm。其 10.45 MPa 为当前薄壳网格的等效初值。ν 为假设范围中点，损伤力为单接触区域估计，均未独立测量。
 
 五件均用总表 `settings` 指向的 `proxy_genesis.json` 配合该目录的 `candidate_tets.npz` 和 `press_proxy.ply`。总表密度对应力学网格，保留实测质量。完整表面密度另见 `physics.json`。原有训练和测试清单未更改。
 

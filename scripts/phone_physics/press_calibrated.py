@@ -92,9 +92,36 @@ def travel(c, loads):
     return d - d[0], float(d[0])
 
 
+def paired_shell(mesh, setup):
+    """外壁和折返的内壁共用对角线，避免薄壁在变径处交叉。"""
+    n, step = setup["ring_samples"], setup["ring_stride"]
+    rows = np.asarray(setup["outer_rows"], dtype=int)
+    count, rem = divmod(len(mesh.vertices) - 2, n)
+    if (rem or step < 1 or n % step or n // step < 12 or rows.size < 3
+            or rows[0] < 0 or rows[-1] >= count // 2 or np.any(np.diff(rows) <= 0)):
+        raise ValueError("内外壁配对采样无效")
+    col = (np.arange(0, n, step) + setup.get("ring_phase", 0)) % n
+    rings = np.r_[rows, count - 1 - rows[::-1]]
+    ids = (rings[:, None] * n + col).ravel()
+    k, p = len(col), len(ids)
+    i = np.arange(p - k)
+    j = i + 1 - k * ((i + 1) % k == 0)
+    inner = i >= k * len(rows)
+    t1, t2 = np.c_[i, j, j + k], np.c_[i, j + k, i + k]
+    t1[inner] = np.c_[i, j, i + k][inner]
+    t2[inner] = np.c_[j, j + k, i + k][inner]
+    a = np.arange(k)
+    b = (a + 1) % k
+    faces = np.vstack((t1, t2, np.c_[a * 0 + p, b, a],
+                       np.c_[a * 0 + p + 1, a + p - k, b + p - k]))
+    return trimesh.Trimesh(mesh.vertices[np.r_[ids, -2, -1]], faces, process=False)
+
+
 def simulation_mesh(mesh, setup):
     """保持米制和局部坐标。规则薄壁保留两侧曲面，疏松多层才显式取包络。"""
-    if "ring_stride" in setup:
+    if "outer_rows" in setup:
+        m = paired_shell(mesh, setup)
+    elif "ring_stride" in setup:
         step, n = setup["ring_stride"], setup["ring_samples"]
         v = mesh.vertices
         if step < 1 or n % step or (len(v) - 2) % n:
@@ -144,15 +171,24 @@ def estimate(curve, loads, train, hand):
     }
 
 
+def load_window(setup, table):
+    """低载下用已接触段的割线柔顺性，避免将空程漂移视为指腹形变。"""
+    low, high = setup.get("load_min_N", 1.0), setup.get("load_max_N", 4.0)
+    if low == 1.0 and 1.5 <= high <= 4.0:
+        loads = np.linspace(1.0, high, 1 + round(4 * (high - 1)))
+        return loads, travel(table, loads)[0]
+    if not (0.4 <= low < 1.0 and low + 0.5 <= high <= 3.0):
+        raise ValueError("按压载荷窗无效")
+    dx, _ = travel(table, np.linspace(1.0, 3.0, 9))
+    loads = np.linspace(low, high, 1 + round(8 * (high - low)))
+    return loads, (loads - low) * (dx[-1] / 2)
+
+
 def identify(r, table):
     if not same_protocol(r, table):
         raise ValueError("硬平面参考与手指、速度、步长或姿态不匹配")
     setup = r["setup"]
-    high = setup.get("load_max_N", 4.0)
-    if not 1.5 <= high <= 4.0:
-        raise ValueError("参考仅用于 1–4 N")
-    loads = np.linspace(1.0, high, 1 + round(4 * (high - 1)))
-    hand, _ = travel(table, loads)
+    loads, hand = load_window(setup, table)
     measurements = []
     for c in r["cycles"]:
         if "excluded" in c:
@@ -166,7 +202,7 @@ def identify(r, table):
             {
                 "cycle": c["cycle"],
                 "role": c["role"],
-                "at_1N_mm": origin,
+                ("at_1N_mm" if loads[0] == 1 else "at_preload_mm"): origin,
                 "relative_mm": dx.tolist(),
                 "recovery": c["recovery"],
             }
@@ -186,12 +222,15 @@ def identify(r, table):
     pose = transform(setup)
     m.apply_transform(pose)
     porous = setup.get("porous_envelope", False)
+    cap = setup.get("depth_limit_mm", 34 if porous else 12)
+    if not 1 <= cap <= 34:
+        raise ValueError("压入深度上限无效")
     depths = np.r_[
         0.15,
         0.3,
         0.5,
         0.75,
-        np.arange(1.0, min(34 if porous else 12, 600 * m.extents[2]) + 0.01, 0.5),
+        np.arange(1.0, min(cap, 600 * m.extents[2]) + 0.01, 0.5),
     ]
     nu = r["nu_assumed"]
     lo, hi = r["nu_range"]
@@ -225,6 +264,8 @@ def identify(r, table):
             row.update(single_E_Pa=one["E_Pa"], at_limit=one["at_limit"])
     sensitivity = []
     flags = ["ν 使用假设区间中点，硬平面仅有一轮，等效 E 只适用于相似加载"]
+    if loads[0] < 1:
+        flags.append("低载校正按硬桌面 1–3 N 已接触段的平均柔顺性外推，低力段受零漂和速度影响")
     for value in (lo, hi):
         try:
             alt = estimate(solve(value)["curve"], loads, train, hand)
@@ -274,7 +315,7 @@ def identify(r, table):
         "repeat_test_mae_mm": test_mae(train.mean(0), test),
         "E_repeat_ratio": max(singles) / min(singles),
         "E_status": "boundary" if fit["at_limit"] else "conditional",
-        "E_load_range_N": [1.0, high],
+        "E_load_range_N": loads[[0, -1]].tolist(),
     }
     r["summary"].update(stats)
     r["model"] = dict(

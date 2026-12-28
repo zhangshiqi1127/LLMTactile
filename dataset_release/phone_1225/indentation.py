@@ -60,21 +60,40 @@ def import_report(folder):
     config = result["settings"]
     spec = read(HERE / "sources.json")["items"]
     soft = {k for k in spec if read(HERE / k / "object.json")["body_type"] == "soft"}
-    if (
-        result["rejected"]
-        or len(result["results"]) != len(soft)
-        or {r["name"] for r in result["results"]} != soft
-    ):
-        raise ValueError("按压结果必须完整覆盖本批软体")
-    data = {
-        "dataset": result["dataset"],
-        "plane": result["shared_reference"]["dataset"],
-        "plane_sha256": result["shared_reference"]["sha256"],
-        "config": config,
-        "hashes": result["hashes"],
-        "objects": {},
+    data = read(HERE / "press.json")
+    ds = result["dataset"]
+    expected = {
+        k for k in soft if spec[k].get("press_record", [data["dataset"]])[0] == ds
     }
-    for r in result["results"]:
+    active = [r for r in result["results"] if r["name"] in soft]
+    if (
+        not expected
+        or config["dataset"] != ds
+        or result["rejected"]
+        or len(active) != len(expected)
+        or {r["name"] for r in active} != expected
+        or result["shared_reference"]["dataset"] != data["plane"]
+        or result["shared_reference"]["sha256"] != data["plane_sha256"]
+    ):
+        raise ValueError("按压结果未覆盖相应批次或硬平面参考不一致")
+    # 仅更新同来源的软体。保留不同批次同编号记录的原始出处。
+    data["objects"] = {k: v for k, v in data["objects"].items() if k in soft}
+    group = (
+        data
+        if ds == data["dataset"]
+        else data.setdefault("additional", {}).setdefault(ds, {})
+    )
+    group.update(config=config, hashes=result["hashes"])
+    for source in [data, *data.get("additional", {}).values()]:
+        for entry in source["config"]["episodes"]:
+            if entry["name"] not in soft:
+                source["hashes"].pop(
+                    f"phone_captures/{entry['name']}/object.json", None
+                )
+        source["config"]["episodes"] = [
+            c for c in source["config"]["episodes"] if c["name"] in soft
+        ]
+    for r in active:
         name = r["name"]
         s = r["summary"]
         fit = r["indentation"]
@@ -83,6 +102,7 @@ def import_report(folder):
         origin = next(c for c in result["inputs"] if c["episode"] == ep)
         if (
             row["name"] != name
+            or spec[name].get("press_record", [data["dataset"], ep]) != [ds, ep]
             or s["E_status"] != "conditional"
             or fit["at_limit"]
             or s["E_fit_cycles"] < 2
@@ -94,6 +114,7 @@ def import_report(folder):
             raise ValueError(name + " 缺少完整重复、留出核验或匹配的实物网格")
         model = r["model"]
         item = {
+            **({"dataset": ds} if ds != data["dataset"] else {}),
             "episode": ep,
             "notes": row["notes"],
             "nu": r["nu_assumed"],
@@ -119,7 +140,9 @@ def import_report(folder):
         }
         validate(folder / name, item)
         data["objects"][name] = item
-    for name in soft:
+    if set(data["objects"]) != soft:
+        raise ValueError("其他批次按压结果不全")
+    for name in expected:
         for fn in FILES.values():
             shutil.copyfile(folder / name / fn, HERE / name / fn)
     (HERE / "press.json").write_text(
@@ -152,11 +175,14 @@ def apply(folder, phys, row, report):
     chosen = phys["selected"]
     chosen.update(model="fem", E_Pa=E, nu=nu)
     mass = chosen["mass_kg"]
-    shell = "ring_stride" in next(
-        x for x in report["config"]["episodes"] if x["name"] == name
-    ).get("setup", {})
+    dataset = item.get("dataset", report["dataset"])
+    group = report if dataset == report["dataset"] else report["additional"][dataset]
+    entry = next(x for x in group["config"]["episodes"] if x["name"] == name)
+    if group["config"]["dataset"] != dataset or entry["episode"] != item["episode"]:
+        raise ValueError(name + " 按压来源与记录不一致")
+    shell = "ring_stride" in entry.get("setup", {})
     ident["press"] = {
-        "dataset": report["dataset"],
+        "dataset": dataset,
         "episode": item["episode"],
         "assumed_nu_range": [low, high],
         "reference": report["plane"],
@@ -194,7 +220,7 @@ def apply(folder, phys, row, report):
         nu_assumed=nu,
         nu_low=low,
         nu_high=high,
-        E_method=report["dataset"] + "/" + str(item["episode"]),
+        E_method=dataset + "/" + str(item["episode"]),
         E_test_mae_mm=s["E_test_mae_mm"],
         proxy_density_kg_m3=proxy["density_kg_m3"],
     )
@@ -214,6 +240,7 @@ def page(base, entries, report):
     content = json.dumps(
         {
             "press": report["objects"],
+            "dataset": report["dataset"],
             "labels": {r["name"]: r["label"] for r in entries},
         },
         ensure_ascii=False,

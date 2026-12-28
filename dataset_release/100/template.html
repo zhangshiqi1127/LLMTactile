@@ -79,7 +79,7 @@ function detail(i){
  })
  const lines=[r.id+'　·　'+metric(r)+'　·　'+Math.round(r.density_kg_m3)+' kg/m³',phys(r)]
  lines.push(damage(r)+(r.damage_criterion?'　·　'+r.damage_criterion:''))
- if(r.E_method)lines.push('食指按压 '+r.E_method+'，ν 取假设范围 '+r.nu_range.join('–')+' 的中点。第三轮行程误差 '+r.E_test_mae_mm.toFixed(2)+' mm。密度对应按压代理网格。')
+ if(r.E_method)lines.push('食指按压 '+r.E_method+'，ν 取假设范围 '+r.nu_range.join('–')+' 的中点。留出轮行程误差 '+r.E_test_mae_mm.toFixed(2)+' mm。密度对应按压代理网格。')
  if(r.damage_note)lines.push(r.damage_note+' 仅供单接触区域的仿真估计，未经实物标定。')
  if(r.damage_low_N==null)lines.push('实物标注为软体，暂按刚体仿真，待补按压和损伤标定。')
  if(r.new){

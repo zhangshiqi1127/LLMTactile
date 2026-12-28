@@ -157,3 +157,36 @@ def test_reject_duplicate_contact_unknown_alias_and_altered_fit():
     row["fit"]["mu"] += 0.1
     with pytest.raises(ValueError, match="数值"):
         sliding.assignments(evidence, specs)
+
+
+def test_supplement_has_independent_dataset_and_episode():
+    evidence, specs = published()
+    index = sliding.assignments(evidence, specs)
+    cup = index["soft_cup"]
+    assert (cup["dataset"], cup["episode"]) == ("1228_friction", 1)
+    assert index["mooncake_box"]["episode"] == cup["episode"]
+    assert "bath_sponge" not in index
+    cup["dataset"] = evidence["dataset"]
+    with pytest.raises(ValueError):
+        sliding.assignments(evidence, specs)
+
+
+def test_rebuild_friction_supplement_requires_matching_record():
+    evidence, specs = published()
+    base = copy.deepcopy(evidence)
+    slot = specs["soft_cup"]["friction_slot"]
+    cup = base["results"][slot - 1]
+    ds = cup.pop("dataset")
+    extra = {
+        "dataset": ds,
+        "hashes": base.pop("additional_hashes")[ds],
+        "finger": "index",
+        "calibrated": False,
+        "results": [cup],
+    }
+    base["results"][slot - 1] = {"name": "bath_sponge", "episode": slot}
+    assert sliding.combine([base, extra], specs) == evidence
+    assert base["results"][slot - 1]["name"] == "bath_sponge"
+    cup["name"] = "new_13"
+    with pytest.raises(ValueError, match="补录编号"):
+        sliding.combine([base, extra], specs)

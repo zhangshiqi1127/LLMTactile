@@ -151,7 +151,7 @@ def register(cycle, preload):
     return x - a, f, float(a)
 
 
-def learn(train):
+def learn(train, *, preload_N=None):
     """Adapt to small/large travel and weak loads using fit cycles alone."""
     peak = min(8.0, min(c["xy"][-1][1] for c in train))
     preload = min(2.0, peak * 0.25)
@@ -159,7 +159,13 @@ def learn(train):
     preload = max(preload, 0.15, 3 * noise)
     # After a long repositioning the retained branch may already be loaded.
     preload = max(preload, max(c["xy"][0][1] + c["zero_std_N"] for c in train))
-    if peak < 0.6 or preload > peak * 0.5:
+    if preload_N is not None:
+        # A short low-load stroke can still inform the empirical curve. Keep
+        # the noise check and require an observed rise above the preload.
+        if preload_N < preload or peak - preload_N < max(0.3, 2 * noise):
+            raise ValueError("指定预载与实测信噪比不符")
+        preload = preload_N
+    elif peak < 0.6 or preload > peak * 0.5:
         raise ValueError("可用载荷相对零点波动太小")
     branches = [register(c, preload) for c in train]
     span = min(float(crossing(y, x, peak)[0]) for x, y, _ in branches)
@@ -259,7 +265,7 @@ def score(response, cycle):
     }
 
 
-def fit_group(cycles):
+def fit_group(cycles, *, preload_N=None):
     """Reserve the last *scheduled* loading even when unusable. No silent re-split."""
     for i, c in enumerate(cycles):
         c["role"] = "test" if len(cycles) > 1 and i == len(cycles) - 1 else "fit"
@@ -279,7 +285,7 @@ def fit_group(cycles):
         if gap > 5.0:
             c["excluded"] = "起始指姿差超过 5°"
     train = [c for c in train if "excluded" not in c]
-    return learn(train), len(train)
+    return learn(train, preload_N=preload_N), len(train)
 
 
 def asset(result, hashes):
@@ -332,7 +338,7 @@ def asset(result, hashes):
 def analyze(group, hashes):
     result = {**group, "issues": []}
     cycles = result["cycles"]
-    response, n = fit_group(cycles)
+    response, n = fit_group(cycles, preload_N=group.get("setup", {}).get("load_min_N"))
     rule = policy(group["name"])
     summary = {
         **rule,
@@ -353,7 +359,7 @@ def analyze(group, hashes):
     }
     result.update(summary=summary, response=response)
     if response["peak_N"] < 1.0:
-        result["issues"].append("低载荷，曲线仅作诊断")
+        result["issues"].append("低载荷，共同行程曲线仅作诊断。模量另按完整覆盖指定载荷窗的轮次拟合")
     if any(c.get("continuous") for c in cycles) and not all(
         c.get("continuous") for c in cycles
     ):

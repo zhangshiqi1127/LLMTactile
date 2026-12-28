@@ -5,11 +5,11 @@ from pathlib import Path
 
 import numpy as np
 import trimesh
-from PIL import Image, ImageDraw, ImageFont
+from PIL import Image, ImageDraw, ImageFont, ImageFilter
 
 HERE = Path(__file__).resolve().parent
 CASES = [
-    ("bath_sponge", "浴花", 2, -9, "横切网纱与挂绳。下方两个小圆是挂绳的截面。"),
+    ("soft_cup", "透明软杯", 1, 0, "保留开口、底板与卷边。细线加粗便于查看。"),
     ("folding_umbrella", "折叠伞", 0, -119, "从伞布末端横切。回折布层沿伞轴卷绕。"),
     ("folding_umbrella", "折叠伞", 1, 0, "沿长轴纵切。可见收紧带和布层的回折位置。"),
     (
@@ -79,18 +79,27 @@ def render(previous, current, font):
         for k, (key, folder, color) in enumerate(
             [("上一版", previous, "#909b9c"), ("本轮", current, "#006c60")]
         ):
-            mesh = trimesh.load(folder / name / (name + "_surface.ply"), process=False)
+            path = folder / name / (name + "_surface.ply")
+            if name == "soft_cup":
+                key = ("外观截面", "力学截面")[k]
+                path = current / name / ("soft_cup_surface.ply", "press_proxy.ply")[k]
+            mesh = trimesh.load(path, process=False)
             if not mesh.is_volume:
                 raise ValueError(name + " 网格未闭合")
             if not k:
                 first = mesh.extents
-            np.testing.assert_allclose(mesh.extents, first, atol=1e-6)
+            if name == "soft_cup":
+                np.testing.assert_allclose(mesh.extents, first, atol=0.001)
+            else:
+                np.testing.assert_allclose(mesh.extents, first, atol=1e-6)
             u = x + 31 + (0 if wide else k * 385)
             v = y + 105 + (k * 198 if wide else 0)
             label(u + 4, v, key, 23, color)
             mask = cut(mesh, axis, offset, w * 3, h * 3).resize(
                 (w, h), Image.Resampling.LANCZOS
             )
+            if name == "soft_cup":
+                mask = mask.filter(ImageFilter.MaxFilter(3))
             sheet.paste(color, (u, v + 16, u + w, v + 16 + h), mask)
         label(x + 32, y + 520, desc, 23)
     label(

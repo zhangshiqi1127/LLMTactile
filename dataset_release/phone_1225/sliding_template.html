@@ -40,7 +40,7 @@ function showItem(){
  const r=items.find(o=>o.name===name),f=r.fit;
  get('h2').textContent=r.label+'　μ '+fmt(r.mu_used)+'　·　'+labels(r);
  get('img').src=r.name+'/preview.jpg'; get('#model').href='index.html#'+r.name;
- get('#details').textContent=f&&f.mu!=null?('第 '+r.episode+' 条'+(r.mu_region?' · '+r.mu_region:'')+(share(r)?' · 共用 '+items.find(a=>a.name===r.origin).label+' 的表面记录':'')+'　'+(f.method==='projected'?'局部投影':'整趟往返')+' '+f.groups+' 组　'+values(r).map(fmt).join(' / ')):f?'未得到可用的滑动值，保留类比初值。':'沿用旧样品的记录，本批未再测量。';
+ get('#details').textContent=f&&f.mu!=null?(r.mu_sources+(r.mu_region?' · '+r.mu_region:'')+(share(r)?' · 共用 '+items.find(a=>a.name===r.origin).label+' 的表面记录':'')+'　'+(f.method==='projected'?'局部投影':'整趟往返')+' '+f.groups+' 组　'+values(r).map(fmt).join(' / ')):f?'未得到可用的滑动值，保留类比初值。':'沿用旧样品的记录，本批未再测量。';
  get('#notes').textContent=[r.mu_notes,f?.matched&&f.method==='opposing'?'局部配对对照值 '+fmt(f.matched.mu)+'（'+f.matched.groups+' 组）':'',worse(r)?'本次留出误差未优于原值':''].filter(Boolean).join('；');
  for(const tr of document.querySelectorAll('tbody tr'))tr.classList.toggle('active',tr.dataset.name===r.name);
 }
@@ -49,7 +49,7 @@ function render(){
  for(const r of rows){
   if(!(r.name+' '+r.label+' '+r.label.replace(/水瓶/g,'瓶').replace(/包装盒/g,'盒')).toLowerCase().includes(query)||mode==='shared'&&!share(r)||mode==='review'&&['repeat','previous'].includes(r.mu_quality)||mode==='worse'&&!worse(r))continue;
   const tr=add(body,'tr','');tr.dataset.name=r.name;tr.onclick=()=>{location.hash=r.name;get('.focus').scrollIntoView({block:'nearest'})};
-  add(tr,'td',r.episode??'—');add(add(tr,'td',''),'a',r.label).href='#'+r.name;
+  add(tr,'td',r.episode?r.mu_sources.replace('_friction',''):'—');add(add(tr,'td',''),'a',r.label).href='#'+r.name;
   add(tr,'td',labels(r),['repeat','previous'].includes(r.mu_quality)?'':'warn');add(tr,'td',fmt(r.mu_index_prior));add(tr,'td',fmt(r.mu_used),'v');add(tr,'td',r.mu_groups??'—');
   const rail=add(add(tr,'td',''),'span','','rail'); for(const v of values(r)){const pt=add(rail,'i','');pt.title=fmt(v);pt.style.left=Math.max(0,v/hi*100)+'%'}
   add(rail,'b','').style.left=r.mu_used/hi*100+'%';

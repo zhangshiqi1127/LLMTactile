@@ -71,6 +71,8 @@ def triptychs(work, previous, current, name, side=560):
 def write_comparison(source, previous, target, rows):
     entries = []
     for r in rows:
+        if not (previous / r["name"] / "info.json").exists():
+            continue
         keys = triptychs(source / r["version"] / "work", previous, target, r["name"])
         views = read(target / r["name"] / "reconstruction.json")["views"]
         primary = next((f"p{v['photo']}" for v in views if "photo" in v), keys[0])

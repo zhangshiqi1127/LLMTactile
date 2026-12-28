@@ -1,0 +1,222 @@
+{
+  "model": "fem",
+  "mass_kg": 0.00136,
+  "density_kg_m3": 919.6593663537437,
+  "environment_kwargs": {
+    "cube_mass_kg": 0.00136,
+    "cube_friction": 0.5683518846373528,
+    "robot_friction": 0.5683518846373528
+  },
+  "rigid_material": {
+    "rho": 919.6593663537437,
+    "friction": 0.5683518846373528
+  },
+  "rigid_hand_friction": 0.5683518846373528,
+  "fem_material": {
+    "E": 10446480.654270204,
+    "nu": 0.4,
+    "rho": 919.6593663537437,
+    "model": "linear_corotated",
+    "friction_mu": 0.40377983096353837
+  },
+  "hand_coup_friction": 0.8,
+  "fem_options": {
+    "use_implicit_solver": true,
+    "damping_alpha": 0.0,
+    "damping_beta": 0.0,
+    "pcg_threshold": 1e-11,
+    "n_pcg_iterations": 1200
+  },
+  "sim_options": {
+    "dt": 0.0001
+  },
+  "fem_mesh_options": {
+    "quality": false,
+    "nobisect": false
+  },
+  "identification": {
+    "distribution": "uniform_volume",
+    "center_of_mass_m": [
+      -7.970825493756486e-18,
+      1.1187123500009102e-17,
+      0.00018525931108834086
+    ],
+    "inertia_at_com_kg_m2": [
+      [
+        1.3021332632228743e-06,
+        -1.212720285061178e-37,
+        -7.491102551849171e-23
+      ],
+      [
+        -1.212720285061178e-37,
+        1.3021332632228724e-06,
+        -3.775435734422758e-22
+      ],
+      [
+        -7.491102551849171e-23,
+        -3.775435734422758e-22,
+        8.58864980333726e-07
+      ]
+    ],
+    "liquid": null,
+    "density_split": null,
+    "contact_index": {
+      "family": "薄塑料",
+      "kind": "index_sliding",
+      "source": "sliding.json",
+      "dataset": "1228_friction",
+      "episode": 1,
+      "recorded_as": "soft_cup",
+      "zone": "透明杯壁",
+      "mu": 0.5683518846373528,
+      "method": "opposing",
+      "quality": "repeat",
+      "groups": 6,
+      "observed_range": [
+        0.484101976856968,
+        0.6136594420848696
+      ],
+      "notes": [
+        "往返接触位置偏移超过 5 mm",
+        "按视频推断接触区域，仅适用于透明杯壁"
+      ],
+      "loo_relative": 0.0971227369895275,
+      "loo_deg": 7.779271961130917,
+      "prior_loo_deg": 9.063178478658521,
+      "calibrated": false,
+      "measured_on_this_specimen": true,
+      "prior": {
+        "family": "薄塑料",
+        "source": "dataset_release/52/simulation.csv",
+        "donors": {
+          "new_13": 0.6915528033
+        },
+        "donor_methods": {
+          "new_13": "paired_candidate"
+        },
+        "mu": 0.6915528033,
+        "range_of_donors": [
+          0.6915528033,
+          0.6915528033
+        ],
+        "measured_on_this_specimen": false,
+        "kind": "surface_analogy"
+      }
+    },
+    "zones": [
+      {
+        "region": "透明杯壁",
+        "axis": "z",
+        "range_normalized": [
+          -1,
+          1
+        ],
+        "index_sliding": {
+          "family": "薄塑料",
+          "kind": "index_sliding",
+          "source": "sliding.json",
+          "dataset": "1228_friction",
+          "episode": 1,
+          "recorded_as": "soft_cup",
+          "zone": "透明杯壁",
+          "mu": 0.5683518846373528,
+          "method": "opposing",
+          "quality": "repeat",
+          "groups": 6,
+          "observed_range": [
+            0.484101976856968,
+            0.6136594420848696
+          ],
+          "notes": [
+            "往返接触位置偏移超过 5 mm",
+            "按视频推断接触区域，仅适用于透明杯壁"
+          ],
+          "loo_relative": 0.0971227369895275,
+          "loo_deg": 7.779271961130917,
+          "prior_loo_deg": 9.063178478658521,
+          "calibrated": false,
+          "measured_on_this_specimen": true,
+          "prior": {
+            "family": "薄塑料",
+            "source": "dataset_release/52/simulation.csv",
+            "donors": {
+              "new_13": 0.6915528033
+            },
+            "donor_methods": {
+              "new_13": "paired_candidate"
+            },
+            "mu": 0.6915528033,
+            "range_of_donors": [
+              0.6915528033,
+              0.6915528033
+            ],
+            "measured_on_this_specimen": false,
+            "kind": "surface_analogy"
+          }
+        },
+        "damage_force_N": null
+      }
+    ],
+    "damage_force_N": [
+      1.0,
+      3.0
+    ],
+    "static_friction": null,
+    "table_friction": null,
+    "elastic_prior": {
+      "donor": "new_13",
+      "E_Pa": 117768731.1,
+      "nu": 0.36,
+      "kind": "analogy_only"
+    },
+    "damage_review": {
+      "name": "透明软杯",
+      "range_N": [
+        1.0,
+        3.0
+      ],
+      "criterion": "杯壁不可恢复折痕或局部撕裂",
+      "basis": "scenario",
+      "measured": false,
+      "source": "dataset_release/100/damage_priors.csv",
+      "reference_ids": [
+        "new_13",
+        "phone_cupcake_liner"
+      ],
+      "notes": "参考薄塑料杯及薄托。横放侧压约 2 N 时杯壁已大幅内陷，但没有标注卸载后是否留痕。按轻薄杯壁取较低情景，瞬时屈曲不算损伤。"
+    },
+    "press": {
+      "dataset": "1228_press_index_1",
+      "episode": 1,
+      "assumed_nu_range": [
+        0.35,
+        0.45
+      ],
+      "reference": "1219_press_index",
+      "law_fit": "linear_corotated",
+      "load_N": [
+        0.5,
+        1.25
+      ],
+      "test_mae_mm": 2.5985630179634462,
+      "fit_cycle_E_Pa": [
+        11788810.979806283,
+        9693263.179761047
+      ],
+      "calibrated_material": false,
+      "notes": "透明软杯横放，按杯口和底圈支撑、食指侧压杯身中部近似。第 2 轮未达到 1.25 N，仅参加低载响应统计。第 1、3 轮拟合，第 4 轮留出。E 只配套本次薄壳离散网格，不能视为塑料本征模量。",
+      "flags": [
+        "ν 使用假设区间中点，硬平面仅有一轮，等效 E 只适用于相似加载",
+        "低载校正按硬桌面 1–3 N 已接触段的平均柔顺性外推，低力段受零漂和速度影响"
+      ]
+    }
+  },
+  "mesh": {
+    "press_proxy": "press_proxy.ply",
+    "candidate_tets": "candidate_tets.npz",
+    "sha256": {
+      "press_proxy.ply": "c829392b1b9847feea0150de784b2c62b1de232d835b4611063b562c69f08bda",
+      "candidate_tets.npz": "8a6a0231c8931b5b0f4aff9bf2a9cd5ac482dc531eab17bad7f5a71531f2140d"
+    }
+  }
+}

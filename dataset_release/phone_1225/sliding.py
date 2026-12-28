@@ -68,18 +68,63 @@ def verify_fit(row):
         raise ValueError("滑动数值与组记录不符")
 
 
+def combine(reports, specs):
+    """用补录数据替换指定旧条目，保留每批原始编号与采集文件哈希。"""
+    base, *extra = reports
+    sources = {r["dataset"]: r for r in reports}
+    if len(sources) != len(reports) or any(
+        r["finger"] != "index" or r["calibrated"] is not False for r in reports
+    ):
+        raise ValueError("摩擦数据集重复或测量协议不符")
+    out = dict(base, results=list(base["results"]))
+    out["additional_hashes"] = {r["dataset"]: r["hashes"] for r in extra}
+    used = set()
+    for name, spec in specs.items():
+        if "friction_record" not in spec:
+            continue
+        ds, ep = spec["friction_record"]
+        slot = spec["friction_slot"]
+        if (
+            ds not in sources
+            or ds == base["dataset"]
+            or not 1 <= slot <= len(out["results"])
+            or slot in used
+        ):
+            raise ValueError("缺少补录批次或替换位置无效")
+        matches = [r for r in sources[ds]["results"] if r["episode"] == ep]
+        if len(matches) != 1 or matches[0]["name"] != name:
+            raise ValueError("补录编号与物体不符")
+        out["results"][slot - 1] = dict(matches[0], dataset=ds)
+        used.add(slot)
+    assignments(out, specs)
+    return out
+
+
 def assignments(evidence, specs):
     if evidence["finger"] != "index" or evidence["calibrated"] is not False:
         raise ValueError("需要未经绝对标定的食指滑动记录")
     by_name = {}
+    seen = set()
     for num, r in enumerate(evidence["results"], 1):
+        dataset = r.get("dataset", evidence["dataset"])
+        source = (dataset, r["episode"])
+        expected = specs.get(r["name"], {}).get(
+            "friction_record", [evidence["dataset"], num]
+        )
+        if dataset != evidence["dataset"] and not evidence.get(
+            "additional_hashes", {}
+        ).get(dataset):
+            raise ValueError("缺少补录摩擦数据的来源")
         if (
-            r["episode"] != num
+            source != tuple(expected)
+            or specs.get(r["name"], {}).get("friction_slot", num) != num
+            or source in seen
             or r["failed_reads"]
             or not r["samples"]
             or not r["frames"]
         ):
             raise ValueError("条目缺失或触觉不完整")
+        seen.add(source)
         verify_fit(r)
         for name in [r["name"], *r.get("shared_with", [])]:
             if name in by_name or name not in specs or specs[name].get("previous"):
@@ -119,7 +164,7 @@ def contact_fit(prior, row, name, dataset):
         "family": prior["family"],
         "kind": "index_shared" if name != row["name"] else "index_sliding",
         "source": "sliding.json",
-        "dataset": dataset,
+        "dataset": row.get("dataset", dataset),
         "episode": row["episode"],
         "recorded_as": row["name"],
         "zone": row.get("zone"),
@@ -145,9 +190,7 @@ def columns(prop):
     origin = (
         f"{prop['dataset']}/{evidence}"
         if evidence
-        else "previous_specimen"
-        if prev
-        else " ".join(prior["donors"])
+        else "previous_specimen" if prev else " ".join(prior["donors"])
     )
     return {
         "mu_index_prior": prior["mu"],

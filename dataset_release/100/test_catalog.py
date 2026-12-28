@@ -332,6 +332,29 @@ def test_bundle(r):
         )
 
 
+def test_soft_cup_supplement():
+    by_id = {r["id"]: r for r in DATA}
+    assert "bath_sponge" not in by_id and "new_13" in by_id
+    cup = by_id["soft_cup"]
+    assert cup["mass_g"] == pytest.approx(1.36)
+    ident = json.loads((ROOT / cup["settings"]).read_text())["identification"]
+    contact, press = ident["contact_index"], ident["press"]
+    assert (contact["dataset"], contact["episode"]) == ("1228_friction", 1)
+    assert contact["measured_on_this_specimen"] and contact["mu"] == cup["mu_used"]
+    assert (press["dataset"], press["episode"]) == ("1228_press_index_1", 1)
+    assert press["load_N"] == [0.5, 1.25]
+    report = json.loads((HERE.parent / "phone_1225/press.json").read_text())
+    curves = report["objects"]["soft_cup"]["fit"]["cycle_travel"]
+    assert [(c["cycle"], c["role"]) for c in curves] == [
+        (1, "fit"), (3, "fit"), (4, "test")
+    ]
+    # 杯口至杯底之间的中心应为空腔，不能用实心包络替代。
+    with np.load(ROOT / cup["assets"]["candidate_tets"]) as data:
+        t = data["vertices_m"][data["tetrahedra"]]
+        wall = t[t[:, :, 2].max(axis=1) > -0.025]
+        assert len(wall) and np.linalg.norm(wall[:, :, :2].mean(axis=1), axis=1).min() > 0.015
+
+
 def test_calibrated_press_release():
     from dataset_release.phone_1225.indentation import validate
 
