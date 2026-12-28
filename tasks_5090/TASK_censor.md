@@ -8,13 +8,14 @@
 
 ## 当前任务
 
-### censor-U（待 5090 启动，用户已同意）
+### censor-V（待 5090 启动，用户已同意）
 
-**只在 RTX 5090 原仓库运行。** 检验 S 的五个模型对同一物体的预测分歧，能否帮助决定指尖力上限。只跑 U，复用 T 归档。O02、S 的先验和风险惩罚、K 的防滑系数和原网格、SOCP 分力器、10% 控制余量与真实判损条件不变。不开滑移收紧、不重试、不问 Astra、不训练。
+**只在原 RTX 5090 上运行。** 只改 T 的防滑需求力估计。复用 T 的 S 先验、固定 20% 分位、10% 控制余量、K 的网格与损伤区间、O02 抓姿和 SOCP。不开滑移收紧，不用 U 的动态分位，不问大模型，不训练网络，不重新采集。
 
-1. 只读取本机自行训练的 `outputs/risk_mvp/censor_S/translator.pt`。缺失或无法复现 S 时停下，不下载、替换或重训。按 S 的相同编码前向计算每个成员的损伤阈值中位数。分歧为五个对数中位数的标准差，和单个物体的预测分布宽度分开记录。
-2. 用 33 件训练物体的分歧作为参照。分歧排名 p 为严格小于该分歧的比例加上相等比例的一半。每件物体的分位数固定为 0.30 − 0.20 × p。中间位置为 T 的 20%，分歧越大越保守，上限取 min(25 N, 0.9 × S 对应分位数的力)。不使用留出物体结果或真实阈值定力。caps.csv 记录每件的五个预测、分歧、分位数和两版上限。
-3. 按 T 的原摆放和种子配对。每件 24 次，先留出 19 件（6300，456 次），再训练 33 件（5300，792 次），合计 1248 次。软体按刚体仿真，按持续力判损。
+1. 用 K 归档的 33 件训练物体八档力记录，按原种子 2 和观测重建抓姿。只用低一档在提升或保持时失去接触、下一档首次拿住的 397 个摆放。核对各档抓姿相同。O02 仍按原规则选姿，取选中姿态的静态力平衡解 g（最大单指法向力除以物重），不使用排序惩罚项作力值。
+2. 对两指和三指分别取“首次拿住的拇指目标力 ÷ (g × 清单质量 × 9.81)”的 70% 分位，沿用 K 的分位数和物体等权规则。忽略无解样本。某手型不足 3 件可用训练物体，或当前抓姿无解时沿用 T。若两种手型均无法校准，停止并报告，不重跑 T。
+3. V 的需求力为校准系数 × g × 清单质量 × 9.81，限制在 T 需求力的 0.5 至 2 倍间，最低 0.25 N。起始力和分力器下限均按 T 的原上限截断。实际运行只读观测、预测接触和原质量，不用隐藏阈值或真实摩擦定力。
+4. 只跑 V，复用 T 全部 1,248 个摆放。先评留出 19 件（种子 6300，456 次），再评训练 33 件（种子 5300，792 次）。每件 24 次，软体按刚体仿真，按持续力判损，只抓一次。
 
 #### 1. 同步和检查
 
@@ -27,9 +28,9 @@ git ls-files --error-unmatch configs/v1/objaverse_assets >/dev/null 2>&1 || [ -f
 set -o pipefail
 unset FRONTEND_HOLDOUT FRONTEND_HOLD_K
 PY=.venv/bin/python
-U=outputs/risk_mvp/censor_U
-mkdir -p "$U"
-git rev-parse HEAD | tee -a "$U/revision.txt"
+V=outputs/risk_mvp/censor_V
+mkdir -p "$V"
+git rev-parse HEAD | tee -a "$V/revision.txt"
 nvidia-smi --query-gpu=index,name,memory.free --format=csv
 ```
 
@@ -38,29 +39,29 @@ nvidia-smi --query-gpu=index,name,memory.free --format=csv
 ```bash
 export CUDA_VISIBLE_DEVICES=0
 "$PY" -c 'from risk_mvp.frontend.censor_p import require_5090; print(require_5090())'
-"$PY" -m pytest -q risk_mvp/tests/test_censor_t.py risk_mvp/tests/test_censor_u.py | tee "$U/tests.log"
+"$PY" -m pytest -q risk_mvp/tests/test_censor_t.py risk_mvp/tests/test_censor_v.py | tee "$V/tests.log"
 ```
 
 #### 2. 运行
 
 ```bash
-"$PY" -u -m risk_mvp.frontend.censor_u run 2>&1 | tee -a "$U/terminal.log"
+"$PY" -u -m risk_mvp.frontend.censor_v run 2>&1 | tee -a "$V/terminal.log"
 ```
 
-日志在 `$U/eval/O02_need_alloc_d52_{test,train}/run.log`。每批逐回合核对 K 的摆放、摩擦、质量、抓姿、判损阈值、防滑需求和预留 10% 后的上限。配对通过才写 done.txt。临时中断后同一命令续跑，跳过已完成批次；不根据成绩重跑。出错保留日志，不调参，不报不完整的总成绩。仅重做汇总可用 `"$PY" -m risk_mvp.frontend.censor_u report`。
+日志在 `$V/eval/O02_need_alloc_d52_{test,train}/run.log`。逐回合核对 T 的摆放、摩擦、质量、抓姿、判损阈值、原上限和新需求力。配对通过才写 done.txt。临时中断后同一命令续跑，跳过已完成批次；不根据成绩重跑。出错保留日志，不调参，不报不完整的总成绩。仅重做汇总可用 `"$PY" -m risk_mvp.frontend.censor_v report`。
 
 #### 3. 汇报和上传
 
-以 T 为主要对照，查看 T_vs_U.csv 和 summary.txt 末尾，报告留出、训练、全部的成功、压坏、掉落和未抓到。列出新增和失去的成功、避免和新增的损伤。另看不含玉米和小食品盒的其余 17 件。metrics.csv 里的增减相对 K。
+以 T 为主要对照。查看 scale.json 和 calibration.json，列出两指、三指可用校准物体数、摆放数、系数。查看 T_vs_V.csv 和 summary.txt 末尾，报告留出、训练、全部的首次无损拿住、压坏、掉落、没抓到和增减次数。另报去掉玉米和小食品盒后的 17 件留出物体。
 
-分开报告训练和留出两个划分中，分歧较大（分位数低于 20%）和其余物体两组。比较 T 原来的上限超过仿真阈值的比例（cap_above_threshold 除以 n）和压坏率，检验分歧是否真能提示风险。再检查 U 是否改善，列出玉米、小食品盒、茄子、纸杯蛋糕、饼干纸盒和退化最大的物体。只在汇总时用真实阈值分析，不根据结果改参数。记录求解警告和失败次数。
+forces.csv 逐次列出新旧需求力、实际下限和结果。重点报告下限升高、降低、未变各多少次，以及各组的成功与压坏变化。fallback 是未变组的子集。确认新规则是否真正改变了目标力。列出茄子、梨、纸杯蛋糕、饼干纸盒、小食品盒、玉米的变化。metrics.csv 的新增和减少列相对 K。记录求解警告和失败次数。
 
-按实际状态修改下面的说明，失败也记录，不上传模型权重、个人信息或凭证。
+按实际情况改写下面状态及说明，失败也记录。检查日志不含个人信息和凭证。只替换 V 专用目录。
 
 ```bash
-echo "$(date -u '+%F %H:%M') | 5090 | censor-U | 完成 | tmp-censor-U-results/censor_U | 1248 回合配对通过" >> tasks_5090/STATUS.md
+echo "$(date -u '+%F %H:%M') | 5090 | censor-V | 完成 | tmp-censor-V-results/censor_V | 1248 回合配对通过" >> tasks_5090/STATUS.md
 git add tasks_5090/STATUS.md
-DEST=tmp-censor-U-results bash risk_mvp/share.sh "$U"
+DEST=tmp-censor-V-results bash risk_mvp/share.sh "$V"
 ```
 
 ## 暂停的任务（不要执行）
@@ -215,6 +216,68 @@ DEST=tmp-censor-results bash risk_mvp/share.sh outputs/risk_mvp/censor_B outputs
 ---
 
 ## 已完成任务（记录，不要再执行）
+
+### censor-U（已完成）
+
+结果在 `tmp-censor-U-results/censor_U`。留出无损拿住 265/456、压坏 31/456，全部无损拿住 758/1248、压坏 70/1248。下一轮用 T 作为对照。
+
+<details><summary>U 历史任务，不要执行</summary>
+
+**只在 RTX 5090 原仓库运行。** 检验 S 的五个模型对同一物体的预测分歧，能否帮助决定指尖力上限。只跑 U，复用 T 归档。O02、S 的先验和风险惩罚、K 的防滑系数和原网格、SOCP 分力器、10% 控制余量与真实判损条件不变。不开滑移收紧、不重试、不问 Astra、不训练。
+
+1. 只读取本机自行训练的 `outputs/risk_mvp/censor_S/translator.pt`。缺失或无法复现 S 时停下，不下载、替换或重训。按 S 的相同编码前向计算每个成员的损伤阈值中位数。分歧为五个对数中位数的标准差，和单个物体的预测分布宽度分开记录。
+2. 用 33 件训练物体的分歧作为参照。分歧排名 p 为严格小于该分歧的比例加上相等比例的一半。每件物体的分位数固定为 0.30 − 0.20 × p。中间位置为 T 的 20%，分歧越大越保守，上限取 min(25 N, 0.9 × S 对应分位数的力)。不使用留出物体结果或真实阈值定力。caps.csv 记录每件的五个预测、分歧、分位数和两版上限。
+3. 按 T 的原摆放和种子配对。每件 24 次，先留出 19 件（6300，456 次），再训练 33 件（5300，792 次），合计 1248 次。软体按刚体仿真，按持续力判损。
+
+#### 1. 同步和检查
+
+在 5090 原仓库同一个 bash 会话执行。先确认 GPU 空闲。保留旧网格、输出和本机已有修改。同步冲突、设备不符、测试失败、缺资产或哈希不符时停止依赖步骤，按第 3 步记录，不改代码或换设备。
+
+```bash
+cd ~/Documents/ChatGPT/Shiqi/tactile-genesis
+git pull --no-rebase --no-edit github main
+git ls-files --error-unmatch configs/v1/objaverse_assets >/dev/null 2>&1 || [ -f configs/v1/objaverse_assets/bread_braid/textured.obj ] || { git checkout f3f3b696ed^ -- configs/v1/objaverse_assets && git reset -q -- configs/v1/objaverse_assets; }
+set -o pipefail
+unset FRONTEND_HOLDOUT FRONTEND_HOLD_K
+PY=.venv/bin/python
+U=outputs/risk_mvp/censor_U
+mkdir -p "$U"
+git rev-parse HEAD | tee -a "$U/revision.txt"
+nvidia-smi --query-gpu=index,name,memory.free --format=csv
+```
+
+按实际编号指定唯一一张 RTX 5090，下面以 0 为例。
+
+```bash
+export CUDA_VISIBLE_DEVICES=0
+"$PY" -c 'from risk_mvp.frontend.censor_p import require_5090; print(require_5090())'
+"$PY" -m pytest -q risk_mvp/tests/test_censor_t.py risk_mvp/tests/test_censor_u.py | tee "$U/tests.log"
+```
+
+#### 2. 运行
+
+```bash
+"$PY" -u -m risk_mvp.frontend.censor_u run 2>&1 | tee -a "$U/terminal.log"
+```
+
+日志在 `$U/eval/O02_need_alloc_d52_{test,train}/run.log`。每批逐回合核对 K 的摆放、摩擦、质量、抓姿、判损阈值、防滑需求和预留 10% 后的上限。配对通过才写 done.txt。临时中断后同一命令续跑，跳过已完成批次；不根据成绩重跑。出错保留日志，不调参，不报不完整的总成绩。仅重做汇总可用 `"$PY" -m risk_mvp.frontend.censor_u report`。
+
+#### 3. 汇报和上传
+
+以 T 为主要对照，查看 T_vs_U.csv 和 summary.txt 末尾，报告留出、训练、全部的成功、压坏、掉落和未抓到。列出新增和失去的成功、避免和新增的损伤。另看不含玉米和小食品盒的其余 17 件。metrics.csv 里的增减相对 K。
+
+分开报告训练和留出两个划分中，分歧较大（分位数低于 20%）和其余物体两组。比较 T 原来的上限超过仿真阈值的比例（cap_above_threshold 除以 n）和压坏率，检验分歧是否真能提示风险。再检查 U 是否改善，列出玉米、小食品盒、茄子、纸杯蛋糕、饼干纸盒和退化最大的物体。只在汇总时用真实阈值分析，不根据结果改参数。记录求解警告和失败次数。
+
+按实际状态修改下面的说明，失败也记录，不上传模型权重、个人信息或凭证。
+
+```bash
+echo "$(date -u '+%F %H:%M') | 5090 | censor-U | 完成 | tmp-censor-U-results/censor_U | 1248 回合配对通过" >> tasks_5090/STATUS.md
+git add tasks_5090/STATUS.md
+DEST=tmp-censor-U-results bash risk_mvp/share.sh "$U"
+```
+
+</details>
+
 
 ### censor-T（已完成）
 
