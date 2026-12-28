@@ -4,11 +4,11 @@
 
 ### hundred-A（用户已同意，RTX 5090）
 
-按顺序完成资产检查、训练和首次抓取对照。所有计算均在原 5090 仓库执行，禁止在 Mac 或其他显卡代跑。不要同时启动其他抓取任务。保留本机已有改动和上次输出。
+**本轮优先拿到完整系统结果。只跑 full 端到端，然后只跑 Best k=8。禁止启动消融、基线、随机选姿和其他施力档位的正式评测。**所有计算均在原 5090 仓库执行，禁止在 Mac 或其他显卡代跑。不要同时启动其他抓取任务。保留本机已有改动和上次输出。
 
 - 固定划分在 `docs/dataset_100_split.json`。旧 52 件全部进入训练。新增 48 件按手机/仿真来源及刚体/软体分层，种子 100，在排序后的手机刚体、手机软体、仿真刚体、仿真软体中依次抽 10、2、4、2 件加入训练。透明瓶和肥皂盒的不同装填状态各自同组，余下 30 件全新测试。禁止按结果换组。
 - 使用最新百件表的质量、摩擦和损伤区间。按原流程质量倍率 0.8–1.2，每次判损阈值在区间内按对数均匀取样；摩擦改用清单 mu_used，不再随机覆盖。31 件 FEM 类本轮按刚体近似，单列结果，按持续力判损。鸡蛋立在固定托座，仅转动，不独立横移。单片薯片沿用原支撑。其余布局按原规则。
-- 每件正式评价 24 个新摆放，无重试。正式阶段按组串行，训练物体种子 7001，留出物体种子 8001。所有方法用相同摆放。抓姿和力控均冻结后再看测试成绩，不根据测试结果调参。失败物体保留在分母里。
+- 每件正式评价 24 个新摆放，无重试。正式阶段按组串行，训练物体种子 7001，留出物体种子 8001。两项正式评测用相同摆放。抓姿和力控均冻结后再看测试成绩，不根据测试结果调参。失败物体保留在分母里。
 - 测试不通过、模型预检失败、分组或版本错误时停止依赖步骤。只记录问题，不改代码。不覆盖已完成批次。中断后在相同仓库恢复第 0 步的环境变量，再从未完成的阶段继续。无法继续时按第 6 步上传已完成部分。
 
 #### 0. 同步与环境
@@ -38,7 +38,9 @@ hundred_stage() { "$PY" -u -m risk_mvp.frontend.hundred "$@" 2>&1 | tee -a "$A/l
 "$PY" -m pytest -q risk_mvp/tests/{test_hundred,test_egg_stand,test_censor_s}.py | tee "$A/logs/tests.log"
 ```
 
-#### 1. 检查摆放和视觉
+#### 1. 从草莓静置失败处继续
+
+上次 99 件通过，鸡蛋稳定。拉取更新后保留原目录、prepare.json 和 assets_input.json，直接续跑下方命令。脚本校验旧版本和资产哈希，复用通过的 99 件。草莓用独立副本，按静置后的旋转修正朝向，最多三次，不改原 K 文件、几何尺寸、质量、损伤阈值或稳定标准。仍不稳定则报告并停止，不删草莓。
 
 ```bash
 hundred_stage prepare && hundred_stage render
@@ -56,22 +58,20 @@ hundred_stage ask && hundred_stage init
 
 #### 2. 在 70 件上重新开发 PoseCoder
 
-只在此阶段让编码 agent 优化独立工作副本，不改仓库里的默认策略。按原有 model 和 effort 先检查。用种子 100、101，k=8，不判损，取两个种子的首次拿住总次数。首次 init 从 O02 开始，确认工作副本与 O02 一致后执行基线，续跑不要覆盖已有工作。
+只在此阶段让编码 agent 优化独立工作副本。沿用 O02 起点，训练阶段也只用 Best k=8。不额外跑原版基线。开发结束时只对选定的最终版本用训练种子 100、101 完成复核，各 1680 次，不判损。已有相同结果不重跑。
 
 ```bash
-cmp "$A/policy.py" risk_mvp/frontend/policies/agent_O02.py
 bash risk_mvp/codex_agent.sh --sandbox read-only 'Reply with the single word: ok' > "$A/logs/model_check.log" 2>&1
-hundred_stage dev --seed 100 && hundred_stage dev --seed 101
 ```
 
-确认模型预检答复为 ok，两个基线各 1680 次。保留足够时间给两个完整开发种子，编码阶段最多 6 小时。可在没有改进时提前结束。只运行这一次编码任务。
+确认模型预检答复为 ok。保留足够时间给两个完整开发种子，编码阶段最多 6 小时。可在没有改进时提前结束。只运行这一次编码任务。
 
 ```bash
 DEADLINE=$(date -d '+360 minutes' '+%F %H:%M')
 timeout 375m bash risk_mvp/codex_agent.sh --sandbox danger-full-access "阅读 risk_mvp/frontend/AGENT_hundred.md，严格按该文件，在 70 件训练物体上改进抓姿。只可改 outputs/risk_mvp/hundred/policy.py，截止本机时间 $DEADLINE。不得查看测试物体或测试成绩，不改跟踪文件，不提交推送。" > "$A/logs/agent.log" 2>&1
 ```
 
-检查 notes.txt、策略差异和开发日志。若双种子没有更好版本，明确报告并恢复 O02 副本后冻结，不冒充已改进。已有完整的相同策略、相同种子结果无需重跑。freeze 会核对策略版本及两次完整评价。
+检查 notes.txt、策略差异和开发日志。只保留经过完整双种子复核的最终版本。已有完整的相同策略、相同种子结果无需重跑。freeze 会核对策略版本及两次完整评价。
 
 ```bash
 hundred_stage freeze
@@ -83,30 +83,19 @@ hundred_stage freeze
 hundred_stage data && hundred_stage fit
 ```
 
-只用 70 件训练物体，种子 102，0.25、0.5、1、2、4、8、16、32 N 八档，13,440 次。检查有效接触样本量、无有效接触物体和五个成员各 3000 步。使用五级、材质和结构，先验只用删失观测拟合。重新拟合两指、三指防滑系数。确认 translator.pt、training.json、need.json 和 force.json 已生成。
+八档是 ForceBelief 的训练数据采集，保留原设置。只用 70 件训练物体，种子 102，0.25、0.5、1、2、4、8、16、32 N 八档，13,440 次。检查有效接触样本量、无有效接触物体和五个成员各 3000 步。使用五级、材质和结构，先验只用删失观测拟合。重新拟合两指、三指防滑系数。确认 translator.pt、training.json、need.json 和 force.json 已生成。
 
-#### 4. 只评估抓姿
-
-```bash
-hundred_stage pose
-```
-
-同一套冻结候选中比较第一个（原始抓法）、随机、预测最省力。三档 k=8、4、2，按 A 的规则，最低拇指 0.25 N，按手型比例，最高 25 N，不判压坏。主报 k=8 和三档均值。共 21,600 次。与联合实验分别汇报。
-
-#### 5. 联合首次抓取
+#### 4. 优先跑完整端到端
 
 ```bash
-hundred_stage eval && hundred_stage report
+hundred_stage primary
 ```
 
-开启损伤判定。四组共 9,600 次。沿用 T 的固定第 20 分位 × 0.9、最高 25 N，关闭滑移收紧。不跑 U、V 或在线更新。单组失败会继续其他组，临时故障恢复后仅重启对应阶段，已完成分组跳过。只重建表格用 report。
+只用冻结的最低需求力抓姿和完整 ForceBelief。先跑 full_test（30 件，720 次），再跑 full_train（70 件，1680 次）。沿用 T 的第 20 分位 × 0.9、最高 25 N，使用重拟合的防滑下限和分力器，开启判损，不开滑移收紧。两批结束即写 eval/summary.txt、eval/metrics.csv。先向用户报告此结果，不等待抓姿评测。端到端失败时不进入抓姿评测。
 
-| 方法 | 抓姿 | 力 |
-|---|---|---|
-| single_fb | 第一个候选 | 与完整方法相同 |
-| fixed2 | 预测最省力 | 拇指 2 N，其他手指按比例 |
-| alloc_q10 | 预测最省力 | 下限用第 10 分位，分力器求解 |
-| full | 预测最省力 | 重拟合的防滑下限和损伤上限，分力器求解 |
+#### 5. 仅补 Best k=8
+
+primary 会自动继续 best_8_test、best_8_train，共 2400 次，不判压坏。脚本核对两阶段的每个摆放及所选抓姿。只报告 Best k=8 的首次拿住率，不做其他档位、方法或差值比较。正式评价共 4800 次。临时故障恢复后原命令续跑，跳过已完成批次。只重建已有汇总用 hundred_stage report，单独汇总 full 不依赖抓姿结果。
 
 #### 6. 报告与上传
 
@@ -121,12 +110,12 @@ for f in "$A"/*.json "$A"/revision.txt "$A"/notes.txt "$A"/check_*.png; do
   if [ -f "$f" ]; then cp "$f" "$R/"; fi
 done
 if [ -f "$A/frozen.py" ]; then cp "$A/frozen.py" "$R/frozen.py.txt"; fi
-for group in pose data eval; do
+for group in eval pose data; do
   if [ -d "$A/$group" ]; then
     (cd "$A" && find "$group" -type f \( -name '*.json' -o -name '*.txt' -o -name '*.csv' \) -exec cp --parents {} ../hundred_review/ \;)
   fi
 done
-echo "$(date -u '+%F %H:%M') | 5090 | hundred-A | 完成 | tmp-hundred-results/hundred_review | 100 件首次抓取各组通过配对" >> tasks_5090/STATUS.md
+echo "$(date -u '+%F %H:%M') | 5090 | hundred-A | 完成 | tmp-hundred-results/hundred_review | 100 件 full 和 Best k=8 首次抓取完成" >> tasks_5090/STATUS.md
 git add tasks_5090/STATUS.md
 DEST=tmp-hundred-results bash risk_mvp/share.sh "$R"
 ```

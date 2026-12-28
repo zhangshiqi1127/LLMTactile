@@ -1,4 +1,4 @@
-"""百件首次抓取。运行前读 tasks_5090/TASK_grasp.md。"""
+"""百件首次抓取。运行前读 tasks_5090/TASK_100.md。"""
 import argparse
 import csv
 import json
@@ -16,7 +16,6 @@ from risk_mvp.frontend import (
     harness as H,
     censor_c as C,
     censor_k as K,
-    censor_l as L,
     censor_o as O,
     censor_p as P,
     censor_r as R,
@@ -30,9 +29,7 @@ from risk_mvp.frontend import (
 ROOT = D.OUT
 FROZEN = ROOT / "frozen.py"
 WORK = ROOT / "policy.py"
-POSE = ("first", "random", "best")
-END = ("single_fb", "fixed2", "alloc_q10", "full")
-KS = (8, 4, 2)
+METHOD = {"eval": "full", "pose": "best_8", "dev": "best_8"}
 SEEDS = dict(train=7001, test=8001)
 COLLECT = 102
 DEV = (100, 101)
@@ -191,6 +188,8 @@ def pose_force(forces, finger_set, mass_kg, mu, k):
 
 def run_one(group, method, split, *, dev_seed=None, limit=None, count=N_LAYOUTS):
     P.require_5090()
+    if method not in (K.LEVELS if group == "data" else (METHOD[group],)):
+        raise ValueError("本轮只运行 full 和 best_8，采集保留八档")
     items = D.catalog()
     ids = D.split()[split]
     holdout = split == "test"
@@ -232,7 +231,6 @@ def run_one(group, method, split, *, dev_seed=None, limit=None, count=N_LAYOUTS)
         "--out",
         str(out),
     ]
-    pick = "best"
     with D.scene_assets(ROOT, items), patch.object(H, "MAX_ATTEMPTS", 1), patch.object(
         H, "layouts", D.layouts(H.layouts, items)
     ):
@@ -241,24 +239,14 @@ def run_one(group, method, split, *, dev_seed=None, limit=None, count=N_LAYOUTS)
             args.append("--damage")
             C.install_sustained()
         if group in ("dev", "pose"):
-            pick, level = method.split("_")
-            if pick not in POSE or int(level) not in KS:
-                raise ValueError(method)
             H.hold_forces = pose_force
-            args.extend(["--hold-k", level])
+            args.extend(["--hold-k", "8"])
         elif group == "data":
             C.install_fixed(K.LEVELS[method])
-        elif method == "fixed2":
-            C.install_fixed(2.0)
-        elif group == "eval" and method in END:
-            args.extend(["--hold", "moduleB_fb_q", "--astra", str(ROOT / "translator.json")])
-            if method == "single_fb":
-                pick = "first"
-            if method != "alloc_q10":
-                FB.FBLoop = N.need_loop(K.read(ROOT / "need.json"))
         else:
-            raise ValueError(method)
-        picker = PS.Picker(H.load_policy(policy), "0" if pick == "first" else pick)
+            args.extend(["--hold", "moduleB_fb_q", "--astra", str(ROOT / "translator.json")])
+            FB.FBLoop = N.need_loop(K.read(ROOT / "need.json"))
+        picker = PS.Picker(H.load_policy(policy), "best")
         with (
             patch.object(H, "load_policy", return_value=picker),
             patch.object(sys, "argv", ["eval_stages.py", *args]),
@@ -286,18 +274,14 @@ def freeze():
     check_assets()
     if FROZEN.exists() and K.digest(FROZEN) != K.digest(WORK):
         raise ValueError("已经冻结，不能换策略")
-    scores = {}
-    for label, file in [("O02", K.agent_O02.__file__), ("candidate", WORK)]:
-        scores[label] = []
-        for seed in DEV:
-            out = ROOT / "dev" / f"{H.file_md5(file)}_{seed}_best_8_{N_LAYOUTS}"
-            rows = read_run(out, D.split()["train"], seed, False, file)
-            picks = K.read(out / "picks.json")
-            if len(picks) != len(rows) or any(not 4 <= len(p["needs"]) <= 8 for p in picks):
-                raise ValueError("每次须提供 4 至 8 个候选")
-            scores[label].append(sum(r["first"] == "held" for r in rows))
-    if sum(scores["candidate"]) <= sum(scores["O02"]) and K.digest(WORK) != K.digest(K.agent_O02.__file__):
-        raise ValueError("候选未超过 O02，请恢复 O02 后冻结")
+    scores = []
+    for seed in DEV:
+        out = ROOT / "dev" / f"{H.file_md5(WORK)}_{seed}_best_8_{N_LAYOUTS}"
+        rows = read_run(out, D.split()["train"], seed, False, WORK)
+        picks = K.read(out / "picks.json")
+        if len(picks) != len(rows) or any(not 4 <= len(p["needs"]) <= 8 for p in picks):
+            raise ValueError("每次须提供 4 至 8 个候选")
+        scores.append(sum(r["first"] == "held" for r in rows))
     shutil.copyfile(WORK, FROZEN)
     K.freeze(ROOT / "pose.json", dict(md5=H.file_md5(FROZEN), dev_held=scores))
     print(scores)
@@ -322,11 +306,12 @@ def check_match(ref, rows, *, plan=True, damage=True):
 def series(group):
     check_assets()
     verify_pose()
+    if group == "pose" and not (ROOT / "eval/summary.txt").exists():
+        raise ValueError("请先完成 full 端到端评价")
     if group == "data":
         jobs = [(m, "train") for m in K.LEVELS]
     else:
-        methods = [f"{m}_{k}" for k in KS for m in POSE] if group == "pose" else END
-        jobs = [(m, s) for s in ("test", "train") for m in methods]
+        jobs = [(METHOD[group], s) for s in ("test", "train")]
     if group == "eval":
         verify_force()
     failures = []
@@ -475,48 +460,37 @@ def fit():
 
 
 def report(group):
-    data = {}
-    splits = D.split()
-    items = D.catalog()
+    splits, items = D.split(), D.catalog()
     pose = group == "pose"
-    methods = [f"{m}_{k}" for k in KS for m in POSE] if pose else END
+    method = METHOD[group]
+    verify_pose()
     if not pose:
         verify_force()
-    verify_pose()
-    for method in methods:
-        data[method] = []
-        for split, ids in splits.items():
-            out = run_path(group, method, split)
-            rows = read_run(out, ids, SEEDS[split], not pose, FROZEN)
-            if not pose and method != "fixed2":
-                props = K.read(ROOT / "translator.json")
-                if K.read(out / "results.json")["astra_props"] != {o: props[o] for o in ids}:
-                    raise ValueError("预测不符")
-                for r in rows:
-                    fm = r["attempts"][0]["force_module"]
-                    prop = props[r["object"]]
-                    cap = min(FB.FMAX_N, R.with_margin(prop["safe_force_N"], prop["sigma_log"], FB.Q_CAP))
-                    if (
-                        ("need_N" in fm) != (method != "alloc_q10")
-                        or fm["slip_tightens"]
-                        or fm.get("mode", "moduleB_fb_q") != "moduleB_fb_q"
-                        or abs(fm.get("q_hi_N", 0.0) - cap) > 0.00051
-                    ):
-                        raise ValueError("控制器或上限错误")
-            data[method].extend(rows)
-    for m in methods:
-        ref = m.split("_")[0] + "_8" if pose else "full"
-        check_match(data[ref], data[m], plan=pose or m != "single_fb", damage=not pose)
+        props = K.read(ROOT / "translator.json")
+    rows = []
+    for split, ids in splits.items():
+        out = run_path(group, method, split)
+        batch = read_run(out, ids, SEEDS[split], not pose, FROZEN)
         if pose:
-            check_match(data["best_8"], data[m], plan=False, damage=False)
-    if not pose and (ROOT / "pose/summary.txt").exists():
-        for m, ref in [("full", "best_8"), ("single_fb", "first_8")]:
-            other = [
-                r
-                for s, ids in splits.items()
-                for r in read_run(run_path("pose", ref, s), ids, SEEDS[s], False, FROZEN)
-            ]
-            check_match(other, data[m], damage=False)
+            if K.read(out / "results.json")["hold_k"] != 8:
+                raise ValueError("抓姿评价必须是 k=8")
+            full = read_run(run_path("eval", "full", split), ids, SEEDS[split], True, FROZEN)
+            check_match(full, batch, damage=False)
+        else:
+            if K.read(out / "results.json")["astra_props"] != {o: props[o] for o in ids}:
+                raise ValueError("预测不符")
+            for r in batch:
+                fm = r["attempts"][0]["force_module"]
+                prop = props[r["object"]]
+                cap = min(FB.FMAX_N, R.with_margin(prop["safe_force_N"], prop["sigma_log"], FB.Q_CAP))
+                if (
+                    "need_N" not in fm
+                    or fm["slip_tightens"]
+                    or fm.get("mode") != "moduleB_fb_q"
+                    or abs(fm["q_hi_N"] - cap) > 0.00051
+                ):
+                    raise ValueError("控制器或上限错误")
+        rows.extend(batch)
     groups = {**splits, "all": list(items)}
     for s, ids in splits.items():
         for typ in ("rigid", "fem"):
@@ -525,50 +499,54 @@ def report(group):
     table = []
     lines = ["首次抓取，FEM 类按刚体仿真。" + ("不判损。" if pose else "开启持续力判损。"), "组 方法 拿住/总数 拿住率 压坏 掉落 没抓到 中止"]
     for label, ids in groups.items():
-        idx = [i for i, r in enumerate(data[methods[0]]) if r["object"] in ids]
-        for method, records in data.items():
-            r = [records[i] for i in idx]
-            a = K.stats(r)
-            ref = "first_" + method.split("_")[-1] if pose else "full"
-            dif = L.transitions([data[ref][i] for i in idx], r)
-            table.append(
-                dict(
-                    group=label,
-                    name=items.get(label, {}).get("name", ""),
-                    method=method,
-                    reference=ref,
-                    **a,
-                    **dif,
-                )
+        a = K.stats([r for r in rows if r["object"] in ids])
+        if pose:
+            a["broke"] = a["broke_pct"] = "—"
+        table.append(dict(group=label, name=items.get(label, {}).get("name", ""), method=method, **a))
+        if label not in items:
+            lines.append(
+                f"{label} {method} {a['held']}/{a['n']} {a['held_pct']:.2f}% {a['broke']} {a['dropped']} {a['missed']} {a['abort']}"
             )
-            if label not in items:
-                lines.append(
-                    f"{label} {method} {a['held']}/{a['n']} {a['held_pct']:.2f}% {a['broke']} {a['dropped']} {a['missed']} {a['abort']}"
-                )
     dest = ROOT / group
     with (dest / "metrics.csv").open("w", encoding="utf-8-sig", newline="") as f:
         writer = csv.DictWriter(f, fieldnames=table[0])
         writer.writeheader()
         writer.writerows(table)
-    if pose:
-        for label in ("train", "test", "all"):
-            for pick in POSE:
-                runs = [x for x in table if x["group"] == label and x["method"].startswith(pick + "_")]
-                lines.append(
-                    f"{label} {pick} 三档平均 {sum(x['held'] for x in runs)/sum(x['n'] for x in runs):.2%}"
-                )
     (dest / "summary.txt").write_text("\n".join(lines) + "\n")
     print(*lines, sep="\n")
+
+
+def primary():
+    series("eval")
+    series("pose")
+
+
+def main_report():
+    report("eval")
+    if all((run_path("pose", "best_8", s) / "done.txt").exists() for s in SEEDS):
+        report("pose")
 
 
 def main():
     parser = argparse.ArgumentParser(description=__doc__)
     cmds = parser.add_subparsers(dest="stage", required=True)
-    for name in ("prepare", "render", "ask", "init", "freeze", "pose", "data", "fit", "eval", "report"):
+    for name in (
+        "prepare",
+        "render",
+        "ask",
+        "init",
+        "freeze",
+        "pose",
+        "data",
+        "fit",
+        "eval",
+        "primary",
+        "report",
+    ):
         cmds.add_parser(name)
     dev = cmds.add_parser("dev")
     dev.add_argument("--seed", type=int, choices=DEV, required=True)
-    dev.add_argument("--k", type=int, choices=KS, default=8)
+    dev.add_argument("--k", type=int, choices=(8,), default=8)
     dev.add_argument("--objects", nargs="+")
     dev.add_argument("--layouts", type=int, default=N_LAYOUTS)
     worker = cmds.add_parser("worker")
@@ -577,14 +555,15 @@ def main():
     worker.add_argument("split", choices=["train", "test"])
     a = parser.parse_args()
     if a.stage == "report":
-        report("pose")
-        report("eval")
+        main_report()
         return
     print("设备", P.require_5090(), flush=True)
     if a.stage == "dev":
         if (ROOT / "pose.json").exists():
             raise SystemExit("已冻结，不能再开发")
         run_one("dev", f"best_{a.k}", "train", dev_seed=a.seed, limit=a.objects, count=a.layouts)
+    elif a.stage == "primary":
+        primary()
     elif a.stage == "worker":
         run_one(a.group, a.method, a.split)
     elif a.stage == "prepare":

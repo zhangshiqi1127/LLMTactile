@@ -30,7 +30,7 @@ def test_guard(monkeypatch):
     monkeypatch.setattr(D.P, "require_5090", lambda: "fake")
     monkeypatch.delenv("FRONTEND_HOLDOUT", raising=False)
     with pytest.raises(ValueError, match="正式评价"):
-        X.run_one("pose", "first_8", "test")
+        X.run_one("pose", "best_8", "test")
     with pytest.raises(ValueError, match="训练物体"):
         X.run_one("dev", "best_8", "train", dev_seed=100, limit=[D.EGG])
 
@@ -96,10 +96,23 @@ def test_batches(monkeypatch, tmp_path):
         return SimpleNamespace(returncode=0)
 
     monkeypatch.setattr(X.subprocess, "run", fake)
-    for g in ("pose", "data", "eval"):
-        X.series(g)
-        X.series(g)
-    assert len(set(calls)) == len(calls) == 34
+
+    def finished(group):
+        (tmp_path / group / "summary.txt").touch()
+
+    monkeypatch.setattr(X, "report", finished)
+    with pytest.raises(ValueError, match="full"):
+        X.series("pose")
+    for _ in range(2):
+        X.series("data")
+        X.primary()
+    assert calls[8:] == [
+        ("eval", "full", "test"),
+        ("eval", "full", "train"),
+        ("pose", "best_8", "test"),
+        ("pose", "best_8", "train"),
+    ]
+    assert len(set(calls)) == len(calls) == 12
     assert all(s == "train" for g, m, s in calls if g == "data")
 
 
@@ -113,7 +126,7 @@ def test_paired_reports(monkeypatch, tmp_path):
         o: dict(mass_kg=v["mass_kg"], safe_force_N=[4.0, 4.0], sigma_log=0.5) for o, v in items.items()
     }
     K.save(tmp_path / "translator.json", props)
-    for g, methods in [("pose", [f"{p}_{k}" for p in X.POSE for k in X.KS]), ("eval", X.END)]:
+    for g, methods in [("eval", ["full"]), ("pose", ["best_8"])]:
         for s, ids in D.split().items():
             for m in methods:
                 dest = X.run_path(g, m, s)
@@ -127,8 +140,7 @@ def test_paired_reports(monkeypatch, tmp_path):
                             q_hi_N=X.R.with_margin([4.0, 4.0], 0.5, 0.2),
                             mode="moduleB_fb_q",
                         )
-                        if m != "alloc_q10":
-                            fm["need_N"] = 1
+                        fm["need_N"] = 1
                         att.update(threshold_N=2.0, force_module=fm)
                     for i in range(24):
                         v = "held" if i else "lost_lift"
@@ -149,18 +161,21 @@ def test_paired_reports(monkeypatch, tmp_path):
                     records=rows,
                     seed=X.SEEDS[s],
                     damage=g == "eval",
+                    hold_k=8,
                     policy_md5=X.H.file_md5(X.FROZEN),
                     astra_props={o: props[o] for o in ids},
                 )
                 K.save(dest / "results.json", data)
         X.report(g)
+        if g == "eval":
+            X.main_report()
         with (tmp_path / g / "metrics.csv").open(encoding="utf-8-sig") as f:
             rates = {r["group"]: r for r in csv.DictReader(f)}
         assert rates["all"]["held"] == "2300" and rates["test"]["n"] == "720"
     rows[0]["yaw_deg"] += 5
     K.save(dest / "results.json", data)
     with pytest.raises(ValueError, match="配对"):
-        X.report("eval")
+        X.report("pose")
 
 
 def test_new_judgments_only(monkeypatch, tmp_path):
@@ -231,10 +246,7 @@ def test_train_scope_and_first_attempt(monkeypatch, tmp_path):
     "group,method",
     [
         ("data", "L0.25"),
-        ("pose", "random_4"),
-        ("eval", "fixed2"),
-        ("eval", "single_fb"),
-        ("eval", "alloc_q10"),
+        ("pose", "best_8"),
         ("eval", "full"),
     ],
 )
@@ -261,9 +273,9 @@ def test_routes(monkeypatch, tmp_path, group, method):
     def fake_run(a):
         assert a.split == split and a.seed == (102 if group == "data" else 8001)
         assert a.damage == (group != "pose") and X.H.MAX_ATTEMPTS == 1
-        assert (a.hold == "moduleB_fb_q") == (group == "eval" and method != "fixed2")
+        assert (a.hold == "moduleB_fb_q") == (group == "eval")
         picker = X.H.load_policy(a.policy)
-        assert picker.pick_mode == {"single_fb": "0", "random_4": "random"}.get(method, "best")
+        assert picker.pick_mode == "best"
         out = Path(a.out)
         out.mkdir(parents=True)
         rows = []
@@ -281,4 +293,61 @@ def test_routes(monkeypatch, tmp_path, group, method):
 
     monkeypatch.setattr(X.eval_stages, "cmd_run", fake_run)
     X.run_one(group, method, split)
-    assert levels == {"L0.25": [0.25], "fixed2": [2.0]}.get(method, [])
+    assert levels == {"L0.25": [0.25]}.get(method, [])
+
+
+@pytest.mark.parametrize(
+    "group,method",
+    [
+        ("eval", "fixed2"),
+        ("eval", "single_fb"),
+        ("eval", "alloc_q10"),
+        ("pose", "first_8"),
+        ("pose", "random_8"),
+        ("pose", "best_2"),
+        ("dev", "best_4"),
+    ],
+)
+def test_disabled_comparisons(monkeypatch, group, method):
+    monkeypatch.setattr(X.P, "require_5090", lambda: "fake")
+    with pytest.raises(ValueError, match="best_8"):
+        X.run_one(group, method, "train")
+
+
+def test_resume_strawberry_only(monkeypatch, tmp_path):
+    from contextlib import nullcontext
+
+    archive = Path("tmp-hundred-results/hundred_review")
+    old = K.read(archive / "assets_input.json")
+    K.save(tmp_path / "assets_input.json", old)
+    rows = K.read(archive / "prepare.json")
+    assert [o for o, r in rows.items() if not r["stable"]] == [K.BERRY]
+    K.save(tmp_path / "prepare.json", rows)
+    monkeypatch.setattr(X.P, "require_5090", lambda: "fake")
+    monkeypatch.setattr(D, "scene_assets", lambda *args: nullcontext())
+    path = tmp_path / "standin.obj"
+    path.touch()
+    monkeypatch.setattr(D.objects, "mesh_path", lambda o: path)
+    monkeypatch.setattr(D.objects, "load", lambda o: dict(extent_m=[0.04, 0.032, 0.033]))
+    real = K.digest
+
+    def digest(p):
+        return rows[K.BERRY]["mesh"] if p == path else real(p)
+
+    monkeypatch.setattr(K, "digest", digest)
+    for r in rows.values():
+        r["mesh"] = rows[K.BERRY]["mesh"]
+    K.save(tmp_path / "prepare.json", rows)
+    calls = []
+
+    def convert(root, o, e, rot=None):
+        assert o == K.BERRY
+        calls.append(rot)
+        return dict(size_ok=True)
+
+    monkeypatch.setattr(D, "convert", convert)
+    monkeypatch.setattr(D.phone15, "settle", lambda o: dict(_R=np.eye(3), stable=len(calls) == 2))
+    D.prepare(tmp_path)
+    assert len(calls) == 2 and calls[0] is None
+    assert K.read(tmp_path / "assets_input_before_berry.json") == old
+    assert K.read(tmp_path / "prepare.json")[K.BERRY]["stable"]

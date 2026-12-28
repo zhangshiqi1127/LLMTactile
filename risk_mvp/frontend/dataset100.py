@@ -46,10 +46,8 @@ def catalog():
 
 
 def mesh_path(root, oid):
-    if oid.startswith("h_"):
+    if oid.startswith("h_") or oid == K.BERRY:
         return objects.mesh_path(oid, root / "assets")
-    if oid == K.BERRY:
-        return objects.mesh_path(oid, K.OUT / "assets")
     return objects.mesh_path(oid)
 
 
@@ -151,15 +149,19 @@ def prepare(root):
     items = catalog()
     root.mkdir(exist_ok=True, parents=True)
     archive = K.read(N.BASE / "inputs.json")
-    K.freeze(
-        root / "assets_input.json",
-        dict(
-            table=K.digest(TABLE),
-            split=K.digest(SPLIT),
-            base=K.digest(egg_stand.BASE),
-            script=K.digest(__file__),
-        ),
+    stamp = dict(
+        table=K.digest(TABLE),
+        split=K.digest(SPLIT),
+        base=K.digest(egg_stand.BASE),
+        script=K.digest(__file__),
     )
+    lock = root / "assets_input.json"
+    # 仅兼容上次草莓未通过静置的准备阶段。其余网格逐件检查哈希。
+    old = dict(stamp, script="d157b0496e3a5ade70b6273de1403cfdebbd9593d697022342e8377c641bed35")
+    if lock.exists() and K.read(lock) == old and not (root / "protocol.json").exists():
+        K.freeze(root / "assets_input_before_berry.json", old)
+        K.save(lock, stamp)
+    K.freeze(lock, stamp)
     rows = K.read(root / "prepare.json") if (root / "prepare.json").exists() else {}
     with scene_assets(root, items):
         for oid, e in items.items():
@@ -170,20 +172,27 @@ def prepare(root):
                 and K.digest(objects.mesh_path(oid)) == rows[oid]["mesh"]
             ):
                 continue
-            if e["previous"]:
+            if e["previous"] and oid != K.BERRY:
                 path = objects.mesh_path(oid)
                 if K.digest(path) != archive[oid]:
                     raise ValueError(f"{oid} 网格与已验证版本不一致")
                 r = dict(size_ok=True)
             else:
                 r = convert(root, oid, e)
+            if oid == K.BERRY and K.digest(objects.mesh_path(oid)) != archive[oid]:
+                raise ValueError("草莓初始网格与 K 不符")
             if not r["size_ok"]:
                 raise ValueError(f"{oid} 尺寸异常：{r}")
             rot = np.eye(3)
             for attempt in range(phone15.REST_ROUNDS + 1):
                 state = phone15.settle(oid)
                 step = state.pop("_R")
-                if state["stable"] or oid == EGG or e["previous"] or attempt == phone15.REST_ROUNDS:
+                if (
+                    state["stable"]
+                    or oid == EGG
+                    or (e["previous"] and oid != K.BERRY)
+                    or attempt == phone15.REST_ROUNDS
+                ):
                     break
                 rot = np.asarray(step) @ rot
                 r = convert(root, oid, e, rot)
