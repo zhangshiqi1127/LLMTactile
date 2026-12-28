@@ -6,6 +6,31 @@
 
 仓库的 `docs_progress/index.html#dataset-100` 展示全部 100 件与 XHand 的等比例对照，卡片和参数表同步筛选。点「本批新增」查看新增的 33 件实物和 15 件仿真资产。已备齐本地模型时，运行 `.venv/bin/python dataset_release/100/build.py --index-only` 同步进度页、图册与参数。沿用前 52 件的 1100 像素/米正交比例，薄件选择更容易看清大面的视角，透明件的显示是近似效果。
 
+## 训练机准备
+
+更新到 GitHub 的 `main` 后，用项目 Python 环境在仓库根目录运行。第一行补齐缺失文件并检查，后续可单独用第二行离线检查。
+
+```bash
+.venv/bin/python dataset_release/100/restore.py
+.venv/bin/python dataset_release/100/restore.py --check
+```
+
+|件数|模型来源|恢复方式|
+|---:|---|---|
+|57|原有 46 件和本次补入的 9 件 SimSure、2 件 YCB|随 Git 检出，见[署名和许可](credits.html)|
+|39|[历史资产包](../51/dataset_51_assets_parameters_v1.zip)|优先读本机 Git LFS 文件。若只有指针或文件不存在，自动从 GitHub 下载约 389 MiB，校验后只提取当前清单引用的 210 个文件|
+|4|[Squash](https://cave.cs.columbia.edu/repository/Squash/downloads) 的芒果、白土豆、火龙果和柿子|未确认模型再分发授权，首次按需从原站下载并在本地生成视觉、碰撞和 FEM 文件|
+
+若 Git LFS 下载阻塞首次克隆，可用 `GIT_LFS_SKIP_SMUDGE=1 git clone https://github.com/zhangshiqi1127/LLMTactile.git` 后再执行恢复。脚本只补缺，不覆盖已有文件，不改参数和分组，也不启动训练。它检查 100 件物体的 820 个清单路径，并核对历史包提取文件和新增 15 件模型的 SHA-256。若提示文件不一致，先核对本地修改及下方依赖版本，保留需要的修改后再移走冲突文件并重试。
+
+如果训练环境缺少重建依赖，可以用单独的 Python 3.12 环境恢复文件。两个环境共用仓库目录，训练环境无须安装这些包。
+
+```bash
+python3.12 -m venv outputs/.venv-restore
+outputs/.venv-restore/bin/python -m pip install -r dataset_release/100/requirements-restore.txt
+outputs/.venv-restore/bin/python dataset_release/100/restore.py
+```
+
 ## 新增物体
 
 |物体|来源|代表夹宽 mm|质量 g|接触 μ|E kPa|ν|
@@ -86,14 +111,14 @@
 
 ## 复现与使用
 
-仓库包含索引、参数、代码和预览。原始数据及完整派生模型按源站条件下载到本地。首次需联网，源文件经 SHA-256 校验。用仓库现有 Python 环境，从项目根目录执行。仅恢复新增 15 件可用第一行，若已有原 85 件资产及本地快照，可直接用第二行生成完整包。
+需要从源数据重新生成新增 15 件时用第一行，首次需联网，源文件经 SHA-256 校验。若已有原 85 件资产及本地快照，第二行会重新生成新增物体并打包全部物体。仅准备训练时使用上面的 `restore.py` 即可。
 
 ```bash
 .venv/bin/python dataset_release/100/build.py --new-only
 .venv/bin/python dataset_release/100/build.py --zip
 ```
 
-仅处理一件时在脚本后加 ID，例如 `ss_tape_measure`。已有全部资产时，用 `--index-only --zip` 重新打包。默认并发 3，可用 `--jobs 1` 降低内存。环境在 Python 3.12、trimesh 4.12.2、MuJoCo 3.10.0、DracoPy 2.2.0、manifold3d 4.0.0、CoACD 1.0.11、TetGen 0.8.2、PyMeshLab 2025.7.post1 下验证。另用仓库图像处理依赖及 Noto CJK 字体。
+仅处理一件时在 `build.py` 后加 ID，例如 `ss_tape_measure`。已有全部资产时，用 `--index-only --zip` 重新打包。默认并发 3，可用 `--jobs 1` 降低内存。环境在 Python 3.12、NumPy 2.3.5、SciPy 1.18.1、Pillow 11.3.0、trimesh 4.12.2、MuJoCo 3.10.0、DracoPy 2.2.0、manifold3d 4.0.0、CoACD 1.0.11、TetGen 0.8.2、PyMeshLab 2025.7.post1 下验证。另用仓库图像处理依赖及 Noto CJK 字体。
 
 - 本地解压 `outputs/dataset_100.zip` 后从 `dataset_release/100/index.html` 浏览全部物体，或从同目录 `interactive.html` 旋转新增物体。压缩包保留相对路径，重新生成需要本项目代码。
 - [清单](manifest.json) 和 [CSV](simulation.csv) 中的资产路径相对仓库或解压根目录。每件新增物体单独放在 `dataset_release/100/assets/<id>/`。配置内 geometry 路径相对所在 JSON。长度用米，质量用千克，CSV 表头另注单位。

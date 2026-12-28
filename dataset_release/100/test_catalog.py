@@ -3,8 +3,10 @@
 import base64
 import csv
 import hashlib
+import importlib
 import json
 import struct
+import zipfile
 from pathlib import Path
 
 import numpy as np
@@ -15,6 +17,40 @@ ROOT = HERE.parents[1]
 MANIFEST = json.loads((HERE / "manifest.json").read_text())
 DATA = MANIFEST["objects"]
 NEW = [x for x in DATA if x.get("new")]
+
+
+def test_restore_sources():
+    restore = importlib.import_module("dataset_release.100.restore")
+    legacy = restore.legacy_files(DATA)
+    assert len(legacy) == 210
+    assert len([r for r in DATA if restore.legacy_files([r])]) == 39
+    assert len([r for r in NEW if r["dataset"] == "Squash"]) == 4
+    for r in NEW:
+        if r["dataset"] != "Squash":
+            restore.check_files(HERE / "assets" / r["id"], r)
+
+
+def test_restore_legacy_is_selective(tmp_path, monkeypatch):
+    restore = importlib.import_module("dataset_release.100.restore")
+    archive = tmp_path / "legacy.zip"
+    monkeypatch.setattr(restore, "BASE", archive)
+    monkeypatch.setattr(restore, "ROOT", tmp_path)
+    name = "risk_mvp/assets/model.obj"
+    with zipfile.ZipFile(archive, "w") as z:
+        z.writestr(name, b"x" * 2048)
+        z.writestr("old.json", b"obsolete")
+    checksum = archive.with_suffix(".sha256")
+    checksum.write_text("0" * 64)
+    with pytest.raises(ValueError, match="SHA-256"):
+        restore.restore_legacy([name])
+    assert not (tmp_path / name).exists()
+    checksum.write_text(restore.digest(archive))
+    restore.restore_legacy([name])
+    assert (tmp_path / name).read_bytes() == b"x" * 2048
+    assert not (tmp_path / "old.json").exists()
+    (tmp_path / name).write_bytes(b"local")
+    restore.restore_legacy([name])
+    assert (tmp_path / name).read_bytes() == b"local"
 
 
 def test_ids_and_baselines():
@@ -264,7 +300,7 @@ def test_parameters(r):
 def test_bundle(r):
     folder = HERE / "assets" / r["id"]
     if not folder.exists():
-        pytest.skip("运行 build.py --new-only 下载本地资产后验证")
+        pytest.skip("运行 restore.py 补齐本地资产后验证")
     import mujoco as mj
     import trimesh as tm
 
