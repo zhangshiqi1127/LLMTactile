@@ -8,61 +8,7 @@
 
 ## 当前任务
 
-### censor-V（待 5090 启动，用户已同意）
-
-**只在原 RTX 5090 上运行。** 只改 T 的防滑需求力估计。复用 T 的 S 先验、固定 20% 分位、10% 控制余量、K 的网格与损伤区间、O02 抓姿和 SOCP。不开滑移收紧，不用 U 的动态分位，不问大模型，不训练网络，不重新采集。
-
-1. 用 K 归档的 33 件训练物体八档力记录，按原种子 2 和观测重建抓姿。只用低一档在提升或保持时失去接触、下一档首次拿住的 397 个摆放。核对各档抓姿相同。O02 仍按原规则选姿，取选中姿态的静态力平衡解 g（最大单指法向力除以物重），不使用排序惩罚项作力值。
-2. 对两指和三指分别取“首次拿住的拇指目标力 ÷ (g × 清单质量 × 9.81)”的 70% 分位，沿用 K 的分位数和物体等权规则。忽略无解样本。某手型不足 3 件可用训练物体，或当前抓姿无解时沿用 T。若两种手型均无法校准，停止并报告，不重跑 T。
-3. V 的需求力为校准系数 × g × 清单质量 × 9.81，限制在 T 需求力的 0.5 至 2 倍间，最低 0.25 N。起始力和分力器下限均按 T 的原上限截断。实际运行只读观测、预测接触和原质量，不用隐藏阈值或真实摩擦定力。
-4. 只跑 V，复用 T 全部 1,248 个摆放。先评留出 19 件（种子 6300，456 次），再评训练 33 件（种子 5300，792 次）。每件 24 次，软体按刚体仿真，按持续力判损，只抓一次。
-
-#### 1. 同步和检查
-
-在 5090 原仓库同一个 bash 会话执行。先确认 GPU 空闲。保留旧网格、输出和本机已有修改。同步冲突、设备不符、测试失败、缺资产或哈希不符时停止依赖步骤，按第 3 步记录，不改代码或换设备。
-
-```bash
-cd ~/Documents/ChatGPT/Shiqi/tactile-genesis
-git pull --no-rebase --no-edit github main
-git ls-files --error-unmatch configs/v1/objaverse_assets >/dev/null 2>&1 || [ -f configs/v1/objaverse_assets/bread_braid/textured.obj ] || { git checkout f3f3b696ed^ -- configs/v1/objaverse_assets && git reset -q -- configs/v1/objaverse_assets; }
-set -o pipefail
-unset FRONTEND_HOLDOUT FRONTEND_HOLD_K
-PY=.venv/bin/python
-V=outputs/risk_mvp/censor_V
-mkdir -p "$V"
-git rev-parse HEAD | tee -a "$V/revision.txt"
-nvidia-smi --query-gpu=index,name,memory.free --format=csv
-```
-
-按实际编号指定唯一一张 RTX 5090，下面以 0 为例。
-
-```bash
-export CUDA_VISIBLE_DEVICES=0
-"$PY" -c 'from risk_mvp.frontend.censor_p import require_5090; print(require_5090())'
-"$PY" -m pytest -q risk_mvp/tests/test_censor_t.py risk_mvp/tests/test_censor_v.py | tee "$V/tests.log"
-```
-
-#### 2. 运行
-
-```bash
-"$PY" -u -m risk_mvp.frontend.censor_v run 2>&1 | tee -a "$V/terminal.log"
-```
-
-日志在 `$V/eval/O02_need_alloc_d52_{test,train}/run.log`。逐回合核对 T 的摆放、摩擦、质量、抓姿、判损阈值、原上限和新需求力。配对通过才写 done.txt。临时中断后同一命令续跑，跳过已完成批次；不根据成绩重跑。出错保留日志，不调参，不报不完整的总成绩。仅重做汇总可用 `"$PY" -m risk_mvp.frontend.censor_v report`。
-
-#### 3. 汇报和上传
-
-以 T 为主要对照。查看 scale.json 和 calibration.json，列出两指、三指可用校准物体数、摆放数、系数。查看 T_vs_V.csv 和 summary.txt 末尾，报告留出、训练、全部的首次无损拿住、压坏、掉落、没抓到和增减次数。另报去掉玉米和小食品盒后的 17 件留出物体。
-
-forces.csv 逐次列出新旧需求力、实际下限和结果。重点报告下限升高、降低、未变各多少次，以及各组的成功与压坏变化。fallback 是未变组的子集。确认新规则是否真正改变了目标力。列出茄子、梨、纸杯蛋糕、饼干纸盒、小食品盒、玉米的变化。metrics.csv 的新增和减少列相对 K。记录求解警告和失败次数。
-
-按实际情况改写下面状态及说明，失败也记录。检查日志不含个人信息和凭证。只替换 V 专用目录。
-
-```bash
-echo "$(date -u '+%F %H:%M') | 5090 | censor-V | 完成 | tmp-censor-V-results/censor_V | 1248 回合配对通过" >> tasks_5090/STATUS.md
-git add tasks_5090/STATUS.md
-DEST=tmp-censor-V-results bash risk_mvp/share.sh "$V"
-```
+本轮与抓姿线共用 [hundred-A](TASK_100.md)，仅从该文件启动一次。不要重复执行旧任务。
 
 ## 暂停的任务（不要执行）
 
@@ -216,6 +162,69 @@ DEST=tmp-censor-results bash risk_mvp/share.sh outputs/risk_mvp/censor_B outputs
 ---
 
 ## 已完成任务（记录，不要再执行）
+
+### censor-V（已完成）
+
+结果在 `tmp-censor-V-results/censor_V`。留出无损拿住 266/456、压坏 26/456。百件实验沿用 T 的防滑规则。
+
+<details><summary>V 历史任务，不要执行</summary>
+
+**只在原 RTX 5090 上运行。** 只改 T 的防滑需求力估计。复用 T 的 S 先验、固定 20% 分位、10% 控制余量、K 的网格与损伤区间、O02 抓姿和 SOCP。不开滑移收紧，不用 U 的动态分位，不问大模型，不训练网络，不重新采集。
+
+1. 用 K 归档的 33 件训练物体八档力记录，按原种子 2 和观测重建抓姿。只用低一档在提升或保持时失去接触、下一档首次拿住的 397 个摆放。核对各档抓姿相同。O02 仍按原规则选姿，取选中姿态的静态力平衡解 g（最大单指法向力除以物重），不使用排序惩罚项作力值。
+2. 对两指和三指分别取“首次拿住的拇指目标力 ÷ (g × 清单质量 × 9.81)”的 70% 分位，沿用 K 的分位数和物体等权规则。忽略无解样本。某手型不足 3 件可用训练物体，或当前抓姿无解时沿用 T。若两种手型均无法校准，停止并报告，不重跑 T。
+3. V 的需求力为校准系数 × g × 清单质量 × 9.81，限制在 T 需求力的 0.5 至 2 倍间，最低 0.25 N。起始力和分力器下限均按 T 的原上限截断。实际运行只读观测、预测接触和原质量，不用隐藏阈值或真实摩擦定力。
+4. 只跑 V，复用 T 全部 1,248 个摆放。先评留出 19 件（种子 6300，456 次），再评训练 33 件（种子 5300，792 次）。每件 24 次，软体按刚体仿真，按持续力判损，只抓一次。
+
+#### 1. 同步和检查
+
+在 5090 原仓库同一个 bash 会话执行。先确认 GPU 空闲。保留旧网格、输出和本机已有修改。同步冲突、设备不符、测试失败、缺资产或哈希不符时停止依赖步骤，按第 3 步记录，不改代码或换设备。
+
+```bash
+cd ~/Documents/ChatGPT/Shiqi/tactile-genesis
+git pull --no-rebase --no-edit github main
+git ls-files --error-unmatch configs/v1/objaverse_assets >/dev/null 2>&1 || [ -f configs/v1/objaverse_assets/bread_braid/textured.obj ] || { git checkout f3f3b696ed^ -- configs/v1/objaverse_assets && git reset -q -- configs/v1/objaverse_assets; }
+set -o pipefail
+unset FRONTEND_HOLDOUT FRONTEND_HOLD_K
+PY=.venv/bin/python
+V=outputs/risk_mvp/censor_V
+mkdir -p "$V"
+git rev-parse HEAD | tee -a "$V/revision.txt"
+nvidia-smi --query-gpu=index,name,memory.free --format=csv
+```
+
+按实际编号指定唯一一张 RTX 5090，下面以 0 为例。
+
+```bash
+export CUDA_VISIBLE_DEVICES=0
+"$PY" -c 'from risk_mvp.frontend.censor_p import require_5090; print(require_5090())'
+"$PY" -m pytest -q risk_mvp/tests/test_censor_t.py risk_mvp/tests/test_censor_v.py | tee "$V/tests.log"
+```
+
+#### 2. 运行
+
+```bash
+"$PY" -u -m risk_mvp.frontend.censor_v run 2>&1 | tee -a "$V/terminal.log"
+```
+
+日志在 `$V/eval/O02_need_alloc_d52_{test,train}/run.log`。逐回合核对 T 的摆放、摩擦、质量、抓姿、判损阈值、原上限和新需求力。配对通过才写 done.txt。临时中断后同一命令续跑，跳过已完成批次；不根据成绩重跑。出错保留日志，不调参，不报不完整的总成绩。仅重做汇总可用 `"$PY" -m risk_mvp.frontend.censor_v report`。
+
+#### 3. 汇报和上传
+
+以 T 为主要对照。查看 scale.json 和 calibration.json，列出两指、三指可用校准物体数、摆放数、系数。查看 T_vs_V.csv 和 summary.txt 末尾，报告留出、训练、全部的首次无损拿住、压坏、掉落、没抓到和增减次数。另报去掉玉米和小食品盒后的 17 件留出物体。
+
+forces.csv 逐次列出新旧需求力、实际下限和结果。重点报告下限升高、降低、未变各多少次，以及各组的成功与压坏变化。fallback 是未变组的子集。确认新规则是否真正改变了目标力。列出茄子、梨、纸杯蛋糕、饼干纸盒、小食品盒、玉米的变化。metrics.csv 的新增和减少列相对 K。记录求解警告和失败次数。
+
+按实际情况改写下面状态及说明，失败也记录。检查日志不含个人信息和凭证。只替换 V 专用目录。
+
+```bash
+echo "$(date -u '+%F %H:%M') | 5090 | censor-V | 完成 | tmp-censor-V-results/censor_V | 1248 回合配对通过" >> tasks_5090/STATUS.md
+git add tasks_5090/STATUS.md
+DEST=tmp-censor-V-results bash risk_mvp/share.sh "$V"
+```
+
+</details>
+
 
 ### censor-U（已完成）
 

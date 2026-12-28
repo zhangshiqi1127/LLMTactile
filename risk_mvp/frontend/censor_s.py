@@ -77,9 +77,10 @@ def ask(out):
             writer.writerow([o, items[o]['name'], v['材质'], *(v[key] for key in FLAGS)])
 
 
-def encode(answers):
+def encode(answers, train=None):
     # 只用训练物体决定哪些列有变化。常量列会使熟悉度计算除以极小的标准差。
-    train = D.split()['d52_train']
+    if train is None:
+        train = D.split()['d52_train']
     columns = [*MATERIALS, *FLAGS]
     rows = {}
     for o, v in answers.items():

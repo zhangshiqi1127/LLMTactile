@@ -11,7 +11,11 @@
 
 ## 当前任务
 
-### pose-select-B（待 5090 启动，用户已同意）
+本轮只执行 [hundred-A](TASK_100.md)，与力控线共用一个入口。
+
+## 暂停的任务（不要执行）
+
+### pose-select-B（已转用 O02，暂不执行）
 
 本轮只评价已冻结的策略，不调用编码 agent，不改默认 policy.py，不调参，不跑 ForceBelief。取代本文件开头的单档规则，仅本任务适用。不要再执行已完成的 pose-select-A。
 
@@ -58,8 +62,6 @@ echo "$(date -u '+%F %H:%M') | 5090 | pose-select-B | 完成 | tmp-pose-select-B
 git add tasks_5090/STATUS.md
 DEST=tmp-pose-select-B-results bash risk_mvp/share.sh "$A"
 ```
-
-## 暂停的任务（不要执行）
 
 ### 2026-12-19-grasp-AM（暂停：用户决定先用 15 个物体训好 PoseCoder 再说；逐指防滑，全部由分力器解）
 
