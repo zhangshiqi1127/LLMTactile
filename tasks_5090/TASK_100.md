@@ -2,7 +2,66 @@
 
 ## 当前任务
 
-### hundred-A（用户已同意，RTX 5090）
+### hundred-B（待 RTX 5090 启动，用户已同意）
+
+只跑 Full，不跑单模块、消融、对照组或新训练。复用 A 已有的冻结抓姿、损伤先验、10% 控制余量和 70 件训练物体的八档采集。用清单 mu_used 重新校准两指和三指的防滑需求系数，保留 A 的分位数。计算防滑下限和逐步分力都使用该物体的 mu_used。这个设置假定控制器知道物体摩擦，部分是估计值。不要改资产原参数。
+
+- 大小饼干只复用 ph_crisps 已有的 5 cm 方块配置（phone15.SUPPORTS），禁止新造支座。保留原来的随机布局。除垫高外不改抓姿代码，鸡蛋保留固定托座。
+- 用户在 A 结束后决定排除电脑摄像头 h_ss_webcam。保留原始 100 件清单和 A 的原始成绩。B 训练组仍为 70 件，测试组为 29 件。每件 24 次相同布局，先测试 696 次、再训练物体 1680 次，仅首次，软体按刚体，按持续力判损。
+- 只有饼干的摆放条件变化。指标按相同 99 件比较，并另列不含两块饼干的 27 件留出物体。不能把饼干结果变化全部归因于摩擦。不要根据结果改参数。
+
+#### 1. 同步与检查
+
+在原 5090 仓库用同一 bash 会话。保留 outputs/risk_mvp/hundred 中的全部资产和 A 的记录。拉取冲突、资产缺失、设备错误、测试或配对失败时，记录并上报，不自行改代码或换设备。
+
+```bash
+cd ~/Documents/ChatGPT/Shiqi/tactile-genesis
+git pull --no-rebase --no-edit github main
+git ls-files --error-unmatch configs/v1/objaverse_assets >/dev/null 2>&1 || [ -f configs/v1/objaverse_assets/bread_braid/textured.obj ] || { git checkout f3f3b696ed^ -- configs/v1/objaverse_assets && git reset -q -- configs/v1/objaverse_assets; }
+set -o pipefail
+unset FRONTEND_HOLDOUT FRONTEND_HOLD_K
+PY=.venv/bin/python
+B=outputs/risk_mvp/hundred_B
+mkdir -p "$B"
+git rev-parse HEAD | tee -a "$B/revision.txt"
+nvidia-smi --query-gpu=index,name,memory.free --format=csv
+```
+
+根据实际编号指定唯一一张空闲 RTX 5090，以下以 0 为例。
+
+```bash
+export CUDA_VISIBLE_DEVICES=0
+"$PY" -c 'from risk_mvp.frontend.censor_p import require_5090; print(require_5090())'
+"$PY" -m pytest -q risk_mvp/tests/test_hundred_b.py | tee "$B/tests.log"
+```
+
+#### 2. 校准与首次抓取
+
+```bash
+"$PY" -u -m risk_mvp.frontend.hundred_b run 2>&1 | tee -a "$B/terminal.log"
+```
+
+每批通过配对检查后写 done.txt。临时中断可恢复环境后原命令续跑，不删除已完成标记。测试批完成先汇报。日志见 eval/full_{test,train}/run.log。已有两批结果可单独用 report 汇总。
+
+#### 3. 结果
+
+报告新旧两指、三指系数、同口径 A 和 B 的 train、test、all、test_without_cookies 及三档摩擦统计。说明摄像头排除前 A 为 405/720，排除后 A 为 405/696。列出新增压坏和挽回的物体。单列鸡蛋、大小饼干和三种装填状态的水瓶。鸡蛋与两块饼干的逐帧接触、法向力、切向力和手内相对位置在 eval/full_test 的对应 CSV，区分合拢丢接触和提升失败。检查求解警告和失败次数。
+
+失败也上传已有结果，按实际情况改写状态及说明。不要上传含凭证或个人信息的日志。
+
+```bash
+echo "$(date -u '+%F %H:%M') | 5090 | hundred-B | 完成 | tmp-hundred-B-results/hundred_B | 99 件 Full 配对通过" >> tasks_5090/STATUS.md
+git add tasks_5090/STATUS.md
+DEST=tmp-hundred-B-results bash risk_mvp/share.sh "$B"
+```
+
+## 已完成任务（仅记录，不执行）
+
+### hundred-A（已完成）
+
+RTX 5090 仅完成 Full，保留 100 件原始记录。测试 405/720、训练 770/1680、全部 1175/2400。Best k=8 正式评测已取消。
+
+<details><summary>A 历史说明</summary>
 
 **本轮优先拿到完整系统结果。只跑 full 端到端，然后只跑 Best k=8。禁止启动消融、基线、随机选姿和其他施力档位的正式评测。**所有计算均在原 5090 仓库执行，禁止在 Mac 或其他显卡代跑。不要同时启动其他抓取任务。保留本机已有改动和上次输出。
 
@@ -118,3 +177,5 @@ echo "$(date -u '+%F %H:%M') | 5090 | hundred-A | 完成 | tmp-hundred-results/h
 git add tasks_5090/STATUS.md
 DEST=tmp-hundred-results bash risk_mvp/share.sh "$R"
 ```
+
+</details>
