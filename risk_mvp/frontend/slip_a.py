@@ -62,7 +62,7 @@ def window(phase, has, fn, ft):
     return features(fn[lift], ft[lift])
 
 
-def inputs():
+def inputs(*, rolling=None):
     rows, x = [], []
     audit = {}
     for mode in MODES:
@@ -109,10 +109,12 @@ def inputs():
                         lead_ticks=lead,
                     )
                 )
+                if rolling is not None:
+                    values = rolling(phase, has, a["fn"][i, :, :fingers], a["ft"][i, :, :fingers])
                 x.append(values)
     if len(audit) != 15 or len(rows) != 565 or sum(r["lost"] for r in rows) != 117:
         raise ValueError("历史样本数量异常")
-    return rows, np.asarray(x), audit
+    return rows, (np.asarray(x) if rolling is None else x), audit
 
 
 def folds(rows):
