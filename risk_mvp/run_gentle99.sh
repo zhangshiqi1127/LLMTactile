@@ -35,14 +35,43 @@ gentle_stage() {
     "$PY" -u -m risk_mvp.frontend.gentle99 "$@" 2>&1 | tee -a "$D/logs/$1.log"
 }
 
+# workspace-write 的隔离设备目录不含 CUDA。改由外层 bwrap 提供
+# 只读仓库和指定写目录，透传 NVIDIA 设备，避免内层再次隔离设备。
+gpu_agent() {
+    local path
+    local -a box=(bwrap --die-with-parent --ro-bind / / --proc /proc --dev /dev --tmpfs /tmp)
+    for path in /dev/nvidia[0-9]* /dev/nvidiactl /dev/nvidia-uvm /dev/nvidia-uvm-tools; do
+        [[ ! -c "$path" ]] || box+=(--dev-bind "$path" "$path")
+    done
+    mkdir -p "$PWD/ur7e_xhand_sim/generated" "$HOME/.cache"
+    for path in "$PWD/$D" "$PWD/ur7e_xhand_sim/generated" "$HOME/.cache" "$HOME/.nv" "${CODEX_HOME:-$HOME/.codex}"; do
+        [[ ! -d "$path" ]] || box+=(--bind "$path" "$path")
+    done
+    "${box[@]}" -- "$PY" -c 'from risk_mvp.frontend.censor_p import require_5090; print("开发环境", require_5090())' || return 1
+    timeout 375m "${box[@]}" -- bash risk_mvp/codex_agent.sh --sandbox danger-full-access "$@"
+}
+
+pose_ready() {
+    local dir="$D/pose_dev" version file
+    [[ -s "$dir/policy.py" && -s "$dir/notes.txt" ]] || return 1
+    version=$(sha256sum "$dir/policy.py" | cut -d' ' -f1)
+    [[ -s "$dir/$version.json" ]] || return 1
+    for file in "$dir"/*.json; do
+        if [[ ${file##*/} =~ ^[0-9a-f]{64}\.json$ && "$file" != "$dir/$version.json" && -s "$file" ]]; then
+            return 0
+        fi
+    done
+    return 1
+}
+
 develop_pose() {
-    if [[ ! -f "$D/pose.json" && ! -f "$D/pose_dev/agent.done" ]]; then
+    if [[ ! -f "$D/pose.json" ]] && { [[ ! -f "$D/pose_dev/agent.done" ]] || ! pose_ready; }; then
         local deadline
         deadline=$(date -d '+360 minutes' '+%F %H:%M')
-        timeout 375m bash risk_mvp/codex_agent.sh --sandbox workspace-write \
+        gpu_agent \
             "只按 risk_mvp/frontend/AGENT_gentle99.md 从头开发训练组抓姿。已有本次进度就从断点继续。最晚本机时间 $deadline 结束。不要访问留出组或旧策略。" \
             >> "$D/logs/agent.log" 2>&1 || return 1
-        [[ -s "$D/pose_dev/policy.py" && -s "$D/pose_dev/notes.txt" ]] || {
+        pose_ready || {
             echo "抓姿未完成，请看 $D/logs/agent.log"; return 1;
         }
         touch "$D/pose_dev/agent.done"
