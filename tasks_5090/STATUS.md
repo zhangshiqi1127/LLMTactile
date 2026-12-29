@@ -208,3 +208,4 @@ git commit -m "status: grasp-AO 完成" && git pull --no-rebase --no-edit github
 2026-12-29 16:06 | Mac | bodex-A | 改代码 | b2aa6899 | 苹果、咖啡纸盒、固体胶各 3 个摆放，核对手腕和指末节变换及实际到位。14 项离线检查通过，待 5090 安装运行。
 2026-12-29 16:07 | 5090 | hundred-D | 失败 | tmp-latest/summary.md | 99 件资产和视觉已就绪，抓姿开发子进程未发现 CUDA，无反馈导致冻结失败。断点在 outputs/risk_mvp/hundred_D。
 2026-12-29 16:15 | 5090 | - | 改代码 | d5f3e52c | hundred-D 开发改用外层 bwrap 隔离并传递 GPU 设备，检查当前与历史版本反馈，避免失败后误跳过开发。
+2026-12-29 16:40 | 5090 | bodex-A | 完成 | tmp-latest/summary.md | 3 件 9 次，坐标核验通过，收敛 0，拿稳 1，压坏 3，碰桌 4，合拢失联 1。
