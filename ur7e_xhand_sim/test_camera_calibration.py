@@ -1,15 +1,17 @@
-"""The chosen RGB calibration drives render intrinsics and preserves camera poses."""
+"""检查渲染相机内参和各路相机的安装位姿。"""
 import json
 import unittest
 from pathlib import Path
 
 import numpy as np
+import yaml
+from scipy.spatial.transform import Rotation
 from cameras import camera_kwargs, configure_intrinsics, load_camera_views
 from genesis.ext.pyrender import IntrinsicsCamera
 
 
 class CameraCalibrationTest(unittest.TestCase):
-    def test_views_use_selected_rgb_k_and_preserve_original_poses(self):
+    def test_views_use_selected_rgb_k_and_preserve_left_and_wrist_poses(self):
         views, source = load_camera_views()
         config = json.loads(Path(source['rgb_intrinsics_file']).read_text())
         for name in ('scene_front','scene_left','wrist'):
@@ -20,11 +22,24 @@ class CameraCalibrationTest(unittest.TestCase):
                                            [0,selected['fy'],selected['cy']],[0,0,1]], atol=0, rtol=0)
             self.assertFalse(view['distortion_applied'])
             self.assertEqual(camera_kwargs(view)['res'], (640,480))
-        np.testing.assert_allclose(views['scene_front']['position_m'],
-            [-.6283084128129911,-.8683926678556529,.9831789873773211],atol=1e-12)
         np.testing.assert_allclose(views['scene_left']['position_m'],
             [.08527090340184479,-.5182037571409527,.8274463554969547],atol=1e-12)
         np.testing.assert_allclose(views['wrist']['position_m'],[.05829646,0.,-.03219188],atol=1e-12)
+
+    def test_front_0909_ros_to_world(self):
+        views, source = load_camera_views()
+        env = yaml.safe_load(Path(source['file']).read_text())['environment']
+        self.assertEqual(env['camera_position'], env['realtime_obj_pc']['external']['position'])
+        # 0909 原始标定给出 RGB 光学系到 ROS base_link 的变换。
+        t = [0.6167348565778532, 0.8848916335301228, 0.7848614787690984]
+        q = [-0.14581575224402568, -0.8779840511052588, 0.44876722470345026, 0.0805589872966991]
+        flip = np.diag([-1., -1., 1.])
+        position = flip @ t + [0., 0., .2]
+        rotation = flip @ Rotation.from_quat(q).as_matrix()
+        front = views['scene_front']
+        np.testing.assert_allclose(front['position_m'], position, atol=1e-12, rtol=0)
+        np.testing.assert_allclose(front['lookat_m'], position + rotation[:, 2], atol=1e-12, rtol=0)
+        np.testing.assert_allclose(front['up'], -rotation[:, 1], atol=1e-12, rtol=0)
 
     def test_pinhole_projection_matches_selected_camera_matrix(self):
         views,_=load_camera_views()

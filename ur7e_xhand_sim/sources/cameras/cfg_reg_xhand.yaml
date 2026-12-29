@@ -65,8 +65,8 @@ environment:
   eval_during_training: False
   # Use non-uniform sampling for object positions during training
   non_uniform_sampling: True  
-  # Camera position 
-  camera_position: [-0.6283084128129911, -0.8683926678556529, 1.683178987377321]
+  # Front，和下方 external.position 保持一致。
+  camera_position: [-0.6167348565778532, -0.8848916335301228, 1.6848614787690983]
   # Enable curriculum learning
   curriculum: True
   # Number of samples of palm direction
@@ -168,12 +168,12 @@ environment:
       far: 1.20
       collision_mask: hand,object
       ignore_near_hits: False
-      # Real external camera 1 / front T_base_color from verified_camera_parameters(1).json,
-      # converted from robot base_link to Raisim world with x/y flipped and z shifted by +0.9 m.
-      position: [-0.6283084128129911, -0.8683926678556529, 1.683178987377321]
-      quaternion_xyzw: [0.8794966848578588, -0.155225258676812, 0.08000861657215297, -0.44270681231144743]
+      # Front 采用 external_calibration_0909_front.calib 的 T_base_color。
+      # 从 ROS base_link 转入 RaiSim 世界系，绕 Z 轴旋转 π，再将 Z 增加 0.9 m。
+      position: [-0.6167348565778532, -0.8848916335301228, 1.6848614787690983]
+      quaternion_xyzw: [0.8779840511052591, -0.14581575224402574, 0.08055898729669912, -0.44876722470345043]
       # Fallback for older builds that only support look_at; direction is camera optical +Z.
-      look_at: [-0.35013522782438433, -0.11451303667940882, 1.0879603881628268]
+      look_at: [-0.3444011836332725, -0.12036424029869397, 1.1006250235737118]
     external_2:
       enabled: True
       # Real external camera 2 / left T_base_color from verified_camera_parameters(1).json,
