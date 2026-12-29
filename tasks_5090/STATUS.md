@@ -167,3 +167,4 @@ git commit -m "status: grasp-AO 完成" && git pull --no-rebase --no-edit github
 2026-12-29 05:08 | Mac | hundred-B | 改代码 | 787db0f7 | 保留原方块配置与百件原始成绩，排除摄像头后 99 件 Full，鸡蛋和大小饼干记录逐帧接触。5 项离线检查通过，待 RTX 5090 启动。
 2026-12-29 05:20 | Mac | friction-A | 改代码 | 3d0badb9 | 仅离线预测滑动接触系数，36 件训练、16 件测试，6 项检查通过，待 RTX 5090 启动。
 2026-12-29 05:24 | 5090 | friction-A | 完成 | tmp-friction-A-results/friction_A | 滑动系数预测99件，训练36件，测试16件 MAE 0.1778，高估至少50%共3件，固定0.5的 MAE 0.1604。
+2026-12-29 06:01 | Mac | friction-B | 改代码 | 28561040 | 使用原三视图判断五级粗糙度，与 A 同划分离线评估。9 项检查通过，待 RTX 5090 启动。
