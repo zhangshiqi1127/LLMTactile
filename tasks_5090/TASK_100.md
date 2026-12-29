@@ -2,7 +2,55 @@
 
 ## 当前任务
 
-### hundred-B（待 RTX 5090 启动，用户已同意）
+### hundred-C（用户已同意，本轮仅测试组）
+
+只评 GentleDexGrasp 的 Full 首抓。29 件测试物体各 24 次，种子 8001。复用 contact-B 已完成的透明水瓶满瓶、半瓶、充电器、鸡蛋 96 次，只新增其余 25 件 600 次。禁止补跑旧组、启动训练组、训练模型、调用 Astra 或增加对照、消融与重试。
+
+- 使用最新清单，排除电脑摄像头。大小饼干复用单片薯片原有 5 cm 固定方块，两件均安排在首批。保留原随机摆放，PoseCoder 和碰撞检测均冻结。鸡蛋使用带托记录。
+- 与 contact-B 的方案 A 相同。手部 μ 固定 1.0，物体 μ 沿用清单，关闭抗扭与滚动。冻结抓姿、ForceBelief、固定 k 和 10% 控制余量。开启分力器及持续力判损，关闭滑移主动加力。软体按刚体仿真。
+- 只用原 RTX 5090 和已有 hundred 网格缓存。核验原 4 件的协议、逐条结果、模型和引擎版本。若有缺项，先找原文件，不自行重跑。逐件保存轨迹供本机后续分析。
+
+#### 运行
+
+在 5090 原仓库的同一 bash 会话里执行。确认可用显存及显卡编号后设置 CUDA_VISIBLE_DEVICES。默认 4 进程并行，按历史耗时分配任务。显存不足时可减小 --jobs 后在原目录续跑，禁止清空已完成物体。
+
+```bash
+cd ~/Documents/ChatGPT/Shiqi/tactile-genesis
+git pull --no-rebase --no-edit github main
+git ls-files --error-unmatch configs/v1/objaverse_assets >/dev/null 2>&1 || [ -f configs/v1/objaverse_assets/bread_braid/textured.obj ] || { git checkout f3f3b696ed^ -- configs/v1/objaverse_assets && git reset -q -- configs/v1/objaverse_assets; }
+set -o pipefail
+unset FRONTEND_HOLDOUT FRONTEND_HOLD_K
+PY=.venv/bin/python
+F=outputs/risk_mvp/hundred_C
+mkdir -p "$F"
+git rev-parse HEAD | tee -a "$F/revision.txt"
+nvidia-smi --query-gpu=index,name,memory.free --format=csv
+export CUDA_VISIBLE_DEVICES=0
+export OMP_NUM_THREADS=1 OPENBLAS_NUM_THREADS=1 MKL_NUM_THREADS=1
+"$PY" -c 'from risk_mvp.frontend.censor_p import require_5090; print(require_5090())' &&
+"$PY" -m pytest -q risk_mvp/tests/test_hundred_c.py 2>&1 | tee "$F/tests.log" &&
+"$PY" -u -m risk_mvp.frontend.hundred_c run --jobs 4 2>&1 | tee -a "$F/run.log"
+```
+
+各进程日志见 worker_*.log。进度为 96 加上已完成的新物体数乘 24。仅汇总已有记录可用 `"$PY" -m risk_mvp.frontend.hundred_c report`。结果不足不得按全部测试组发布。执行失败时记录错误，不自行改代码。
+
+#### 回传
+
+只覆盖 tmp-latest/summary.md 并追加状态，原始记录、signals.npz 和日志留在 5090。本轮结束后停止。确认 summary.md 包含 29 件、696 次首抓、拿稳率、掉落率、压坏率和未抓到率，单列大小饼干表现。仅在执行成功时使用下方完成说明。若失败或中止，摘要改为失败步骤、已完成数和关键错误，状态按实际情况修改。
+
+```bash
+mkdir -p tmp-latest
+cp "$F/summary.md" tmp-latest/summary.md
+echo "$(date -u '+%F %H:%M') | 5090 | hundred-C | 完成 | tmp-latest/summary.md | 测试组 29 件，复用 96 次，新增 600 次，详情留在 outputs/risk_mvp/hundred_C。" >> tasks_5090/STATUS.md
+git add -- tmp-latest/summary.md tasks_5090/STATUS.md
+git diff --cached --stat
+git commit -m "hundred-C 测试组首抓摘要" -- tmp-latest/summary.md tasks_5090/STATUS.md
+git pull --no-rebase --no-edit github main && git push github HEAD:main
+```
+
+## 暂停的任务（不执行）
+
+### hundred-B（原计划，暂停）
 
 只跑 Full，不跑单模块、消融、对照组或新训练。复用 A 已有的冻结抓姿、损伤先验、10% 控制余量和 70 件训练物体的八档采集。用清单 mu_used 重新校准两指和三指的防滑需求系数，保留 A 的分位数。计算防滑下限和逐步分力都使用该物体的 mu_used。这个设置假定控制器知道物体摩擦，部分是估计值。不要改资产原参数。
 
