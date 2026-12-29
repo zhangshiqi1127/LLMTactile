@@ -81,7 +81,7 @@ def inputs():
     return rows, x, groups
 
 
-def fit_predict(x, labels, targets):
+def fit_predict(x, labels, targets, *, columns=COLUMNS):
     # 每折独立标准化。训练物体中不变的列不参与预测。
     def matrix(ids):
         return torch.tensor([x[o] for o in ids], device="cuda:0", dtype=torch.float64)
@@ -99,17 +99,17 @@ def fit_predict(x, labels, targets):
     pred = (matrix(targets) @ w + bias).exp().tolist()
     if not all(math.isfinite(p) and p > 0 for p in pred):
         raise ValueError("预测值无效")
-    return dict(zip(targets, pred)), dict(log_intercept=bias.item(), weights=dict(zip(COLUMNS, w.tolist())))
+    return dict(zip(targets, pred)), dict(log_intercept=bias.item(), weights=dict(zip(columns, w.tolist())))
 
 
-def predict(x, train):
+def predict(x, train, *, columns=COLUMNS):
     gpu = P.require_5090()
     other = [o for o in x if o not in train]
-    pred, model = fit_predict(x, train, other)
+    pred, model = fit_predict(x, train, other, columns=columns)
     ref = dict.fromkeys(other, median(train.values()))
     for o in train:
         fold = {k: v for k, v in train.items() if k != o}
-        p, _ = fit_predict(x, fold, [o])
+        p, _ = fit_predict(x, fold, [o], columns=columns)
         pred.update(p)
         ref[o] = median(fold.values())
     return pred, ref, dict(model, gpu=gpu, alpha=ALPHA, train=list(train))
@@ -131,6 +131,11 @@ def main():
     rows, x, groups = inputs()
     train = {o: rows[o]["measured"] for o in groups["train"]}
     pred, ref, model = predict(x, train)
+    report(OUT, rows, groups, pred, ref, model)
+
+
+def report(out, rows, groups, pred, ref, model, comparisons=()):
+    train = groups["train"]
     for o, r in rows.items():
         r.update(
             mode="loo" if o in train else "frozen",
@@ -150,7 +155,7 @@ def main():
     lines = ["滑动接触系数预测，按物体等权。主指标为测试集平均绝对误差。", "分组 方法 件数 平均绝对误差 平均误差倍数(几何平均) 高估至少50%的件数"]
     for tag, subset in subsets.items():
         summary[tag] = {}
-        for key in ("predicted", "train_median", "fixed08", "fixed05"):
+        for key in ("predicted", *comparisons, "train_median", "fixed08", "fixed05"):
             m = metrics(subset, key)
             summary[tag][key] = m
             lines.append(f"{tag} {key} {m['n']} {m['mae']:.4f} {m['factor']:.3f} {m['over_1_5x']}")
@@ -159,15 +164,15 @@ def main():
         lines.append(
             f"{r['name']} {r['quality']} 实测 {r['measured']:.3f} 预测 {r['predicted']:.3f} 比值 {r['ratio']:.2f}"
         )
-    OUT.mkdir(parents=True, exist_ok=True)
-    K.save(OUT / "model.json", model)
-    K.save(OUT / "metrics.json", summary)
-    with (OUT / "predictions.csv").open("w", encoding="utf-8-sig", newline="") as f:
+    out.mkdir(parents=True, exist_ok=True)
+    K.save(out / "model.json", model)
+    K.save(out / "metrics.json", summary)
+    with (out / "predictions.csv").open("w", encoding="utf-8-sig", newline="") as f:
         writer = csv.DictWriter(f, fieldnames=list(next(iter(rows.values()))))
         writer.writeheader()
         writer.writerows(rows.values())
     text = "\n".join(lines)
-    (OUT / "summary.txt").write_text(text + "\n", encoding="utf-8")
+    (out / "summary.txt").write_text(text + "\n", encoding="utf-8")
     print(text)
 
 

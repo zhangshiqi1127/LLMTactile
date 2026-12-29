@@ -31,7 +31,8 @@ def test_visual_inputs_only():
 
 
 def test_folds():
-    def fake(x, labels, targets):
+    def fake(x, labels, targets, *, columns):
+        assert columns == F.COLUMNS
         assert set(labels).isdisjoint(targets)
         assert set(labels) <= {"a", "b", "c"}
         return dict.fromkeys(targets, 1.0), {}
