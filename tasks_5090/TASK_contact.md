@@ -2,7 +2,51 @@
 
 ## 当前任务
 
-### contact-A（用户已同意，待 RTX 5090 执行）
+### contact-B（用户已同意，待 RTX 5090 执行）
+
+**只跑方案 A 的 192 次首抓。直接读取 contact-A 的两个 off 批次，禁止重跑 off、on 或其他实验。** 不训练、不调用 Astra。若原 contact-A 还在运行，不要在运行目录中途切换代码。
+
+- 脚本先找 outputs/risk_mvp/contact_A，再找 tmp-contact-A-results/contact_A。只读 protocol.json 及 test/off、train/off 的 results.json、picks.json、contact.json。若两处都不完整或设置不匹配，停止并报告缺失文件，禁止补跑。只上传 contact_B，不动原结果目录。
+- 测试组为满瓶、半瓶、充电器、鸡蛋，训练组为灯泡、铝饮料罐、折叠伞、梨。沿用 8001 / 7001 和每件 24 个布局，Full 仅首次，持续力判损。保留原冻结抓姿、固定 k、ForceBelief、滑动摩擦清单、损伤阈值及原鸡蛋托。两组均关闭抗扭与滚动。
+- 方案 A 把 XHand 手端固定为 1.0，物体保持原 μ。引擎取两侧最大值。旧 off 整个机器人按物体 μ 设置，新组只设置手部，机械臂维持场景默认。梨两组接触 μ 均为 1.430，按用户要求保留在 8 件总结果中，另列实际接触 μ 改变的 7 件，只汇总已有记录。两种水瓶分别计分，不能外推到百件全体。
+
+#### 运行
+
+沿用 contact-A 的 Genesis 环境和网格，在同一 bash 会话分步执行。确认 5090 编号及可用显存后设置 CUDA_VISIBLE_DEVICES。默认四进程并行，每件独立落盘。显存不足可降低 --jobs，仍用同一目录续跑，不删结果。
+
+```bash
+cd ~/Documents/ChatGPT/Shiqi/tactile-genesis
+git pull --no-rebase --no-edit github main
+git ls-files --error-unmatch configs/v1/objaverse_assets >/dev/null 2>&1 || [ -f configs/v1/objaverse_assets/bread_braid/textured.obj ] || { git checkout f3f3b696ed^ -- configs/v1/objaverse_assets && git reset -q -- configs/v1/objaverse_assets; }
+set -o pipefail
+unset FRONTEND_HOLDOUT FRONTEND_HOLD_K
+PY=.venv/bin/python
+F=outputs/risk_mvp/contact_B
+mkdir -p "$F"
+git rev-parse HEAD | tee "$F/revision.txt"
+nvidia-smi --query-gpu=index,name,memory.free --format=csv
+export CUDA_VISIBLE_DEVICES=0
+export OMP_NUM_THREADS=1 OPENBLAS_NUM_THREADS=1 MKL_NUM_THREADS=1
+"$PY" -c 'from risk_mvp.frontend.censor_p import require_5090; print(require_5090()); import genesis as gs; print(gs.__version__)' 2>&1 | tee "$F/device.log" &&
+"$PY" -m pytest -q risk_mvp/tests/test_contact_b.py 2>&1 | tee "$F/tests.log" &&
+"$PY" -u -m risk_mvp.frontend.contact_b run --jobs 4 2>&1 | tee -a "$F/terminal.log"
+```
+
+每件通过配对检查后写 done.txt。进度见 worker_*.log。仅重新生成汇总时使用 `"$PY" -m risk_mvp.frontend.contact_b report`。配对出错时不调参、不改代码，不汇报有效对比。
+
+#### 回传
+
+核对 summary.txt、metrics.json、192 行数据的 pairs.csv 和八份 signals.npz。报告 8 件总体、分组和逐物体的成功率变化、提起失稳、压坏、挽回与退步。确认上传内容无私人日志或无关暂存文件。失败或中止时改写状态与说明，仅上传已有结果。
+
+```bash
+echo "$(date -u '+%F %H:%M') | 5090 | contact-B | 完成 | tmp-contact-B-results/contact_B | 只新增方案 A 的 192 次首抓，与 contact-A/off 配对，见 summary.txt。" >> tasks_5090/STATUS.md
+git add tasks_5090/STATUS.md
+NPZ=1 DEST=tmp-contact-B-results bash risk_mvp/share.sh "$F"
+```
+
+## 历史任务（不执行）
+
+### contact-A（原对照，禁止重跑）
 
 仅跑两组 Full 首次抓取，比较指尖抗扭与滚动摩擦同时关闭和同时开启。不训练、不调用 Astra、不单跑任一开关，不启动其他任务。
 
