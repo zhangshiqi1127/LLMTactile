@@ -2,49 +2,41 @@
 
 ## 当前任务
 
-### hundred-C（用户已同意，本轮仅测试组）
+### hundred-D（用户已同意，60 件重新训练，39 件留出，完整 Full 首抓）
 
-只评 GentleDexGrasp 的 Full 首抓。29 件测试物体各 24 次，种子 8001。复用 contact-B 已完成的透明水瓶满瓶、半瓶、充电器、鸡蛋 96 次，只新增其余 25 件 600 次。禁止补跑旧组、启动训练组、训练模型、调用 Astra 或增加对照、消融与重试。
+只执行这一项。先在新版 60 件上重新开发 PoseCoder 并冻结，再用该抓姿重新采集、训练 ForceBelief，最后对全部 99 件进行 GentleDexGrasp 端到端评测。禁止沿用旧抓姿、旧训练记录、权重、旧 k 或旧成绩。不要补跑历史任务、独立抓姿评测、基线、消融或重试。
 
-- 使用最新清单，排除电脑摄像头。大小饼干复用单片薯片原有 5 cm 固定方块，两件均安排在首批。保留原随机摆放，PoseCoder 和碰撞检测均冻结。鸡蛋使用带托记录。
-- 与 contact-B 的方案 A 相同。手部 μ 固定 1.0，物体 μ 沿用清单，关闭抗扭与滚动。冻结抓姿、ForceBelief、固定 k 和 10% 控制余量。开启分力器及持续力判损，关闭滑移主动加力。软体按刚体仿真。
-- 只用原 RTX 5090 和已有 hundred 网格缓存。核验原 4 件的协议、逐条结果、模型和引擎版本。若有缺项，先找原文件，不自行重跑。逐件保存轨迹供本机后续分析。
+#### 执行
 
-#### 运行
-
-在 5090 原仓库的同一 bash 会话里执行。确认可用显存及显卡编号后设置 CUDA_VISIBLE_DEVICES。默认 4 进程并行，按历史耗时分配任务。显存不足时可减小 --jobs 后在原目录续跑，禁止清空已完成物体。
+在原 5090 仓库用 bash。核对下方显卡编号是 RTX 5090，使用已有的训练环境、资产缓存和已登录的编码 agent。只启动一个入口。
 
 ```bash
 cd ~/Documents/ChatGPT/Shiqi/tactile-genesis
 git pull --no-rebase --no-edit github main
 git ls-files --error-unmatch configs/v1/objaverse_assets >/dev/null 2>&1 || [ -f configs/v1/objaverse_assets/bread_braid/textured.obj ] || { git checkout f3f3b696ed^ -- configs/v1/objaverse_assets && git reset -q -- configs/v1/objaverse_assets; }
-set -o pipefail
-unset FRONTEND_HOLDOUT FRONTEND_HOLD_K
-PY=.venv/bin/python
-F=outputs/risk_mvp/hundred_C
-mkdir -p "$F"
-git rev-parse HEAD | tee -a "$F/revision.txt"
 nvidia-smi --query-gpu=index,name,memory.free --format=csv
 export CUDA_VISIBLE_DEVICES=0
-export OMP_NUM_THREADS=1 OPENBLAS_NUM_THREADS=1 MKL_NUM_THREADS=1
-"$PY" -c 'from risk_mvp.frontend.censor_p import require_5090; print(require_5090())' &&
-"$PY" -m pytest -q risk_mvp/tests/test_hundred_c.py 2>&1 | tee "$F/tests.log" &&
-"$PY" -u -m risk_mvp.frontend.hundred_c run --jobs 4 2>&1 | tee -a "$F/run.log"
+D=outputs/risk_mvp/hundred_D
+bash risk_mvp/run_gentle99.sh
 ```
 
-各进程日志见 worker_*.log。进度为 96 加上已完成的新物体数乘 24。仅汇总已有记录可用 `"$PY" -m risk_mvp.frontend.hundred_c report`。结果不足不得按全部测试组发布。执行失败时记录错误，不自行改代码。
+- 分组以 docs/dataset_99_split.json 为准。小饼干训练，大饼干测试，摄像头排除。薯片、大小饼干、粗蛋卷、芝麻面包圈用原 5 cm 方块，鸡蛋保留托座。手部摩擦系数固定 1.0，物体用当前清单值，抗扭和滚动摩擦关闭。软体按刚体仿真。
+- 核对并复用 98 件网格和视觉判断，只补石榴。缺原始模型时仅恢复石榴。视觉判断和抓姿开发并行。编码 agent 使用仓库固定模型和 medium，按 AGENT_gentle99.md 从零开发，只看本次训练反馈，不指导特定物体的抓法。开发最多 6 小时，可提前结束。两个开发种子 61001、61002，k=8，不判损。冻结前自动补齐最终版本缺少的训练摆放。
+- 冻结抓姿后，60 件 × 24 个摆放 × 8 档共 11,520 次，仅用于训练。种子 61003。每件一次计算 24 个姿态，八档并行。用本次 60 件校准两指、三指防滑系数，ForceBelief 五个成员在 GPU 上并行重训，各 3000 步。
+- Full 使用新摆放。训练组种子 7002，共 1,440 次，测试组种子 8002，共 936 次。保留分力器、10% 控制余量和持续力判损，关闭滑移主动加力。只统计首抓。测试组有 11 件参加过旧版训练，单列这 11 件和其余 28 件，仅从相同记录汇总。
+- 进度看 `$D/logs/`。仿真默认 4 进程，按空闲显存可调 GD_JOBS 到 1–8。若显存不足，降低 GD_JOBS 或 GD_PACK（每批 8、4、2、1 档），训练并发由 GD_FIT_JOBS 指定。确认原进程结束后用同一命令续跑，保留已完成的物体、力档和成员。不要清空目录、自行改代码或降低样本数。独立工作完成后，如有错误，按实际状态回传。
 
 #### 回传
 
-只覆盖 tmp-latest/summary.md 并追加状态，原始记录、signals.npz 和日志留在 5090。本轮结束后停止。确认 summary.md 包含 29 件、696 次首抓、拿稳率、掉落率、压坏率和未抓到率，单列大小饼干表现。仅在执行成功时使用下方完成说明。若失败或中止，摘要改为失败步骤、已完成数和关键错误，状态按实际情况修改。
+成功时核对 `$D/summary.md` 包含 99 件共 2,376 次、训练和测试分组、各物体结果。只覆盖一份摘要，权重、冻结程序、轨迹、逐回合结果和日志留在 5090。失败或停止时改为手写任务号、失败步骤、进度和关键错误，状态改为失败或停下。不要用部分数据发完整成绩。下方命令只用于成功时，确认暂存区只有本轮两份文件。
 
 ```bash
 mkdir -p tmp-latest
-cp "$F/summary.md" tmp-latest/summary.md
-echo "$(date -u '+%F %H:%M') | 5090 | hundred-C | 完成 | tmp-latest/summary.md | 测试组 29 件，复用 96 次，新增 600 次，详情留在 outputs/risk_mvp/hundred_C。" >> tasks_5090/STATUS.md
+cp "$D/summary.md" tmp-latest/summary.md
+echo "$(date -u '+%F %H:%M') | 5090 | hundred-D | 完成 | tmp-latest/summary.md | 全部步骤通过，完整记录在 outputs/risk_mvp/hundred_D。" >> tasks_5090/STATUS.md
 git add -- tmp-latest/summary.md tasks_5090/STATUS.md
 git diff --cached --stat
-git commit -m "hundred-C 测试组首抓摘要" -- tmp-latest/summary.md tasks_5090/STATUS.md
+git commit -m "hundred-D 两组 Full 首抓摘要" -- tmp-latest/summary.md tasks_5090/STATUS.md
 git pull --no-rebase --no-edit github main && git push github HEAD:main
 ```
 
@@ -104,6 +96,52 @@ DEST=tmp-hundred-B-results bash risk_mvp/share.sh "$B"
 ```
 
 ## 已完成任务（仅记录，不执行）
+
+### hundred-C（已完成）
+
+只评 GentleDexGrasp 的 Full 首抓。29 件测试物体各 24 次，种子 8001。复用 contact-B 已完成的透明水瓶满瓶、半瓶、充电器、鸡蛋 96 次，只新增其余 25 件 600 次。禁止补跑旧组、启动训练组、训练模型、调用 Astra 或增加对照、消融与重试。
+
+- 使用最新清单，排除电脑摄像头。大小饼干复用单片薯片原有 5 cm 固定方块，两件均安排在首批。保留原随机摆放，PoseCoder 和碰撞检测均冻结。鸡蛋使用带托记录。
+- 与 contact-B 的方案 A 相同。手部 μ 固定 1.0，物体 μ 沿用清单，关闭抗扭与滚动。冻结抓姿、ForceBelief、固定 k 和 10% 控制余量。开启分力器及持续力判损，关闭滑移主动加力。软体按刚体仿真。
+- 只用原 RTX 5090 和已有 hundred 网格缓存。核验原 4 件的协议、逐条结果、模型和引擎版本。若有缺项，先找原文件，不自行重跑。逐件保存轨迹供本机后续分析。
+
+#### 运行
+
+在 5090 原仓库的同一 bash 会话里执行。确认可用显存及显卡编号后设置 CUDA_VISIBLE_DEVICES。默认 4 进程并行，按历史耗时分配任务。显存不足时可减小 --jobs 后在原目录续跑，禁止清空已完成物体。
+
+```bash
+cd ~/Documents/ChatGPT/Shiqi/tactile-genesis
+git pull --no-rebase --no-edit github main
+git ls-files --error-unmatch configs/v1/objaverse_assets >/dev/null 2>&1 || [ -f configs/v1/objaverse_assets/bread_braid/textured.obj ] || { git checkout f3f3b696ed^ -- configs/v1/objaverse_assets && git reset -q -- configs/v1/objaverse_assets; }
+set -o pipefail
+unset FRONTEND_HOLDOUT FRONTEND_HOLD_K
+PY=.venv/bin/python
+F=outputs/risk_mvp/hundred_C
+mkdir -p "$F"
+git rev-parse HEAD | tee -a "$F/revision.txt"
+nvidia-smi --query-gpu=index,name,memory.free --format=csv
+export CUDA_VISIBLE_DEVICES=0
+export OMP_NUM_THREADS=1 OPENBLAS_NUM_THREADS=1 MKL_NUM_THREADS=1
+"$PY" -c 'from risk_mvp.frontend.censor_p import require_5090; print(require_5090())' &&
+"$PY" -m pytest -q risk_mvp/tests/test_hundred_c.py 2>&1 | tee "$F/tests.log" &&
+"$PY" -u -m risk_mvp.frontend.hundred_c run --jobs 4 2>&1 | tee -a "$F/run.log"
+```
+
+各进程日志见 worker_*.log。进度为 96 加上已完成的新物体数乘 24。仅汇总已有记录可用 `"$PY" -m risk_mvp.frontend.hundred_c report`。结果不足不得按全部测试组发布。执行失败时记录错误，不自行改代码。
+
+#### 回传
+
+只覆盖 tmp-latest/summary.md 并追加状态，原始记录、signals.npz 和日志留在 5090。本轮结束后停止。确认 summary.md 包含 29 件、696 次首抓、拿稳率、掉落率、压坏率和未抓到率，单列大小饼干表现。仅在执行成功时使用下方完成说明。若失败或中止，摘要改为失败步骤、已完成数和关键错误，状态按实际情况修改。
+
+```bash
+mkdir -p tmp-latest
+cp "$F/summary.md" tmp-latest/summary.md
+echo "$(date -u '+%F %H:%M') | 5090 | hundred-C | 完成 | tmp-latest/summary.md | 测试组 29 件，复用 96 次，新增 600 次，详情留在 outputs/risk_mvp/hundred_C。" >> tasks_5090/STATUS.md
+git add -- tmp-latest/summary.md tasks_5090/STATUS.md
+git diff --cached --stat
+git commit -m "hundred-C 测试组首抓摘要" -- tmp-latest/summary.md tasks_5090/STATUS.md
+git pull --no-rebase --no-edit github main && git push github HEAD:main
+```
 
 ### hundred-A（已完成）
 
