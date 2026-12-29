@@ -2,7 +2,44 @@
 
 ## 当前任务
 
-### floor-B（用户已同意，待 RTX 5090 校准）
+### floor-C（用户已同意，待 RTX 5090 执行）
+
+仅做两组连续施力 Full 首抓对比。复用原 5090 的 outputs/risk_mvp/hundred 网格、冻结抓姿、损伤预测和 floor-B 校准。不训练、不调用 Astra、不重跑 floor-A/B，不启动其它实验。
+
+- 原 29 件测试物体中粗糙度为 1 的全部 12 件。充电器、透明水瓶空/半/满三种状态、棉签盒、面霜、月饼托、撒盐瓶、杯装酸奶、便携纸巾、维生素D瓶、湿巾。三种装填状态单列。此次为选定子集验证，不能代表全部物体。
+- 每组重跑相同 24 个摆放，种子 8001，12 × 24 × 2 共 576 次，不允许重试。fixed 使用 floor-B 全训练组重算的原始两指和三指 k，adjusted 只将 k 乘以一级系数 1.109569。直接使用连续目标力，保留 0.25 N 下限、原损伤上限和 10% 控制余量。
+- 沿用 hundred-A 的设置。仿真使用各物体清单摩擦，控制器防滑计算固定 0.8，分力器固定 0.5，不读各物体真实摩擦作控制。软体按刚体仿真。逐条核对抓姿、摆放、质量扰动、摩擦、损伤阈值、预测上限和两组施力。禁止根据结果换物体或调参。
+
+同一 bash 会话执行，按实际 5090 编号修改 CUDA_VISIBLE_DEVICES。检查失败则停止依赖步骤，保留日志并上报，不改代码或切换设备。
+
+```bash
+cd ~/Documents/ChatGPT/Shiqi/tactile-genesis
+git pull --no-rebase --no-edit github main
+git ls-files --error-unmatch configs/v1/objaverse_assets >/dev/null 2>&1 || [ -f configs/v1/objaverse_assets/bread_braid/textured.obj ] || { git checkout f3f3b696ed^ -- configs/v1/objaverse_assets && git reset -q -- configs/v1/objaverse_assets; }
+set -o pipefail
+unset FRONTEND_HOLDOUT FRONTEND_HOLD_K
+PY=.venv/bin/python
+F=outputs/risk_mvp/floor_C
+mkdir -p "$F"
+git rev-parse HEAD | tee "$F/revision.txt"
+nvidia-smi --query-gpu=index,name --format=csv
+export CUDA_VISIBLE_DEVICES=0
+"$PY" -c 'from risk_mvp.frontend.censor_p import require_5090; print(require_5090())' 2>&1 | tee "$F/device.log" &&
+"$PY" -m pytest -q risk_mvp/tests/test_floor_c.py 2>&1 | tee "$F/tests.log" &&
+"$PY" -u -m risk_mvp.frontend.floor_c run 2>&1 | tee -a "$F/terminal.log"
+```
+
+按组顺序独立执行。每组日志见 fixed/run.log、adjusted/run.log。断点恢复时原命令自动跳过已完成组。配对失败不得汇报有效对比。完成时确认 pairs.csv 有 288 行数据。报告 summary.txt 和 metrics.json 中拿稳、提起或保持掉落、压坏、超上限、求解失败、下限提高、挽回、退步和新增损伤，列出逐物体差异。失败或中止也上传已有结果，改写状态和原因，检查日志不含个人信息。
+
+```bash
+echo "$(date -u '+%F %H:%M') | 5090 | floor-C | 完成 | tmp-floor-C-results/floor_C | 12 件非常光滑测试物体，连续施力 288 对首抓，见 summary.txt。" >> tasks_5090/STATUS.md
+git add tasks_5090/STATUS.md
+DEST=tmp-floor-C-results bash risk_mvp/share.sh "$F"
+```
+
+## 已完成任务
+
+### floor-B（已完成，f1cb985a）
 
 直接读取仓库中 friction-B 的 `tmp-friction-B-results/friction_B/roughness.json`。不调用 Astra，不需要手工指定等级或方向。不启动仿真，不修改损伤分支或分力器。
 
@@ -35,8 +72,6 @@ echo "$(date -u '+%F %H:%M') | 5090 | floor-B | 完成 | tmp-floor-B-results/flo
 git add tasks_5090/STATUS.md
 DEST=tmp-floor-B-results bash risk_mvp/share.sh "$F"
 ```
-
-## 已完成任务
 
 ### floor-A（已完成，edc44c90）
 
