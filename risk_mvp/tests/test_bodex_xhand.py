@@ -140,7 +140,7 @@ def test_orientation_and_position_command(monkeypatch):
             return np.c_[p, np.zeros_like(p)], np.zeros_like(p)
 
         def wrist_pose(self):
-            return self.target[:, :3], None
+            return self.target[:, :3], np.tile([1.0, 0.0, 0.0, 0.0], (2, 1))
 
         def object_pose(self):
             return self.wrist_pose()
@@ -165,6 +165,8 @@ def test_orientation_and_position_command(monkeypatch):
     )
     rows = X.execute(runner, [dict(center=np.zeros(3))] * 2, [plan, plan], "tripod")
     assert rows[0]["outcome"] == "broke" and rows[1]["outcome"] == "held"
+    assert rows[1]["pre_wrist_mm"] == 0 and rows[1]["grasp_wrist_deg"] == 0
+    assert rows[1]["close_contacts"] == ["thumb", "index", "middle"]
     np.testing.assert_allclose(sc.history[2][0, 6:], plan["pre"][7:], atol=1e-8)
     np.testing.assert_allclose(sc.history[6][0, 6:], plan["grasp"][7:])
     np.testing.assert_allclose(sc.history[-1][0, 6:], plan["squeeze"])

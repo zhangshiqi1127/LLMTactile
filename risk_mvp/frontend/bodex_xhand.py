@@ -15,7 +15,13 @@ import numpy as np
 
 from risk_mvp import damage
 from risk_mvp.frontend import api, censor_k as K, dataset99, dataset100 as D, harness as H
-from risk_mvp.frontend import hundred_b as B, hundred_c as C, slip_reflex as S, bodex_backend as backend
+from risk_mvp.frontend import (
+    hundred_b as B,
+    hundred_c as C,
+    slip_reflex as S,
+    bodex_backend as backend,
+    pose_select as PS,
+)
 from risk_mvp.grasp import episode as GE, library as L
 from ur7e_xhand_sim.build_assets import HAND_JOINTS
 
@@ -111,6 +117,14 @@ def first_loss(has, fingers, close, lift):
     return None, None
 
 
+def tracking(sc, position, quat):
+    """实际到位与名义腕姿的偏差，包含 IK、控制跟踪和接触造成的偏移。"""
+    p, q = sc.wrist_pose()
+    return np.linalg.norm(p - position, axis=1) * 1000, [
+        PS.rot_deg(a, b) for a, b in zip(q, quat, strict=True)
+    ]
+
+
 def execute(runner, observations, plans, mode):
     """已有场景、噪声、阈值、分段提起与判定。只用 BODex 的腕姿和手部关节目标。"""
     live = [i for i, p in enumerate(plans) if p is not None]
@@ -160,6 +174,7 @@ def execute(runner, observations, plans, mode):
     sc.step(sc.target, 10)
     sag = wrist - sc.wrist_pose()[0]
     move(sc.ik(wrist + sag, pre[:, 3:7])[0], pre[:, 7:], ticks["correct"] - 10)
+    pre_mm, pre_deg = tracking(sc, wrist, pre[:, 3:7])
     c = sc.finger_contacts()
     early = np.any([c[f]["has"] for f in GE.ALL_FINGERS], axis=0) | (c["other_robot_obj_N"] > 0.05)
     table = c["table_robot_N"].copy()
@@ -168,6 +183,7 @@ def execute(runner, observations, plans, mode):
     q_grasp, e_grasp = sc.ik(target, grasp[:, 3:7])
     close = ticks["close"]
     move(q_grasp, grasp[:, 7:], close // 2, record=True)
+    grasp_mm, grasp_deg = tracking(sc, center + grasp[:, :3], grasp[:, 3:7])
     move(q_grasp, squeeze, close - close // 2, record=True)
     before = sc.object_pose()[0].copy()
     lift = sum(S.LIFT_STAGES)
@@ -182,6 +198,11 @@ def execute(runner, observations, plans, mode):
     rows = {}
     for i in live:
         row = dict(
+            pre_wrist_mm=float(pre_mm[i]),
+            pre_wrist_deg=float(pre_deg[i]),
+            grasp_wrist_mm=float(grasp_mm[i]),
+            grasp_wrist_deg=float(grasp_deg[i]),
+            close_contacts=[f for f, v in zip(fingers, has[close - 1, i]) if v],
             pre_touch=bool(early[i]),
             lift_m=float(height[i]),
             table_N_before_close=float(table[i]),
@@ -223,7 +244,11 @@ def records(oid, lays, plans, rows):
     return result
 
 
-def run(args):
+def result_folder(oid, mode, seed, layouts):
+    return OUT / mode / oid / f"{seed}_{layouts}"
+
+
+def run(args, *, verify_poses=None):
     D.P.require_5090()
     items = D.catalog()
     oid = args.object
@@ -231,7 +256,7 @@ def run(args):
     if group == "test" and os.getenv("FRONTEND_HOLDOUT") != "1":
         raise SystemExit("留出物体需显式设置 FRONTEND_HOLDOUT=1")
     seed = B.A.SEEDS[group]
-    folder = OUT / args.mode / oid / f"{seed}_{args.layouts}"
+    folder = result_folder(oid, args.mode, seed, args.layouts)
     folder.mkdir(parents=True, exist_ok=True)
     mesh = D.mesh_path(D.OUT, oid)
     K.freeze(
@@ -267,6 +292,8 @@ def run(args):
                 C.check_cookie(runner.sc)
             obs = H.first_observations(oid, lays, runner, seed)
             plans = plan(obs, folder, args.mode, seed, args.bodex_python)
+            if verify_poses is not None:
+                verify_poses(folder, plans)
             rows = execute(runner, obs, plans, args.mode)
             rec = records(oid, lays, plans, rows)
         finally:
