@@ -194,3 +194,4 @@ git commit -m "status: grasp-AO 完成" && git pull --no-rebase --no-edit github
 2026-12-29 13:01 | Mac | - | 改代码 | e7c7cd20 | 百件默认手端 1.0，物体沿用清单，抗扭和滚动关闭。contact-A 按原版本完成，不重跑。41 项离线检查通过。
 2026-12-29 13:05 | Mac | contact-B | 改代码 | 974faed1 | 只新增手端 μ=1 的 8 件 192 次，复用 contact-A/off，抗扭与滚动关闭。19 项离线检查通过，待 5090 执行。
 2026-12-29 13:06 | 5090 | contact-A | 完成 | tmp-contact-A-results/contact_A | 8 件难例最新参数，指尖抗扭及滚动摩擦关闭与开启，192 对首抓，按6ee55c6d运行，拿稳33→0，提起失稳139→154，压坏3→3，挽回0，退步33，新增损伤0，求解失败0。
+2026-12-29 13:23 | 5090 | contact-B | 完成 | tmp-contact-B-results/contact_B | 只新增方案 A 的 192 次首抓，与 contact-A/off 配对，拿稳33→147，提起失稳139→25，压坏3→4，挽回114，退步0，新增损伤1。
