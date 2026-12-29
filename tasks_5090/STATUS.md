@@ -169,3 +169,4 @@ git commit -m "status: grasp-AO 完成" && git pull --no-rebase --no-edit github
 2026-12-29 05:24 | 5090 | friction-A | 完成 | tmp-friction-A-results/friction_A | 滑动系数预测99件，训练36件，测试16件 MAE 0.1778，高估至少50%共3件，固定0.5的 MAE 0.1604。
 2026-12-29 06:01 | Mac | friction-B | 改代码 | 28561040 | 使用原三视图判断五级粗糙度，与 A 同划分离线评估。9 项检查通过，待 RTX 5090 启动。
 2026-12-29 06:29 | Mac | friction-C | 改代码 | bf780b2a | 仅回放 841 条可确认的首抓记录，检查失联前触觉修正。13 项检查通过，待 5090 执行。
+2026-12-29 06:32 | 5090 | friction-C | 完成 | tmp-friction-C-results/friction_C | 15 件历史仿真回放，841 条可确认首抓，MAE 0.2547→0.2646，高估102→44，失联前下调16/16，其中10条误差减小。
