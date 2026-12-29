@@ -1,17 +1,18 @@
 """检查渲染相机内参和各路相机的安装位姿。"""
 import json
+import tempfile
 import unittest
 from pathlib import Path
 
 import numpy as np
 import yaml
 from scipy.spatial.transform import Rotation
-from cameras import camera_kwargs, configure_intrinsics, load_camera_views
+from cameras import camera_kwargs, configure_intrinsics, fixed_link_transform, load_camera_views
 from genesis.ext.pyrender import IntrinsicsCamera
 
 
 class CameraCalibrationTest(unittest.TestCase):
-    def test_views_use_selected_rgb_k_and_preserve_left_and_wrist_poses(self):
+    def test_views_use_selected_rgb_k_and_preserve_left_pose(self):
         views, source = load_camera_views()
         config = json.loads(Path(source['rgb_intrinsics_file']).read_text())
         for name in ('scene_front','scene_left','wrist'):
@@ -24,7 +25,33 @@ class CameraCalibrationTest(unittest.TestCase):
             self.assertEqual(camera_kwargs(view)['res'], (640,480))
         np.testing.assert_allclose(views['scene_left']['position_m'],
             [.08527090340184479,-.5182037571409527,.8274463554969547],atol=1e-12)
-        np.testing.assert_allclose(views['wrist']['position_m'],[.05829646,0.,-.03219188],atol=1e-12)
+
+    def test_wrist_calibration_is_converted_to_hand_link(self):
+        views, source = load_camera_views()
+        wrist = views['wrist']
+        self.assertEqual(wrist['frame'], 'right_hand_link')
+        wrist_to_hand = fixed_link_transform(source['wrist_mount_urdf_file'], 'wrist_3_link', 'right_hand_link')
+        hand_to_color = np.eye(4)
+        hand_to_color[:3,:3] = Rotation.from_euler('xyz', wrist['optical_rotation_rpy_rad']).as_matrix()
+        hand_to_color[:3,3] = wrist['position_m']
+        wrist_to_color = wrist_to_hand @ hand_to_color
+        expected = np.eye(4)
+        expected[:3,3] = [-0.06395266956836236, 0.03805873370552338, 0.10577145786835612]
+        expected[:3,:3] = Rotation.from_quat([0.3916054778328453, 0.16240929508332425,
+                                              0.3784551533159865, 0.8228244451463628]).as_matrix()
+        np.testing.assert_allclose(wrist_to_color, expected, atol=1e-12, rtol=0)
+        np.testing.assert_allclose(wrist['position_m'], [.0657713398635304,.018338378886279857,-.032125967965156495], atol=1e-12, rtol=0)
+        np.testing.assert_allclose(np.asarray(wrist['lookat_m']) - wrist['position_m'], hand_to_color[:3,2], atol=1e-12)
+        np.testing.assert_allclose(wrist['up'], -hand_to_color[:3,1], atol=1e-12)
+
+    def test_wrist_mount_chain_must_be_fixed(self):
+        with tempfile.TemporaryDirectory() as folder:
+            path = Path(folder) / 'robot.urdf'
+            path.write_text('<robot name="test"><link name="a"/><link name="b"/>'
+                            '<joint name="moving" type="revolute"><parent link="a"/>'
+                            '<child link="b"/></joint></robot>')
+            with self.assertRaisesRegex(ValueError, 'Non-fixed joint'):
+                fixed_link_transform(path, 'a', 'b')
 
     def test_front_0909_ros_to_world(self):
         views, source = load_camera_views()

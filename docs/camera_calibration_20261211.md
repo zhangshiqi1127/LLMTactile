@@ -1,5 +1,11 @@
 # 仿真和真机 RGB 相机参数
 
+## 2026-12-29 腕部外参更新
+
+按现场资料 `camera_reference_20261229/sources/wrist_calibration_dan.calib` 和当前真机 `wrist_views.py` 使用的标定，Right 的彩色光学系相对 `wrist_3_link` 的变换保存在 `ur7e_xhand_sim/sources/cameras/wrist_extrinsic_20261229.json`。仿真通过 URDF 固定连杆链将其换算到 `right_hand_link`，因此抓取场景和录像复用同一配置。该标定文件本身不含设备序列号，尚未进行新的独立标定验证。
+
+Front 保持 0909 配置，Left 按用户要求保留现有 0903 外参。Left 实机移动后，现场单个桌面印记估计与 Front 水平相差约 34 mm，这一结果包含选点、深度及外参误差，不作为自动调整量。Right 的非零畸变仍未在仿真中模拟。
+
 ## 2026-12-29 更新
 
 Front 采用用户确认的 `external_calibration_0909_front.calib`，替换 0903 外参。原始变换从 RGB 光学系到 ROS `base_link`。转入项目时绕 Z 轴旋转 π，源 YAML 将底座高度设为 0.9 m，`cameras.py` 再减去 0.7 m，得到仿真世界位置 (−0.616735, −0.884892, 0.984861) m。桌面与机械臂底座齐平。三路内参和另外两路外参保持原值。Left 已移动，现场使用前需核对安装位姿。
