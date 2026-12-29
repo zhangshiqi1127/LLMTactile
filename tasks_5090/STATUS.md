@@ -164,3 +164,4 @@ git commit -m "status: grasp-AO 完成" && git pull --no-rebase --no-edit github
 2026-12-28 16:20 | 5090 | hundred-A | 未完成 | tmp-hundred-results/hundred_review | 阶段1 100件静置通过，草莓2.21mm/7.88°。render 在 protocol.json 校验停止，DEV 元组与 JSON 列表不等，文件哈希一致。未启动训练和评测
 2026-12-28 16:24 | Mac | hundred-A | 改代码 | 81baa555 | 修复 protocol.json 的种子列表检查，保留完整静置结果。26 项离线检查通过，从 render 续跑。
 2026-12-29 04:44 | 5090 | hundred-A | 完成 | tmp-hundred-results/hundred_review | 仅Full，测试405/720，训练770/1680，合计1175/2400，压坏106，掉落900，未抓到219，中止0。按用户要求取消阶段5，未启动Best k=8正式评测
+2026-12-29 05:08 | Mac | hundred-B | 改代码 | 787db0f7 | 保留原方块配置与百件原始成绩，排除摄像头后 99 件 Full，鸡蛋和大小饼干记录逐帧接触。5 项离线检查通过，待 RTX 5090 启动。
