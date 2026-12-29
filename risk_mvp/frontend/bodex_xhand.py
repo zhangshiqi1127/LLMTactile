@@ -227,7 +227,7 @@ def run(args):
     D.P.require_5090()
     items = D.catalog()
     oid = args.object
-    group = next(s for s, ids in B.groups().items() if oid in ids)
+    group = next(s for s, ids in dataset99.split().items() if oid in ids)
     if group == "test" and os.getenv("FRONTEND_HOLDOUT") != "1":
         raise SystemExit("留出物体需显式设置 FRONTEND_HOLDOUT=1")
     seed = B.A.SEEDS[group]
@@ -243,6 +243,8 @@ def run(args):
             mode=args.mode,
             mesh=K.digest(mesh),
             table=K.digest(D.TABLE),
+            split=group,
+            split_sha256=K.digest(dataset99.SPLIT),
             script=K.digest(__file__),
             scene=K.digest(D.__file__),
             backend=K.digest(backend.__file__),
@@ -285,7 +287,7 @@ def run(args):
 
 if __name__ == "__main__":
     parser = argparse.ArgumentParser(description=__doc__)
-    parser.add_argument("--object", required=True, choices=sum(B.groups().values(), []))
+    parser.add_argument("--object", required=True, choices=sum(dataset99.split().values(), []))
     parser.add_argument("--mode", choices=backend.MODES, default="tripod")
     parser.add_argument("--layouts", type=int, choices=range(1, 25), default=1)
     parser.add_argument("--bodex-python", type=Path, default=DEFAULT_PYTHON)

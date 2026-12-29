@@ -168,3 +168,10 @@ def test_orientation_and_position_command(monkeypatch):
     np.testing.assert_allclose(sc.history[2][0, 6:], plan["pre"][7:], atol=1e-8)
     np.testing.assert_allclose(sc.history[6][0, 6:], plan["grasp"][7:])
     np.testing.assert_allclose(sc.history[-1][0, 6:], plan["squeeze"])
+
+
+def test_new_holdout_uses_test_guard(monkeypatch):
+    monkeypatch.setattr(X.D.P, "require_5090", lambda: None)
+    monkeypatch.delenv("FRONTEND_HOLDOUT", raising=False)
+    with pytest.raises(SystemExit, match="留出物体"):
+        X.run(SimpleNamespace(object="ds_015_peach"))
