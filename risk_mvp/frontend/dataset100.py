@@ -12,6 +12,8 @@ from risk_mvp.frontend import censor_k as K, censor_p as P, dataset52 as D, cens
 TABLE = Path("dataset_release/100/simulation.csv")
 OUT = Path("outputs/risk_mvp/hundred")
 EGG = "h_egg"
+# 方案 A。清单和布局保留物体原值，Genesis 接触对取两侧较大的系数。
+HAND_MU = 1.0
 # Genesis 的长度参数，作为指腹接触的初始近似，未用 XHand 实测标定。
 TORSIONAL_M = 0.005
 ROLLING_M = 0.0001
@@ -113,8 +115,8 @@ def egg_scene_class(base, gs):
     return EggScene
 
 
-def fingertip_scene_class(base, gs, items, *, angular=True):
-    """仅在百件场景开启指尖抗扭与滚动阻力，不改变其他实验的默认设置。"""
+def fingertip_scene_class(base, gs, items, *, angular=False, match_hand_to_object=False):
+    """百件默认固定手部摩擦、关闭抗扭和滚动。contact-A 显式选择原配置。"""
     from ur7e_xhand_sim.build_assets import FINGERS
 
     class FingertipScene(base):
@@ -145,6 +147,11 @@ def fingertip_scene_class(base, gs, items, *, angular=True):
                 actual = getattr(solver, f"get_geoms_friction_{kind}")().cpu().numpy()
                 if not np.allclose(actual, expected, rtol=1e-5, atol=1e-9):
                     raise RuntimeError(f"指尖摩擦参数写入不一致 {kind}")
+            if not match_hand_to_object:
+                # UR7e 和 XHand 是同一实体。只更新手部，保留机械臂的材料。
+                for link in self.robot.links:
+                    if link.name.startswith("right_hand"):
+                        link.set_friction(HAND_MU)
             self.set_friction(items[oid]["mu"])
 
         def set_friction(self, mu):
@@ -154,13 +161,14 @@ def fingertip_scene_class(base, gs, items, *, angular=True):
             if not np.all(values == values[0]):
                 raise ValueError("百件场景同一物体的各摆放必须共用接触摩擦系数")
             self.obj.set_friction(float(values[0]))
-            self.robot.set_friction(float(values[0]))
+            if match_hand_to_object:
+                self.robot.set_friction(float(values[0]))
 
     return FingertipScene
 
 
 @contextmanager
-def scene_assets(root, items, *, angular=True):
+def scene_assets(root, items, *, angular=False, match_hand_to_object=False):
     P.require_5090()
     import genesis as gs
     from risk_mvp import scene
@@ -179,7 +187,13 @@ def scene_assets(root, items, *, angular=True):
         patch.object(
             scene,
             "GraspScene",
-            fingertip_scene_class(egg_scene_class(scene.GraspScene, gs), gs, items, angular=angular),
+            fingertip_scene_class(
+                egg_scene_class(scene.GraspScene, gs),
+                gs,
+                items,
+                angular=angular,
+                match_hand_to_object=match_hand_to_object,
+            ),
         ),
     ):
         yield

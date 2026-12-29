@@ -102,7 +102,8 @@ def test_worker_routes(monkeypatch, tmp_path, arm):
     enabled = arm == "on"
 
     @contextmanager
-    def assets(root, items, *, angular):
+    def assets(root, items, *, angular, match_hand_to_object):
+        assert match_hand_to_object is True
         assert angular is enabled
         assert list(items) == C.GROUPS["test"]
         yield

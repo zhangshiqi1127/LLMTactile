@@ -71,7 +71,7 @@ def worker(arm, p):
     run_full(items, "test", p["seed"], p[arm], policy, out)
 
 
-def run_full(items, split, seed, k, policy, out, *, angular=True, trace=False):
+def run_full(items, split, seed, k, policy, out, *, angular=False, trace=False, match_hand_to_object=False):
     """复用百件 Full 首抓执行逻辑，每批独立进程。"""
     argv = [
         "eval_stages.py",
@@ -94,7 +94,7 @@ def run_full(items, split, seed, k, policy, out, *, angular=True, trace=False):
     ]
     if trace:
         argv.append("--trace")
-    with D.scene_assets(D.OUT, items, angular=angular):
+    with D.scene_assets(D.OUT, items, angular=angular, match_hand_to_object=match_hand_to_object):
         A.H.SPLITS[split] = tuple(items)
         A.C.install_sustained()
         picker = A.PS.Picker(A.H.load_policy(policy), "best")

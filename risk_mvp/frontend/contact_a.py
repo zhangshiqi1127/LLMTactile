@@ -102,7 +102,18 @@ def worker(split, arm, p):
         return original(oid, policy, lays, runner, seed, log)
 
     with patch.object(A.H, "evaluate_object", evaluate):
-        F.run_full(subset, split, p["seeds"][split], p["k"], policy, folder, angular=enabled, trace=True)
+        # 已定义的 contact-A 两组都沿用手端跟随物体的设置，避免引入第二个变量。
+        F.run_full(
+            subset,
+            split,
+            p["seeds"][split],
+            p["k"],
+            policy,
+            folder,
+            angular=enabled,
+            trace=True,
+            match_hand_to_object=True,
+        )
     D.phone15.cmd_signals(SimpleNamespace(run=folder))
     K.save(folder / "contact.json", dict(engine=str(gs.__version__), objects=checked))
 
