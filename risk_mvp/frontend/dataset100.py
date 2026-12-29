@@ -113,7 +113,7 @@ def egg_scene_class(base, gs):
     return EggScene
 
 
-def fingertip_scene_class(base, gs, items):
+def fingertip_scene_class(base, gs, items, *, angular=True):
     """仅在百件场景开启指尖抗扭与滚动阻力，不改变其他实验的默认设置。"""
     from ur7e_xhand_sim.build_assets import FINGERS
 
@@ -122,8 +122,8 @@ def fingertip_scene_class(base, gs, items):
             init = gs.Scene.__init__
 
             def configure(scene, *a, rigid_options, **kw):
-                rigid_options.enable_torsional_friction = True
-                rigid_options.enable_rolling_friction = True
+                rigid_options.enable_torsional_friction = angular
+                rigid_options.enable_rolling_friction = angular
                 init(scene, *a, rigid_options=rigid_options, **kw)
 
             with patch.object(gs.Scene, "__init__", configure):
@@ -140,7 +140,7 @@ def fingertip_scene_class(base, gs, items):
                 for geom in geoms:
                     tips[geom.idx] = 1
             for kind, length in (("torsional", TORSIONAL_M), ("rolling", ROLLING_M)):
-                expected = tips * length
+                expected = tips * length if angular else np.zeros_like(tips)
                 getattr(solver, f"set_geoms_friction_{kind}")(expected)
                 actual = getattr(solver, f"get_geoms_friction_{kind}")().cpu().numpy()
                 if not np.allclose(actual, expected, rtol=1e-5, atol=1e-9):
@@ -160,7 +160,7 @@ def fingertip_scene_class(base, gs, items):
 
 
 @contextmanager
-def scene_assets(root, items):
+def scene_assets(root, items, *, angular=True):
     P.require_5090()
     import genesis as gs
     from risk_mvp import scene
@@ -177,7 +177,9 @@ def scene_assets(root, items):
         patch.object(objects, "mesh_path", lambda oid, *a, **kw: paths[oid]),
         patch.object(objects, "download", require),
         patch.object(
-            scene, "GraspScene", fingertip_scene_class(egg_scene_class(scene.GraspScene, gs), gs, items)
+            scene,
+            "GraspScene",
+            fingertip_scene_class(egg_scene_class(scene.GraspScene, gs), gs, items, angular=angular),
         ),
     ):
         yield

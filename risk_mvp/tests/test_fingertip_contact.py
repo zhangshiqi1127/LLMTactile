@@ -32,17 +32,19 @@ class Base:
         self.robot.get_link.side_effect = links.__getitem__
 
 
-def test_finger_contact():
+@pytest.mark.parametrize("enabled", [False, True])
+def test_finger_contact(enabled):
     original = Scene.__init__
-    cls = D.fingertip_scene_class(Base, SimpleNamespace(Scene=Scene), D.catalog())
+    cls = D.fingertip_scene_class(Base, SimpleNamespace(Scene=Scene), D.catalog(), angular=enabled)
     sim = cls(D.EGG)
     assert Scene.__init__ is original
     options = sim.scene.options
-    assert options.enable_torsional_friction and options.enable_rolling_friction
+    assert options.enable_torsional_friction is enabled
+    assert options.enable_rolling_friction is enabled
     assert options.noslip_iterations == 5
     solver = sim.scene.rigid_solver
     tips = np.zeros(12)
-    tips[2:7] = 1
+    tips[2:7] = int(enabled)
     for mu in (0.28, 0.174, 2.037):
         sim.set_friction([mu, mu])
         for body in (sim.robot, sim.obj):

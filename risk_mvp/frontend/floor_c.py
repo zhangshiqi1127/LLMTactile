@@ -68,15 +68,20 @@ def worker(arm, p):
     policy = OUT / "frozen.py"
     if K.digest(policy) != p["policy"] or K.read(OUT / "protocol.json") != p:
         raise ValueError("冻结参数不一致")
+    run_full(items, "test", p["seed"], p[arm], policy, out)
+
+
+def run_full(items, split, seed, k, policy, out, *, angular=True, trace=False):
+    """复用百件 Full 首抓执行逻辑，每批独立进程。"""
     argv = [
         "eval_stages.py",
         "run",
         "--policy",
         str(policy),
         "--split",
-        "test",
+        split,
         "--seed",
-        str(p["seed"]),
+        str(seed),
         "--layouts",
         "24",
         "--damage",
@@ -87,11 +92,13 @@ def worker(arm, p):
         "--out",
         str(out),
     ]
-    with D.scene_assets(D.OUT, items):
-        A.H.SPLITS["test"] = tuple(ids)
+    if trace:
+        argv.append("--trace")
+    with D.scene_assets(D.OUT, items, angular=angular):
+        A.H.SPLITS[split] = tuple(items)
         A.C.install_sustained()
         picker = A.PS.Picker(A.H.load_policy(policy), "best")
-        loop = N.need_loop({"k": p[arm]})
+        loop = N.need_loop({"k": k})
         with (
             patch.object(A.H, "MAX_ATTEMPTS", 1),
             patch.object(A.H, "load_policy", return_value=picker),
@@ -105,13 +112,16 @@ def worker(arm, p):
 
 
 def read_arm(arm, p):
-    folder = OUT / arm
-    rows = A.read_run(folder, p["ids"], p["seed"], True, POLICY)
+    return read_full(OUT / arm, p["ids"], p["seed"], p[arm])
+
+
+def read_full(folder, ids, seed, k):
+    rows = A.read_run(folder, ids, seed, True, POLICY)
     data = K.read(folder / "results.json")
     props = K.read(SOURCE / "translator.json")
     if (
         data["hold"] != "moduleB_fb_q"
-        or data["astra_props"] != {o: props[o] for o in p["ids"]}
+        or data["astra_props"] != {o: props[o] for o in ids}
         or len(K.read(folder / "picks.json")) != len(rows)
     ):
         raise ValueError("力控模式、损伤先验或选姿日志异常")
@@ -120,14 +130,14 @@ def read_arm(arm, p):
         o = r["object"]
         t = r["attempts"][0]
         fm = t["force_module"]
-        expected = N.need_N(p[arm][str(len(t["plan"]["press"]))], props[o]["mass_kg"])
+        expected = N.need_N(k[str(len(t["plan"]["press"]))], props[o]["mass_kg"])
         if (
             abs(r["mu"] - items[o]["mu"]) > 0.00051
             or abs(fm["need_N"] - expected) > 0.00051
             or abs(fm["q_lo_N"] - min(expected, fm["q_hi_N"])) > 0.0011
             or fm["slip_tightens"]
         ):
-            raise ValueError(f"{arm} {o} {r['layout']} 施力异常")
+            raise ValueError(f"{folder} {o} {r['layout']} 施力异常")
     return rows
 
 
