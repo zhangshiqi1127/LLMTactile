@@ -28,5 +28,20 @@ def split():
 @contextmanager
 def scene_assets(root, items):
     """训练与评测中的薄饼干都沿用薯片的支座。"""
-    with patch.dict(D.phone15.SUPPORTS, B.SUPPORTS), D.scene_assets(root, items):
+    from risk_mvp import scene
+    from risk_mvp.frontend import harness
+    from risk_mvp.frontend.policies.end_pinch import EndPinchPolicy
+
+    original = harness.load_policy
+
+    def load_policy(path):
+        return EndPinchPolicy(
+            original(path), scene.TABLE_TOP_Z, scene.OBJECT_XY, D.phone15.SUPPORTS["ph_crisps"]
+        )
+
+    with (
+        patch.dict(D.phone15.SUPPORTS, B.SUPPORTS),
+        patch.object(harness, "load_policy", load_policy),
+        D.scene_assets(root, items),
+    ):
         yield
