@@ -10,12 +10,11 @@ import json
 import os
 from pathlib import Path
 import subprocess
-from unittest.mock import patch
 
 import numpy as np
 
 from risk_mvp import damage
-from risk_mvp.frontend import api, censor_k as K, dataset100 as D, harness as H
+from risk_mvp.frontend import api, censor_k as K, dataset99, dataset100 as D, harness as H
 from risk_mvp.frontend import hundred_b as B, hundred_c as C, slip_reflex as S, bodex_backend as backend
 from risk_mvp.grasp import episode as GE, library as L
 from ur7e_xhand_sim.build_assets import HAND_JOINTS
@@ -248,6 +247,7 @@ def run(args):
             scene=K.digest(D.__file__),
             backend=K.digest(backend.__file__),
             revision=backend.REV,
+            support_m=dataset99.SUPPORTS.get(oid, D.phone15.SUPPORTS.get(oid)),
             hand_mu=D.HAND_MU,
             angular=False,
         ),
@@ -256,14 +256,12 @@ def run(args):
     if dest.exists():
         print("复用", dest, K.read(dest)["summary"])
         return
-    with patch.dict(D.phone15.SUPPORTS, B.SUPPORTS), D.scene_assets(
-        D.OUT, {oid: items[oid]}, angular=False, match_hand_to_object=False
-    ):
+    with dataset99.scene_assets(D.OUT, {oid: items[oid]}):
         lays = D.layouts(H.layouts, items)(oid, args.layouts, seed)
         runner = H.SimRunner(oid, lays, backend="gpu", hold="plan", damage=True)
         try:
             C.T.check_scene(runner.sc, items[oid]["mu"])
-            if oid in B.COOKIES:
+            if oid in dataset99.SUPPORTS:
                 C.check_cookie(runner.sc)
             obs = H.first_observations(oid, lays, runner, seed)
             plans = plan(obs, folder, args.mode, seed, args.bodex_python)

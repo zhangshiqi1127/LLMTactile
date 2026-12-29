@@ -6,6 +6,10 @@ from contextlib import contextmanager
 from risk_mvp.frontend import dataset100 as D, hundred_b as B, censor_k as K
 
 SPLIT = Path("docs/dataset_99_split.json")
+# 沿用单片薯片的固定方块，旧实验的摆放清单保持不变。
+SUPPORTS = dict.fromkeys(
+    (*B.COOKIES, "ds_new_14", "ds_bread_sesame_ring"), D.phone15.SUPPORTS["ph_crisps"]
+)
 
 
 def split():
@@ -27,6 +31,6 @@ def split():
 
 @contextmanager
 def scene_assets(root, items):
-    """训练与评测中的薄饼干都沿用薯片的支座。"""
-    with patch.dict(D.phone15.SUPPORTS, B.SUPPORTS), D.scene_assets(root, items):
+    """大小饼干、粗蛋卷和芝麻面包圈使用与薯片相同的支座。"""
+    with patch.dict(D.phone15.SUPPORTS, SUPPORTS), D.scene_assets(root, items):
         yield
