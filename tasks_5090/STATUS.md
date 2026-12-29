@@ -196,3 +196,4 @@ git commit -m "status: grasp-AO 完成" && git pull --no-rebase --no-edit github
 2026-12-29 13:06 | 5090 | contact-A | 完成 | tmp-contact-A-results/contact_A | 8 件难例最新参数，指尖抗扭及滚动摩擦关闭与开启，192 对首抓，按6ee55c6d运行，拿稳33→0，提起失稳139→154，压坏3→3，挽回0，退步33，新增损伤0，求解失败0。
 2026-12-29 13:23 | 5090 | contact-B | 完成 | tmp-contact-B-results/contact_B | 只新增方案 A 的 192 次首抓，与 contact-A/off 配对，拿稳33→147，提起失稳139→25，压坏3→4，挽回114，退步0，新增损伤1。
 2026-12-29 13:41 | Mac | - | 改代码 | 72d36bc2 | 5090 普通实验仅覆盖 tmp-latest/summary.md，详细数据留在本机。44a378e7 清理 172 份冗余日志，保留逐次结果和诊断记录。
+2026-12-29 13:54 | Mac | hundred-C | 改代码 | 795af696 | 仅测试组，复用 contact-B 的 96 次，4 路并行补跑 600 次，饼干垫高。19 项离线检查通过，待 RTX 5090 启动。
