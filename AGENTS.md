@@ -41,13 +41,21 @@ LLMTactile。在 Genesis 仿真里用 UR7e 机械臂加 XHand 抓物体，同时
 
 ## 上传结果
 
+- 5090 默认把完整结果保留在各自的本地实验目录。逐回合数据、轨迹、模型、图片、运行日志和中间文件不随摘要上传。需要复用时先查本地记录。
+- 普通实验共用 `tmp-latest/summary.md`，每次只覆盖这一份摘要。写清任务号、对比条件、样本数、关键指标、结论和 5090 本地结果相对路径。并行任务结束后统一汇总，不让多个进程分别覆盖。失败时只写失败步骤和关键错误。
+- 重要实验单独保留可追溯的关键结果。只上传支撑结论或后续跨机器复用所需的文件。用户指定上传内容时按用户要求执行。
+- 新任务的回传步骤遵循本节，不沿用旧任务中整目录打包的命令。保留 `tasks_5090/STATUS.md` 的追加记录。覆盖摘要不删除 5090 本地原始数据。
+
+普通实验写好摘要后，核对暂存区只包含摘要和本次状态记录，再提交。
+
 ```bash
-DEST=tmp-grasp-results bash risk_mvp/share.sh <结果目录> [...]
+git add -- tmp-latest/summary.md tasks_5090/STATUS.md
+git diff --cached --stat
+git commit -m "更新实验摘要和任务状态"
+git pull --no-rebase --no-edit github main && git push github HEAD:main
 ```
 
-- `DEST` 指定的目录每次会被整个替换。
-- 加 `NPZ=1` 会把 `*.npz` 也带上。
-- 只保留 json、jsonl、txt、csv、png 和 log 的最后 200 行。pkl 不会上传，`.py`、`.md` 要另存成 `.txt`。
+重要结果可用 `risk_mvp/share.sh` 单独传指定文件。注意 `DEST` 会被整个替换，不要指向其他实验的结果目录或 `tmp-latest`。
 
 ## 不能动的东西
 
