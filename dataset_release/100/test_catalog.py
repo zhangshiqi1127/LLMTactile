@@ -80,6 +80,24 @@ def test_ids_and_baselines():
     }
 
 
+def test_egg_friction_source():
+    row = next(r for r in DATA if r["id"] == "egg")
+    folder = HERE.parent / "phone_1225"
+    config = json.loads((ROOT / row["settings"]).read_text())
+    physics = json.loads((folder / "egg/physics.json").read_text())
+    scenario = json.loads((folder / "sources.json").read_text())["items"]["egg"]["simulation_friction"]
+    assert config == physics["genesis"]
+    assert config["identification"]["simulation_friction"] == scenario
+    assert row["mu_kind"] == scenario["kind"] == "literature_static_upper"
+    assert row["mu_used"] == scenario["mu"] == physics["selected"]["friction"] == 0.28
+    assert config["rigid_hand_friction"] == config["rigid_material"]["friction"] == 0.28
+    env = config["environment_kwargs"]
+    assert env["cube_friction"] == env["robot_friction"] == 0.28
+    measured = config["identification"]["contact_index"]
+    assert measured["kind"] == "index_sliding" and measured["quality"] == "weak"
+    assert measured["mu"] == pytest.approx(0.1151635311)
+
+
 def test_progress_catalog():
     """检查进度页实际嵌入的两份列表，避免只更新总数或图册链接。"""
     import xml.etree.ElementTree as ET

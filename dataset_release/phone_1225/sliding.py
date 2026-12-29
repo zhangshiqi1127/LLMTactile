@@ -183,7 +183,7 @@ def contact_fit(prior, row, name, dataset):
     }
 
 
-def columns(prop):
+def columns(prop, scenario=None):
     prior = prop.get("prior", prop)
     prev = prop["kind"] == "previous_specimen"
     evidence = prop.get("episode")
@@ -192,7 +192,7 @@ def columns(prop):
         if evidence
         else "previous_specimen" if prev else " ".join(prior["donors"])
     )
-    return {
+    result = {
         "mu_index_prior": prior["mu"],
         "mu_used": prop["mu"],
         "mu_kind": prop["kind"],
@@ -205,6 +205,10 @@ def columns(prop):
         "mu_prior_loo_deg": prop.get("prior_loo_deg"),
         "mu_notes": "；".join(prop.get("notes", [])),
     }
+    if scenario:
+        result.update(mu_used=scenario["mu"], mu_kind=scenario["kind"],
+                      mu_sources=scenario["doi"], mu_notes=scenario["note"] + result["mu_notes"])
+    return result
 
 
 def report(target, rows, lookup):

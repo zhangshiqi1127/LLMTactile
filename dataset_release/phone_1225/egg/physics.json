@@ -6,7 +6,7 @@
   "selected": {
     "mass_kg": 0.05922,
     "model": "rigid",
-    "friction": 0.11516353113867858
+    "friction": 0.28
   },
   "density_kg_m3": 1233.8379074822087,
   "mesh": {
@@ -50,14 +50,14 @@
     "density_kg_m3": 1233.8379074822087,
     "environment_kwargs": {
       "cube_mass_kg": 0.05922,
-      "cube_friction": 0.11516353113867858,
-      "robot_friction": 0.11516353113867858
+      "cube_friction": 0.28,
+      "robot_friction": 0.28
     },
     "rigid_material": {
       "rho": 1233.8379074822087,
-      "friction": 0.11516353113867858
+      "friction": 0.28
     },
-    "rigid_hand_friction": 0.11516353113867858,
+    "rigid_hand_friction": 0.28,
     "identification": {
       "distribution": "uniform_volume",
       "center_of_mass_m": [
@@ -148,13 +148,21 @@
           "glass_cup"
         ],
         "notes": "按无可见裂纹的整蛋横向受夹估计。横向压缩试验提供量级参考，偏载、壳厚和指端曲率会改变首裂力。滑动记录可能夹杂滚动。"
+      },
+      "simulation_friction": {
+        "mu": 0.28,
+        "kind": "literature_static_upper",
+        "source": "https://repository.tudelft.nl/file/File_fcc8e261-4519-4574-b7e4-c2076ec52553#page=29",
+        "doi": "10.1016/j.jfoodeng.2007.08.022",
+        "note": "仿真取蛋壳与橡胶静摩擦文献上限 0.280（表 3.3）。XHand 食指滑动估计约 0.115，保留原记录。"
       }
     }
   },
   "notes": [
     "质量来自称重，尺寸含估计。密度按碰撞体积折算，质心和惯量来自假设的质量分布。",
     "食指滑动记录 1225_friction 第 27 条，弱换向。静摩擦、桌面摩擦和损伤未标定。",
-    "整趟换向证据不足，仅作局部有符号投影初值，可能含滚动"
+    "整趟换向证据不足，仅作局部有符号投影初值，可能含滚动",
+    "仿真取蛋壳与橡胶静摩擦文献上限 0.280（表 3.3）。XHand 食指滑动估计约 0.115，保留原记录。"
   ],
   "visual_sha256": "88093f61a9b08160db64f018f42703c70494ec76ac04d14d7c3e8139cce65ba2"
 }

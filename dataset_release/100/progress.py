@@ -11,6 +11,7 @@ from scale import progress_card
 DOC = ROOT / "docs_progress"
 CARDS = DOC / "img/dataset_100"
 KINDS = {
+    "literature_static_upper": "文献静摩擦上限",
     "index_sliding": "食指滑动",
     "paired_candidate": "滑动配对",
     "previous_specimen": "前一样品",

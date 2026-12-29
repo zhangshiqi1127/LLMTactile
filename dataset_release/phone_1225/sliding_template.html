@@ -19,12 +19,12 @@ tr:hover,tr.active{background:#eef6f1}tbody tr{cursor:pointer}.v{color:#075d50;f
 <div class="filters"><input aria-label="搜索物体" placeholder="按名称查找"><select aria-label="筛选"><option value="all">全部资产</option><option value="review">有限、单组或弱信号</option><option value="worse">留出误差未改善</option><option value="shared">共用表面</option></select><output></output></div>
 <div class="scroll"><table><thead><tr><th>记录</th><th>物体</th><th>结果来源</th><th>原值</th><th>采用 μ</th><th>组数</th><th>分组估计 · 竖线为采用值</th><th>原值误差</th><th>留出误差</th></tr></thead><tbody></tbody></table></div>
 <footer><p>误差为逐组留出的三维受力方向误差中位数，越低越好。每次用其他组估计法向和切向，再用原值或其他组的中位数预测留出组。同一批记录既用于方法开发也用于诊断，不能代表新一轮采集或整手抓取的误差。</p>
-<p>组内可重复只说明本次采集的往返估计较一致。点列为观测分布。单组和弱换向结果仅供初始化。接触面受压、滚动和传感器偏置仍有影响。此处的 μ 适用于该指腹与相应表面的滑动，静摩擦与桌面摩擦未测。</p></footer>
+<p>组内可重复只说明本次采集的往返估计较一致。点列为观测分布。单组和弱换向结果仅供初始化。接触面受压、滚动和传感器偏置仍有影响。鸡蛋采用文献静摩擦上限，其余 μ 适用于该指腹与相应表面的滑动，静摩擦与桌面摩擦未测。</p></footer>
 </main>
 <script>
-const [items,qualityLabels]=__SLIDES__,get=q=>document.querySelector(q),distinct=items.filter(r=>r.mu_kind==='index_sliding'),valid=distinct.filter(r=>r.mu_loo_deg!=null),worse=r=>r.mu_loo_deg!=null&&r.mu_loo_deg>=r.mu_prior_loo_deg;
+const [items,qualityLabels]=__SLIDES__,get=q=>document.querySelector(q),distinct=items.filter(r=>r.episode!=null&&!['index_shared','previous_specimen'].includes(r.mu_kind)),valid=distinct.filter(r=>r.mu_loo_deg!=null),worse=r=>r.mu_loo_deg!=null&&r.mu_loo_deg>=r.mu_prior_loo_deg;
 const fmt=x=>x==null?'—':x.toFixed(3),deg=x=>x==null?'—':x.toFixed(2)+'°',share=r=>r.mu_kind==='index_shared';
-const labels=r=>(share(r)?'共用 · ':'')+qualityLabels[r.mu_quality],values=r=>r.fit?.group_values||[];
+const labels=r=>r.mu_kind==='literature_static_upper'?'文献静摩擦上限':(share(r)?'共用 · ':'')+qualityLabels[r.mu_quality],values=r=>r.fit?.group_values||[];
 const hi=Math.max(1,...items.flatMap(values),...items.map(r=>r.mu_used))*1.05;
 const median=v=>{let a=v.sort((x,y)=>x-y);return (a[Math.floor((a.length-1)/2)]+a[Math.floor(a.length/2)])/2};
 function add(parent,tag,text,cls=''){let e=document.createElement(tag);e.textContent=text;e.className=cls;parent.append(e);return e}

@@ -88,7 +88,8 @@ def estimate(src, spec, groups, ref, record, dataset):
         prop.update(kind="previous_specimen", mu=prior["rigid_hand_friction"])
         damage = prior["identification"]["damage_N"]
     prop = sliding.contact_fit(prop, record, name, dataset)
-    selected = {"mass_kg": mass, "model": "rigid", "friction": prop["mu"]}
+    scenario = spec.get("simulation_friction")
+    selected = {"mass_kg": mass, "model": "rigid", "friction": scenario["mu"] if scenario else prop["mu"]}
     zones = []
     for region, family, axis, start, end in spec.get("zones", []):
         zones.append(
@@ -125,6 +126,8 @@ def estimate(src, spec, groups, ref, record, dataset):
         "table_friction": None,
         "elastic_prior": elastic,
     }
+    if scenario:
+        ident["simulation_friction"] = scenario
     if damage is None and obj["body_type"] == "rigid":
         damage_priors.assign(ident, damage_priors.load()[name])
     gen = simulator(selected, geom["volume_m3"])
@@ -138,6 +141,8 @@ def estimate(src, spec, groups, ref, record, dataset):
             f"{src_label} {prop['dataset']} 第 {prop['episode']} 条，{sliding.STATUS[prop['quality']]}。静摩擦、桌面摩擦和损伤未标定。"
         )
         notes.extend(prop["notes"])
+        if scenario:
+            notes.append(scenario["note"])
     else:
         notes.append(
             "沿用上一样品的滑动和损伤区间。"
@@ -247,7 +252,7 @@ def build(source):
                 if water.get("height_from_base_mm")
                 else None
             ),
-            **sliding.columns(i["contact_index"]),
+            **sliding.columns(i["contact_index"], i.get("simulation_friction")),
             "E_prior_Pa": elastic.get("E_Pa"),
             "nu_prior": elastic.get("nu"),
             "E_source": elastic.get("donor"),
@@ -362,6 +367,8 @@ def page(dest, items, local, compare=False):
         status = ("共用 · " if r["mu_kind"] == "index_shared" else "") + sliding.STATUS[
             r["mu_quality"]
         ]
+        if r["mu_kind"] == "literature_static_upper":
+            status = "文献静摩擦上限"
         water = f"　·　水位 {r['level_mm']:g} mm" if r["level_mm"] else ""
         damage = "损伤区间待定"
         if r.get("damage_low_N") is not None:
@@ -487,8 +494,11 @@ def verify(base, with_obj=False):
         expected = sliding.contact_fit(
             prop.get("prior", prop), lookup.get(name), name, evidence["dataset"]
         )
+        scenario = specs[name].get("simulation_friction")
+        if gen["identification"].get("simulation_friction") != scenario:
+            raise ValueError(name + " 仿真摩擦来源不一致")
         if prop != expected or any(
-            row[k] != v for k, v in sliding.columns(prop).items()
+            row[k] != v for k, v in sliding.columns(prop, scenario).items()
         ):
             raise ValueError(name + " 摩擦记录与发布值不一致")
         if prop.get("zone") and not any(
