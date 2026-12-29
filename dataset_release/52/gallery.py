@@ -256,6 +256,7 @@ def evidence_page(objects):
                 "img": cards[i],
                 "sid": sid,
                 "slide": cfg["contact_index"],
+                **({"sim_mu": cfg["simulation_friction"]["value"]} if "simulation_friction" in cfg else {}),
                 "ref": None
                 if i == "phone_spray_bottle"
                 else o["parameters"]["reference_friction"]["value"],

@@ -16,6 +16,7 @@ ROOT = HERE.parents[1]
 REL = HERE.relative_to(ROOT)
 OUT = HERE / "simulation"
 SQUASH = "docs/squash_class_properties_v1.csv"
+SQUASH_FRICTION = {"new_05", "new_03", "018_plum"}
 CONTACTS = str(REL / "interaction_candidates.json")
 PRODUCE = {
     "015_peach": "peach",
@@ -374,7 +375,17 @@ def adapt(data, interactions):
                 phone["selected"]["E_Pa"] = robust["candidate_Pa"]
                 notes.append(p["young_modulus_kPa"]["note"])
             phone["press_selection"] = robust
-        options = {"mass_kg": mass, "friction": slide["value"], "model": "rigid"}
+        # 保留 contact_index 的原始滑动证据，仿真单独采用同类果蔬参考值。
+        friction = slide
+        if i in SQUASH_FRICTION:
+            category = PRODUCE[i]
+            friction = {
+                "value": round(float(classes[category]["mu_amontons"]), 3),
+                "kind": "Squash_class_GelSight",
+                "category": category,
+                "source": SQUASH,
+            }
+        options = {"mass_kg": mass, "friction": friction["value"], "model": "rigid"}
         elastic = None
         if o["representation"] == "deformable_candidate":
             transfer = {}
@@ -492,15 +503,19 @@ def adapt(data, interactions):
             "check": check,
             "review": notes,
         }
+        if i in SQUASH_FRICTION:
+            settings["identification"]["simulation_friction"] = friction
         source = OUT / (i + ".json")
         save(source, settings)
         path = str(source.relative_to(ROOT))
         p["simulation_friction"] = {
-            "value": slide["value"],
-            "kind": slide["kind"],
+            "value": friction["value"],
+            "kind": friction["kind"],
             "source": path,
             "unit": "1",
-            "note": "用于手指滑动的仿真输入，依据见 identification.contact_index。",
+            "note": "仿真采用 Squash 同类果蔬参考值，原接触依据保留在 identification.contact_index。"
+            if i in SQUASH_FRICTION
+            else "用于手指滑动的仿真输入，依据见 identification.contact_index。",
         }
         if phone:
             o["source_notes"] = o.get("notes", [])
@@ -510,7 +525,9 @@ def adapt(data, interactions):
                     "E 取按压筛选结果或复核后保留的初值。泊松比取假设值。"
                 )
             o["notes"].append(
-                "食指滑动选用值见 simulation_friction。未验证静摩擦与桌面摩擦。"
+                p["simulation_friction"]["note"]
+                if i in SQUASH_FRICTION
+                else "食指滑动选用值见 simulation_friction。未验证静摩擦与桌面摩擦。"
             )
             o["notes"] = list(dict.fromkeys(o["notes"]))
         if changed:
@@ -547,8 +564,8 @@ def adapt(data, interactions):
                 "mu_reference": phone["reference_friction"]
                 if phone
                 else value(p, "reference_friction"),
-                "mu_used": slide["value"],
-                "mu_kind": slide["kind"],
+                "mu_used": friction["value"],
+                "mu_kind": friction["kind"],
                 "mu_group_median": contact_check.get("raw_mu"),
                 "mu_crosscheck_groups": contact_check.get("common_groups"),
                 "mu_crosscheck_adopt": contact_check.get("adopt"),

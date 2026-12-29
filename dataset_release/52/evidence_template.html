@@ -27,10 +27,10 @@ function list(id){
 function move(n){$('pick').selectedIndex=($('pick').selectedIndex+n+current.length)%current.length;render()}
 function friction(r){
  const a=r.slide,m=a.trials?.selected, labels={previous_specimen:'沿用上个样品',paired_candidate:'多组往返',single_trial:'单组试用',reference:'原参考值',surface_analogy:'相似表面推算',hand_prior:'手指接触先验'};
- let s=heading('01　食指滑动摩擦',labels[a.kind],a.kind!=='paired_candidate')+'<div class="metrics">'+metric('采用 μ',fmt(a.value))+metric('原参考',fmt(r.ref))+(m?metric('组数',m.n):'')+'</div>';
+ let s=heading('01　食指滑动摩擦',labels[a.kind],a.kind!=='paired_candidate')+'<div class="metrics">'+metric(r.sim_mu?'仿真 μ · Squash':'采用 μ',fmt(r.sim_mu??a.value))+(r.sim_mu?metric('原接触 μ',fmt(a.value)):'')+metric('原参考',fmt(r.ref))+(m?metric('组数',m.n):'')+'</div>';
  if(r.pairs.length){
  const hi=Math.ceil(Math.max(a.value,...r.pairs.map(x=>x.mu))*4)/4+.25;
- s+='<div class="bar"><span>0</span><span style="right:0">'+hi+'</span><em style="left:'+100*a.value/hi+'%"></em>'+r.pairs.map((p,k)=>'<i style="top:'+(25+11*((k%3)-1))+'px;left:'+100*p.mu/hi+'%" title="'+p.dataset+' · μ '+fmt(p.mu)+'"></i>').join('')+'</div><p>'+dot('#166c65','每点一组往返')+'　<span class="warning">虚线为采用值</span></p>';
+ s+='<div class="bar"><span>0</span><span style="right:0">'+hi+'</span><em style="left:'+100*a.value/hi+'%"></em>'+r.pairs.map((p,k)=>'<i style="top:'+(25+11*((k%3)-1))+'px;left:'+100*p.mu/hi+'%" title="'+p.dataset+' · μ '+fmt(p.mu)+'"></i>').join('')+'</div><p>'+dot('#166c65','每点一组往返')+'　<span class="warning">虚线为原接触值</span></p>';
  for(const [k,g] of Object.entries(a.trials.per_record))s+='<p>'+esc(k)+'　'+g.n+' 组 · 中位数 '+fmt(g.median)+(g.n>1?' · 范围 '+range(g.span,3):'')+'</p>';
  if(m?.group_loo_mae!=null)s+='<p>原始分组每次留出一组，用其余组的中位数预测。平均绝对误差 <b>'+fmt(m.group_loo_mae)+'</b>'+(m.reference_mae==null?'':'，旧参考 '+fmt(m.reference_mae))+'。仅衡量筛选后各组的一致性。</p>';
  if(!m)s+='<p class="warning">两批结果冲突，未合并成单个实测值。</p>'

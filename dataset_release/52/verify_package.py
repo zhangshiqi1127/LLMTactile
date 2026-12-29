@@ -155,7 +155,9 @@ def check_profiles(data, contacts):
         assert math.isclose(
             p["density_kg_m3"]["value"], cfg["density_kg_m3"], rel_tol=1e-5
         )
-        mu = info["contact_index"]["value"]
+        applied = info.get("simulation_friction", info["contact_index"])
+        mu = applied["value"]
+        assert applied["kind"] == rows[i]["mu_kind"]
         assert math.isclose(float(rows[i]["mu_used"]), mu, rel_tol=1e-8)
         assert (
             p["simulation_friction"]["value"]
@@ -182,7 +184,7 @@ def check_profiles(data, contacts):
         if i in by_id:
             r = by_id[i]
             sid = sid_by_id[i]
-            assert r["selected"]["friction"] == mu
+            assert r["selected"]["friction"] == info["contact_index"]["value"]
             assert bool(rows[i]["mu_reference"]) == (
                 r["reference_friction"] is not None
             )
