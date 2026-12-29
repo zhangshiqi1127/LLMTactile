@@ -1,5 +1,6 @@
 """百件实验归档只与采集当时的参数和分组配对。"""
 import subprocess
+from pathlib import Path
 
 import pytest
 
@@ -14,6 +15,19 @@ def archived_hundred(tmp_path, monkeypatch):
     for key in ("TABLE", "SPLIT"):
         source = getattr(dataset, key)
         target = snapshot / source.name
-        data = subprocess.check_output(["git", "show", f"a4a3d1dd:{source}"])
+        data = subprocess.check_output(["git", "show", f"b128248a:{source}"])
         target.write_bytes(data)
         monkeypatch.setattr(dataset, key, target)
+
+    # 旧结果的协议记录的是当时的刚体接触设置。仅对这一份文件使用历史快照。
+    relative = Path("risk_mvp/frontend/dataset100.py")
+    archived = snapshot / relative.name
+    archived.write_bytes(subprocess.check_output(["git", "show", f"b128248a:{relative}"]))
+    digest = dataset.K.digest
+
+    def archived_digest(path):
+        if Path(path).resolve() == Path(dataset.__file__).resolve():
+            return digest(archived)
+        return digest(path)
+
+    monkeypatch.setattr(dataset.K, "digest", archived_digest)

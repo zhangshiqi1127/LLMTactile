@@ -12,6 +12,9 @@ from risk_mvp.frontend import censor_k as K, censor_p as P, dataset52 as D, cens
 TABLE = Path("dataset_release/100/simulation.csv")
 OUT = Path("outputs/risk_mvp/hundred")
 EGG = "h_egg"
+# Genesis 的长度参数，作为指腹接触的初始近似，未用 XHand 实测标定。
+TORSIONAL_M = 0.005
+ROLLING_M = 0.0001
 
 
 def catalog():
@@ -110,6 +113,52 @@ def egg_scene_class(base, gs):
     return EggScene
 
 
+def fingertip_scene_class(base, gs, items):
+    """仅在百件场景开启指尖抗扭与滚动阻力，不改变其他实验的默认设置。"""
+    from ur7e_xhand_sim.build_assets import FINGERS
+
+    class FingertipScene(base):
+        def __init__(self, oid, *args, **kwargs):
+            init = gs.Scene.__init__
+
+            def configure(scene, *a, rigid_options, **kw):
+                rigid_options.enable_torsional_friction = True
+                rigid_options.enable_rolling_friction = True
+                init(scene, *a, rigid_options=rigid_options, **kw)
+
+            with patch.object(gs.Scene, "__init__", configure):
+                super().__init__(oid, *args, **kwargs)
+
+            # Genesis 对两个接触面的系数取最大值。清除非指尖几何体的默认阻力，
+            # 否则桌面、物体和蛋托之间也会产生额外阻力。
+            solver = self.scene.rigid_solver
+            tips = np.zeros(solver.n_geoms, dtype=np.float32)
+            for link_name in FINGERS.values():
+                geoms = self.robot.get_link(link_name).geoms
+                if not geoms:
+                    raise ValueError(f"指尖缺少碰撞几何体 {link_name}")
+                for geom in geoms:
+                    tips[geom.idx] = 1
+            for kind, length in (("torsional", TORSIONAL_M), ("rolling", ROLLING_M)):
+                expected = tips * length
+                getattr(solver, f"set_geoms_friction_{kind}")(expected)
+                actual = getattr(solver, f"get_geoms_friction_{kind}")().cpu().numpy()
+                if not np.allclose(actual, expected, rtol=1e-5, atol=1e-9):
+                    raise RuntimeError(f"指尖摩擦参数写入不一致 {kind}")
+            self.set_friction(items[oid]["mu"])
+
+        def set_friction(self, mu):
+            # 同一批只含一件物体的多种摆放。直接写滑动系数，保持全局缩放为 1，
+            # 避免 set_friction_ratio 同时改变抗扭与滚动阻力。
+            values = np.broadcast_to(np.asarray(mu, float), (self.E,))
+            if not np.all(values == values[0]):
+                raise ValueError("百件场景同一物体的各摆放必须共用接触摩擦系数")
+            self.obj.set_friction(float(values[0]))
+            self.robot.set_friction(float(values[0]))
+
+    return FingertipScene
+
+
 @contextmanager
 def scene_assets(root, items):
     P.require_5090()
@@ -127,7 +176,9 @@ def scene_assets(root, items):
     with (
         patch.object(objects, "mesh_path", lambda oid, *a, **kw: paths[oid]),
         patch.object(objects, "download", require),
-        patch.object(scene, "GraspScene", egg_scene_class(scene.GraspScene, gs)),
+        patch.object(
+            scene, "GraspScene", fingertip_scene_class(egg_scene_class(scene.GraspScene, gs), gs, items)
+        ),
     ):
         yield
 
