@@ -22,7 +22,7 @@ SELECT = {
     "ss_salt_shaker": ("1024", "撒盐瓶", "上窄下宽，顶部有金属盖", 20),
     "ss_burr_puzzle": ("663", "鲁班锁", "夹交叉木条，凹槽可供手指嵌入", 20),
     "ycb_rubiks_cube": ("077_rubiks_cube", "三阶魔方", "硬质方块，平面与棱角", 295),
-    "ycb_foam_brick": ("061_foam_brick", "泡沫砖", "同量级方块，低质量和可压缩性", 310),
+    "sq_pomegranate": ("pomegranate-1", "石榴", "沿果身短轴夹取，避开凸起的果萼", 128),
     "ss_candy_tin": ("0", "糖果铁盒", "扁平窄边，沿厚度夹盒身，避开上盖", 20),
     "ss_yogurt": ("719", "杯装酸奶", "杯口外翻，下部收窄，避开封口撕片", 200),
     "ss_webcam": ("1170", "电脑摄像头", "上部为圆筒机身，底部夹座中空，注意偏心", 315),
@@ -88,18 +88,6 @@ def parameters(key, volume, ss_mass=None):
         )
         lo, hi = evidence["class_mass_p05_p95_g"]
         evidence["within_class_mass_p05_p95"] = lo <= mass * 1000 <= hi
-    elif key == "ycb_foam_brick":
-        mass = 0.028
-        mu = 0.6
-        kind = "PRL_foam_brick_MJCF"
-        model = "fem"
-        nu = 0.45
-        E = 4 * (0.12 + 0.03) * 1e6 * (1 + nu)
-        evidence.update(
-            mass_method="YCB_object_list",
-            nu_kind="EVA_proxy",
-            E_kind="EVA_Mooney_Rivlin_small_strain",
-        )
     else:
         mass = ss_mass
         if key == "ycb_rubiks_cube":

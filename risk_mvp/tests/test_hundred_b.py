@@ -8,7 +8,7 @@ from risk_mvp.frontend import hundred_b as B
 D, A, K = B.D, B.A, B.K
 
 
-def test_groups_and_baseline():
+def test_groups_and_baseline(archived_hundred):
     groups = B.groups()
     assert len(groups["test"]) == 29 and len(groups["train"]) == 70
     assert set(groups["test"]) == set(D.split()["test"]) - {B.EXCLUDED}

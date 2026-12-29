@@ -14,7 +14,7 @@ def test_grade():
         B.grade({"roughness": 1, "mu": 0.1})
 
 
-def test_views_and_resume(tmp_path, monkeypatch):
+def test_views_and_resume(tmp_path, monkeypatch, archived_hundred):
     rows, _, _ = B.A.inputs()
     old = B.K.read(B.S.VIEWS / "inputs.json")
     new = B.K.read(B.A.SOURCE / "vlm_inputs.json")
@@ -40,7 +40,7 @@ def test_views_and_resume(tmp_path, monkeypatch):
     assert "鸡蛋" in ask.call_args.args[3] and "重量" in ask.call_args.args[3]
 
 
-def test_comparison(tmp_path, monkeypatch):
+def test_comparison(tmp_path, monkeypatch, archived_hundred):
     rows, x, groups = B.A.inputs()
     prev = B.baseline(rows)
 

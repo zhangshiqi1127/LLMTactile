@@ -1,0 +1,129 @@
+{
+  "model": "fem",
+  "mass_kg": 0.33332201103941894,
+  "density_kg_m3": 959.929,
+  "environment_kwargs": {
+    "cube_mass_kg": 0.33332201103941894,
+    "cube_friction": 1.77564,
+    "robot_friction": 1.77564
+  },
+  "rigid_material": {
+    "rho": 959.929,
+    "friction": 1.77564
+  },
+  "rigid_hand_friction": 1.77564,
+  "fem_material": {
+    "E": 192474.0,
+    "nu": 0.33,
+    "rho": 959.929,
+    "model": "linear_corotated",
+    "friction_mu": 3.9411217620000003
+  },
+  "hand_coup_friction": 0.8,
+  "fem_options": {
+    "use_implicit_solver": true,
+    "damping_alpha": 0.0,
+    "damping_beta": 0.01
+  },
+  "identification": {
+    "id": "sq_pomegranate",
+    "name": "石榴",
+    "source": "Squash",
+    "source_id": "pomegranate-1",
+    "volume_m3": 0.00034723610916996875,
+    "center_of_mass_m": [
+      0.00021073543136519856,
+      0.00044354245906401456,
+      2.878364736701409e-05
+    ],
+    "inertia_at_com_kg_m2": [
+      [
+        0.00023820195080743713,
+        9.607403868166185e-07,
+        3.1064670466101385e-06
+      ],
+      [
+        9.607403868166185e-07,
+        0.00027625316068732105,
+        1.778197344688541e-05
+      ],
+      [
+        3.1064670466101385e-06,
+        1.778197344688541e-05,
+        0.00025939428891410616
+      ]
+    ],
+    "mu_kind": "Squash_class_GelSight",
+    "nu_kind": "avocado_proxy",
+    "E_kind": "Squash_class",
+    "class_name": "pomegranate",
+    "E_p05_p95_Pa": [
+      173305.0,
+      219988.0
+    ],
+    "class_density_kg_m3": 959.929,
+    "mass_method": "class_density_times_closed_volume",
+    "class_mass_p05_p95_g": [
+      287.8,
+      437.6
+    ],
+    "within_class_mass_p05_p95": true,
+    "source_transform": [
+      [
+        0.4802143216048687,
+        0.8705461330802197,
+        -0.10744131190865171,
+        -2.6064480883304653e-05
+      ],
+      [
+        0.4848719765298583,
+        -0.36552749741257645,
+        -0.7945368556658197,
+        0.001857652623152066
+      ],
+      [
+        -0.7309537411502894,
+        0.32945269586751813,
+        -0.5976349634049369,
+        0.0011351614374810611
+      ],
+      [
+        0.0,
+        0.0,
+        0.0,
+        1.0
+      ]
+    ],
+    "volume_method": "closed_surface",
+    "inertia_method": "uniform_volume",
+    "damage_force_N": [
+      15.0,
+      55.0
+    ],
+    "damage_review": {
+      "name": "石榴",
+      "range_N": [
+        15.0,
+        55.0
+      ],
+      "criterion": "果皮开裂或果肉出现不可恢复压伤",
+      "basis": "scenario",
+      "measured": false,
+      "source": "dataset_release/100/damage_priors.csv",
+      "reference_ids": [
+        "new_02",
+        "new_05",
+        "ext_002_carrot"
+      ],
+      "notes": "按完好果身侧夹估计，厚果皮提供支撑。夹点避开果萼，成熟度和贮藏条件未知，未用整果平板力代替局部损伤阈值。"
+    }
+  },
+  "geometry": {
+    "surface": "../assets/sq_pomegranate/surface.obj",
+    "convex_parts": "../assets/sq_pomegranate/hulls.npz",
+    "visual_y_up": "../assets/sq_pomegranate/visual.glb",
+    "visual_z_up": "../assets/sq_pomegranate/visual.obj",
+    "tetrahedra": "../assets/sq_pomegranate/fem.npz",
+    "units": "m"
+  }
+}

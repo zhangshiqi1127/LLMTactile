@@ -24,7 +24,7 @@ def test_restore_sources():
     legacy = restore.legacy_files(DATA)
     assert len(legacy) == 210
     assert len([r for r in DATA if restore.legacy_files([r])]) == 39
-    assert len([r for r in NEW if r["dataset"] == "Squash"]) == 4
+    assert len([r for r in NEW if r["dataset"] == "Squash"]) == 5
     for r in NEW:
         if r["dataset"] != "Squash":
             restore.check_files(HERE / "assets" / r["id"], r)
@@ -162,6 +162,27 @@ def test_damage_scenarios():
         assert ident["damage_force_N"] == review["range_N"]
         for k, v in damage_priors.columns(ident).items():
             assert r[k] == v and table[key][k] == str(v)
+
+
+def test_capped_bottle_damage_order():
+    """三档水量共享接触材质，瓶壁永久变形的载荷上下限随装量增加。"""
+    rows = {r["id"]: r for r in DATA}
+    bottles = [rows["clear_water_bottle_" + k] for k in ("empty", "half", "full")]
+    assert len({r["mu_used"] for r in bottles}) == 1
+    for field in ("mass_g", "damage_low_N", "damage_high_N"):
+        empty, half, full = (r[field] for r in bottles)
+        assert empty < half < full
+
+
+def test_pomegranate_release():
+    r = next(r for r in NEW if r["id"] == "sq_pomegranate")
+    assert r["dataset"] == "Squash" and r["model"] == "fem"
+    assert r["quality"]["self_intersecting_faces"] == 0
+    assert abs(r["quality"]["relative_volume_change"]) < 0.001
+    assert r["quality"]["min_cell_m3"] > 1e-13
+    split = json.loads((ROOT / "docs/dataset_100_split.json").read_text())
+    assert "h_sq_pomegranate" in split["train"]
+    assert not any(r["id"] == "ycb_foam_brick" for r in DATA)
 
 
 def test_damage_ranking():

@@ -3,7 +3,7 @@ import pytest
 from risk_mvp.frontend import floor_b as F
 
 
-def test_source(monkeypatch, tmp_path):
+def test_source(monkeypatch, tmp_path, archived_hundred):
     raw = F.load_grades()
     assert Counter(raw.values()) == {1: 33, 2: 40, 3: 15, 4: 11}
     assert F.B.EXCLUDED not in raw
@@ -23,7 +23,7 @@ def test_object_weights():
     assert [v[2] for v in data] == [0.5, 0.5, 1]
 
 
-def test_leave_out_and_report(monkeypatch, tmp_path):
+def test_leave_out_and_report(monkeypatch, tmp_path, archived_hundred):
     monkeypatch.setattr(F, "OUT", tmp_path / "out")
     monkeypatch.setattr(F.A.P, "require_5090", lambda: "mock")
     seen = []

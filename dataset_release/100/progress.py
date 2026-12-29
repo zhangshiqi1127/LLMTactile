@@ -22,7 +22,6 @@ KINDS = {
     "plastic_index_proxy": "塑料类比",
     "metal_index_proxy": "金属类比",
     "wood_reference_proxy": "木质类比",
-    "PRL_foam_brick_MJCF": "同款模型",
     "Squash_class_GelSight": "同类果蔬",
 }
 

@@ -38,7 +38,7 @@ const damage=r=>r.damage_low_N==null?'损伤力待定':(r.damage_note?'损伤力
 let mode=Object.keys(modes)[0],rows=[],selected=0
 const metric=r=>[r.x_mm,r.y_mm,r.z_mm].map(Math.round).join(' × ')+' mm　'+(+r.mass_g.toFixed(2))+' g'
 const phys=r=>'μ '+r.mu_used.toFixed(3)+(r.model==='fem'?'　E '+(+(r.E_Pa/1000).toFixed(2))+' kPa　ν '+r.nu_assumed:'')
-const sources={plastic_index_proxy:'塑料外壳类比，取五件实物的食指滑动中位数',metal_index_proxy:'沿用金属文具盒的食指滑动参考',wood_reference_proxy:'沿用木块仿真参考',PRL_foam_brick_MJCF:'同款泡沫砖的 PRL 仿真设定',Squash_class_GelSight:'同类果蔬与 GelSight Mini 指垫的临界滑移拟合'}
+const sources={plastic_index_proxy:'塑料外壳类比，取五件实物的食指滑动中位数',metal_index_proxy:'沿用金属文具盒的食指滑动参考',wood_reference_proxy:'沿用木块仿真参考',Squash_class_GelSight:'同类果蔬与 GelSight Mini 指垫的临界滑移拟合'}
 function render(){
  const q=el('search').value.toLowerCase().trim()
  rows=data.filter(r=>modes[mode](r)&&[r.name,r.id,r.dataset].join(' ').toLowerCase().includes(q))
@@ -86,7 +86,6 @@ function detail(i){
   lines.push(r.feature+'。代表夹宽 '+r.grip_mm.toFixed(1)+' mm。')
   lines.push('摩擦依据为'+sources[r.mu_kind]+'。')
   if(r.dataset==='Squash')lines.push('质量按扫描体积与同类密度推算，E 取同类压缩数据。')
-  if(r.id==='ycb_foam_brick')lines.push('弹性按同类 EVA 泡沫线性化，材料未经确认。')
   if(r.id==='ycb_rubiks_cube')lines.push('质量参考同尺寸商品。')
   if(r.dataset==='SimSure-100K')lines.push('部件锁在初始姿态，质量和惯量取自源仿真。')
  }

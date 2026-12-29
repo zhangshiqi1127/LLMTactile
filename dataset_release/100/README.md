@@ -10,9 +10,11 @@ from risk_mvp.egg_stand import add_egg_on_stand
 fixture, egg = add_egg_on_stand(scene, origin=(x, y, table_z))
 ```
 
+12 月 29 日改用[石榴](index.html#sq_pomegranate)替换泡沫砖。保留 70 件训练和 30 件留出的分组，石榴接替原训练名额。三只透明水瓶仍属留出组。此前的整手实验使用旧清单，不能把旧成绩记在新资产上。新实验应重新准备网格和输入，不可复用旧版本冻结的缓存。
+
 12 月 28 日用 [透明软杯](../phone_1225/index.html#soft_cup) 替换浴花。原有的薄塑料杯 `new_13` 仍保留。两只杯子的尺寸、质量和抗侧压能力不同。
 
-原 [52 件](../52/README.md) 加上 [12 月 25 日实物批次](../phone_1225/manifest.json) 的 33 件，再补充 15 件仿真资产。草莓在两份旧清单中是同一次更新，只保留编号 012_strawberry。60 件手机来源、40 件仿真来源。原有训练、测试划分保持不变。总表含 69 件刚体和 31 件 FEM 软体，100 件都已填写质量、密度、摩擦及损伤情景。软体另有等效 E 和假设 ν。参数齐备不代表已通过整手抓取验证。
+原 [52 件](../52/README.md) 加上 [12 月 25 日实物批次](../phone_1225/manifest.json) 的 33 件，再补充 15 件仿真资产。草莓在两份旧清单中是同一次更新，只保留编号 012_strawberry。60 件手机来源、40 件仿真来源。原 52 件的分组不变。总表含 69 件刚体和 31 件 FEM 软体，100 件都已填写质量、密度、摩擦及损伤情景。软体另有等效 E 和假设 ν。参数齐备不代表已通过整手抓取验证。
 
 仓库的 `docs_progress/index.html#dataset-100` 展示全部 100 件与 XHand 的等比例对照，卡片和参数表同步筛选。点「本批新增」查看新增的 33 件实物和 15 件仿真资产。已备齐本地模型时，运行 `.venv/bin/python dataset_release/100/build.py --index-only` 同步进度页、图册与参数。沿用前 52 件的 1100 像素/米正交比例，薄件选择更容易看清大面的视角，透明件的显示是近似效果。
 
@@ -27,9 +29,9 @@ fixture, egg = add_egg_on_stand(scene, origin=(x, y, table_z))
 
 |件数|模型来源|恢复方式|
 |---:|---|---|
-|57|原有 46 件和本次补入的 9 件 SimSure、2 件 YCB|随 Git 检出，见[署名和许可](credits.html)|
+|56|原有 46 件和补入的 9 件 SimSure、1 件 YCB|随 Git 检出，见[署名和许可](credits.html)|
 |39|[历史资产包](../51/dataset_51_assets_parameters_v1.zip)|优先读本机 Git LFS 文件。若只有指针或文件不存在，自动从 GitHub 下载约 389 MiB，校验后只提取当前清单引用的 210 个文件|
-|4|[Squash](https://cave.cs.columbia.edu/repository/Squash/downloads) 的芒果、白土豆、火龙果和柿子|未确认模型再分发授权，首次按需从原站下载并在本地生成视觉、碰撞和 FEM 文件|
+|5|[Squash](https://cave.cs.columbia.edu/repository/Squash/downloads) 的石榴、芒果、白土豆、火龙果和柿子|未确认模型再分发授权，首次按需从原站下载并在本地生成视觉、碰撞和 FEM 文件|
 
 若 Git LFS 下载阻塞首次克隆，可用 `GIT_LFS_SKIP_SMUDGE=1 git clone https://github.com/zhangshiqi1127/LLMTactile.git` 后再执行恢复。脚本只补缺，不覆盖已有文件，不改参数和分组，也不启动训练。它检查 100 件物体的 820 个清单路径，并核对历史包提取文件和新增 15 件模型的 SHA-256。若提示文件不一致，先核对本地修改及下方依赖版本，保留需要的修改后再移走冲突文件并重试。
 
@@ -52,7 +54,7 @@ outputs/.venv-restore/bin/python dataset_release/100/restore.py
 |[撒盐瓶](simulation/ss_salt_shaker.json)|SimSure-100K|39.6|77.92|0.453|—|—|
 |[鲁班锁](simulation/ss_burr_puzzle.json)|SimSure-100K|47.9|182.84|0.600|—|—|
 |[三阶魔方](simulation/ycb_rubiks_cube.json)|YCB|57.4|89.00|0.453|—|—|
-|[泡沫砖](simulation/ycb_foam_brick.json)|YCB|51.6|28.00|0.600|870.0|0.45|
+|[石榴](simulation/sq_pomegranate.json)|Squash|78.5|333.32|1.776|192.5|0.33|
 |[糖果铁盒](simulation/ss_candy_tin.json)|SimSure-100K|38.5|94.88|0.421|—|—|
 |[杯装酸奶](simulation/ss_yogurt.json)|SimSure-100K|74.4|225.78|0.453|—|—|
 |[电脑摄像头](simulation/ss_webcam.json)|SimSure-100K|54.7|180.10|0.453|—|—|
@@ -82,12 +84,24 @@ outputs/.venv-restore/bin/python dataset_release/100/restore.py
 - 在表中改 `damage_low_N`、`damage_high_N` 两列，单位 N，下限应大于零且低于上限。保留物体编号和名称。改判据或依据时一并改 `criterion`、`notes`。本地已有全部资产时，执行 `.venv/bin/python dataset_release/100/build.py --index-only --zip` 同步两批发布配置、图册及百件压缩包，无需重建网格。缺少新增的 15 件模型时，先运行文末的 `--new-only`。
 - 区域判定时，只累加同一区域的法向力。按项目的[损伤判定](../../risk_mvp/damage.py)默认连续 3 个物理步超过给定阈值才判损伤。上下限给出仿真阈值的候选范围，不能解释为安全载荷或实测置信区间。新增 10 件 FEM 的力值供使用力判据时参考，未换算为形变阈值。此处仅更新资产配置，不启用损伤判定。
 - `reference_ids` 以竖线分隔，对应[原 52 件参数](../52/simulation.csv)，用于比较材质、结构和损伤方式。区间根据接触部位与支撑条件调整。假设透明瓶均拧紧瓶盖，夹在瓶身中段。两个肥皂盒都按合盖夹侧壁估计，内皂与夹点之间的间隙未知，共用损伤区间。质量和惯量分别保留。
-- 鸡蛋与饼干参照其他样品的[整蛋横向压缩试验](https://www.international-agrophysics.org/pdf-106440-37284?filename=Influence+of+hen+egg.pdf#page=5)和[饼干三点弯曲试验](https://documents.thermofisher.com/TFS-Assets/MSD/Application-Notes/crunchiness-biscuits-texture-analysis-rheometer-en-v293.pdf#page=4)。滑动载荷仅用于检查量级。火龙果和泡沫砖另参考项目[果蔬记录](../../docs/dataset_48_source_reconstruction_v7.md)和[泡沫块记录](../../docs/dataset_52_damage_review_v2.md)。
+- 鸡蛋与饼干参照其他样品的[整蛋横向压缩试验](https://www.international-agrophysics.org/pdf-106440-37284?filename=Influence+of+hen+egg.pdf#page=5)和[饼干三点弯曲试验](https://documents.thermofisher.com/TFS-Assets/MSD/Application-Notes/crunchiness-biscuits-texture-analysis-rheometer-en-v293.pdf#page=4)。滑动载荷仅用于检查量级。火龙果另参考项目[果蔬记录](../../docs/dataset_48_source_reconstruction_v7.md)。
 - 48 件均在配置的 `identification.damage_force_N` 写入上下限，在 `damage_review` 中记录依据及 `measured=false`。不确定性较大，尤其注意蛋壳接触方向、裸饼的弯折、果实成熟度和包装局部折痕。只提供整件默认接触区域的情景，未逐区测量。
 
-### 本轮复核
+### 12 月 29 日透明瓶与石榴
 
-12 月 27 日第二轮逐项核对 95 件力区间。下表比较上一版（`857f745`）与本版。其余 91 件数值不变，含已确认的草莓、苹果、香蕉、猕猴桃和纸杯。未新增破坏试验。
+按拧紧瓶盖、夹持瓶身中段估计。假设随水量增加，可压缩的气腔缩小，留下永久折痕所需的载荷上升。液面、棱线和夹点会改变局部支撑，因此相邻两档保留重叠。此调整只修改损伤判据，不模拟瓶壁刚度或水流。
+
+| 装量 | 净水质量 g | 旧区间 N | 新区间 N | 对数均匀抽样中位数 N |
+|---|---:|---:|---:|---:|
+| 空瓶 | 0 | 12–35 | 8–20 | 12.65 |
+| 半瓶 | 278.53 | 15–40 | 15–35 | 22.91 |
+| 满瓶 | 443.33 | 18–45 | 25–55 | 37.08 |
+
+石榴采用 Squash 原尺寸，围绕包围盒长轴转动 −90° 放置。沿短轴的三个截面夹宽为 78.50、79.57、76.97 mm。仅在力学表面合并 0.4 mm 内的邻近顶点，修补果萼附近的细小孔道，保持原纹理和外观网格。损伤情景按侧夹果身估为 15–55 N。[整果压缩研究](https://doi.org/10.1080/10942910903291920)显示贮藏条件会影响力学响应，平板试验的载荷没有直接用于指腹阈值。
+
+### 12 月 27 日复核
+
+12 月 27 日第二轮逐项核对 95 件力区间。下表比较上一版（`857f745`）与当日版本。其余 91 件数值不变，含已确认的草莓、苹果、香蕉、猕猴桃和纸杯。未新增破坏试验。
 
 | 物体 | 旧区间 → 现区间 N | 抽样中位数变化 N | 判据及参考条件 |
 |---|---|---|---|
@@ -113,9 +127,9 @@ outputs/.venv-restore/bin/python dataset_release/100/restore.py
 九件的源 interaction_profile 都将 μ 标为默认值 1.0。保留原值及源抓取记录，使用以下可追溯的接触先验。换用这些参数后不继承源夹爪的成功结论。
 
 - 卷尺、卷笔器、闹钟、撒盐瓶、杯装酸奶、电脑摄像头及魔方按塑料主体，用[鼠标、固体胶、订书机、充电器和肥皂盒](../phone_1225/parameters.csv)五组可重复食指滑动数据的中位数。金属相机和糖果铁盒采用[金属文具盒](../52/simulation/new_22.json)，木质鲁班锁采用[木块](../52/simulation/new_19.json)。糖果盒按原模型的金属部件类比，源自动材质标签为塑料。酸奶杯按封装刚体近似，未模拟杯壁压瘪和液体晃动。实际接触到胶面、皮套或金属盖时会有偏差。
-- [YCB](https://ycb-benchmarks.s3.amazonaws.com/index.html) 提供纹理和网格。魔方质量参考[同尺寸商品净重](https://cuboss.com/shop/rubiks-cube-original/)。泡沫砖质量取 [YCB 清单](https://www.ycbbenchmarks.com/wp-content/uploads/2015/09/object-list-Sheet1.pdf)，μ 取 [PRL 同款模型](https://github.com/personalrobotics/prl_assets/tree/5838b06bcb287633d86326920bf3647e90ba4b38/src/prl_assets/objects/ycbv/foam_brick)。弹性采用 [EVA 泡沫模型表 2](https://journal.formosapublisher.org/index.php/fjcis/article/view/16645/17308) 类比，在小应变下按 G = 2(C₁₀ + C₀₁)，E = 2G(1 + ν) 换算。C₁₀ 和 C₀₁ 分别为 0.12 和 0.03 MPa。该文模型密度 120 kg/m³，所选泡沫砖约 151 kg/m³，材质未经核实。
-- 四件果蔬取 [Squash 的扫描、仿真网格及类统计](https://cave.cs.columbia.edu/repository/Squash/downloads)。[原表](../../docs/squash_class_properties_v1.csv) 的 E_kPa 乘 1000 写入 Pa，mu_amontons 来自[与 GelSight Mini 指垫接触时的临界滑移](https://cave.cs.columbia.edu/repository/Squash/acquisition)，只作 XHand 接触先验。质量按类表观密度乘所选封闭网格体积计算。每类的质量和 E 分位区间见 identification。
-- ν 作为材料假设。土豆采用[切割模型表 I](https://faculty.sites.iastate.edu/jia/files/inline-files/IROS19.pdf#page=5) 的 0.45。芒果、柿子和火龙果按果肉类比，取 [Hass 压缩研究](https://doi.org/10.1080/15538362.2020.1835602) 表 4 中 UF 组的初始值 0.33。未做逐件泊松比测量。
+- [YCB](https://ycb-benchmarks.s3.amazonaws.com/index.html) 提供纹理和网格。魔方质量参考[同尺寸商品净重](https://cuboss.com/shop/rubiks-cube-original/)。
+- 五件果蔬取 [Squash 的扫描、仿真网格及类统计](https://cave.cs.columbia.edu/repository/Squash/downloads)。[原表](../../docs/squash_class_properties_v1.csv) 的 E_kPa 乘 1000 写入 Pa，mu_amontons 来自[与 GelSight Mini 指垫接触时的临界滑移](https://cave.cs.columbia.edu/repository/Squash/acquisition)，只作 XHand 接触先验。质量按类表观密度乘所选封闭网格体积计算。每类的质量和 E 分位区间见 identification。
+- ν 作为材料假设。土豆采用[切割模型表 I](https://faculty.sites.iastate.edu/jia/files/inline-files/IROS19.pdf#page=5) 的 0.45。石榴、芒果、柿子和火龙果按果肉类比，取 [Hass 压缩研究](https://doi.org/10.1080/15538362.2020.1835602) 表 4 中 UF 组的初始值 0.33。未做逐件泊松比测量。
 
 所有 μ 都是单一等效接触值。没有独立测定桌面摩擦或动静摩擦之差。沿用仓库 FEM 耦合换算方式，物体 friction_mu 设为 μ²/0.8，手端为 0.8。
 

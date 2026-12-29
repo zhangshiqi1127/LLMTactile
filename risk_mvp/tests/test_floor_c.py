@@ -5,7 +5,7 @@ import pytest
 from risk_mvp.frontend import floor_c as F
 
 
-def test_subset_and_multiplier():
+def test_subset_and_multiplier(archived_hundred):
     p = F.protocol()
     assert set(p["ids"]) == set(F.B.groups()["test"]) & {o for o, g in F.F.load_grades().items() if g == 1}
     assert len(p["ids"]) == 12
@@ -16,7 +16,7 @@ def test_subset_and_multiplier():
 
 
 @pytest.fixture
-def records():
+def records(archived_hundred):
     p = F.protocol()
     data = F.K.read(F.SOURCE / "eval/full_test/results.json")
     return [r for r in data["records"] if r["object"] in p["ids"]]

@@ -98,6 +98,34 @@ def clean_seam(visual, solid):
     return int((~keep).sum())
 
 
+def weld_shell(mesh, distance_mm):
+    """只修复指定扫描件的力学表面，限制合并距离及体积误差。"""
+    import pymeshlab as ml
+
+    if not 0 < distance_mm <= 0.5:
+        raise ValueError("扫描表面合并距离超限")
+    ms = ml.MeshSet()
+    ms.add_mesh(ml.Mesh(mesh.vertices, mesh.faces))
+    ms.meshing_merge_close_vertices(threshold=ml.PureValue(distance_mm / 1000))
+    ms.meshing_remove_null_faces()
+    ms.meshing_remove_unreferenced_vertices()
+    result = ms.current_mesh()
+    out = tm.Trimesh(result.vertex_matrix(), result.face_matrix(), process=False)
+    # 孔道闭合后，两侧重叠的面须成对消去，只保留其中一面会留下非流形边。
+    _, group, count = np.unique(
+        np.sort(out.faces, axis=1), axis=0, return_inverse=True, return_counts=True
+    )
+    out.update_faces(count[group] == 1)
+    out.remove_unreferenced_vertices()
+    if (
+        not out.is_volume or out.body_count != 1 or out.euler_number != 2
+        or abs(out.volume / mesh.volume - 1) > 0.001
+        or np.max(np.abs(out.bounds - mesh.bounds)) > distance_mm / 1000
+    ):
+        raise ValueError("修复后的力学表面未通过拓扑、体积或尺寸检查")
+    return out
+
+
 def tetrahedra(m):
     import tetgen
 

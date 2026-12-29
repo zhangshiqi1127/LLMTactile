@@ -23,6 +23,13 @@ def test_split():
     assert set(K.read(X.P.GRADES)) == {o for o, e in items.items() if e["previous"]}
 
 
+def test_catalog_update_rejects_old_mesh_cache():
+    assert "h_sq_pomegranate" in D.split()["train"]
+    assert "h_ycb_foam_brick" not in D.catalog()
+    with pytest.raises(ValueError, match="资产缺失"):
+        D.prepared(Path("tmp-hundred-results/hundred_review"))
+
+
 def test_guard(monkeypatch):
     monkeypatch.setattr(X.torch.cuda, "is_available", lambda: False)
     with pytest.raises(SystemExit, match="5090"):
@@ -314,7 +321,7 @@ def test_disabled_comparisons(monkeypatch, group, method):
         X.run_one(group, method, "train")
 
 
-def test_resume_strawberry_only(monkeypatch, tmp_path):
+def test_resume_strawberry_only(monkeypatch, tmp_path, archived_hundred):
     from contextlib import nullcontext
 
     archive = Path("tmp-hundred-results/hundred_review")
@@ -354,7 +361,7 @@ def test_resume_strawberry_only(monkeypatch, tmp_path):
     assert K.read(tmp_path / "prepare.json")[K.BERRY]["stable"]
 
 
-def test_resume_real_prepare_protocol(tmp_path, monkeypatch):
+def test_resume_real_prepare_protocol(tmp_path, monkeypatch, archived_hundred):
     saved = Path("tmp-hundred-results/hundred_review")
     import subprocess
 

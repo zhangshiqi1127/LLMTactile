@@ -27,6 +27,7 @@ from geometry import (
     studio_render,
     tetrahedra,
     transform,
+    weld_shell,
 )
 from scipy.spatial.transform import Rotation
 from simsure import assemble, source_glb
@@ -181,6 +182,21 @@ def build(key, dst, raw):
         if key.startswith("ycb_"):
             quality["removed_faces"] = clean_seam(v, solid)
         T = transform(v, solid)
+        # 选定放置姿态后再截取夹宽。外观、碰撞、惯量与四面体共用同一坐标系。
+        if "roll_deg" in info:
+            roll = tm.transformations.rotation_matrix(
+                np.deg2rad(info["roll_deg"]), [1, 0, 0]
+            )
+            v.apply_transform(roll)
+            solid.apply_transform(roll)
+            T = roll @ T
+        if "weld_mm" in info:
+            scan = solid
+            solid = weld_shell(scan, info["weld_mm"])
+            quality.update(
+                weld_mm=info["weld_mm"],
+                relative_volume_change=float(solid.volume / scan.volume - 1),
+            )
         quality.update(geometry_check(solid, True))
         volume = float(solid.volume)
         values, extra = parameters(key, volume)

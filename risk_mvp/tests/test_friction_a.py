@@ -5,7 +5,7 @@ import pytest
 from risk_mvp.frontend import friction_a as F
 
 
-def test_sources():
+def test_sources(archived_hundred):
     rows, x, groups = F.inputs()
     assert len(rows) == len(x) == 99 and F.B.EXCLUDED not in rows
     assert all(len(v) == len(F.COLUMNS) for v in x.values())
@@ -55,7 +55,7 @@ def test_no_cpu():
         F.main()
 
 
-def test_report(tmp_path, monkeypatch):
+def test_report(tmp_path, monkeypatch, archived_hundred):
     rows, _, _ = F.inputs()
     dummy = dict.fromkeys(rows, 0.5)
     monkeypatch.setattr(F, "OUT", tmp_path)
