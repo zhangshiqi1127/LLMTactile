@@ -199,3 +199,4 @@ git commit -m "status: grasp-AO 完成" && git pull --no-rebase --no-edit github
 2026-12-29 13:54 | Mac | hundred-C | 改代码 | 795af696 | 仅测试组，复用 contact-B 的 96 次，4 路并行补跑 600 次，饼干垫高。19 项离线检查通过，待 RTX 5090 启动。
 2026-12-29 14:08 | 5090 | hundred-C | 完成 | tmp-latest/summary.md | 测试组 29 件，复用 96 次，新增 600 次，详情留在 outputs/risk_mvp/hundred_C。
 2026-12-29 14:15 | Mac | - | 改代码 | 5a490f51 | 后续使用 dataset99.split()，小饼干转入训练组，大饼干保留在测试组。71/28，摄像头排除，原 hundred-C 仍按 29 件报告。未训练。
+2026-12-29 14:55 | Mac | - | 改代码 | 8f806c2d | dataset99 场景的架高薄片按长轴对夹，其他形状沿用原策略。17 项离线检查通过，未启动仿真。
