@@ -2,13 +2,13 @@
 
 ## 当前任务
 
-### hundred-E（用户已同意，只优化 PoseCoder）
+### hundred-F（用户已同意，只继续优化 PoseCoder）
 
-从 hundred-C 实际使用的冻结程序继续改进。每轮都用新版训练组全部 60 件，不能只用子集开发。39 件测试物体不参与选版。只跑 E，不单跑原版，不做对照、消融、独立测试组评测、八档采集、ForceBelief 重训或 Full。
+从本机已冻结的 hundred-E 第 5 轮继续。全部 60 件训练物体都要参加每轮迭代。只执行 F，不单跑 E 或其它基线，不跑消融、测试组、八档采集、ForceBelief 和端到端实验。
 
 #### 启动
 
-在原 5090 仓库用 bash。确认显卡编号和可用显存，保留 hundred-D 本地网格与准备记录。只启动下面这一个入口。程序会校验起点和资产，使用本机已登录的编码 agent。
+在原 5090 仓库用 bash。使用 E 成功时的客户端及账号。查看显卡编号并设置 CUDA_VISIBLE_DEVICES。保留 D 的准备记录、网格和 E 的 frozen.py、pose.json、rounds/v5/feedback.json。不要从其它机器重建这些结果。
 
 ```bash
 cd ~/Documents/ChatGPT/Shiqi/tactile-genesis
@@ -16,28 +16,26 @@ git pull --no-rebase --no-edit github main
 git ls-files --error-unmatch configs/v1/objaverse_assets >/dev/null 2>&1 || [ -f configs/v1/objaverse_assets/bread_braid/textured.obj ] || { git checkout f3f3b696ed^ -- configs/v1/objaverse_assets && git reset -q -- configs/v1/objaverse_assets; }
 nvidia-smi --query-gpu=index,name,memory.free --format=csv
 export CUDA_VISIBLE_DEVICES=0
-E=outputs/risk_mvp/hundred_E
-bash risk_mvp/run_hundred_e.sh
+F=outputs/risk_mvp/hundred_F
+bash risk_mvp/run_hundred_f.sh
 ```
 
-- 只使用 `gpt-6.3-astra` 和 `ultra`。首轮查看 `$E/rounds/v1/agent.log` 中的实际配置。如果账号或版本不支持，保留错误并回传，不能降级。编码 agent 只编辑本轮副本，外层负责所有仿真。
-- 起点为 `tmp-hundred-results/hundred_review/frozen.py.txt`，与 hundred-C 核对哈希。第一轮直接优化，不重复评测原策略。后续从当前最佳程序继续，同时读取上轮和最佳轮的完整反馈。禁止按物体写特例。
-- 每版只评首次，k=8，不判损、不重试。两组固定训练种子 61001、61002，每件各 24 个摆放，共 2,880 次。使用新版方块、手部摩擦 1.0 和清单中的物体参数，关闭抗扭及滚动。软体按刚体。新测试组中 11 件曾参与起点策略的历史训练。
-- 总拿稳数优先。并列时优先选择零成功物体少、候选全部不可行次数少的版本。至少完成两版以落实一次完整反馈迭代，最多五版。连续两版无改善，或两版之后编码 agent 明确无进一步有效改动时提前结束。只在整轮齐全后选版。
-- CPU 选姿与 5090 仿真同时进行。默认按可用显存和 CPU 核数分配并发。两个种子共用场景，分别重置为 24 个环境。每轮计算所有物体的抓姿，观测、摆放和完整 24 个计划完全相同的一批直接复用物理结果。发现过载时，等原进程结束后可用 `HE_GPU=4 HE_CPU=8 bash risk_mvp/run_hundred_e.sh` 从原目录续跑。不要清空记录或并发启动多个入口。
-- 进度看 `$E/run.log` 和各轮 `feedback.json`。如中断，保留所有策略、计划与结果，不改代码或减少物体。原命令可续跑，已冻结后再次启动不会跑实验。
+- 首轮核对 `$F/rounds/v1/agent.log` 使用 `gpt-6.3-astra` 和 `ultra`。启动脚本沿用 E 的专用模型配置。校验 E 冻结版本以 cac266ec 开头，直接读取其 60 件训练反馈；首轮即修改，不另跑起点。若客户端不支持，禁止降级。
+- 物体在原始三角面采样 8192 点，保留测量噪声。环境 32768 点，桌面和固定支座分别建模。手部沿进手和闭合路径检查物体表面、台面与支座。接触记录按各接触点的受力方向定向，桌面和支座按独立链接识别。保留原有 Genesis 碰撞资产及摩擦，表面点云不能恢复物理模型已经省掉的细节。
+- 训练种子 61001、61002，各 24 个摆放。每轮 2880 次首抓，k=8，软体按刚体，不判损、不重试。39 件留出物体不评测。按全部训练回合的拿稳数选版；同分时优先减少零成功物体，再减少无可行候选的回合。至少两轮、最多五轮，连续两轮没有改善，或两轮后编码 agent 确认没有有效改动时提前结束。
+- 只启动一个入口。CPU 并行生成抓姿，5090 同时执行准备好的批次。每件两个种子共用场景并分别重置；每轮重算所有选姿，只有 F 内整批布局、观测及计划完全一致时才复用原结果。日志见 `$F/run.log` 和各轮的 `feedback.json`。默认按可用显存及 CPU 核数并发，必要时等原进程结束后用 `HF_GPU=4 HF_CPU=8 bash risk_mvp/run_hundred_f.sh` 续跑。保留原目录，完成的轮次和批次不重跑，不自行改代码。
 
 #### 回传
 
-确认 `$E/pose.json`、`$E/frozen.py` 和 `$E/summary.md` 齐全。摘要应包括每轮 60 件的成绩、选定版本和改动效果。仅上传摘要和状态，冻结代码、逐次结果、模型调用日志和开发记录留在 5090。下列命令只在成功时使用。若失败或停止，改为填写实际状态与关键错误，不把未完成结果当作完整一轮。
+检查 `$F/summary.md`、`$F/pose.json`、`$F/frozen.py`。摘要要含每轮全 60 件的成绩、冻结版每件失败分类及策略版本。只覆盖一份摘要，逐回合数据、点云、开发记录和程序保留在 5090。若失败或中止，摘要写失败步骤、已完成进度和关键错误，按实际状态登记并上传。下面的完成命令仅用于成功时。
 
 ```bash
 mkdir -p tmp-latest
-cp "$E/summary.md" tmp-latest/summary.md
-echo "$(date -u '+%F %H:%M') | 5090 | hundred-E | 完成 | tmp-latest/summary.md | 全部步骤通过，冻结抓姿与完整记录在 outputs/risk_mvp/hundred_E。" >> tasks_5090/STATUS.md
+cp "$F/summary.md" tmp-latest/summary.md
+echo "$(date -u '+%F %H:%M') | 5090 | hundred-F | 完成 | tmp-latest/summary.md | 全部步骤通过，冻结抓姿与完整记录在 outputs/risk_mvp/hundred_F。" >> tasks_5090/STATUS.md
 git add -- tmp-latest/summary.md tasks_5090/STATUS.md
 git diff --cached --stat
-git commit -m "hundred-E 逐轮训练摘要与冻结版本" -- tmp-latest/summary.md tasks_5090/STATUS.md
+git commit -m "hundred-F 表面与环境点云训练摘要" -- tmp-latest/summary.md tasks_5090/STATUS.md
 git pull --no-rebase --no-edit github main && git push github HEAD:main
 ```
 
@@ -97,6 +95,45 @@ DEST=tmp-hundred-B-results bash risk_mvp/share.sh "$B"
 ```
 
 ## 已完成任务（仅记录，不执行）
+
+### hundred-E（已完成）
+
+从 hundred-C 实际使用的冻结程序继续改进。每轮都用新版训练组全部 60 件，不能只用子集开发。39 件测试物体不参与选版。只跑 E，不单跑原版，不做对照、消融、独立测试组评测、八档采集、ForceBelief 重训或 Full。
+
+#### 启动
+
+在原 5090 仓库用 bash。确认显卡编号和可用显存，保留 hundred-D 本地网格与准备记录。只启动下面这一个入口。程序会校验起点和资产，使用本机已登录的编码 agent。
+
+```bash
+cd ~/Documents/ChatGPT/Shiqi/tactile-genesis
+git pull --no-rebase --no-edit github main
+git ls-files --error-unmatch configs/v1/objaverse_assets >/dev/null 2>&1 || [ -f configs/v1/objaverse_assets/bread_braid/textured.obj ] || { git checkout f3f3b696ed^ -- configs/v1/objaverse_assets && git reset -q -- configs/v1/objaverse_assets; }
+nvidia-smi --query-gpu=index,name,memory.free --format=csv
+export CUDA_VISIBLE_DEVICES=0
+E=outputs/risk_mvp/hundred_E
+bash risk_mvp/run_hundred_e.sh
+```
+
+- 只使用 `gpt-6.3-astra` 和 `ultra`。首轮查看 `$E/rounds/v1/agent.log` 中的实际配置。如果账号或版本不支持，保留错误并回传，不能降级。编码 agent 只编辑本轮副本，外层负责所有仿真。
+- 起点为 `tmp-hundred-results/hundred_review/frozen.py.txt`，与 hundred-C 核对哈希。第一轮直接优化，不重复评测原策略。后续从当前最佳程序继续，同时读取上轮和最佳轮的完整反馈。禁止按物体写特例。
+- 每版只评首次，k=8，不判损、不重试。两组固定训练种子 61001、61002，每件各 24 个摆放，共 2,880 次。使用新版方块、手部摩擦 1.0 和清单中的物体参数，关闭抗扭及滚动。软体按刚体。新测试组中 11 件曾参与起点策略的历史训练。
+- 总拿稳数优先。并列时优先选择零成功物体少、候选全部不可行次数少的版本。至少完成两版以落实一次完整反馈迭代，最多五版。连续两版无改善，或两版之后编码 agent 明确无进一步有效改动时提前结束。只在整轮齐全后选版。
+- CPU 选姿与 5090 仿真同时进行。默认按可用显存和 CPU 核数分配并发。两个种子共用场景，分别重置为 24 个环境。每轮计算所有物体的抓姿，观测、摆放和完整 24 个计划完全相同的一批直接复用物理结果。发现过载时，等原进程结束后可用 `HE_GPU=4 HE_CPU=8 bash risk_mvp/run_hundred_e.sh` 从原目录续跑。不要清空记录或并发启动多个入口。
+- 进度看 `$E/run.log` 和各轮 `feedback.json`。如中断，保留所有策略、计划与结果，不改代码或减少物体。原命令可续跑，已冻结后再次启动不会跑实验。
+
+#### 回传
+
+确认 `$E/pose.json`、`$E/frozen.py` 和 `$E/summary.md` 齐全。摘要应包括每轮 60 件的成绩、选定版本和改动效果。仅上传摘要和状态，冻结代码、逐次结果、模型调用日志和开发记录留在 5090。下列命令只在成功时使用。若失败或停止，改为填写实际状态与关键错误，不把未完成结果当作完整一轮。
+
+```bash
+mkdir -p tmp-latest
+cp "$E/summary.md" tmp-latest/summary.md
+echo "$(date -u '+%F %H:%M') | 5090 | hundred-E | 完成 | tmp-latest/summary.md | 全部步骤通过，冻结抓姿与完整记录在 outputs/risk_mvp/hundred_E。" >> tasks_5090/STATUS.md
+git add -- tmp-latest/summary.md tasks_5090/STATUS.md
+git diff --cached --stat
+git commit -m "hundred-E 逐轮训练摘要与冻结版本" -- tmp-latest/summary.md tasks_5090/STATUS.md
+git pull --no-rebase --no-edit github main && git push github HEAD:main
+```
 
 ### hundred-D（已完成）
 
