@@ -2,7 +2,13 @@
 
 ## 当前任务
 
-### hundred-H（用户已同意，从 G 第三轮继续，只优化塑料碗）
+暂无待执行实验。停止碗沿专项，不启动或续跑 hundred-G、hundred-H。若 H 已启动，只停止该任务并保留已完成记录。
+
+后续抓取方法和对照共用 [98 件名单](../docs/dataset_98_split.json) 和 `risk_mvp.frontend.dataset98`。训练 59 件，测试 39 件。原 99 件中仅从训练组移除塑料碗，白瓷碗只用于已停止的专项。历史成绩按原名单保留。
+
+## 暂停的任务（不执行）
+
+### hundred-H（单碗优化已暂停，保留当前记录）
 
 **先结束双碗任务。** 若 hundred-G 尚未结束，立即停止该任务的主进程及本次启动的子进程，不等第四轮完成。仅处理能确认属于本次 G 的进程，不动其它任务。若已停止或完成则不重启。保留全部策略、缓存和断点。在 STATUS.md 如实登记 G 的实际结束状态，已有结束记录就不重复追加。
 
@@ -40,8 +46,6 @@ git diff --cached --stat
 git commit -m "hundred-H 塑料碗离台与稳定夹持摘要" -- tmp-latest/summary.md tasks_5090/STATUS.md
 git pull --no-rebase --no-edit github main && git push github HEAD:main
 ```
-
-## 暂停的任务（不执行）
 
 ### hundred-G（停止双碗优化，保留断点）
 
