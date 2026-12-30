@@ -2,40 +2,40 @@
 
 ## 当前任务
 
-### hundred-F（用户已同意，只继续优化 PoseCoder）
+### hundred-G（用户已同意，塑料碗和白瓷圆碗共同学习局部夹取）
 
-从本机已冻结的 hundred-E 第 5 轮继续。全部 60 件训练物体都要参加每轮迭代。只执行 F，不单跑 E 或其它基线，不跑消融、测试组、八档采集、ForceBelief 和端到端实验。
+只跑这一项。原训练组塑料碗 `ds_ext_008_plastic_bowl` 加上补充的 GSO 白瓷圆碗 `g_porcelain_coupe`，两件用同一套程序共同优化。原 60/39 分组不变。餐盒、小饼干及其它物体不跑。禁止另跑 F、对照、消融、全量训练、测试集、力控训练和端到端评测。
 
 #### 启动
 
-在原 5090 仓库用 bash。使用 E 成功时的客户端及账号。查看显卡编号并设置 CUDA_VISIBLE_DEVICES。保留 D 的准备记录、网格和 E 的 frozen.py、pose.json、rounds/v5/feedback.json。不要从其它机器重建这些结果。
+在 5090 原仓库用 bash。沿用 F 成功调用的客户端和账号。确认 CUDA_VISIBLE_DEVICES 对应 RTX 5090。保留 D 的网格和准备记录、F 的 protocol.json。白瓷圆碗原包和参数在 dataset_release/hundred_G，入口自动核对和解出，不需要另行下载。
 
 ```bash
 cd ~/Documents/ChatGPT/Shiqi/tactile-genesis
 git pull --no-rebase --no-edit github main
-git ls-files --error-unmatch configs/v1/objaverse_assets >/dev/null 2>&1 || [ -f configs/v1/objaverse_assets/bread_braid/textured.obj ] || { git checkout f3f3b696ed^ -- configs/v1/objaverse_assets && git reset -q -- configs/v1/objaverse_assets; }
 nvidia-smi --query-gpu=index,name,memory.free --format=csv
 export CUDA_VISIBLE_DEVICES=0
-F=outputs/risk_mvp/hundred_F
-bash risk_mvp/run_hundred_f.sh
+G=outputs/risk_mvp/hundred_G
+bash risk_mvp/run_hundred_g.sh
 ```
 
-- 首轮核对 `$F/rounds/v1/agent.log` 使用 `gpt-6.3-astra` 和 `ultra`。启动脚本沿用 E 的专用模型配置。校验 E 冻结版本以 cac266ec 开头，直接读取其 60 件训练反馈；首轮即修改，不另跑起点。若客户端不支持，禁止降级。
-- 物体在原始三角面采样 8192 点，保留测量噪声。环境 32768 点，桌面和固定支座分别建模。手部沿进手和闭合路径检查物体表面、台面与支座。接触记录按各接触点的受力方向定向，桌面和支座按独立链接识别。保留原有 Genesis 碰撞资产及摩擦，表面点云不能恢复物理模型已经省掉的细节。
-- 训练种子 61001、61002，各 24 个摆放。每轮 2880 次首抓，k=8，软体按刚体，不判损、不重试。39 件留出物体不评测。按全部训练回合的拿稳数选版；同分时优先减少零成功物体，再减少无可行候选的回合。至少两轮、最多五轮，连续两轮没有改善，或两轮后编码 agent 确认没有有效改动时提前结束。
-- 只启动一个入口。CPU 并行生成抓姿，5090 同时执行准备好的批次。每件两个种子共用场景并分别重置；每轮重算所有选姿，只有 F 内整批布局、观测及计划完全一致时才复用原结果。日志见 `$F/run.log` 和各轮的 `feedback.json`。默认按可用显存及 CPU 核数并发，必要时等原进程结束后用 `HF_GPU=4 HF_CPU=8 bash risk_mvp/run_hundred_f.sh` 续跑。保留原目录，完成的轮次和批次不重跑，不自行改代码。
+- F 在第三轮中止，未冻结。以完整第 2 轮 `tmp-hundred-F-review/rounds/v2/policy.py` 为起点（SHA-256 前缀 594b0fbd）。首轮直接改进，复用已有训练反馈。使用 `gpt-6.3-astra` 和 `ultra`，不能降级。编码 agent 不见资产、物体编号、物理真值或留出数据。不得指定物体专用手势、手指分工、夹持点或选姿结果。
+- 每版两件各 48 次，共 96 次。训练种子 61001 和 61002 各 24 个摆放，首次抓取，k=8，关闭重试及判损。沿用 F 的观测、噪声和接触接口。白瓷碗质量按材料体积和参考密度估算约 781 g，摩擦参考陶瓷马克杯，并非该碗实测值。首次建场就核验碰撞内腔，不额外起仿真。
+- 局部候选与常规候选独立生成，统一排序。保存截断前提交的候选、来源、评分、淘汰原因、触点和执行结果。记录闭合、提起、保持结束的受力接触。总拿稳沿用旧标准；同侧夹持拿稳还要求三个时刻有同一对指在同侧内外表面受力，属于几何诊断。旧缓存无接触记录时只计总拿稳。
+- 优先提高两件中较低的同侧拿稳数，再看合计同侧拿稳数、总拿稳数和中间阶段的接触。最多五轮；全部同侧拿稳、连续两轮没有改善或已有两轮反馈且编码 agent 判断没有有效改进时结束。只保存本次训练候选，不替换任何原策略。两件都参与优化，不作独立测试结论。
+- 只启动一个入口。CPU 按摆放并行选姿，两物体双种子最多四批并行仿真。整批执行输入完全相同才复用，未完成的 F 第三轮计划不当作结果。日志见 `$G/run.log`、`$G/rounds/v*/agent.log`。原进程结束后可在原目录续跑；资源不足可用 `HG_CPU=8 HG_GPU=2 bash risk_mvp/run_hundred_g.sh`。不删除缓存、不自行改代码。失败要记录实际步骤和错误，不缩小范围当完成。
 
 #### 回传
 
-检查 `$F/summary.md`、`$F/pose.json`、`$F/frozen.py`。摘要要含每轮全 60 件的成绩、冻结版每件失败分类及策略版本。只覆盖一份摘要，逐回合数据、点云、开发记录和程序保留在 5090。若失败或中止，摘要写失败步骤、已完成进度和关键错误，按实际状态登记并上传。下面的完成命令仅用于成功时。
+成功时核对 `$G/summary.md`、`selected.json` 和 `candidate.py`。只覆盖摘要，分别报告两件的局部提议、选中、实际接触和首抓拿稳数。候选明细在各轮 `<seed>/<id>/plans.json` 的 audits，实际接触在 `$G/cache/<id>/<seed>/<key>.json` 的 records[].contacts，完整数据与程序均留在 5090。若失败或中止，按实际状态填写摘要和状态，不能用部分数据报全轮成绩。以下完成命令仅在成功时使用。
 
 ```bash
 mkdir -p tmp-latest
-cp "$F/summary.md" tmp-latest/summary.md
-echo "$(date -u '+%F %H:%M') | 5090 | hundred-F | 完成 | tmp-latest/summary.md | 全部步骤通过，冻结抓姿与完整记录在 outputs/risk_mvp/hundred_F。" >> tasks_5090/STATUS.md
+cp "$G/summary.md" tmp-latest/summary.md
+echo "$(date -u '+%F %H:%M') | 5090 | hundred-G | 完成 | tmp-latest/summary.md | 两件物体共同优化完成，程序与抓取记录留在 outputs/risk_mvp/hundred_G。" >> tasks_5090/STATUS.md
 git add -- tmp-latest/summary.md tasks_5090/STATUS.md
 git diff --cached --stat
-git commit -m "hundred-F 表面与环境点云训练摘要" -- tmp-latest/summary.md tasks_5090/STATUS.md
+git commit -m "hundred-G 两件物体局部抓取结果" -- tmp-latest/summary.md tasks_5090/STATUS.md
 git pull --no-rebase --no-edit github main && git push github HEAD:main
 ```
 
@@ -92,6 +92,43 @@ export CUDA_VISIBLE_DEVICES=0
 echo "$(date -u '+%F %H:%M') | 5090 | hundred-B | 完成 | tmp-hundred-B-results/hundred_B | 99 件 Full 配对通过" >> tasks_5090/STATUS.md
 git add tasks_5090/STATUS.md
 DEST=tmp-hundred-B-results bash risk_mvp/share.sh "$B"
+```
+
+### hundred-F（第三轮已中止，不执行）
+
+从本机已冻结的 hundred-E 第 5 轮继续。全部 60 件训练物体都要参加每轮迭代。只执行 F，不单跑 E 或其它基线，不跑消融、测试组、八档采集、ForceBelief 和端到端实验。
+
+#### 启动
+
+在原 5090 仓库用 bash。使用 E 成功时的客户端及账号。查看显卡编号并设置 CUDA_VISIBLE_DEVICES。保留 D 的准备记录、网格和 E 的 frozen.py、pose.json、rounds/v5/feedback.json。不要从其它机器重建这些结果。
+
+```bash
+cd ~/Documents/ChatGPT/Shiqi/tactile-genesis
+git pull --no-rebase --no-edit github main
+git ls-files --error-unmatch configs/v1/objaverse_assets >/dev/null 2>&1 || [ -f configs/v1/objaverse_assets/bread_braid/textured.obj ] || { git checkout f3f3b696ed^ -- configs/v1/objaverse_assets && git reset -q -- configs/v1/objaverse_assets; }
+nvidia-smi --query-gpu=index,name,memory.free --format=csv
+export CUDA_VISIBLE_DEVICES=0
+F=outputs/risk_mvp/hundred_F
+bash risk_mvp/run_hundred_f.sh
+```
+
+- 首轮核对 `$F/rounds/v1/agent.log` 使用 `gpt-6.3-astra` 和 `ultra`。启动脚本沿用 E 的专用模型配置。校验 E 冻结版本以 cac266ec 开头，直接读取其 60 件训练反馈；首轮即修改，不另跑起点。若客户端不支持，禁止降级。
+- 物体在原始三角面采样 8192 点，保留测量噪声。环境 32768 点，桌面和固定支座分别建模。手部沿进手和闭合路径检查物体表面、台面与支座。接触记录按各接触点的受力方向定向，桌面和支座按独立链接识别。保留原有 Genesis 碰撞资产及摩擦，表面点云不能恢复物理模型已经省掉的细节。
+- 训练种子 61001、61002，各 24 个摆放。每轮 2880 次首抓，k=8，软体按刚体，不判损、不重试。39 件留出物体不评测。按全部训练回合的拿稳数选版；同分时优先减少零成功物体，再减少无可行候选的回合。至少两轮、最多五轮，连续两轮没有改善，或两轮后编码 agent 确认没有有效改动时提前结束。
+- 只启动一个入口。CPU 并行生成抓姿，5090 同时执行准备好的批次。每件两个种子共用场景并分别重置；每轮重算所有选姿，只有 F 内整批布局、观测及计划完全一致时才复用原结果。日志见 `$F/run.log` 和各轮的 `feedback.json`。默认按可用显存及 CPU 核数并发，必要时等原进程结束后用 `HF_GPU=4 HF_CPU=8 bash risk_mvp/run_hundred_f.sh` 续跑。保留原目录，完成的轮次和批次不重跑，不自行改代码。
+
+#### 回传
+
+检查 `$F/summary.md`、`$F/pose.json`、`$F/frozen.py`。摘要要含每轮全 60 件的成绩、冻结版每件失败分类及策略版本。只覆盖一份摘要，逐回合数据、点云、开发记录和程序保留在 5090。若失败或中止，摘要写失败步骤、已完成进度和关键错误，按实际状态登记并上传。下面的完成命令仅用于成功时。
+
+```bash
+mkdir -p tmp-latest
+cp "$F/summary.md" tmp-latest/summary.md
+echo "$(date -u '+%F %H:%M') | 5090 | hundred-F | 完成 | tmp-latest/summary.md | 全部步骤通过，冻结抓姿与完整记录在 outputs/risk_mvp/hundred_F。" >> tasks_5090/STATUS.md
+git add -- tmp-latest/summary.md tasks_5090/STATUS.md
+git diff --cached --stat
+git commit -m "hundred-F 表面与环境点云训练摘要" -- tmp-latest/summary.md tasks_5090/STATUS.md
+git pull --no-rebase --no-edit github main && git push github HEAD:main
 ```
 
 ## 已完成任务（仅记录，不执行）
