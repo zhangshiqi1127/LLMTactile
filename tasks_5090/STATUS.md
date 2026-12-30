@@ -225,3 +225,4 @@ git commit -m "status: grasp-AO 完成" && git pull --no-rebase --no-edit github
 2026-12-30 14:55 | Mac | hundred-I | 改代码 | f79b8ee3 | 冻结 E v5，39 件测试物体各 24 次，k=8 不判损不重试，同批记录完整离台情况。48 项离线检查通过，待 5090 启动。
 2026-12-30 14:58 | 5090 | hundred-H | 中止 | outputs/risk_mvp/hundred_H | 按用户要求在第二轮仿真阶段停止，第一轮离台拿稳 43/48，旧判据 13/48，保留已有记录。
 2026-12-30 15:12 | 5090 | hundred-I | 完成 | tmp-latest/summary.md | 冻结 E 第五轮，39 件测试物体共 936 次，完整记录在 outputs/risk_mvp/hundred_I。
+2026-12-30 16:11 | Mac | - | 改代码 | 249f6a72 | 当前 98 件名单中大小饼干和单片薯片取消平移，仅绕固定方块中心随机旋转。旧摆放记录保留。50 项离线检查通过，4 项缺 BODex_api 跳过，未运行实验。
