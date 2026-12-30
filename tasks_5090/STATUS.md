@@ -211,3 +211,4 @@ git commit -m "status: grasp-AO 完成" && git pull --no-rebase --no-edit github
 2026-12-29 16:40 | 5090 | bodex-A | 完成 | tmp-latest/summary.md | 3 件 9 次，坐标核验通过，收敛 0，拿稳 1，压坏 3，碰桌 4，合拢失联 1。
 2026-12-29 22:11 | 5090 | hundred-D | 完成 | tmp-latest/summary.md | 全部步骤通过，完整记录在 outputs/risk_mvp/hundred_D。
 2026-12-30 06:05 | Mac | hundred-E | 改代码 | 58c3554b | 仅用 GPT-6.3 Astra Ultra 继续优化 C 的 PoseCoder，逐轮 60 件双种子，按整批复用并支持续跑。66 项离线检查通过，待 5090 启动。
+2026-12-30 06:06 | 5090 | hundred-E | 失败 | tmp-latest/summary.md | 首轮编码 HTTP 400，当前账号不可用 gpt-6.3-astra，未降级，未进入仿真。
