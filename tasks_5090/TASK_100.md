@@ -2,44 +2,39 @@
 
 ## 当前任务
 
-### hundred-J（用户已同意，仅复测居中后的大饼干、小饼干和单片薯片）
+### hundred-K（用户已同意，仅继续优化 PoseCoder）
 
-使用冻结的 hundred-E 第 5 轮。仅运行下表五批，各 24 次首抓，共 120 次。不得启动整个 hundred-I、任何其它物体、训练、模型调用、对照或消融。
-
-| 物体 | 编号 | 与原记录一致的种子 | 次数 | 居中前原判据 |
-|---|---|---|---:|---:|
-| 大饼干 | h_big_cookie | 8002 | 24 | 0/24 |
-| 小饼干 | h_small_cookie | 61001、61002 | 48 | 1/48 |
-| 单片薯片 | ph_crisps | 61001、61002 | 48 | 32/48 |
+以 hundred-E 第 5 轮冻结策略为起点，使用 GPT-6.3 Astra Ultra，不降级。按 98 件的划分，每轮只评完整的 59 件训练物体。39 件测试物体、塑料碗、白瓷碗及摄像头均不参加。不开 ForceBelief，不跑端到端、baseline、消融或旧版复测。
 
 #### 启动
 
-在原 5090 仓库用 bash。保留 D 的资产缓存和 E 的 frozen.py、pose.json 和 protocol.json，使用仓库中 tmp-cookie-review 作为居中前的只读记录。核对显卡编号后只启动一次。
+使用原 5090 仓库，保留 D 资产、E 冻结文件和逐轮反馈、J 居中训练记录。核对 GPU 编号后只启动一次。
 
 ```bash
 cd ~/Documents/ChatGPT/Shiqi/tactile-genesis
 git pull --no-rebase --no-edit github main
 nvidia-smi --query-gpu=index,name,memory.free --format=csv
 export CUDA_VISIBLE_DEVICES=0
-J=outputs/risk_mvp/hundred_J
-bash risk_mvp/run_hundred_j.sh
+K=outputs/risk_mvp/hundred_K
+bash risk_mvp/run_hundred_k.sh
 ```
 
-- 程序核对冻结文件（SHA-256 前缀 cac266ec）。50 mm 方块的位置和方向完全固定，物体初始水平中心与方块中心重合，只有物体绕中心随机旋转。保留原偏航、测量噪声、物体参数及质量扰动。不得指定夹持方向。
-- 沿用 E 的观测、选姿与充足力规则，k=8，不判损、不重试、不接入 ForceBelief。原判据和整件离台保持两秒的判据来自同一回合。另记录合拢、提起和保持末的受力触点，不增加抓取次数。小饼干和薯片的旧记录缺少完整离台轨迹，不补跑。
-- CPU 并行选姿，5090 按可用显存最多并行五批。日志见 `$J/run.log`。完成一批保存一批，原进程已结束后可按原命令续跑。资源不足可用 `HJ_CPU=8 HJ_GPU=2 bash risk_mvp/run_hundred_j.sh`。不清目录，不自行改代码。仅汇总完整数据可用 `FRONTEND_HOLDOUT=1 .venv/bin/python -m risk_mvp.frontend.hundred_j report`。
+- 核对 E v5 的 SHA-256 前缀 cac266ec。保留原物体点云和充足施力 k=8，使用 E 的首抓拿稳判据，不判损、不重试。每件 61001、61002 各 24 次，每轮共 2832 次。每轮全部评完才把反馈交给下一轮。沿用 E 的 2 至 5 轮及连续两轮无提升停止条件。
+- 按场景中固定绿色方块的实际位置和大小检查进手及合拢。小饼干、单片薯片与方块同心，只有物体随机旋转。其余物体保留原摆放。不得写死抓取方向或为某件物体手调规则。
+- CPU 选姿与 GPU 仿真并行，自动按可用显存调度，最多 8 个 GPU 进程。每轮重新选姿，整批输入和选中动作一致才复用。已有同摆放成绩直接读 E 和 J 的训练记录。时间和进度见 `$K/run.log`，各轮编码见 `$K/rounds/v*/agent.log`。进程结束后可按原命令续跑。资源不足时可降低并发，如 `HK_CPU=8 HK_GPU=3 bash risk_mvp/run_hundred_k.sh`。不清缓存，不自行改代码，不重跑旧实验。
+- 只在 K 目录冻结最佳版本，保留 E。报告每轮实际仿真数、复用数、总成功率、支座物体和退步物体。未提高也据实报告。
 
 #### 回传
 
-核对 `$J/summary.md` 中三件物体分别为 24、48、48 次，逐件列出居中前后原判据、居中后的完整离台判据及失败分类。只上传摘要和状态。逐次计划、接触记录、保持轨迹、日志都保留在 5090。若失败或中止，只回传进度和关键错误并登记实际状态，不把部分数据当完整结果。下列命令仅用于成功时。
+完成后核对各轮分母为 2832。只回传摘要和状态，完整反馈、抓姿、逐次记录、日志和模型保留在 5090。若失败或中断，只写当前进度及关键错误，按实际状态登记。下列命令用于成功时。
 
 ```bash
 mkdir -p tmp-latest
-cp "$J/summary.md" tmp-latest/summary.md
-echo "$(date -u '+%F %H:%M') | 5090 | hundred-J | 完成 | tmp-latest/summary.md | 居中首抓仅三件共 120 次，原始记录保存在 outputs/risk_mvp/hundred_J。" >> tasks_5090/STATUS.md
+cp "$K/summary.md" tmp-latest/summary.md
+echo "$(date -u '+%F %H:%M') | 5090 | hundred-K | 完成 | tmp-latest/summary.md | 59 件完整训练，策略和记录在 outputs/risk_mvp/hundred_K。" >> tasks_5090/STATUS.md
 git add -- tmp-latest/summary.md tasks_5090/STATUS.md
 git diff --cached --stat
-git commit -m "hundred-J 大小饼干与单片薯片居中首抓摘要" -- tmp-latest/summary.md tasks_5090/STATUS.md
+git commit -m "hundred-K 绿色方块几何与 59 件抓姿训练摘要" -- tmp-latest/summary.md tasks_5090/STATUS.md
 git pull --no-rebase --no-edit github main && git push github HEAD:main
 ```
 
@@ -212,6 +207,47 @@ git pull --no-rebase --no-edit github main && git push github HEAD:main
 ```
 
 ## 已完成任务（仅记录，不执行）
+
+### hundred-J（已完成，居中后的大饼干、小饼干和单片薯片）
+
+使用冻结的 hundred-E 第 5 轮。仅运行下表五批，各 24 次首抓，共 120 次。不得启动整个 hundred-I、任何其它物体、训练、模型调用、对照或消融。
+
+| 物体 | 编号 | 与原记录一致的种子 | 次数 | 居中前原判据 |
+|---|---|---|---:|---:|
+| 大饼干 | h_big_cookie | 8002 | 24 | 0/24 |
+| 小饼干 | h_small_cookie | 61001、61002 | 48 | 1/48 |
+| 单片薯片 | ph_crisps | 61001、61002 | 48 | 32/48 |
+
+#### 启动
+
+在原 5090 仓库用 bash。保留 D 的资产缓存和 E 的 frozen.py、pose.json 和 protocol.json，使用仓库中 tmp-cookie-review 作为居中前的只读记录。核对显卡编号后只启动一次。
+
+```bash
+cd ~/Documents/ChatGPT/Shiqi/tactile-genesis
+git pull --no-rebase --no-edit github main
+nvidia-smi --query-gpu=index,name,memory.free --format=csv
+export CUDA_VISIBLE_DEVICES=0
+J=outputs/risk_mvp/hundred_J
+bash risk_mvp/run_hundred_j.sh
+```
+
+- 程序核对冻结文件（SHA-256 前缀 cac266ec）。50 mm 方块的位置和方向完全固定，物体初始水平中心与方块中心重合，只有物体绕中心随机旋转。保留原偏航、测量噪声、物体参数及质量扰动。不得指定夹持方向。
+- 沿用 E 的观测、选姿与充足力规则，k=8，不判损、不重试、不接入 ForceBelief。原判据和整件离台保持两秒的判据来自同一回合。另记录合拢、提起和保持末的受力触点，不增加抓取次数。小饼干和薯片的旧记录缺少完整离台轨迹，不补跑。
+- CPU 并行选姿，5090 按可用显存最多并行五批。日志见 `$J/run.log`。完成一批保存一批，原进程已结束后可按原命令续跑。资源不足可用 `HJ_CPU=8 HJ_GPU=2 bash risk_mvp/run_hundred_j.sh`。不清目录，不自行改代码。仅汇总完整数据可用 `FRONTEND_HOLDOUT=1 .venv/bin/python -m risk_mvp.frontend.hundred_j report`。
+
+#### 回传
+
+核对 `$J/summary.md` 中三件物体分别为 24、48、48 次，逐件列出居中前后原判据、居中后的完整离台判据及失败分类。只上传摘要和状态。逐次计划、接触记录、保持轨迹、日志都保留在 5090。若失败或中止，只回传进度和关键错误并登记实际状态，不把部分数据当完整结果。下列命令仅用于成功时。
+
+```bash
+mkdir -p tmp-latest
+cp "$J/summary.md" tmp-latest/summary.md
+echo "$(date -u '+%F %H:%M') | 5090 | hundred-J | 完成 | tmp-latest/summary.md | 居中首抓仅三件共 120 次，原始记录保存在 outputs/risk_mvp/hundred_J。" >> tasks_5090/STATUS.md
+git add -- tmp-latest/summary.md tasks_5090/STATUS.md
+git diff --cached --stat
+git commit -m "hundred-J 大小饼干与单片薯片居中首抓摘要" -- tmp-latest/summary.md tasks_5090/STATUS.md
+git pull --no-rebase --no-edit github main && git push github HEAD:main
+```
 
 ### hundred-I（已完成，三件物体改为居中前的记录）
 
