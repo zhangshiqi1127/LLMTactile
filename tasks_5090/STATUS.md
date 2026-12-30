@@ -228,3 +228,4 @@ git commit -m "status: grasp-AO 完成" && git pull --no-rebase --no-edit github
 2026-12-30 16:11 | Mac | - | 改代码 | 249f6a72 | 当前 98 件名单中大小饼干和单片薯片取消平移，仅绕固定方块中心随机旋转。旧摆放记录保留。50 项离线检查通过，4 项缺 BODex_api 跳过，未运行实验。
 2026-12-30 16:16 | Mac | hundred-J | 改代码 | 3c79acfe | 仅三件，固定方块、物体居中绕竖轴旋转，冻结 E v5，最多五批并行，复用原记录对比。64 项离线检查通过，待 5090 启动。
 2026-12-30 16:19 | 5090 | hundred-J | 完成 | tmp-latest/summary.md | 居中首抓仅三件共 120 次，原始记录保存在 outputs/risk_mvp/hundred_J。
+2026-12-30 16:30 | Mac | hundred-K | 改代码 | d46259e5 | E v5 接入绿色方块碰撞几何，Astra Ultra 每轮覆盖全部 59 件，复用相同动作批次，CPU 和 GPU 并行。59 项离线检查通过，未启动实验，待 5090 启动。
