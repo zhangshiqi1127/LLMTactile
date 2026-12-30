@@ -212,4 +212,5 @@ git commit -m "status: grasp-AO 完成" && git pull --no-rebase --no-edit github
 2026-12-29 22:11 | 5090 | hundred-D | 完成 | tmp-latest/summary.md | 全部步骤通过，完整记录在 outputs/risk_mvp/hundred_D。
 2026-12-30 06:05 | Mac | hundred-E | 改代码 | 58c3554b | 仅用 GPT-6.3 Astra Ultra 继续优化 C 的 PoseCoder，逐轮 60 件双种子，按整批复用并支持续跑。66 项离线检查通过，待 5090 启动。
 2026-12-30 06:06 | 5090 | hundred-E | 失败 | tmp-latest/summary.md | 首轮编码 HTTP 400，当前账号不可用 gpt-6.3-astra，未降级，未进入仿真。
+2026-12-30 09:16 | 5090 | hundred-E | 完成 | tmp-latest/summary.md | 更换客户端后原模型可用，全部步骤通过，冻结抓姿与完整记录在 outputs/risk_mvp/hundred_E。
 2026-12-30 09:18 | Mac | bodex-A | 改代码 | d34a4638 | 复用已有候选，选姿先排查手、腕部相机和法兰碰桌、提前触物及机械臂可达性。17 项离线测试通过，未运行仿真。
