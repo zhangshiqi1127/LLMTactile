@@ -2,13 +2,13 @@
 
 ## 当前任务
 
-### hundred-D（用户已同意，60 件重新训练，39 件留出，完整 Full 首抓）
+### hundred-E（用户已同意，只优化 PoseCoder）
 
-只执行这一项。先在新版 60 件上重新开发 PoseCoder 并冻结，再用该抓姿重新采集、训练 ForceBelief，最后对全部 99 件进行 GentleDexGrasp 端到端评测。禁止沿用旧抓姿、旧训练记录、权重、旧 k 或旧成绩。不要补跑历史任务、独立抓姿评测、基线、消融或重试。
+从 hundred-C 实际使用的冻结程序继续改进。每轮都用新版训练组全部 60 件，不能只用子集开发。39 件测试物体不参与选版。只跑 E，不单跑原版，不做对照、消融、独立测试组评测、八档采集、ForceBelief 重训或 Full。
 
-#### 执行
+#### 启动
 
-在原 5090 仓库用 bash。核对下方显卡编号是 RTX 5090，使用已有的训练环境、资产缓存和已登录的编码 agent。只启动一个入口。
+在原 5090 仓库用 bash。确认显卡编号和可用显存，保留 hundred-D 本地网格与准备记录。只启动下面这一个入口。程序会校验起点和资产，使用本机已登录的编码 agent。
 
 ```bash
 cd ~/Documents/ChatGPT/Shiqi/tactile-genesis
@@ -16,27 +16,28 @@ git pull --no-rebase --no-edit github main
 git ls-files --error-unmatch configs/v1/objaverse_assets >/dev/null 2>&1 || [ -f configs/v1/objaverse_assets/bread_braid/textured.obj ] || { git checkout f3f3b696ed^ -- configs/v1/objaverse_assets && git reset -q -- configs/v1/objaverse_assets; }
 nvidia-smi --query-gpu=index,name,memory.free --format=csv
 export CUDA_VISIBLE_DEVICES=0
-D=outputs/risk_mvp/hundred_D
-bash risk_mvp/run_gentle99.sh
+E=outputs/risk_mvp/hundred_E
+bash risk_mvp/run_hundred_e.sh
 ```
 
-- 分组以 docs/dataset_99_split.json 为准。小饼干训练，大饼干测试，摄像头排除。薯片、大小饼干、粗蛋卷、芝麻面包圈用原 5 cm 方块，鸡蛋保留托座。手部摩擦系数固定 1.0，物体用当前清单值，抗扭和滚动摩擦关闭。软体按刚体仿真。
-- 核对并复用 98 件网格和视觉判断，只补石榴。缺原始模型时仅恢复石榴。视觉判断和抓姿开发并行。编码 agent 使用仓库固定模型和 medium，按 AGENT_gentle99.md 从零开发，只看本次训练反馈，不指导特定物体的抓法。开发最多 6 小时，可提前结束。两个开发种子 61001、61002，k=8，不判损。冻结前自动补齐最终版本缺少的训练摆放。
-- 冻结抓姿后，60 件 × 24 个摆放 × 8 档共 11,520 次，仅用于训练。种子 61003。每件一次计算 24 个姿态，八档并行。用本次 60 件校准两指、三指防滑系数，ForceBelief 五个成员在 GPU 上并行重训，各 3000 步。
-- Full 使用新摆放。训练组种子 7002，共 1,440 次，测试组种子 8002，共 936 次。保留分力器、10% 控制余量和持续力判损，关闭滑移主动加力。只统计首抓。测试组有 11 件参加过旧版训练，单列这 11 件和其余 28 件，仅从相同记录汇总。
-- 进度看 `$D/logs/`。仿真默认 4 进程，按空闲显存可调 GD_JOBS 到 1–8。若显存不足，降低 GD_JOBS 或 GD_PACK（每批 8、4、2、1 档），训练并发由 GD_FIT_JOBS 指定。确认原进程结束后用同一命令续跑，保留已完成的物体、力档和成员。不要清空目录、自行改代码或降低样本数。独立工作完成后，如有错误，按实际状态回传。
+- 只使用 `gpt-6.3-astra` 和 `ultra`。首轮查看 `$E/rounds/v1/agent.log` 中的实际配置。如果账号或版本不支持，保留错误并回传，不能降级。编码 agent 只编辑本轮副本，外层负责所有仿真。
+- 起点为 `tmp-hundred-results/hundred_review/frozen.py.txt`，与 hundred-C 核对哈希。第一轮直接优化，不重复评测原策略。后续从当前最佳程序继续，同时读取上轮和最佳轮的完整反馈。禁止按物体写特例。
+- 每版只评首次，k=8，不判损、不重试。两组固定训练种子 61001、61002，每件各 24 个摆放，共 2,880 次。使用新版方块、手部摩擦 1.0 和清单中的物体参数，关闭抗扭及滚动。软体按刚体。新测试组中 11 件曾参与起点策略的历史训练。
+- 总拿稳数优先。并列时优先选择零成功物体少、候选全部不可行次数少的版本。至少完成两版以落实一次完整反馈迭代，最多五版。连续两版无改善，或两版之后编码 agent 明确无进一步有效改动时提前结束。只在整轮齐全后选版。
+- CPU 选姿与 5090 仿真同时进行。默认按可用显存和 CPU 核数分配并发。两个种子共用场景，分别重置为 24 个环境。每轮计算所有物体的抓姿，观测、摆放和完整 24 个计划完全相同的一批直接复用物理结果。发现过载时，等原进程结束后可用 `HE_GPU=4 HE_CPU=8 bash risk_mvp/run_hundred_e.sh` 从原目录续跑。不要清空记录或并发启动多个入口。
+- 进度看 `$E/run.log` 和各轮 `feedback.json`。如中断，保留所有策略、计划与结果，不改代码或减少物体。原命令可续跑，已冻结后再次启动不会跑实验。
 
 #### 回传
 
-成功时核对 `$D/summary.md` 包含 99 件共 2,376 次、训练和测试分组、各物体结果。只覆盖一份摘要，权重、冻结程序、轨迹、逐回合结果和日志留在 5090。失败或停止时改为手写任务号、失败步骤、进度和关键错误，状态改为失败或停下。不要用部分数据发完整成绩。下方命令只用于成功时，确认暂存区只有本轮两份文件。
+确认 `$E/pose.json`、`$E/frozen.py` 和 `$E/summary.md` 齐全。摘要应包括每轮 60 件的成绩、选定版本和改动效果。仅上传摘要和状态，冻结代码、逐次结果、模型调用日志和开发记录留在 5090。下列命令只在成功时使用。若失败或停止，改为填写实际状态与关键错误，不把未完成结果当作完整一轮。
 
 ```bash
 mkdir -p tmp-latest
-cp "$D/summary.md" tmp-latest/summary.md
-echo "$(date -u '+%F %H:%M') | 5090 | hundred-D | 完成 | tmp-latest/summary.md | 全部步骤通过，完整记录在 outputs/risk_mvp/hundred_D。" >> tasks_5090/STATUS.md
+cp "$E/summary.md" tmp-latest/summary.md
+echo "$(date -u '+%F %H:%M') | 5090 | hundred-E | 完成 | tmp-latest/summary.md | 全部步骤通过，冻结抓姿与完整记录在 outputs/risk_mvp/hundred_E。" >> tasks_5090/STATUS.md
 git add -- tmp-latest/summary.md tasks_5090/STATUS.md
 git diff --cached --stat
-git commit -m "hundred-D 两组 Full 首抓摘要" -- tmp-latest/summary.md tasks_5090/STATUS.md
+git commit -m "hundred-E 逐轮训练摘要与冻结版本" -- tmp-latest/summary.md tasks_5090/STATUS.md
 git pull --no-rebase --no-edit github main && git push github HEAD:main
 ```
 
@@ -96,6 +97,44 @@ DEST=tmp-hundred-B-results bash risk_mvp/share.sh "$B"
 ```
 
 ## 已完成任务（仅记录，不执行）
+
+### hundred-D（已完成）
+
+只执行这一项。先在新版 60 件上重新开发 PoseCoder 并冻结，再用该抓姿重新采集、训练 ForceBelief，最后对全部 99 件进行 GentleDexGrasp 端到端评测。禁止沿用旧抓姿、旧训练记录、权重、旧 k 或旧成绩。不要补跑历史任务、独立抓姿评测、基线、消融或重试。
+
+#### 执行
+
+在原 5090 仓库用 bash。核对下方显卡编号是 RTX 5090，使用已有的训练环境、资产缓存和已登录的编码 agent。只启动一个入口。
+
+```bash
+cd ~/Documents/ChatGPT/Shiqi/tactile-genesis
+git pull --no-rebase --no-edit github main
+git ls-files --error-unmatch configs/v1/objaverse_assets >/dev/null 2>&1 || [ -f configs/v1/objaverse_assets/bread_braid/textured.obj ] || { git checkout f3f3b696ed^ -- configs/v1/objaverse_assets && git reset -q -- configs/v1/objaverse_assets; }
+nvidia-smi --query-gpu=index,name,memory.free --format=csv
+export CUDA_VISIBLE_DEVICES=0
+D=outputs/risk_mvp/hundred_D
+bash risk_mvp/run_gentle99.sh
+```
+
+- 分组以 docs/dataset_99_split.json 为准。小饼干训练，大饼干测试，摄像头排除。薯片、大小饼干、粗蛋卷、芝麻面包圈用原 5 cm 方块，鸡蛋保留托座。手部摩擦系数固定 1.0，物体用当前清单值，抗扭和滚动摩擦关闭。软体按刚体仿真。
+- 核对并复用 98 件网格和视觉判断，只补石榴。缺原始模型时仅恢复石榴。视觉判断和抓姿开发并行。编码 agent 使用仓库固定模型和 medium，按 AGENT_gentle99.md 从零开发，只看本次训练反馈，不指导特定物体的抓法。开发最多 6 小时，可提前结束。两个开发种子 61001、61002，k=8，不判损。冻结前自动补齐最终版本缺少的训练摆放。
+- 冻结抓姿后，60 件 × 24 个摆放 × 8 档共 11,520 次，仅用于训练。种子 61003。每件一次计算 24 个姿态，八档并行。用本次 60 件校准两指、三指防滑系数，ForceBelief 五个成员在 GPU 上并行重训，各 3000 步。
+- Full 使用新摆放。训练组种子 7002，共 1,440 次，测试组种子 8002，共 936 次。保留分力器、10% 控制余量和持续力判损，关闭滑移主动加力。只统计首抓。测试组有 11 件参加过旧版训练，单列这 11 件和其余 28 件，仅从相同记录汇总。
+- 进度看 `$D/logs/`。仿真默认 4 进程，按空闲显存可调 GD_JOBS 到 1–8。若显存不足，降低 GD_JOBS 或 GD_PACK（每批 8、4、2、1 档），训练并发由 GD_FIT_JOBS 指定。确认原进程结束后用同一命令续跑，保留已完成的物体、力档和成员。不要清空目录、自行改代码或降低样本数。独立工作完成后，如有错误，按实际状态回传。
+
+#### 回传
+
+成功时核对 `$D/summary.md` 包含 99 件共 2,376 次、训练和测试分组、各物体结果。只覆盖一份摘要，权重、冻结程序、轨迹、逐回合结果和日志留在 5090。失败或停止时改为手写任务号、失败步骤、进度和关键错误，状态改为失败或停下。不要用部分数据发完整成绩。下方命令只用于成功时，确认暂存区只有本轮两份文件。
+
+```bash
+mkdir -p tmp-latest
+cp "$D/summary.md" tmp-latest/summary.md
+echo "$(date -u '+%F %H:%M') | 5090 | hundred-D | 完成 | tmp-latest/summary.md | 全部步骤通过，完整记录在 outputs/risk_mvp/hundred_D。" >> tasks_5090/STATUS.md
+git add -- tmp-latest/summary.md tasks_5090/STATUS.md
+git diff --cached --stat
+git commit -m "hundred-D 两组 Full 首抓摘要" -- tmp-latest/summary.md tasks_5090/STATUS.md
+git pull --no-rebase --no-edit github main && git push github HEAD:main
+```
 
 ### hundred-C（已完成）
 
