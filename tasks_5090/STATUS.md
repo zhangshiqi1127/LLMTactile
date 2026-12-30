@@ -223,3 +223,5 @@ git commit -m "status: grasp-AO 完成" && git pull --no-rebase --no-edit github
 2026-12-30 14:41 | 5090 | hundred-G | 中止 | outputs/risk_mvp/hundred_G | 按用户要求在第 5 轮编辑时停止，前 4 轮完整保留，第 3 轮塑料碗 18/48，白瓷圆碗 2/48，未选定最终版本。
 2026-12-30 14:48 | Mac | - | 改代码 | a03cbae4 | 后续使用 dataset98.split()，仅从原训练组排除塑料碗，59/39，保留历史资产和成绩。暂停单碗任务，12 项离线检查通过，未启动新实验。
 2026-12-30 14:55 | Mac | hundred-I | 改代码 | f79b8ee3 | 冻结 E v5，39 件测试物体各 24 次，k=8 不判损不重试，同批记录完整离台情况。48 项离线检查通过，待 5090 启动。
+2026-12-30 14:58 | 5090 | hundred-H | 中止 | outputs/risk_mvp/hundred_H | 按用户要求在第二轮仿真阶段停止，第一轮离台拿稳 43/48，旧判据 13/48，保留已有记录。
+2026-12-30 15:12 | 5090 | hundred-I | 完成 | tmp-latest/summary.md | 冻结 E 第五轮，39 件测试物体共 936 次，完整记录在 outputs/risk_mvp/hundred_I。
