@@ -215,3 +215,4 @@ git commit -m "status: grasp-AO 完成" && git pull --no-rebase --no-edit github
 2026-12-30 09:16 | 5090 | hundred-E | 完成 | tmp-latest/summary.md | 更换客户端后原模型可用，全部步骤通过，冻结抓姿与完整记录在 outputs/risk_mvp/hundred_E。
 2026-12-30 09:18 | Mac | bodex-A | 改代码 | d34a4638 | 复用已有候选，选姿先排查手、腕部相机和法兰碰桌、提前触物及机械臂可达性。17 项离线测试通过，未运行仿真。
 2026-12-30 11:29 | Mac | bodex-B | 改代码 | c05d7f09 | 复用原 450 个候选和旧组结果，三件并行，逐次配对九个摆放。23 项离线检查通过，待 5090 启动。
+2026-12-30 11:31 | 5090 | bodex-B | 完成 | tmp-latest/summary.md | 已完成三件物体九个摆放的首抓配对，原始记录留在 5090。
