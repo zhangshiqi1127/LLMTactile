@@ -144,6 +144,24 @@ def current():
         yield
 
 
+@contextmanager
+def keep_observer():
+    """分段提起会删除实例上的 step。每组手型结束后恢复外层离台记录器。"""
+    original = A.FB.staged_lift
+
+    @contextmanager
+    def staged(sc, loop):
+        saved = {k: vars(sc)[k] for k in ("step", "ik") if k in vars(sc)}
+        try:
+            with original(sc, loop):
+                yield
+        finally:
+            vars(sc).update(saved)
+
+    with patch.object(A.FB, "staged_lift", staged):
+        yield
+
+
 def simulate(task):
     stage, oid, seed, policy, levels = task
     A.P.require_5090()
@@ -166,7 +184,7 @@ def simulate(task):
                               P=A.P, mesh_path=lambda root, o: D.mesh_path(SOURCE, o))
     group = SimpleNamespace(split=data.split, SUPPORTS=data.SUPPORTS,
                             scene_assets=lambda root, items: data.scene_assets(SOURCE, items))
-    with (current(), patch.multiple(J, D=dataset, G=group),
+    with (current(), keep_observer(), patch.multiple(J, D=dataset, G=group),
           patch.object(J.PS, "Picker", return_value=picker),
           monitor.record_hold() if stage == "eval" else nullcontext(),
           patch.object(H, "evaluate_object", monitor.F._evaluate_object)):

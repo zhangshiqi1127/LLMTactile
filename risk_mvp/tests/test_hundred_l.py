@@ -41,3 +41,22 @@ def test_config():
         assert L.J.HOLDS["eval"] == "moduleB_fb_q"
         assert L.A.R.FACTOR == .9
         assert L.N * len(split["train"]) * len(L.K.LEVELS) == 11328
+
+
+def test_each_grip_preserves_observer():
+    class Scene:
+        def step(self, target, ticks=1):
+            pass
+
+        def ik(self):
+            pass
+
+    sc = Scene()
+    seen = []
+    with patch.object(sc, "step", lambda target, ticks=1: seen.append(target)), L.keep_observer():
+        for i in range(3):
+            with L.A.FB.staged_lift(sc, L.SimpleNamespace(phase="hold")):
+                sc.step(i)
+            sc.step(i)
+    assert seen == [0, 0, 1, 1, 2, 2]
+    assert "step" not in vars(sc)
