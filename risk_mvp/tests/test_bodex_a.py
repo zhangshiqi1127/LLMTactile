@@ -27,18 +27,19 @@ def test_tip_fk_and_misalignment(tmp_path, monkeypatch, mode):
     ]
     raw[0, 0, :, 7:] = np.stack([X.api.HAND_UPPER * 0.25, X.api.HAND_UPPER * 0.5])
     poses = X.backend.wrist_poses(raw, t, axes)
-    p = X.select(poses[0], [True], [[0.0]], [[0.0]], mode)
+    p = next(X.ranked_plans(poses[0], [True], [[0.0]], [[0.0]], mode))
+    (tmp_path / "screened").mkdir()
     np.savez(tmp_path / "candidates.npz", solution=raw)
-    A.verify_poses(tmp_path, [p])
-    result = A.K.read(tmp_path / "frames.json")
+    A.verify_poses(tmp_path / "screened", [p])
+    result = A.K.read(tmp_path / "screened" / "frames.json")
     assert len(result) == 2 and max(v["mm"] for v in result) < 0.01
     p["pre"][0] += 0.005
     with pytest.raises(ValueError, match="未对齐"):
-        A.verify_poses(tmp_path, [p])
+        A.verify_poses(tmp_path / "screened", [p])
     p["pre"][0] -= 0.005
     p["grasp"][8] += 0.1
     with pytest.raises(ValueError, match="未对齐"):
-        A.verify_poses(tmp_path, [p])
+        A.verify_poses(tmp_path / "screened", [p])
 
 
 def test_wrist_tracking():

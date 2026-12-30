@@ -20,6 +20,7 @@ from risk_mvp.frontend import (
     hundred_c as C,
     slip_reflex as S,
     bodex_backend as backend,
+    bodex_filter,
     pose_select as PS,
 )
 from risk_mvp.grasp import episode as GE, library as L
@@ -30,8 +31,8 @@ OUT = Path("outputs/risk_mvp/bodex_xhand")
 DEFAULT_PYTHON = Path("outputs/bodex/env/bin/python")
 
 
-def select(poses, success, grasp_error, dist_error, mode):
-    """沿用上游优先收敛、再按最大抓取误差排序的思路。只允许执行一次。"""
+def ranked_plans(poses, success, grasp_error, dist_error, mode):
+    """先排内部检查通过的候选，再按最大受力误差排序。此处不决定执行哪个。"""
     ranked = []
     for i, (pair, ok, err, dist) in enumerate(zip(poses, success, grasp_error, dist_error, strict=True)):
         if not (np.isfinite(pair).all() and np.isfinite(err).all() and np.isfinite(dist).all()):
@@ -46,27 +47,26 @@ def select(poses, success, grasp_error, dist_error, mode):
         ):
             continue
         ranked.append((not bool(ok), float(np.max(err)), float(np.max(dist)), i))
-    if not ranked:
-        return None
-    failed, err, dist, i = min(ranked)
-    pre, grasp = poses[i].copy()
-    pre[7:] = np.clip(pre[7:], api.HAND_LOWER, api.HAND_UPPER)
-    grasp[7:] = np.clip(grasp[7:], api.HAND_LOWER, api.HAND_UPPER)
-    # 与 UltraDexGrasp 的右手单臂接口一致，收紧阶段延续合拢角度增量。
-    squeeze = np.clip(2 * grasp[7:] - pre[7:], api.HAND_LOWER, api.HAND_UPPER)
-    return dict(
-        mode=mode,
-        index=i,
-        converged=not failed,
-        grasp_error=err,
-        dist_error=dist,
-        pre=pre.tolist(),
-        grasp=grasp.tolist(),
-        squeeze=squeeze.tolist(),
-    )
+    for failed, err, dist, i in sorted(ranked):
+        pre, grasp = poses[i].copy()
+        pre[7:] = np.clip(pre[7:], api.HAND_LOWER, api.HAND_UPPER)
+        grasp[7:] = np.clip(grasp[7:], api.HAND_LOWER, api.HAND_UPPER)
+        # 与 UltraDexGrasp 的右手单臂接口一致，收紧阶段延续合拢角度增量。
+        squeeze = np.clip(2 * grasp[7:] - pre[7:], api.HAND_LOWER, api.HAND_UPPER)
+        yield dict(
+            mode=mode,
+            index=i,
+            converged=not failed,
+            grasp_error=err,
+            dist_error=dist,
+            pre=pre.tolist(),
+            grasp=grasp.tolist(),
+            squeeze=squeeze.tolist(),
+        )
 
 
-def plan(observations, folder, mode, seed, python):
+def plan(observations, folder, mode, seed, python, *, sc, cached_only=False):
+    cache = folder.parent
     points = np.stack([obs["points"] for obs in observations])
     settings = dict(mode=mode, seed=seed, joints=list(HAND_JOINTS), urdf=str(URDF.resolve()))
     stamp = dict(
@@ -77,10 +77,16 @@ def plan(observations, folder, mode, seed, python):
         urdf=K.digest(URDF),
         points=hashlib.sha256(points.tobytes()).hexdigest(),
     )
-    K.freeze(folder / "inputs.json", stamp)
-    result = folder / "candidates.npz"
-    if not result.exists():
-        request = folder / "clouds.npz"
+    inputs = cache / "inputs.json"
+    result = cache / "candidates.npz"
+    if result.exists():
+        if K.read(inputs) != stamp:
+            raise ValueError(f"{inputs} 的输入已变化，不能混用候选")
+    elif cached_only:
+        raise FileNotFoundError(f"缺少已有候选 {result}，停止，不重新求解")
+    else:
+        K.freeze(inputs, stamp)
+        request = cache / "clouds.npz"
         np.savez(request, points=points, settings=json.dumps(settings))
         # 求解器与 Genesis 使用不同的 CUDA 扩展，避免继承项目 Python 搜索路径。
         env = os.environ.copy()
@@ -98,10 +104,12 @@ def plan(observations, folder, mode, seed, python):
     with np.load(result, allow_pickle=False) as z:
         if z["revision"].item() != backend.REV or z["poses"].shape[0] != len(points):
             raise ValueError("候选版本或摆放数量不一致")
-        plans = [
-            select(*args, mode)
+        rankings = [
+            ranked_plans(*args, mode)
             for args in zip(z["poses"], z["success"], z["grasp_error"], z["dist_error"], strict=True)
         ]
+    plans, rejected = bodex_filter.choose(sc, observations, rankings)
+    K.save(folder / "rejected.json", rejected)
     K.save(folder / "plans.json", plans)
     return plans
 
@@ -187,7 +195,7 @@ def execute(runner, observations, plans, mode):
     move(q_grasp, squeeze, close - close // 2, record=True)
     before = sc.object_pose()[0].copy()
     lift = sum(S.LIFT_STAGES)
-    q_lift, _ = sc.ik(target + [0.0, 0.0, 0.05], grasp[:, 3:7])
+    q_lift, _ = sc.ik(target + bodex_filter.LIFT, grasp[:, 3:7])
     move(q_lift, squeeze, lift, record=True, profile=S.lift_profile)
     move(q_lift, squeeze, ticks["hold"], record=True)
     height = sc.object_pose()[0][:, 2] - before[:, 2]
@@ -245,10 +253,10 @@ def records(oid, lays, plans, rows):
 
 
 def result_folder(oid, mode, seed, layouts):
-    return OUT / mode / oid / f"{seed}_{layouts}"
+    return OUT / mode / oid / f"{seed}_{layouts}" / "screened"
 
 
-def run(args, *, verify_poses=None):
+def run(args, *, verify_poses=None, cached_only=False):
     D.P.require_5090()
     items = D.catalog()
     oid = args.object
@@ -257,6 +265,8 @@ def run(args, *, verify_poses=None):
         raise SystemExit("留出物体需显式设置 FRONTEND_HOLDOUT=1")
     seed = B.A.SEEDS[group]
     folder = result_folder(oid, args.mode, seed, args.layouts)
+    if cached_only and not (folder.parent / "candidates.npz").is_file():
+        raise FileNotFoundError(f"{folder.parent} 未找到已有候选，不重复求解")
     folder.mkdir(parents=True, exist_ok=True)
     mesh = D.mesh_path(D.OUT, oid)
     K.freeze(
@@ -271,6 +281,8 @@ def run(args, *, verify_poses=None):
             split=group,
             split_sha256=K.digest(dataset99.SPLIT),
             script=K.digest(__file__),
+            selection=K.digest(bodex_filter.__file__),
+            geometry=K.digest(bodex_filter.kin.__file__),
             scene=K.digest(D.__file__),
             backend=K.digest(backend.__file__),
             revision=backend.REV,
@@ -291,7 +303,8 @@ def run(args, *, verify_poses=None):
             if oid in dataset99.SUPPORTS:
                 C.check_cookie(runner.sc)
             obs = H.first_observations(oid, lays, runner, seed)
-            plans = plan(obs, folder, args.mode, seed, args.bodex_python)
+            runner.sc.reset(center=runner.centers, yaw=[r["yaw_deg"] for r in lays])
+            plans = plan(obs, folder, args.mode, seed, args.bodex_python, sc=runner.sc, cached_only=cached_only)
             if verify_poses is not None:
                 verify_poses(folder, plans)
             rows = execute(runner, obs, plans, args.mode)

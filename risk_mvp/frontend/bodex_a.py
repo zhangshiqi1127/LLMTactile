@@ -48,7 +48,7 @@ def verify_poses(path, plans):
     source = kin.HandModel(SOURCE / HAND)
     local = kin.HandModel(X.URDF)
     checks = []
-    with np.load(path / "candidates.npz", allow_pickle=False) as z:
+    with np.load(path.parent / "candidates.npz", allow_pickle=False) as z:
         solutions = z["solution"]
         for i, plan in enumerate(plans):
             if plan is None:
@@ -74,18 +74,18 @@ def worker(oid):
     with patch.object(scene, "build", return_value=robot), patch.object(
         scene, "build_platform", return_value=(generated / "platform.urdf", None)
     ):
-        X.run(args, verify_poses=verify_poses)
+        X.run(args, verify_poses=verify_poses, cached_only=True)
 
 
 def report():
     items = X.D.catalog()
     lines = [
-        "# bodex-A · XHand1 接口验证",
+        "# bodex-A · XHand1 选姿检查",
         "",
         "训练物体，每件 3 个摆放，每个摆放最多一次抓取。只使用 BODex 关节位置控制，未接入 ForceBelief。",
         "转换误差为两份 URDF 的腕部和参与抓取的指末节坐标最大偏差。到位误差为仿真手腕相对目标的中位偏差。",
         "",
-        "| 物体 | 手型 | 收敛 | 执行 | 合拢全接触 | 拿稳 | 压坏 | 转换 mm / ° | 预抓到位 mm / ° | 抓取到位 mm / ° |",
+        "| 物体 | 手型 | 内部通过 | 执行 | 合拢全接触 | 拿稳 | 压坏 | 转换 mm / ° | 预抓到位 mm / ° | 抓取到位 mm / ° |",
         "|---|---|---:|---:|---:|---:|---:|---|---|---|",
     ]
     details = []
@@ -133,8 +133,8 @@ def report():
             "",
             *details,
             "",
-            "收敛指求解器标记。无收敛解时允许执行最佳有限且满足关节限制的候选，无有效候选计入失败。",
-            f"候选与逐次记录保存在 5090 的 `{X.OUT}`，安装和运行日志在 `{OUT}`。",
+            "内部通过指所选抓姿通过 BODex 内部检查。按原排名排查碰桌、提前触物和机械臂可达性，均不通过计入失败。",
+            f"复用 5090 的 `{X.OUT}` 原候选，新结果和排除原因在各自的 `screened/` 子目录。",
         ]
     )
     (OUT / "summary.md").write_text("\n".join(lines) + "\n", encoding="utf-8")

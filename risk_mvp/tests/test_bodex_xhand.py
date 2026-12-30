@@ -67,11 +67,11 @@ def test_cloud_no_rescale(tmp_path):
 
 def test_select_and_no_plan():
     q = pair()
-    r = X.select([q * np.nan, q, q], [True, False, True], [[0], [0], [0.01]], [[0], [0], [0.003]], "tripod")
+    r = next(X.ranked_plans([q * np.nan, q, q], [True, False, True], [[0], [0], [0.01]], [[0], [0], [0.003]], "tripod"))
     assert r["index"] == 2 and r["converged"]
     assert r["squeeze"][:2] == pytest.approx([0.5, 1.57])
     q[1, 8] = 1.7
-    assert X.select([q], [True], [[0]], [[0]], "pinch") is None
+    assert not list(X.ranked_plans([q], [True], [[0]], [[0]], "pinch"))
     assert X.execute(None, [], [None], "pinch") == {}
     result = X.records("example", [dict(layout=0, yaw_deg=5, mu=0.4, mass_factor=1)], [None], {})
     assert len(result) == 1 and not result[0]["held"] and result[0]["first"] == "no_plan"
@@ -96,12 +96,21 @@ def test_cache_without_ground_truth(tmp_path, monkeypatch):
 
     monkeypatch.setattr(X.subprocess, "run", fake)
     obs = [dict(points=np.eye(3), mass=999, mu=0.1)]
-    for _ in range(2):
-        assert X.plan(obs, tmp_path, "pinch", 0, "worker")[0]["converged"]
+    monkeypatch.setattr(X.bodex_filter, "choose", lambda sc, obs, plans: ([next(plans[0])], [{}]))
+    out = tmp_path / "screened"
+    out.mkdir()
+    old = tmp_path / "plans.json"
+    old.write_text("old")
+    with pytest.raises(FileNotFoundError):
+        X.plan(obs, out, "pinch", 0, "worker", sc=None, cached_only=True)
+    assert not calls
+    for reuse in (False, True):
+        assert X.plan(obs, out, "pinch", 0, "worker", sc=None, cached_only=reuse)[0]["converged"]
     assert len(calls) == 1
+    assert old.read_text() == "old" and (out / "plans.json").is_file()
     obs[0]["points"] *= 2
     with pytest.raises(ValueError):
-        X.plan(obs, tmp_path, "pinch", 0, "worker")
+        X.plan(obs, out, "pinch", 0, "worker", sc=None, cached_only=True)
 
 
 def test_contact_phase():
@@ -156,7 +165,7 @@ def test_orientation_and_position_command(monkeypatch):
         X.GE, "PHASE_TICKS", dict(settle=1, approach=1, descend=1, correct=11, close=4, hold=4)
     )
     monkeypatch.setattr(X.S, "LIFT_STAGES", (1, 1, 2))
-    plan = X.select([pair()], [True], [[0]], [[0]], "tripod")
+    plan = next(X.ranked_plans([pair()], [True], [[0]], [[0]], "tripod"))
     sc = Dummy()
     runner = SimpleNamespace(
         sc=sc,
@@ -177,3 +186,84 @@ def test_new_holdout_uses_test_guard(monkeypatch):
     monkeypatch.delenv("FRONTEND_HOLDOUT", raising=False)
     with pytest.raises(SystemExit, match="留出物体"):
         X.run(SimpleNamespace(object="ds_015_peach"))
+
+
+def test_screening(monkeypatch):
+    # 一个摆放先碰桌、提前触物、抬升不可达，另两个分别直接选中与无解。
+    f = X.bodex_filter
+    monkeypatch.setattr(f, "mount_points", lambda: np.zeros((0, 3)))
+    monkeypatch.setattr(f.kin, "model", lambda: SimpleNamespace(body_points=lambda q: {"p": np.zeros((1, 3))}))
+    obs = dict(center=np.array([-.5, -.1333, .26]), points=B.trimesh.creation.box(extents=[.04] * 3).vertices)
+
+    def candidate(i, x, z=0.0):
+        q = pair()
+        q[:, [0, 2]] = [x, z]
+        return dict(index=i, pre=q[0].tolist(), grasp=q[1].tolist())
+
+    calls = []
+
+    def ik(pos, quat):
+        assert pos.shape == (3, 3) and quat.shape == (3, 4)
+        calls.append(pos.copy())
+        err = np.zeros((3, 6))
+        if np.allclose(pos[0], [-.45, -.1333, .31]):
+            err[0, 4] = .2
+        return np.zeros_like(err), err
+
+    def stop_on_first():
+        yield candidate(4, -.07)
+        pytest.fail("已找到可达候选，不继续检查")
+
+    # 预抓手指已低于物体，但从上方下降时会穿过物体。
+    bad = [candidate(0, .06, -.07), candidate(1, 0., -.04), candidate(2, .05)]
+    choices = [iter(bad + [candidate(3, .06)]), stop_on_first(), iter(bad[:1])]
+    selected, rejected = f.choose(SimpleNamespace(info={}, ik=ik), [obs] * 3, choices)
+    assert [p and p["index"] for p in selected] == [3, 4, None]
+    assert rejected == [dict(table=1, pre_touch=1, ik_lift=1), {}, dict(table=1)]
+    assert len(calls) == 8
+    np.testing.assert_allclose(calls[0][0], [-.45, -.1333, .38])
+
+
+def test_fixed_support_and_grasp_contact(monkeypatch):
+    f = X.bodex_filter
+    monkeypatch.setattr(f, "mount_points", lambda: np.zeros((0, 3)))
+    monkeypatch.setattr(f.kin, "model", lambda: SimpleNamespace(body_points=lambda q: {"p": np.zeros((1, 3))}))
+    space = f.Workspace(SimpleNamespace(info={"stand": dict(box=True, posts=[(0., 0., .05, .025)])}))
+    center = np.array([*f.scene.OBJECT_XY, f.scene.TABLE_TOP_Z + .07])
+    obs = dict(center=center, points=B.trimesh.creation.box(extents=[.04] * 3).vertices)
+    assert space.blocked(center[None] - [0., 0., .03]) == "support"
+    assert space.blocked(center[None] + [.05, 0., -.03]) is None
+    q = pair()
+    q[0, 0] = .05
+    q[1, 2] = -.03
+    clear = q.copy()
+    clear[1, 2] = .02
+    ranked = X.ranked_plans([q, clear], [True, False], [[0], [.1]], [[0], [0]], "pinch")
+    rejected = X.Counter()
+    assert [p["index"] for p in f.clear_plans(obs, ranked, space, rejected)] == [1]
+    assert rejected == dict(support=1)
+
+
+def test_camera_can_hit_table_before_hand(tmp_path, monkeypatch):
+    # 从真实装配文件单独取相机，保留它和手腕之间的全部固定变换。
+    f = X.bodex_filter
+    model = ET.parse("ur7e_xhand_sim/sources/ur5_xhand.urdf")
+    for link in model.findall("link"):
+        if link.get("name") != "camera_link":
+            for collision in link.findall("collision"):
+                link.remove(collision)
+    path = tmp_path / "camera.urdf"
+    model.write(path)
+    camera = f.mount_points(path)
+    assert camera.shape[0] >= 8
+    monkeypatch.setattr(f, "mount_points", lambda: camera)
+    monkeypatch.setattr(f.kin, "model", lambda: SimpleNamespace(body_points=lambda q: {"p": np.zeros((1, 3))}))
+    wrist = np.array([*f.scene.OBJECT_XY, f.scene.TABLE_TOP_Z + .02])
+    pose = pair()[0]
+    # 让相机指向桌面。手腕在桌上方，只有相机进入桌面。
+    direction = camera.mean(0)
+    rot = Rotation.align_vectors([[0., 0., -1.]], [direction / np.linalg.norm(direction)])[0]
+    pose[3:7] = np.roll(rot.as_quat(), 1)
+    space = f.Workspace(SimpleNamespace(info={}))
+    assert space.blocked(wrist[None]) is None
+    assert space.blocked(f.hand_points(wrist, pose)) == "table"
