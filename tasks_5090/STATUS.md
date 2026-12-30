@@ -231,3 +231,4 @@ git commit -m "status: grasp-AO 完成" && git pull --no-rebase --no-edit github
 2026-12-30 16:30 | Mac | hundred-K | 改代码 | d46259e5 | E v5 接入绿色方块碰撞几何，Astra Ultra 每轮覆盖全部 59 件，复用相同动作批次，CPU 和 GPU 并行。59 项离线检查通过，未启动实验，待 5090 启动。
 2026-12-30 16:56 | 5090 | - | 改代码 | 1626a45b | 新增 hundred-L 五阶段入口，同一首抓记录离台和原判据，等待 K 冻结。
 2026-12-30 20:05 | 5090 | hundred-K | 完成 | tmp-latest/summary.md | 59 件完整训练，策略和记录在 outputs/risk_mvp/hundred_K。
+2026-12-30 20:54 | 5090 | - | 改代码 | c4953d1f | 修复分段提起结束时移除离台记录器导致无法保存结果的问题。复用采集、模型及选姿，仅恢复未保存评测。
