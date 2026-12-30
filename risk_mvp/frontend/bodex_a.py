@@ -141,10 +141,11 @@ def report():
     print("\n".join(lines))
 
 
-def run(jobs=3):
+def run_workers(out, jobs):
+    """共用只读候选的执行入口，各任务分别写日志和摘要。"""
     from risk_mvp import scene
 
-    OUT.mkdir(parents=True, exist_ok=True)
+    out.mkdir(parents=True, exist_ok=True)
     generated = Path("ur7e_xhand_sim/generated")
     if not all((generated / key).is_file() for key in ("ur7e_xhand.urdf", "tactile_layout.json")):
         scene.build()
@@ -154,7 +155,7 @@ def run(jobs=3):
     for start in range(0, len(CASES), jobs):
         batch = {}
         for oid in list(CASES)[start : start + jobs]:
-            with (OUT / f"{oid}.log").open("a") as log:
+            with (out / f"{oid}.log").open("a") as log:
                 batch[oid] = subprocess.Popen(
                     [sys.executable, "-u", "-m", "risk_mvp.frontend.bodex_a", "worker", oid],
                     stdout=log,
@@ -163,6 +164,10 @@ def run(jobs=3):
         failed.extend(oid for oid, proc in batch.items() if proc.wait())
     if failed:
         raise SystemExit(f"未完成 {failed}，详见对应物体日志。已完成的首抓保留。")
+
+
+def run(jobs=3):
+    run_workers(OUT, jobs)
     report()
 
 

@@ -2,6 +2,59 @@
 
 ## 当前任务
 
+### bodex-B（已同意，仅复用原候选验证新版选姿）
+
+只在原 RTX 5090 执行 B。A 的 9 条首抓记录在本机原目录，直接用于配对。不要重跑 A、重新求解、重新安装或增加其他实验。
+
+| 物体 | 手型 | 原摆放 | 每个摆放的原候选 |
+|---|---|---:|---:|
+| 苹果 ph_apple | 三指 | 3 | 50 |
+| 咖啡纸盒 ph_coffee_box | 三指 | 3 | 50 |
+| 固体胶 h_glue_stick | 两指 | 3 | 50 |
+
+固定原训练组种子 7001。只改变选姿，先检查手、腕部相机及连接件碰撞、提前触物和机械臂可达性。每个摆放最多执行一次抓取，无解计失败，分母固定为 9。原手型、摆放、摩擦、质量、损伤判据和位置控制保持不变，不接入 ForceBelief。
+
+#### 执行
+
+在原仓库用 Bash。先确认 5090 编号和空闲显存，按实际编号设置 CUDA_VISIBLE_DEVICES。三个物体并行，每件的三个摆放同批执行。保留其他运行中的工作。
+
+```bash
+set -euo pipefail
+cd ~/Documents/ChatGPT/Shiqi/tactile-genesis
+git pull --no-rebase --no-edit github main
+nvidia-smi --query-gpu=index,name,memory.free --format=csv
+export CUDA_VISIBLE_DEVICES=0
+export OMP_NUM_THREADS=1 OPENBLAS_NUM_THREADS=1 MKL_NUM_THREADS=1 OMP_THREAD_LIMIT=4
+unset FRONTEND_HOLDOUT FRONTEND_HOLD_K
+PY=.venv/bin/python
+F=outputs/risk_mvp/bodex_B
+mkdir -p "$F"
+git rev-parse HEAD | tee -a "$F/revision.txt"
+"$PY" -u -m risk_mvp.frontend.bodex_b run --jobs 3 2>&1 | tee -a "$F/run.log"
+```
+
+- 入口校验 3 份原始候选的 SHA-256 和 9 条旧结果。日志里的 `bodex_a worker` 是共用的执行程序，只读取旧候选，运行新版选姿。
+- 原文件在 `outputs/risk_mvp/bodex_xhand/<手型>/<物体>/7001_3/`，手型目录是 `tripod` 或 `pinch`。新版计划、排除原因、坐标核验和结果写入各自的 `screened/`。日志和对比摘要在 `outputs/risk_mvp/bodex_B/`。
+- 若中断，保留已完成物体，原命令会复用完整结果。仅重新汇总用 `.venv/bin/python -m risk_mvp.frontend.bodex_b report`。缺旧数据、校验失败或执行报错时，不修改代码、不补跑旧组，不上传残缺的成功率。
+
+#### 回传
+
+成功后核对 9 行配对明细，旧组拿稳 1、碰桌失败 4、压坏 3、合拢失联 1。只回传 B 的对比摘要和一行状态，保留 `tmp-latest/bodex-A/`，不上传逐帧记录和日志。
+
+```bash
+mkdir -p tmp-latest
+cp outputs/risk_mvp/bodex_B/summary.md tmp-latest/summary.md
+echo "$(date -u '+%F %H:%M') | 5090 | bodex-B | 完成 | tmp-latest/summary.md | 已完成三件物体九个摆放的首抓配对，原始记录留在 5090。" >> tasks_5090/STATUS.md
+git add -- tmp-latest/summary.md tasks_5090/STATUS.md
+git diff --cached --stat
+git commit -m "bodex-B 新旧选姿的九次首抓配对" -- tmp-latest/summary.md tasks_5090/STATUS.md
+git pull --no-rebase --no-edit github main && git push github HEAD:main
+```
+
+失败时只把失败步骤、错误和已完成数写入共用摘要，追加失败状态后提交这两个文件。不要复制旧摘要。
+
+## 已完成任务
+
 ### bodex-A（已同意，仅安装和快速验证）
 
 在原 RTX 5090 上安装 BODex_api，验证坐标转换和 Genesis 抓取执行。只用新版 60 件训练组内的三件，苹果、咖啡纸盒用右手三指，固体胶用拇指和食指。每件 3 个随机摆放，种子 7001，最多 9 次首抓。每个摆放的一批候选一次求解，只执行一次，不重试、不选最好成绩、不跑其他方法或留出集。
