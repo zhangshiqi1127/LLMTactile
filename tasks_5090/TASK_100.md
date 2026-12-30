@@ -2,7 +2,48 @@
 
 ## 当前任务
 
-### hundred-G（用户已同意，塑料碗和白瓷圆碗共同学习局部夹取）
+### hundred-H（用户已同意，从 G 第三轮继续，只优化塑料碗）
+
+**先结束双碗任务。** 若 hundred-G 尚未结束，立即停止该任务的主进程及本次启动的子进程，不等第四轮完成。仅处理能确认属于本次 G 的进程，不动其它任务。若已停止或完成则不重启。保留全部策略、缓存和断点。在 STATUS.md 如实登记 G 的实际结束状态，已有结束记录就不重复追加。
+
+只优化训练物体 `ds_ext_008_plastic_bowl`。不使用白瓷碗，不启动其他物体、测试集、对照、消融、损伤预测或端到端评测。H 独立保存候选，不替换原程序。禁止按物体名称、编号、固定尺寸、摆放或种子写特例。
+
+#### 启动
+
+使用 G 成功时的原 5090 工作区、客户端与账号。确认显卡编号，保留 D 的准备记录和网格、G 的 protocol.json 与 rounds/v3 的 policy.py、version.json、feedback.json。只读取 G 第三轮塑料碗的训练反馈，首轮直接改进，不另跑起点。
+
+```bash
+cd ~/Documents/ChatGPT/Shiqi/tactile-genesis
+git pull --no-rebase --no-edit github main
+nvidia-smi --query-gpu=index,name,memory.free --format=csv
+export CUDA_VISIBLE_DEVICES=0
+H=outputs/risk_mvp/hundred_H
+bash risk_mvp/run_hundred_h.sh
+```
+
+- 核对起点程序与 G 第三轮反馈哈希一致，用户上次看到的塑料碗成绩为旧判据 18/48。若不一致，先找原文件并报告，不自行从零开发。对照 G 的 v1、v2、v3 的 notes.txt 和 policy.py，向用户简述实际新增或修改的通用规则，区分代码改动和未经验证的效果归因。无须为此执行任何策略。
+- 编码 agent 使用 `gpt-6.3-astra` 和 `ultra`，不降级。只交付局部函数 local.py。原常规候选及其评分保留，未发现局部壁段时使用 G 的原始分支。若局部候选参与竞争，其他物体上的选姿仍可能变化，不能将结果当作整体泛化成绩。
+- 每轮只做两批，每批 24 个环境，种子 61001 和 61002，k=8、首抓、不重试、不判损。CPU 并行选姿，显存足够时两批仿真并行。只复用 H 已具备完整保持记录且整批输入相同的结果。最多五轮，全部同侧拿稳、连续两轮无改进或两轮后编码 agent 确认没有有效改动时结束。
+- **选版判据**为同侧夹持且完全离台。提起完成时及随后两秒的 120 个控制步，碗网格最低点均高于桌面，碗未接触桌面或支撑物，且每个时刻至少一根手指末端承力超过 0.05 N。允许倾斜、旋转和换指。实际同侧夹持沿用 G 对合拢、提起及保持末的三次触点判断。先比较同侧拿稳数，再比较全部拿稳数。原中心抬升超过 35 mm 等判据在同一回合并行记录，仅供核对。
+- 查看 `$H/run.log`、各轮 agent.log 和 feedback.json。遇到资源不足，等原进程结束后可用 `HH_CPU=8 HH_GPU=1 bash risk_mvp/run_hundred_h.sh` 续跑。不要删缓存、改代码、复跑 G 或同时启动两个入口。
+
+#### 回传
+
+核对 `$H/summary.md`、`selected.json` 和 `candidate.py`。摘要要列每轮完整离台与原判据成绩，单列旧未抬够中实际通过的次数。仅覆盖摘要并追加状态。轨迹随每个回合保留在 5090 本地 cache 下的 records[].hold_check，原程序、局部改动和逐次数据不随摘要上传。失败或中止时改写实际进度、关键错误和状态，不用不完整数据报整轮成绩。下列完成命令仅在成功时使用。
+
+```bash
+mkdir -p tmp-latest
+cp "$H/summary.md" tmp-latest/summary.md
+echo "$(date -u '+%F %H:%M') | 5090 | hundred-H | 完成 | tmp-latest/summary.md | 塑料碗局部优化完成，程序和轨迹留在 outputs/risk_mvp/hundred_H。" >> tasks_5090/STATUS.md
+git add -- tmp-latest/summary.md tasks_5090/STATUS.md
+git diff --cached --stat
+git commit -m "hundred-H 塑料碗离台与稳定夹持摘要" -- tmp-latest/summary.md tasks_5090/STATUS.md
+git pull --no-rebase --no-edit github main && git push github HEAD:main
+```
+
+## 暂停的任务（不执行）
+
+### hundred-G（停止双碗优化，保留断点）
 
 只跑这一项。原训练组塑料碗 `ds_ext_008_plastic_bowl` 加上补充的 GSO 白瓷圆碗 `g_porcelain_coupe`，两件用同一套程序共同优化。原 60/39 分组不变。餐盒、小饼干及其它物体不跑。禁止另跑 F、对照、消融、全量训练、测试集、力控训练和端到端评测。
 
@@ -38,8 +79,6 @@ git diff --cached --stat
 git commit -m "hundred-G 两件物体局部抓取结果" -- tmp-latest/summary.md tasks_5090/STATUS.md
 git pull --no-rebase --no-edit github main && git push github HEAD:main
 ```
-
-## 暂停的任务（不执行）
 
 ### hundred-B（原计划，暂停）
 
