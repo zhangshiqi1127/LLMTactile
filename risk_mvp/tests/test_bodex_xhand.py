@@ -267,3 +267,10 @@ def test_camera_can_hit_table_before_hand(tmp_path, monkeypatch):
     space = f.Workspace(SimpleNamespace(info={}))
     assert space.blocked(wrist[None]) is None
     assert space.blocked(f.hand_points(wrist, pose)) == "table"
+
+
+def test_fixed_cube_cache_isolated():
+    for oid in ("h_big_cookie", "h_small_cookie", "ph_crisps"):
+        folder = X.result_folder(oid, "pinch", 8001, 24)
+        assert folder.parent.name == "centered"
+    assert X.result_folder("ph_apple", "tripod", 7001, 3).parent.name == "7001_3"

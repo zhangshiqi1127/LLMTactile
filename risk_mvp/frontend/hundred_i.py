@@ -13,7 +13,12 @@ from risk_mvp.frontend import dataset98 as split98, hundred_f as archive, hundre
 from risk_mvp.frontend.hundred_e_jobs import D, J, K, H, N
 from risk_mvp.frontend import hundred_e_jobs as W
 
-ROOT = Path("outputs/risk_mvp/hundred_I")
+# 上一次评测已完成，居中版使用独立目录。其余物体可以只读复用原结果。
+ROOT = Path("outputs/risk_mvp/hundred_I/centered")
+ORIGINAL_FILES = {
+    "hundred_i.py": "b916c381dca0325435da1385209b02244bf07ff09edc09192ae3442e8da1a476",
+    "dataset98.py": "0356567182c67617e415bfda3a1f873cfafe4460c35a35409612063c7904ff17",
+}
 SEED = J.SEEDS["test"]
 SHA = archive.PARENT_SHA
 
@@ -52,28 +57,40 @@ def prepare():
     ):
         raise ValueError("与 E 的独立抓取条件不同")
     ROOT.mkdir(parents=True, exist_ok=True)
-    K.freeze(
-        ROOT / "protocol.json",
-        dict(
-            policy=K.digest(policy),
-            source=K.digest(archive.PARENT / "protocol.json"),
-            split=K.digest(split98.SPLIT),
-            objects=ids,
-            seed=SEED,
-            layouts=N,
-            hold="sufficient",
-            k=8,
-            damage=False,
-            attempts=1,
-            engine=str(gs.__version__),
-            files={
-                Path(p).name: K.digest(p) for p in (__file__, split98.__file__, hold.__file__, W.__file__)
-            },
-        ),
+    protocol = dict(
+        policy=K.digest(policy),
+        source=K.digest(archive.PARENT / "protocol.json"),
+        split=K.digest(split98.SPLIT),
+        objects=ids,
+        seed=SEED,
+        layouts=N,
+        hold="sufficient",
+        k=8,
+        damage=False,
+        attempts=1,
+        engine=str(gs.__version__),
+        files={Path(p).name: K.digest(p) for p in (__file__, split98.__file__, hold.__file__, W.__file__)},
     )
+    K.freeze(ROOT / "protocol.json", protocol)
+    reuse_unchanged(protocol)
     for oid in ids:
         inputs(oid)
     print("已确认 E 第 5 轮、39 件测试网格，种子", SEED, flush=True)
+
+
+def reuse_unchanged(protocol):
+    previous = ROOT.parent / "protocol.json"
+    if not previous.is_file():
+        return
+    expected = dict(protocol, files={**protocol["files"], **ORIGINAL_FILES})
+    if K.read(previous) != expected:
+        raise ValueError("历史评测条件改变，不能直接复用")
+    for oid in protocol["objects"]:
+        if oid in split98.CENTERED:
+            continue
+        old, new = ROOT.parent / oid, ROOT / oid
+        if not new.exists() and (old / "results.json").is_file() and (old / "plans.json").is_file():
+            new.symlink_to(old.resolve(), target_is_directory=True)
 
 
 def plan(oid):
@@ -83,7 +100,7 @@ def plan(oid):
     if oid == D.EGG:
         _, egg = D.egg_stand.poses((*scene.OBJECT_XY, scene.TABLE_TOP_Z))
         origin = np.asarray(egg["pos"])
-    lays = D.layouts(H.layouts, items)(oid, N, SEED)
+    lays = split98.layouts(H.layouts, items)(oid, N, SEED)
     view = SimpleNamespace(centers=W.centers(origin, lays), hull=hull)
     chosen = W.choose(oid, H.load_policy(policy), lays, view, SEED)
     J.save(ROOT / oid / "plans.json", dict(chosen, policy=SHA, seed=SEED))
@@ -107,7 +124,7 @@ def simulate(oid):
         patch.object(H, "MAX_ATTEMPTS", 1),
         patch.object(H, "hold_forces", J.pose_force),
     ):
-        lays = D.layouts(H.layouts, items)(oid, N, SEED)
+        lays = split98.layouts(H.layouts, items)(oid, N, SEED)
         runner = H.SimRunner(oid, lays, backend="gpu", hold="sufficient", hold_k=8, damage=False)
         try:
             J.T.check_scene(runner.sc, items[oid]["mu"])
@@ -229,7 +246,8 @@ def report():
         "",
         f"39 件测试物体首抓拿稳 {all_test['held']}/{all_test['n']}（{all_test['held_pct']:.2f}%）。",
         f"E 第 5 轮 `{SHA}`。种子 {SEED}，每件 {N} 次，k=8，关闭判损，不重试，软体按刚体仿真。",
-        "主指标沿用 E 的判据。59 件训练物体的开发成绩为 2284/2832（80.65%），本轮未重跑训练组。",
+        "本次大饼干与固定方块同心，仅饼干绕中心随机旋转。",
+        "主指标沿用 E 的判据。59 件训练物体按原摆放得到的历史开发成绩为 2284/2832（80.65%），本轮未重跑训练组。",
         "完整离台列单独统计同一回合的 2 秒记录，不能与原判据混算。早期训练过的 11 件属于起点策略的历史训练组。其余 28 件也参加过历史评测。",
         "",
         "| 分组 | 物体数 | 拿稳 | 掉落 | 未抓到 | 完整离台拿稳 |",

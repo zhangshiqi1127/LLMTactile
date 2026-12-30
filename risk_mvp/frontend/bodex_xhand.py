@@ -14,7 +14,7 @@ import subprocess
 import numpy as np
 
 from risk_mvp import damage
-from risk_mvp.frontend import api, censor_k as K, dataset99, dataset100 as D, harness as H
+from risk_mvp.frontend import api, censor_k as K, dataset98, dataset99, dataset100 as D, harness as H
 from risk_mvp.frontend import (
     hundred_b as B,
     hundred_c as C,
@@ -253,7 +253,10 @@ def records(oid, lays, plans, rows):
 
 
 def result_folder(oid, mode, seed, layouts):
-    return OUT / mode / oid / f"{seed}_{layouts}" / "screened"
+    parent = OUT / mode / oid / f"{seed}_{layouts}"
+    if oid in dataset98.CENTERED:
+        parent = parent / "centered"
+    return parent / "screened"
 
 
 def run(args, *, verify_poses=None, cached_only=False):
@@ -269,34 +272,41 @@ def run(args, *, verify_poses=None, cached_only=False):
         raise FileNotFoundError(f"{folder.parent} 未找到已有候选，不重复求解")
     folder.mkdir(parents=True, exist_ok=True)
     mesh = D.mesh_path(D.OUT, oid)
-    K.freeze(
-        folder / "protocol.json",
-        dict(
-            object=oid,
-            seed=seed,
-            layouts=args.layouts,
-            mode=args.mode,
-            mesh=K.digest(mesh),
-            table=K.digest(D.TABLE),
-            split=group,
-            split_sha256=K.digest(dataset99.SPLIT),
-            script=K.digest(__file__),
-            selection=K.digest(bodex_filter.__file__),
-            geometry=K.digest(bodex_filter.kin.__file__),
-            scene=K.digest(D.__file__),
-            backend=K.digest(backend.__file__),
-            revision=backend.REV,
-            support_m=dataset99.SUPPORTS.get(oid, D.phone15.SUPPORTS.get(oid)),
-            hand_mu=D.HAND_MU,
-            angular=False,
-        ),
+    protocol = dict(
+        object=oid,
+        seed=seed,
+        layouts=args.layouts,
+        mode=args.mode,
+        mesh=K.digest(mesh),
+        table=K.digest(D.TABLE),
+        split=group,
+        split_sha256=K.digest(dataset99.SPLIT),
+        script=K.digest(__file__),
+        selection=K.digest(bodex_filter.__file__),
+        geometry=K.digest(bodex_filter.kin.__file__),
+        scene=K.digest(D.__file__),
+        backend=K.digest(backend.__file__),
+        revision=backend.REV,
+        support_m=dataset99.SUPPORTS.get(oid, D.phone15.SUPPORTS.get(oid)),
+        hand_mu=D.HAND_MU,
+        angular=False,
     )
     dest = folder / "results.json"
+    stamp = folder / "protocol.json"
+    if oid in dataset98.CENTERED:
+        protocol.update(placement="centered", layout_code=K.digest(dataset98.__file__))
+    elif dest.is_file() and stamp.is_file():
+        # 只有三件薄片的摆放改变。原脚本生成的其它完整记录仍可按原协议读取。
+        original = "125843e872d59b09721b20044378eada862926c93860154d90da848ac0c370e5"
+        if K.read(stamp) == dict(protocol, script=original):
+            print("复用", dest, K.read(dest)["summary"])
+            return
+    K.freeze(stamp, protocol)
     if dest.exists():
         print("复用", dest, K.read(dest)["summary"])
         return
     with dataset99.scene_assets(D.OUT, {oid: items[oid]}):
-        lays = D.layouts(H.layouts, items)(oid, args.layouts, seed)
+        lays = dataset98.layouts(H.layouts, items)(oid, args.layouts, seed)
         runner = H.SimRunner(oid, lays, backend="gpu", hold="plan", damage=True)
         try:
             C.T.check_scene(runner.sc, items[oid]["mu"])

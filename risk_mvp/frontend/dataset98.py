@@ -1,11 +1,14 @@
 """当前 98 件抓取数据集。历史任务继续读取当时的分组和参数。"""
 from pathlib import Path
 
+import numpy as np
+
 from risk_mvp.frontend import censor_k as K, dataset99 as previous, dataset100 as assets
 
 SPLIT = Path("docs/dataset_98_split.json")
 BOWL = "ds_ext_008_plastic_bowl"
 SUPPORTS = previous.SUPPORTS
+CENTERED = frozenset({"h_big_cookie", "h_small_cookie", "ph_crisps"})
 
 
 def split():
@@ -28,6 +31,21 @@ def split():
 def catalog():
     items = assets.catalog()
     return {o: items[o] for ids in split().values() for o in ids}
+
+
+def layouts(original, items):
+    """固定方块的中心与朝向。三件薄片仅在重置时对齐 XY，抓取后仍可自由移动。"""
+    original_draw = assets.layouts(original, items)
+
+    def draw(oid, n, seed):
+        rows = original_draw(oid, n, seed)
+        if oid in CENTERED:
+            # 先完成原随机抽样，保持偏航、质量扰动和判损阈值不变。
+            for row in rows:
+                row["shift_xy"] = np.zeros(2, dtype=float)
+        return rows
+
+    return draw
 
 
 def scene_assets(root, items):

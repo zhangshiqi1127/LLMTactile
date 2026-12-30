@@ -3,7 +3,7 @@ set -euo pipefail
 cd "$(dirname "$0")/.."
 unset FRONTEND_HOLD_K
 export FRONTEND_HOLDOUT=1 OMP_NUM_THREADS=1 OPENBLAS_NUM_THREADS=1 MKL_NUM_THREADS=1
-I=outputs/risk_mvp/hundred_I
+I=outputs/risk_mvp/hundred_I/centered
 PY=.venv/bin/python
 mkdir -p "$I"
 exec 9>"$I/run.lock"

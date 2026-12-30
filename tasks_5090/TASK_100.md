@@ -2,41 +2,7 @@
 
 ## 当前任务
 
-### hundred-I（用户已同意，只测冻结的 hundred-E v5）
-
-只用 [98 件名单](../docs/dataset_98_split.json) 的 39 件测试物体。每件 24 次首抓，共 936 次。不得重跑 59 件训练物体、修改策略、选择新版本、调用编码 agent 或视觉模型、重训、接入 ForceBelief 或增加对照和消融。G 和 H 均保持暂停。
-
-#### 启动
-
-在 5090 的原仓库用 bash。保留 hundred-D 网格与准备记录，以及 `outputs/risk_mvp/hundred_E/` 下的 frozen.py、pose.json 和 protocol.json。核对显卡编号后执行。
-
-```bash
-cd ~/Documents/ChatGPT/Shiqi/tactile-genesis
-git pull --no-rebase --no-edit github main
-nvidia-smi --query-gpu=index,name,memory.free --format=csv
-export CUDA_VISIBLE_DEVICES=0
-I=outputs/risk_mvp/hundred_I
-bash risk_mvp/run_hundred_i.sh
-```
-
-- 程序仅接受 E 第 5 轮冻结版本（SHA-256 前缀 cac266ec）。沿用 E 的带噪凸包观测、候选评分和充足力规则，k=8、不判损、不重试。沿用测试种子 8002、手部摩擦系数 1.0，关闭抗扭和滚动，软体按刚体。鸡蛋使用原托座，大饼干使用原方块。
-- 主成绩沿用 E 的拿稳标准，便于和已有 59 件开发成绩 2284/2832（80.65%）比较。同步记录同一回合的完整离台情况，不另跑。提起末和随后 120 个控制步均须整件高于桌面、未触碰桌面或支座、至少一根手指末端承力超过 0.05 N，允许换指和倾斜。
-- 只启动一次。CPU 选姿和 GPU 仿真并行，按资源自动分配。进度看 `$I/run.log`。中断后保留目录续跑，已完成的物体和选姿不重复。显存不足可等进程结束后用 `HI_CPU=8 HI_GPU=4 bash risk_mvp/run_hundred_i.sh` 续跑。若仅需汇总已完成记录，用 `FRONTEND_HOLDOUT=1 .venv/bin/python -m risk_mvp.frontend.hundred_i report`。
-- 如果冻结文件、旧网格或校验有问题，请报告具体原因，不自行替换模型、改代码、减少样本或重新训练。
-
-#### 回传
-
-确认 summary.md 含 39 件和 936 次首抓、各物体拿稳、掉落及未抓到次数。11 件参与过起点策略的早期训练，其余 28 件也参加过历史评测；从同批结果单列，不额外运行。逐次记录、轨迹与模型保留在 5090。失败或停止时仅回传实际进度和错误并填写对应状态，不把部分数据当完整成绩。以下命令用于成功时。
-
-```bash
-mkdir -p tmp-latest
-cp "$I/summary.md" tmp-latest/summary.md
-echo "$(date -u '+%F %H:%M') | 5090 | hundred-I | 完成 | tmp-latest/summary.md | 冻结 E 第五轮，39 件测试物体共 936 次，完整记录在 outputs/risk_mvp/hundred_I。" >> tasks_5090/STATUS.md
-git add -- tmp-latest/summary.md tasks_5090/STATUS.md
-git diff --cached --stat
-git commit -m "hundred-I 冻结 PoseCoder 独立首抓测试摘要" -- tmp-latest/summary.md tasks_5090/STATUS.md
-git pull --no-rebase --no-edit github main && git push github HEAD:main
-```
+暂无待执行实验。后续按 [98 件名单](../docs/dataset_98_split.json) 和 `dataset98.layouts` 摆放。大小饼干及单片薯片的初始水平中心均与 50 mm 方块中心重合，仅物体绕竖轴随机旋转。方块位置与方向固定，抓取时物体自由运动。历史结果保留原摆放，不复用这三件的旧成绩。
 
 ## 暂停的任务（不执行）
 
@@ -207,6 +173,42 @@ git pull --no-rebase --no-edit github main && git push github HEAD:main
 ```
 
 ## 已完成任务（仅记录，不执行）
+
+### hundred-I（已完成，三件物体改为居中前的记录）
+
+只用 [98 件名单](../docs/dataset_98_split.json) 的 39 件测试物体。每件 24 次首抓，共 936 次。不得重跑 59 件训练物体、修改策略、选择新版本、调用编码 agent 或视觉模型、重训、接入 ForceBelief 或增加对照和消融。G 和 H 均保持暂停。
+
+#### 启动
+
+在 5090 的原仓库用 bash。保留 hundred-D 网格与准备记录，以及 `outputs/risk_mvp/hundred_E/` 下的 frozen.py、pose.json 和 protocol.json。核对显卡编号后执行。
+
+```bash
+cd ~/Documents/ChatGPT/Shiqi/tactile-genesis
+git pull --no-rebase --no-edit github main
+nvidia-smi --query-gpu=index,name,memory.free --format=csv
+export CUDA_VISIBLE_DEVICES=0
+I=outputs/risk_mvp/hundred_I
+bash risk_mvp/run_hundred_i.sh
+```
+
+- 程序仅接受 E 第 5 轮冻结版本（SHA-256 前缀 cac266ec）。沿用 E 的带噪凸包观测、候选评分和充足力规则，k=8、不判损、不重试。沿用测试种子 8002、手部摩擦系数 1.0，关闭抗扭和滚动，软体按刚体。鸡蛋使用原托座，大饼干使用原方块。
+- 主成绩沿用 E 的拿稳标准，便于和已有 59 件开发成绩 2284/2832（80.65%）比较。同步记录同一回合的完整离台情况，不另跑。提起末和随后 120 个控制步均须整件高于桌面、未触碰桌面或支座、至少一根手指末端承力超过 0.05 N，允许换指和倾斜。
+- 只启动一次。CPU 选姿和 GPU 仿真并行，按资源自动分配。进度看 `$I/run.log`。中断后保留目录续跑，已完成的物体和选姿不重复。显存不足可等进程结束后用 `HI_CPU=8 HI_GPU=4 bash risk_mvp/run_hundred_i.sh` 续跑。若仅需汇总已完成记录，用 `FRONTEND_HOLDOUT=1 .venv/bin/python -m risk_mvp.frontend.hundred_i report`。
+- 如果冻结文件、旧网格或校验有问题，请报告具体原因，不自行替换模型、改代码、减少样本或重新训练。
+
+#### 回传
+
+确认 summary.md 含 39 件和 936 次首抓、各物体拿稳、掉落及未抓到次数。11 件参与过起点策略的早期训练，其余 28 件也参加过历史评测；从同批结果单列，不额外运行。逐次记录、轨迹与模型保留在 5090。失败或停止时仅回传实际进度和错误并填写对应状态，不把部分数据当完整成绩。以下命令用于成功时。
+
+```bash
+mkdir -p tmp-latest
+cp "$I/summary.md" tmp-latest/summary.md
+echo "$(date -u '+%F %H:%M') | 5090 | hundred-I | 完成 | tmp-latest/summary.md | 冻结 E 第五轮，39 件测试物体共 936 次，完整记录在 outputs/risk_mvp/hundred_I。" >> tasks_5090/STATUS.md
+git add -- tmp-latest/summary.md tasks_5090/STATUS.md
+git diff --cached --stat
+git commit -m "hundred-I 冻结 PoseCoder 独立首抓测试摘要" -- tmp-latest/summary.md tasks_5090/STATUS.md
+git pull --no-rebase --no-edit github main && git push github HEAD:main
+```
 
 ### hundred-E（已完成）
 
