@@ -239,3 +239,4 @@ git commit -m "status: grasp-AO 完成" && git pull --no-rebase --no-edit github
 2026-12-31 08:20 | Mac | oneshot-A | 改代码 | 5d75e766 | 98 件、2352 个摆放只跑一次新对照，复用 hundred-L 原结果。37 项离线检查通过，待 5090 启动。
 2026-12-31 08:23 | 5090 | - | 改代码 | 5232c101 | 修复 bodex-C 规划兼容性，沿用本机机械臂限位，补齐手指碰撞链。21 项测试通过。
 2026-12-31 08:23 | 5090 | bodex-C | 完成 | tmp-latest/summary.md | 右手三指九个摆放，抬高超过 100 mm 4/9，无损拿稳 2/9，损伤 2/9。完整记录在 outputs/risk_mvp/bodex_C。
+2026-12-31 08:25 | Mac | oneshot-A | 改代码 | d5c359e2 | 暂停生成通用代码的旧任务，避免误启动，保留既有记录。
