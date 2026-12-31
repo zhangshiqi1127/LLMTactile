@@ -251,3 +251,5 @@ git commit -m "status: grasp-AO 完成" && git pull --no-rebase --no-edit github
 2026-12-31 10:59 | 5090 | RDG-B | 完成 | outputs/risk_mvp/robustdexgrasp/check2.log | 初始化角度维数修正后，56 件与 3 件分批加载，118 个初姿均有解，师生观测维数核对通过。
 2026-12-31 10:59 | 5090 | RDG-C/D/E | 改代码 | 5db6afb7 | 接入异构物体训练、指节观测、教师 PPO 和学生模仿学习，补充接口检查
 2026-12-31 11:04 | 5090 | RDG-G/J | 改代码 | 5994ca5e | 接入断点训练与两版统一选模，按物体配对核查冻结评测结果
+2026-12-31 11:08 | 5090 | RDG-F | 完成 | outputs/risk_mvp/robustdexgrasp/pilot.log | 教师和学生各一次梯度更新，112 个训练摆放完整执行到保持末，未选模。
+2026-12-31 11:08 | 5090 | RDG-G | 改代码 | 15044716 | 隔离两批训练场景的资产加载和阈值，避免支座组覆盖桌面组
