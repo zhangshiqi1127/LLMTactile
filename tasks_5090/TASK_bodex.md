@@ -2,7 +2,44 @@
 
 ## 当前任务
 
-### bodex-C（已同意，按 UltraDexGrasp 右手三指流程验证 BODex）
+### bodex-D（已同意，仅补齐 D405 相机与法兰的碰撞几何）
+
+只在原 5090 做苹果、咖啡纸盒、固体胶各三个摆放的验证。种子 7001，沿用 C 的右手三指、抓姿候选、评分、开合与控制、150 mm 提起和判损。不得再运行 A、B、C、其他物体或其他方法。不修改官方逻辑，不增加重试，不按结果调参。
+
+#### 启动
+
+使用原 A 和 C 的资产、环境和 BODex_api。确认 GPU 编号后启动一次。三个物体默认并行。
+
+```bash
+cd ~/Documents/ChatGPT/Shiqi/tactile-genesis
+git pull --no-rebase --no-edit github main
+nvidia-smi --query-gpu=index,name,memory.free --format=csv
+export CUDA_VISIBLE_DEVICES=0
+D=outputs/risk_mvp/bodex_D
+bash risk_mvp/run_bodex_d.sh
+```
+
+- 只读提交 378e3c9f 的 `tmp-latest/bodex-C-review/`。逐批校验九个摆放共 891 个有效候选，复制到 D 后重新筛选和规划。生成器关闭，缺数据或版本不匹配时停止，不能重新生成。不要删改 C 的缓存和回传文件。
+- 从本机 Genesis 生成的 URDF 读取 D405 碰撞盒及三个独立法兰凸件。cuRobo 规划用安装件内部的碰撞球，同时用原碰撞盒与分件凸包核对预抓、抓取和轨迹各指令帧。提起时只检查桌面，不用原位物体阻挡提起。只处理新增安装件，不能改变原手指筛选、收紧、驱动或加力规则。
+- 每个摆放至多执行一次，规划失败、碰撞拦截和无解都计入九次分母。进度见 `$D/run.log` 和 `$D/<物体编号>/run.log`。每个摆放完成后保存，原进程退出后可用原命令续跑。若显存不足可设 `BD_JOBS=2`，不清缓存。其他失败只登记错误，不自行修改代码。仅汇总完整记录可用 `.venv/bin/python -m risk_mvp.frontend.bodex_d report`。
+
+#### 回传
+
+核对九行 C 与 D 的配对结果，保留候选编号、安装件间隙、失败原因、提起超过 100 mm 数、无损拿稳和损伤数。旧成绩直接读取。只回传摘要和状态，其他记录留在 5090。失败或中断按实际进度登记并回传关键错误，不上传旧成绩。完整结束时使用以下命令。
+
+```bash
+mkdir -p tmp-latest
+cp "$D/summary.md" tmp-latest/summary.md
+echo "$(date -u '+%F %H:%M') | 5090 | bodex-D | 完成 | tmp-latest/summary.md | 复用 C 九批候选，仅补齐 D405 和法兰碰撞几何，记录在 outputs/risk_mvp/bodex_D。" >> tasks_5090/STATUS.md
+git add -- tmp-latest/summary.md tasks_5090/STATUS.md
+git diff --cached --stat
+git commit -m "bodex-D 相机与法兰碰撞几何九次首抓摘要" -- tmp-latest/summary.md tasks_5090/STATUS.md
+git pull --no-rebase --no-edit github main && git push github HEAD:main
+```
+
+## 已完成任务
+
+### bodex-C（已完成，按 UltraDexGrasp 右手三指流程验证 BODex）
 
 只跑苹果 `ph_apple`、咖啡纸盒 `ph_coffee_box` 和固体胶 `h_glue_stick`。复用 A 的训练种子 7001，各 3 个原摆放，最多 9 次首抓。三件并行，不重跑 A、B，不跑其他物体或方法，不调参。物体和物性与原记录核对。
 
@@ -40,8 +77,6 @@ git pull --no-rebase --no-edit github main && git push github HEAD:main
 ```
 
 失败或中断时只写实际进度和关键错误，按实际状态登记并上传这两个文件。不要上传上次结果或将部分记录当成完整结果。
-
-## 已完成任务
 
 ### bodex-B（已完成，复用原候选验证新版选姿）
 
