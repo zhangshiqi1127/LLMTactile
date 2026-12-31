@@ -2,7 +2,46 @@
 
 ## 当前任务
 
-### bodex-D（已同意，仅补齐 D405 相机与法兰的碰撞几何）
+### bodex-E（已同意，BODex 正式测试 39 件共 936 次首抓）
+
+只运行本节。按 [98 件分组](../docs/dataset_98_split.json) 的 39 件测试物体，每件 24 个原摆放，种子 8002。复用 bodex-D 规划版本、D405 和法兰碰撞几何。只读已有 GentleDexGrasp 五指复评结果，不重跑本方法、训练集、验证任务或其他对照。
+
+#### 执行
+
+在已完成 bodex-D 的 5090 上运行。保留本机 bodex_D 的协议、安装件和上游文件，沿用 BODex_api 环境、hundred_D 资产、hundred_L 冻结记录及 robustdexgrasp/ours 的五指复评。核对显卡编号后启动一次。
+
+```bash
+cd ~/Documents/ChatGPT/Shiqi/tactile-genesis
+git pull --no-rebase --no-edit github main
+nvidia-smi --query-gpu=index,name,memory.free --format=csv
+export CUDA_VISIBLE_DEVICES=0
+E=outputs/risk_mvp/bodex_E
+bash risk_mvp/run_bodex_e.sh
+```
+
+- 保留 D 的官方右手三指流程、100 个候选、已有筛选和排序、预抓姿态、收紧和位置控制。测试摆放首次生成候选，已有缓存只读复用。不得换手型、加力、调参、挑选成功回合或换候选重试。
+- 按用户确认，BODex 读取完整网格和仿真位姿。GentleDexGrasp 使用带噪点云及原视觉先验。摘要保留输入差异。测试物体的原计划仅用于核对摆放，不能提供给 BODex。
+- 统一 Genesis、UR7e、XHand 和物性，核对原位置、旋转、质量扰动、摩擦、损伤阈值。重置时将角度转成弧度并回读姿态。大饼干与固定方块同心，鸡蛋使用原托座，软体按刚体。正式任务按本方法的分段时间曲线提起 50 mm，保持两秒。
+- 从接近开始独立监测五指。任一指端连续三个 60 Hz 采样超过损伤阈值即判损。提起末至 120 个保持帧均离开桌面及支座，且始终有指端有效承力才算拿稳。无损拿稳需同时未损伤。保持期失效与确认掉落分开解释。
+- 每个摆放只允许首抓。无解、路径失败和提前停止均进入分母，中断前的损伤仍计入。运行错误不能作为方法失败填入。日志见 `$E/run.log` 及 `$E/<物体编号>/run.log`。各物体并行，自动按可用显存选择并发。每摆放独立保存，进程退出后原命令续跑，显存不足可用 `BE_JOBS=2 bash risk_mvp/run_bodex_e.sh`。不清已有输出，不自行改代码。仅从完整结果重新汇总可用 `.venv/bin/python -m risk_mvp.frontend.bodex_e report`。
+
+#### 回传
+
+完整结束后核对 39 件共 936 次、其中 28 件 672 次和 11 件 264 次。从两方五指记录复核，比较无损拿稳、损伤、保持期失效，列出未完成原因和逐件结果。只回传摘要和状态。候选、路径、日志、逐帧记录留在 5090。中止或失败只写实际进度与关键错误，登记实际状态，不能把部分结果当作正式成绩。下列命令仅用于完整结束时。
+
+```bash
+mkdir -p tmp-latest
+cp "$E/summary.md" tmp-latest/summary.md
+echo "$(date -u '+%F %H:%M') | 5090 | bodex-E | 完成 | tmp-latest/summary.md | BODex 测试 39 件 936 次首抓，五指记录与轨迹在 outputs/risk_mvp/bodex_E。" >> tasks_5090/STATUS.md
+git add -- tmp-latest/summary.md tasks_5090/STATUS.md
+git diff --cached --stat
+git commit -m "bodex-E 39 件测试物体 936 次首抓摘要" -- tmp-latest/summary.md tasks_5090/STATUS.md
+git pull --no-rebase --no-edit github main && git push github HEAD:main
+```
+
+## 已完成任务
+
+### bodex-D（已完成，仅补齐 D405 相机与法兰的碰撞几何）
 
 只在原 5090 做苹果、咖啡纸盒、固体胶各三个摆放的验证。种子 7001，沿用 C 的右手三指、抓姿候选、评分、开合与控制、150 mm 提起和判损。不得再运行 A、B、C、其他物体或其他方法。不修改官方逻辑，不增加重试，不按结果调参。
 
@@ -36,8 +75,6 @@ git diff --cached --stat
 git commit -m "bodex-D 相机与法兰碰撞几何九次首抓摘要" -- tmp-latest/summary.md tasks_5090/STATUS.md
 git pull --no-rebase --no-edit github main && git push github HEAD:main
 ```
-
-## 已完成任务
 
 ### bodex-C（已完成，按 UltraDexGrasp 右手三指流程验证 BODex）
 
