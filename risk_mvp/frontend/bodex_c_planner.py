@@ -2,6 +2,7 @@
 import importlib.util
 import json
 from pathlib import Path
+from unittest.mock import patch
 import random
 import socket
 import subprocess
@@ -64,18 +65,31 @@ def choose(candidates, ee, ik, clear):
     return P.keyframes(poses[i]), dict(stats, index=i)
 
 
+def arm_line_search(original):
+    """6072a072 的固定基座分支假定有双手缩放。纯机械臂直接使用原配置的步长。"""
+    def create(opt, line_search_scale, base_scale):
+        if base_scale is None and not opt.use_root_pose:
+            # 乘法单位元，不改 IK / 轨迹优化的 line_search_scale。
+            base_scale = (1.0, 1.0, 1.0)
+        return original(opt, line_search_scale, base_scale)
+
+    return create
+
+
 class Planner:
     def __init__(self, folder):
-        from bodex.types.robot import RobotConfig
         from bodex.wrap.reacher.ik_solver import IKSolver, IKSolverConfig
 
         self.folder = folder
         self.root = folder.parent
         self.meta = json.loads((self.root / "protocol.json").read_text())
         self.synth = generator(self.root)
+        from bodex.opt.newton.newton_base import NewtonOptBase
+
+        NewtonOptBase._create_box_line_search = arm_line_search(NewtonOptBase._create_box_line_search)
         self.ik = IKSolver(
             IKSolverConfig.load_from_robot_config(
-                RobotConfig.from_dict(self.robot("base_right")),
+                self.robot("base_right"),
                 None,
                 position_threshold=0.001,
                 rotation_threshold=0.01,
@@ -87,7 +101,27 @@ class Planner:
         self.world = self.common = self.lift = None
 
     def robot(self, name, fingers=None):
-        return config(self.root, name, self.meta["height"], fingers)
+        from bodex.types.robot import RobotConfig
+        from bodex.cuda_robot_model.cuda_robot_generator import CudaRobotGenerator as Gen
+
+        # 此分支省略了将碰撞连杆加入运动链的步骤。仅构造机械臂时恢复，
+        # 不改变抓姿生成器、球体、碰撞屏蔽规则或输出的末端坐标系。
+        chain = Gen._build_chain
+        collision = Gen._build_collision_model
+
+        def include_links(model, base_link, ee_link, other_links):
+            links = list(dict.fromkeys([*other_links, *model.collision_link_names]))
+            return chain(model, base_link, ee_link, links)
+
+        def build_collision(model, *args, **kwargs):
+            # 锁定手指时临时展开的连杆也要有对应的掩码空间。
+            n = len(model.link_names)
+            if model.self_collision_link_mask.shape[0] < n:
+                model.self_collision_link_mask = model.self_collision_link_mask.new_zeros((n, n))
+            return collision(model, *args, **kwargs)
+
+        with patch.multiple(Gen, _build_chain=include_links, _build_collision_model=build_collision):
+            return RobotConfig.from_dict(config(self.root, name, self.meta["height"], fingers))
 
     def inverse(self, poses):
         from bodex.types.math import Pose
@@ -159,12 +193,11 @@ class Planner:
         return dict(keys=None if self.keys is None else self.keys.tolist(), stats=stats)
 
     def setup_motion(self):
-        from bodex.types.robot import RobotConfig
         from bodex.wrap.reacher.motion_gen import MotionGen, MotionGenConfig
         from bodex.geom.types import WorldConfig
 
         locked = dict(zip(self.meta["hand"], self.keys[0, 7:].tolist()))
-        cfg = RobotConfig.from_dict(self.robot("xhand_right", locked))
+        cfg = self.robot("xhand_right", locked)
         if self.common is None:
             settings = dict(
                 interpolation_dt=0.05,
@@ -186,7 +219,7 @@ class Planner:
             )
             self.lift = MotionGen(
                 MotionGenConfig.load_from_robot_config(
-                    RobotConfig.from_dict(self.robot("xhand_right", locked)),
+                    self.robot("xhand_right", locked),
                     position_threshold=0.03,
                     rotation_threshold=0.03,
                     **settings,

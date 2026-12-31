@@ -108,7 +108,7 @@ def asset(folder, mesh):
     )
     # 上游接口要求提供 URDF 路径。求解及预抓检查直接使用上述网格。
     (folder / "urdf/coacd.urdf").write_text(
-        '<robot name="object"><link name="body"><visual><geometry><mesh filename="../mesh/simplified.obj"/>'
+        '<robot name="object"><link name="body"><visual><geometry><mesh filename="../mesh/simplified.obj" scale="1 1 1"/>'
         "</geometry></visual></link></robot>"
     )
 
@@ -320,6 +320,8 @@ def report():
         f"共 9 个摆放，提起末上升超过 100 mm 共 {lifted}/9，无损拿稳 {held}/9，损伤 {broke}/9。每个摆放最多一次首抓，无解及路径失败计入分母。",
         "固定右手三指，同一物体网格及仿真位姿，每个摆放生成 100 个候选。按初始腕姿距离选取。不按求解器通过标记筛选，不接入力控或额外手型增益。",
         "采用 Genesis 的 UR7e、触觉版 XHand、物理关节限位与默认驱动。抬升指令 150 mm。提起末按上游高度规则单列，不扣损伤。同一回合继续保持两秒，另统计完整离台且无损。与旧九次的判据不同。",
+        "",
+        "平台适配：机械臂位置限位取本机 UR7e 的 URDF，保留官方规划余量。固定基座未配置额外缩放时按原步长搜索，物体 URDF 显式使用单位缩放。未修改官方库。",
         "",
         "| 物体 | 摆放 | 有效候选 | 预抓可达 | 无碰撞 | 抓取可达 | 执行 | 抬高超过 100 mm | 结果 |",
         "|---|---:|---:|---:|---:|---:|---:|---:|---|",
