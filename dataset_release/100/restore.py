@@ -1,4 +1,4 @@
-"""按百件清单补齐训练用文件。只写缺失项，不解压旧配置或更改训练划分。"""
+"""按全量清单补齐训练用文件。只写缺失项，不解压旧配置或更改训练划分。"""
 
 import argparse
 import hashlib
@@ -136,7 +136,7 @@ def verify(rows):
     if h.hexdigest() != LEGACY_DIGEST:
         raise ValueError("旧包文件与发布版不同，请检查本地修改")
     for r in rows:
-        if r.get("new"):
+        if r.get("files"):
             check_files(HERE / "assets" / r["id"], r)
     print(f"已核对 {len(rows)} 件物体，{len(paths)} 个清单文件齐全。")
 
@@ -148,8 +148,8 @@ def main():
     )
     args = parser.parse_args()
     rows = json.loads((HERE / "manifest.json").read_text())["objects"]
-    if len(rows) != 100 or len({r["id"] for r in rows}) != 100:
-        parser.error("百件清单条数或编号有误")
+    if len(rows) != 101 or len({r["id"] for r in rows}) != len(rows):
+        parser.error("全量清单条数或编号有误")
     if not args.check:
         restore_legacy(legacy_files(rows))
         restore_squash(rows)

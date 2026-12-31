@@ -1,0 +1,144 @@
+{
+  "name": "egg_tart_mold",
+  "version": "egg_tart_mold_v1",
+  "body_type": "rigid",
+  "measured_mass_kg": 0.00041,
+  "selected": {
+    "model": "rigid",
+    "mass_kg": 0.00041,
+    "friction": 0.6158502457227124
+  },
+  "density_kg_m3": 2750.372921111221,
+  "mesh": {
+    "file": "egg_tart_mold_surface.ply",
+    "sha256": "0dbc285ee3b94be0357106d5312d79f72fe7cc8768150ce4fb5542735829c9b6",
+    "volume_m3": 1.49070693960421e-07,
+    "thin_shell": true,
+    "sphericity": 0.011693957545634844,
+    "dimensions_mm": [
+      73.0,
+      73.0,
+      18.0
+    ],
+    "scale_from": "width",
+    "com_uniform_m": [
+      -4.063193829538173e-05,
+      -4.5580181375462054e-05,
+      0.0003110115802667038
+    ],
+    "inertia_per_kg_m2": [
+      [
+        0.000396778345676901,
+        9.506789896286908e-07,
+        -3.576354173177072e-07
+      ],
+      [
+        9.506789896286908e-07,
+        0.00040006535654517827,
+        2.3556339403541175e-07
+      ],
+      [
+        -3.576354173177072e-07,
+        2.3556339403541175e-07,
+        0.000713279659090042
+      ]
+    ]
+  },
+  "genesis": {
+    "model": "rigid",
+    "mass_kg": 0.00041,
+    "density_kg_m3": 2750.372921111221,
+    "environment_kwargs": {
+      "cube_mass_kg": 0.00041,
+      "cube_friction": 0.6158502457227124,
+      "robot_friction": 0.6158502457227124
+    },
+    "rigid_material": {
+      "rho": 2750.372921111221,
+      "friction": 0.6158502457227124
+    },
+    "rigid_hand_friction": 0.6158502457227124,
+    "identification": {
+      "distribution": "uniform_volume",
+      "center_of_mass_m": [
+        -4.063193829538173e-05,
+        -4.5580181375462054e-05,
+        0.0003110115802667038
+      ],
+      "inertia_at_com_kg_m2": [
+        [
+          1.626791217275294e-07,
+          3.8977838574776317e-10,
+          -1.4663052110025995e-10
+        ],
+        [
+          3.8977838574776317e-10,
+          1.6402679618352307e-07,
+          9.658099155451881e-11
+        ],
+        [
+          -1.4663052110025995e-10,
+          9.658099155451881e-11,
+          2.924446602269172e-07
+        ]
+      ],
+      "liquid": null,
+      "density_split": null,
+      "contact_index": {
+        "family": "铝箔",
+        "kind": "index_sliding",
+        "source": "sliding.json",
+        "dataset": "1231_friction",
+        "episode": 1,
+        "recorded_as": "egg_tart_mold",
+        "zone": "铝箔外表面",
+        "observed_range": [
+          0.22142326998726802,
+          0.6886074966824648
+        ],
+        "notes": [
+          "右相机只跟踪持物手相对固定参照的运动，用于核对往返，不可直接观察接触点滑移。",
+          "组间波动或留一误差较大",
+          "不同往返的跨度较大",
+          "往返接触位置偏移超过 5 mm",
+          "局部匹配结果有差异"
+        ],
+        "calibrated": false,
+        "measured_on_this_specimen": true,
+        "mu": 0.6158502457227124,
+        "method": "opposing",
+        "quality": "limited",
+        "groups": 3,
+        "loo_relative": 0.39205315092868537,
+        "loo_deg": 23.31090124464993
+      },
+      "zones": [],
+      "damage_force_N": [
+        0.1,
+        0.45
+      ],
+      "damage_review": {
+        "name": "蛋挞模具",
+        "range_N": [
+          0.1,
+          0.45
+        ],
+        "recommended_N": 0.2,
+        "criterion": "模具倒扣，食指下压底面。首次可辨的局部变形即计损伤，包括回弹变形。",
+        "basis": "press_onset_proxy",
+        "measured": false,
+        "source": "damage.json",
+        "notes": "单个区域法向合力阈值。刚体只判损伤，不模拟凹陷。未验证夹持侧壁或卷边时的阈值。"
+      },
+      "static_friction": null,
+      "table_friction": null,
+      "elastic_prior": null
+    }
+  },
+  "notes": [
+    "标注质量 0.41 g。薄壁体积受建模时的铝材假设约束，密度不是独立实测。质心和惯量以 PLY 包围盒中心为原点，Z 向上，按铝箔等密度计算。",
+    "食指与该样品的等效滑动摩擦系数，未独立标定静摩擦或桌面摩擦。右相机只跟踪持物手相对固定参照的运动，用于核对往返，不可直接观察接触点滑移。",
+    "刚体使用单接触区损伤阈值，另由损伤判定逻辑读取。区间为情景估计，单轮按压无法标定全部部位。"
+  ],
+  "visual_sha256": "bc31d6de752bd375f515112c4586f3f21f87a38f60657ff298144b659d04268b"
+}

@@ -1,5 +1,5 @@
 <!doctype html><html lang="zh-CN"><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
-<title>XHand · 100 件物体图册</title>
+<title>XHand · 101 件物体图册</title>
 <style>
 *{box-sizing:border-box}body{margin:0;background:#f5f6f3;color:#192f36;font:15px/1.65 system-ui,"Noto Sans CJK SC",sans-serif;font-variant-numeric:tabular-nums}
 main{max-width:1392px;padding:36px 4%;margin:auto}header,nav,.line,.buttons{display:flex;align-items:center;justify-content:space-between;flex-wrap:wrap;gap:10px}
@@ -19,8 +19,8 @@ dialog::backdrop{background:#17282ec7}#hero{width:100%;height:min(40vh,390px);ob
 @media(max-width:600px){main{padding-top:20px}nav{margin-top:12px}dialog{padding:14px}#grid{gap:10px}.card img{height:200px}}
 </style>
 <main>
-<header><div><small>XHAND　/　物体图册</small><h1>100 件抓取物体</h1><p>60 件手机重建 · 40 件仿真来源</p></div>
-<div><a href="size_check.webp">等比例对照</a><a href="simulation.csv">参数表</a><a href="damage-ranking.html">损伤力排序与微调</a><a href="damage_priors.csv">损伤初估表</a><a href="manifest.json">资产路径</a><a href="sources.json">来源</a></div></header>
+<header><div><small>XHAND　/　物体图册</small><h1>101 件抓取物体</h1><p>61 件手机重建 · 40 件仿真来源</p></div>
+<div><a href="size_check.webp">等比例对照</a><a href="simulation_all.csv">参数表</a><a href="damage-ranking.html">损伤力排序与微调</a><a href="damage_priors.csv">损伤初估表</a><a href="manifest.json">资产路径</a><a href="sources.json">来源</a></div></header>
 <nav><div id="tabs" class="buttons"></div><input id="search" type="search" aria-label="搜索物体" placeholder="搜索名称、编号、来源"></nav>
 <div class="line"><p id="hint"></p><strong id="count"></strong></div><div id="grid"></div>
 <footer>夹宽来自源夹爪记录或中段截面，仅作尺寸初筛。新增 15 件尚未做 XHand 动态抓取验证。摩擦系数与接触材料有关，泊松比为参考值。<br>
@@ -31,7 +31,7 @@ dialog::backdrop{background:#17282ec7}#hero{width:100%;height:min(40vh,390px);ob
 <div class="line"><button id="prev">← 上一件</button><a id="rotate" hidden>旋转查看</a><a id="press" hidden>按压对照</a><a id="settings">仿真参数 JSON</a><button id="next">下一件 →</button></div></dialog>
 <script>
 const data=/*DATA*/[], el=id=>document.getElementById(id), dlg=document.querySelector('dialog')
-const modes={'新增 15 件':r=>r.new,'全部 100 件':r=>true,'手机重建':r=>r.source==='phone','仿真来源':r=>r.source==='simulation','FEM 软体':r=>r.model==='fem'}
+const modes={'全部 101 件':r=>true,'新增 15 件仿真':r=>r.new,'手机重建':r=>r.source==='phone','仿真来源':r=>r.source==='simulation','FEM 软体':r=>r.model==='fem'}
 modes['损伤初估 48 件']=r=>!!r.damage_note
 if(data.some(r=>r.damage_low_N==null))modes['损伤待定']=r=>r.damage_low_N==null
 const damage=r=>r.damage_low_N==null?'损伤力待定':(r.damage_note?'损伤力初估 ':'损伤区间 ')+r.damage_low_N+'–'+r.damage_high_N+' N'
@@ -44,7 +44,7 @@ function render(){
  rows=data.filter(r=>modes[mode](r)&&[r.name,r.id,r.dataset].join(' ').toLowerCase().includes(q))
  for(const b of el('tabs').children)b.classList.toggle('on',b.textContent===mode)
  el('count').textContent=rows.length+' 件'
- el('hint').textContent=mode==='新增 15 件'?'点击卡片查看四个角度、与手的等比例对照及参数依据。':'点击查看物体尺寸、质量和仿真设置。'
+ el('hint').textContent=mode==='新增 15 件仿真'?'点击卡片查看四个角度、与手的等比例对照及参数依据。':'点击查看物体尺寸、质量和仿真设置。'
  el('grid').replaceChildren(...rows.map((r,i)=>{
   const b=document.createElement('button')
   b.className='card'
@@ -64,10 +64,13 @@ function detail(i){
  selected=(i+rows.length)%rows.length
  const r=rows[selected]
  dlg.querySelector('h2').textContent=r.name
- el('press').hidden=!r.E_method
+ el('press').hidden=!r.E_method&&!r.report
+ el('press').textContent=r.report?'摩擦与按压':'按压对照'
+ if(r.report)el('press').href='../../'+r.report
  if(r.E_method)el('press').href='../phone_1225/press.html#'+r.id
  el('settings').href='../../'+r.settings
- el('rotate').hidden=!r.new||location.protocol!=='file:'
+ el('rotate').hidden=!r.viewer&&(!r.new||location.protocol!=='file:')
+ if(r.viewer)el('rotate').href='../../'+r.viewer
  if(r.new)el('rotate').href='interactive.html#'+r.id
  const hero=el('hero');hero.src='../../'+r.preview;hero.alt=r.name
  const group=el('choices');group.replaceChildren()
@@ -80,6 +83,7 @@ function detail(i){
  const lines=[r.id+'　·　'+metric(r)+'　·　'+Math.round(r.density_kg_m3)+' kg/m³',phys(r)]
  lines.push(damage(r)+(r.damage_criterion?'　·　'+r.damage_criterion:''))
  if(r.E_method)lines.push('食指按压 '+r.E_method+'，ν 取假设范围 '+r.nu_range.join('–')+' 的中点。留出轮行程误差 '+r.E_test_mae_mm.toFixed(2)+' mm。密度对应按压代理网格。')
+ if(r.damage_recommended_N!=null)lines.push('倒扣按底面，建议阈值 '+r.damage_recommended_N.toFixed(2)+' N。单轮按压估计，未验证侧壁和卷边。')
  if(r.damage_note)lines.push(r.damage_note+' 仅供单接触区域的仿真估计，未经实物标定。')
  if(r.damage_low_N==null)lines.push('实物标注为软体，暂按刚体仿真，待补按压和损伤标定。')
  if(r.new){
@@ -101,7 +105,7 @@ function openAsset(){
  const target=data.find(r=>r.id===id)
  if(!target){render();return}
  el('search').value=''
- mode=target.new?Object.keys(modes)[0]:'全部 100 件'
+ mode=target.new?'新增 15 件仿真':'全部 101 件'
  render()
  detail(rows.findIndex(r=>r.id===id))
 }

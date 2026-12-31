@@ -58,15 +58,15 @@ def test_ids_and_baselines():
         len(DATA)
         == len({r["id"].casefold() for r in DATA})
         == len({r["name"] for r in DATA})
-        == 100
+        == MANIFEST["object_count"] == 101
     )
-    assert sum(r["source"] == "phone" for r in DATA) == 60
+    assert sum(r["source"] == "phone" for r in DATA) == MANIFEST["phone"] == 61
     assert len(NEW) == 15
     assert sum(r["model"] == "fem" for r in NEW) == 5
     assert {r["id"] for r in NEW} == set(
         json.loads((HERE / "sources.json").read_text())
     )
-    with (HERE / "simulation.csv").open(encoding="utf-8-sig") as f:
+    with (ROOT / MANIFEST["parameter_table"]).open(encoding="utf-8-sig") as f:
         assert [r["id"] for r in csv.DictReader(f)] == [r["id"] for r in DATA]
     with (HERE.parent / "52/simulation.csv").open(encoding="utf-8-sig") as f:
         prev = {r["id"]: r for r in csv.DictReader(f)}
@@ -78,6 +78,46 @@ def test_ids_and_baselines():
     assert {p.stem for p in (HERE / "simulation").glob("*.json")} == {
         r["id"] for r in NEW
     }
+
+
+def test_benchmark_unchanged():
+    path = ROOT / MANIFEST["benchmark_table"]
+    assert path == HERE / "simulation.csv"
+    with path.open(encoding="utf-8-sig") as f:
+        frozen = list(csv.DictReader(f))
+    with (ROOT / MANIFEST["parameter_table"]).open(encoding="utf-8-sig") as f:
+        full = list(csv.DictReader(f))
+    assert len(frozen) == 100
+    assert [{k: r[k] for k in frozen[0]} for r in full[:100]] == frozen
+    assert [r["id"] for r in full[100:]] == MANIFEST["outside_benchmark"] == ["egg_tart_mold"]
+    for size in (98, 99, 100):
+        meta = json.loads((ROOT / f"docs/dataset_{size}_split.json").read_text())
+        assert meta["source_sha256"] == hashlib.sha256(path.read_bytes()).hexdigest()
+
+
+def test_egg_tart_mold():
+    import trimesh
+
+    row = DATA[-1]
+    assert row["id"] == "egg_tart_mold" and row["model"] == "rigid"
+    files = {k: ROOT / v for k, v in row["assets"].items()}
+    cfg = json.loads(files["genesis"].read_text())
+    assert json.loads(files["physics"].read_text())["genesis"] == cfg
+    mesh = trimesh.load(files["ply"], process=False)
+    assert mesh.is_volume and np.allclose(mesh.extents * 1000, [73, 73, 18])
+    assert row["mass_g"] == 0.41
+    assert row["density_kg_m3"] * mesh.volume == pytest.approx(cfg["mass_kg"])
+    assert cfg["mass_kg"] == pytest.approx(row["mass_g"] / 1000)
+    slide = json.loads(files["sliding"].read_text())
+    assert slide["dataset"] == "1231_friction"
+    assert slide["results"][0]["fit"]["mu"] == cfg["rigid_hand_friction"] == row["mu_used"]
+    damage = json.loads(files["damage"].read_text())
+    assert damage["dataset"] == "1231_press_index"
+    assert damage["range_N"] == cfg["identification"]["damage_force_N"] == [0.1, 0.45]
+    assert damage["recommended_N"] == row["damage_recommended_N"] == 0.20
+    assert row["damage_basis"] == "press_onset_proxy"
+    restore = importlib.import_module("dataset_release.100.restore")
+    restore.check_files(HERE / "assets" / row["id"], row)
 
 
 def test_egg_friction_source():
@@ -157,9 +197,9 @@ def test_damage_scenarios():
         table = {r["id"]: r for r in csv.DictReader(f)}
     with (phone / "parameters.csv").open(encoding="utf-8-sig") as f:
         raw = {r["name"]: r for r in csv.DictReader(f)}
-    assert set(priors) == {r["id"] for r in DATA[52:]}
+    assert set(priors) == {r["id"] for r in DATA[52:100]}
     assert sum(k in raw for k in priors) == 33
-    for r in DATA[52:]:
+    for r in DATA[52:100]:
         key = r["id"]
         cfg = json.loads((ROOT / r["settings"]).read_text())
         ident = cfg["identification"]
@@ -215,7 +255,8 @@ def test_damage_ranking():
         (r for r in DATA if r["damage_low_N"] is not None),
         key=lambda r: (r["damage_low_N"] + r["damage_high_N"], r["damage_low_N"]),
     )
-    assert len(ranked) == 100 and len(fresh) == 48
+    assert len(ranked) == 101 and len(fresh) == 48
+    assert next(r for r in ranked if r["id"] == "egg_tart_mold")["recommended_N"] == 0.2
     assert payload["pending"] == [r["name"] for r in DATA if r["damage_low_N"] is None]
     for item, row in zip(ranked, expected, strict=True):
         assert item["id"] == row["id"]

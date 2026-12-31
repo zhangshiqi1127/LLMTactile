@@ -33,7 +33,7 @@ def preview_box(path):
 
 
 def write_rankings(data):
-    # 新批次包含 33 件手机重建和 15 件仿真物体，不能只按 new 字段判断。
+    # 可编辑初估表包含 33 件手机重建和 15 件仿真物体，不能只按 new 字段判断。
     with (HERE / "damage_priors.csv").open(encoding="utf-8-sig", newline="") as f:
         header, *priors = csv.reader(f)
     edits = {row[0]: dict(zip(header, row, strict=True)) for row in priors}
@@ -84,6 +84,11 @@ def write_rankings(data):
                 "preview": "../../" + obj["preview"],
                 "box": preview_box(obj["preview"]),
                 "fresh": key in edits,
+                **(
+                    {"recommended_N": review["recommended_N"]}
+                    if "recommended_N" in review
+                    else {}
+                ),
             }
         )
     if sum(r["fresh"] for r in ranked) != len(edits):
@@ -101,11 +106,11 @@ def write_rankings(data):
     lines = [
         "# " + title,
         "",
-        f"按区间中点升序，**加粗为新增 {len(edits)} 件**，原有 {len(ranked) - len(edits)} 件普通显示。相同区间合并。中点只用于排序，重叠区间不能确定谁先损伤。",
+        f"按区间中点升序，**加粗为可微调的 {len(edits)} 件**，另 {len(ranked) - len(edits)} 件供对照。相同区间合并。中点只用于排序，重叠区间不能确定谁先损伤。",
         "",
         "[逐件查看与微调](damage-ranking.html) · [可编辑初估表](damage_priors.csv) · [仿真判据说明](README.md)",
         "",
-        "| 中点 N | 区间 N | 原有物体 | **新增物体** |",
+        "| 中点 N | 区间 N | 对照物体 | **可微调物体** |",
         "|---:|---:|---|---|",
     ]
     for (mid, lo, hi), items in groupby(ranked, key=order):

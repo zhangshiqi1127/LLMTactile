@@ -1,6 +1,11 @@
-# 100 件 XHand 抓取物体
+# 101 件 XHand 抓取物体
 
-[图册](index.html) · [新增物体与手等比例对照](size_check.webp) · [参数表](simulation.csv) · [文件路径](manifest.json) · [作者和许可](credits.html)
+[图册](index.html) · [新增物体与手等比例对照](size_check.webp) · [参数表](simulation_all.csv) · [文件路径](manifest.json) · [作者和许可](credits.html)
+
+12 月 31 日新增 [铝箔蛋挞模具](assets/egg_tart_mold/)，编号 `egg_tart_mold`。全量清单和 [101 件参数表](simulation_all.csv) 含 61 件手机重建、40 件仿真资产。为保持旧实验可复现，[原 100 件基准表](simulation.csv) 继续供 98、99、100 件固定分组读取。新增物体暂未分入训练或测试。
+
+- [GLB 模型](assets/egg_tart_mold/asset/egg_tart_mold.glb) · [物理参数](assets/egg_tart_mold/asset/physics.json) · [仿真配置](assets/egg_tart_mold/asset/genesis.json) · [离线预览](assets/egg_tart_mold/viewer.html) · [实物按压与滑动记录摘要](assets/egg_tart_mold/physics.html)
+- 模具按刚体处理，质量 0.41 g，食指滑动 μ 约 0.616。7 组往返中 3 组通过筛选，接触点有遮挡。倒扣按底面，首次可辨形变即计损伤，单区域建议阈值 0.20 N，敏感性范围 0.10–0.45 N。仅有一次按压，未标定侧壁和卷边。推荐值存于 `identification.damage_review.recommended_N` 和全量表的 `damage_recommended_N`，其他物体未指定时留空。刚体配置本身不执行损伤判定。
 
 鸡蛋使用[固定托座](../fixtures/egg/base.glb)，托座不计入物体总数。在 `scene.build` 之前调用 [add_egg_on_stand](../../risk_mvp/egg_stand.py) 创建两个独立物体，仅将鸡蛋作为抓取目标。坐标单位为米，原点在托座底面中心。鸡蛋钝端朝下，底部嵌入托口约 7.8 mm。托座尺寸为估计值，接触摩擦未标定。可用 `python -m risk_mvp.egg_stand` 导出双节点预览。
 
@@ -14,9 +19,9 @@ fixture, egg = add_egg_on_stand(scene, origin=(x, y, table_z))
 
 12 月 28 日用 [透明软杯](../phone_1225/index.html#soft_cup) 替换浴花。原有的薄塑料杯 `new_13` 仍保留。两只杯子的尺寸、质量和抗侧压能力不同。
 
-原 [52 件](../52/README.md) 加上 [12 月 25 日实物批次](../phone_1225/manifest.json) 的 33 件，再补充 15 件仿真资产。草莓在两份旧清单中是同一次更新，只保留编号 012_strawberry。60 件手机来源、40 件仿真来源。原 52 件的分组不变。总表含 69 件刚体和 31 件 FEM 软体，100 件都已填写质量、密度、摩擦及损伤情景。软体另有等效 E 和假设 ν。参数齐备不代表已通过整手抓取验证。
+原 [52 件](../52/README.md) 加上 [12 月 25 日实物批次](../phone_1225/manifest.json) 的 33 件，再补充 15 件仿真资产和 1 件蛋挞模具。草莓在两份旧清单中是同一次更新，只保留编号 012_strawberry。原 52 件的分组不变。总表含 70 件刚体和 31 件 FEM 软体，101 件都已填写质量、密度、摩擦及损伤情景。软体另有等效 E 和假设 ν。参数齐备不代表已通过整手抓取验证。
 
-仓库的 `docs_progress/index.html#dataset-100` 展示全部 100 件与 XHand 的等比例对照，卡片和参数表同步筛选。点「本批新增」查看新增的 33 件实物和 15 件仿真资产。已备齐本地模型时，运行 `.venv/bin/python dataset_release/100/build.py --index-only` 同步进度页、图册与参数。沿用前 52 件的 1100 像素/米正交比例，薄件选择更容易看清大面的视角，透明件的显示是近似效果。
+仓库的 `docs_progress/index.html#dataset-100` 展示全部 101 件与 XHand 的等比例对照，卡片和参数表同步筛选。点「本批新增」查看新增的 34 件实物和 15 件仿真资产。已备齐本地模型时，运行 `.venv/bin/python dataset_release/100/build.py --index-only` 同步进度页、图册与参数。沿用前 52 件的 1100 像素/米正交比例，薄件选择更容易看清大面的视角，透明件的显示是近似效果。
 
 ## 训练机准备
 
@@ -29,7 +34,7 @@ fixture, egg = add_egg_on_stand(scene, origin=(x, y, table_z))
 
 |件数|模型来源|恢复方式|
 |---:|---|---|
-|56|原有 46 件和补入的 9 件 SimSure、1 件 YCB|随 Git 检出，见[署名和许可](credits.html)|
+|57|蛋挞模具、原有 46 件和补入的 9 件 SimSure、1 件 YCB|随 Git 检出，见[署名和许可](credits.html)|
 |39|[历史资产包](../51/dataset_51_assets_parameters_v1.zip)|优先读本机 Git LFS 文件。若只有指针或文件不存在，自动从 GitHub 下载约 389 MiB，校验后只提取当前清单引用的 210 个文件|
 |5|[Squash](https://cave.cs.columbia.edu/repository/Squash/downloads) 的石榴、芒果、白土豆、火龙果和柿子|未确认模型再分发授权，首次按需从原站下载并在本地生成视觉、碰撞和 FEM 文件|
 
@@ -43,7 +48,7 @@ outputs/.venv-restore/bin/python -m pip install -r dataset_release/100/requireme
 outputs/.venv-restore/bin/python dataset_release/100/restore.py
 ```
 
-## 新增物体
+## 新增仿真来源物体
 
 |物体|来源|代表夹宽 mm|质量 g|接触 μ|E kPa|ν|
 |---|---|---:|---:|---:|---:|---:|
@@ -77,9 +82,9 @@ outputs/.venv-restore/bin/python dataset_release/100/restore.py
 
 [损伤力排序与微调](damage-ranking.html) · [相同区间并排对照](damage-ranking.md) · [首轮调整前后与判断依据](damage-review-1227.md)
 
-默认按区间中点升序，绿色粗体标出新增的 48 件。原有 52 件可点击「依据」查看判据和限制。选择「微调」可修改上下限并查看新排名。页面改动只在当前会话生效，关闭前请导出 CSV。导出始终包含全部 48 件，不受筛选影响。
+默认按区间中点升序，绿色粗体标出新增的 48 件。原有 52 件和蛋挞模具可点击「依据」查看判据和限制。选择「微调」可修改上下限并查看新排名。页面改动只在当前会话生效，关闭前请导出 CSV。导出始终包含全部 48 件，不受筛选影响。
 
-[48 件可编辑初估表](damage_priors.csv) 含 33 件手机物体和 15 件仿真物体。连同原 52 件，100 件均有力阈值区间。替换的草莓仍沿用原 2–10 N。
+[48 件可编辑初估表](damage_priors.csv) 含 33 件手机物体和 15 件仿真物体。连同原 52 件和单独估计的蛋挞模具，101 件均有力阈值区间。替换的草莓仍沿用原 2–10 N。
 
 - 在表中改 `damage_low_N`、`damage_high_N` 两列，单位 N，下限应大于零且低于上限。保留物体编号和名称。改判据或依据时一并改 `criterion`、`notes`。本地已有全部资产时，执行 `.venv/bin/python dataset_release/100/build.py --index-only --zip` 同步两批发布配置、图册及百件压缩包，无需重建网格。缺少新增的 15 件模型时，先运行文末的 `--new-only`。
 - 区域判定时，只累加同一区域的法向力。按项目的[损伤判定](../../risk_mvp/damage.py)默认连续 3 个物理步超过给定阈值才判损伤。上下限给出仿真阈值的候选范围，不能解释为安全载荷或实测置信区间。新增 10 件 FEM 的力值供使用力判据时参考，未换算为形变阈值。此处仅更新资产配置，不启用损伤判定。
@@ -135,7 +140,7 @@ outputs/.venv-restore/bin/python dataset_release/100/restore.py
 
 ## 复现与使用
 
-需要从源数据重新生成新增 15 件时用第一行，首次需联网，源文件经 SHA-256 校验。若已有原 85 件资产及本地快照，第二行会重新生成新增物体并打包全部物体。仅准备训练时使用上面的 `restore.py` 即可。
+需要从源数据重新生成新增 15 件时用第一行，首次需联网，源文件经 SHA-256 校验。若已有原 85 件资产、蛋挞模具及本地快照，第二行会重新生成新增物体并打包全部物体。仅准备训练时使用上面的 `restore.py` 即可。
 
 ```bash
 .venv/bin/python dataset_release/100/build.py --new-only
@@ -144,7 +149,7 @@ outputs/.venv-restore/bin/python dataset_release/100/restore.py
 
 仅处理一件时在 `build.py` 后加 ID，例如 `ss_tape_measure`。已有全部资产时，用 `--index-only --zip` 重新打包。默认并发 3，可用 `--jobs 1` 降低内存。环境在 Python 3.12、NumPy 2.3.5、SciPy 1.18.1、Pillow 11.3.0、trimesh 4.12.2、MuJoCo 3.10.0、DracoPy 2.2.0、manifold3d 4.0.0、CoACD 1.0.11、TetGen 0.8.2、PyMeshLab 2025.7.post1 下验证。另用仓库图像处理依赖及 Noto CJK 字体。
 
-- 本地解压 `outputs/dataset_100.zip` 后从 `dataset_release/100/index.html` 浏览全部物体，或从同目录 `interactive.html` 旋转新增物体。压缩包保留相对路径，重新生成需要本项目代码。
-- [清单](manifest.json) 和 [CSV](simulation.csv) 中的资产路径相对仓库或解压根目录。每件新增物体单独放在 `dataset_release/100/assets/<id>/`。配置内 geometry 路径相对所在 JSON。长度用米，质量用千克，CSV 表头另注单位。
+- 本地解压 `outputs/dataset_101.zip` 后从 `dataset_release/100/index.html` 浏览全部物体，或从同目录 `interactive.html` 旋转新增物体。压缩包保留相对路径，重新生成需要本项目代码。
+- [清单](manifest.json) 和 [CSV](simulation_all.csv) 中的资产路径相对仓库或解压根目录。每件新增物体单独放在 `dataset_release/100/assets/<id>/`。配置内 geometry 路径相对所在 JSON。长度用米，质量用千克，CSV 表头另注单位。
 - visual.glb 为 Y 向上，visual.obj 为 Z 向上，后者使用合并贴图。离线三维预览从原 GLB 继承双面显示要求，避免卷笔器等薄壁物体的背面消失。surface.obj 为仿真表面，SimSure 刚体由多个封闭凸体构成，应按 hulls.npz 分部碰撞。rigid.xml 为可独立加载的 MuJoCo 刚体版本，包含纹理和显式惯量。软物体在此文件中也按刚体近似。
 - genesis.json 提供项目的仿真设置。FEM 使用 fem.npz，字段为 vertices_m 和 tetrahedra。资产目录与训练分组独立，本次未改训练加载器。执行 `.venv/bin/python -m pytest -q dataset_release/100/test_catalog.py` 可核对清单、材料换算与本地模型。

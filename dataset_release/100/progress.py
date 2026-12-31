@@ -1,4 +1,4 @@
-"""从百件清单生成进度页。图片与参数表共用同一批记录，可直接离线查看。"""
+"""从全量清单生成进度页。图片与参数表共用同一批记录，可直接离线查看。"""
 
 from collections import Counter, defaultdict
 from html import escape
@@ -76,7 +76,13 @@ def item(r, image, reference):
         model = "FEM 软体" if fem else "刚体"
     evidence = f"../dataset_release/52/evidence.html#{key}"
     extra = ""
-    if r["dataset"] == "phone_1225":
+    if "report" in r["assets"]:
+        evidence = "../" + r["assets"]["report"]
+        extra = (
+            f'<a href="../{r["assets"]["viewer"]}">旋转模型</a>'
+            f'<a href="{evidence}">摩擦与按压</a>'
+        )
+    elif r["dataset"] == "phone_1225":
         evidence = f"../dataset_release/phone_1225/friction.html#{key}"
         extra = (
             f'<a href="../dataset_release/phone_1225/index.html#{key}">六视图与模型</a>'
@@ -113,6 +119,8 @@ def item(r, image, reference):
             "damage_review"
         )
         review = (evidence_record or {}).get("notes") or r.get("feature")
+        if r.get("damage_recommended_N") is not None:
+            review = f"建议阈值 {r['damage_recommended_N']:.2f} N。{review}"
     cells = [
         f'<a href="{image}" class="photo">{name}</a>{mark}',
         f"{source} · {model}",

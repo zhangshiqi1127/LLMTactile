@@ -88,9 +88,9 @@ code{overflow-wrap:anywhere}
 @media print{main{padding:0}.box{box-shadow:none}nav,.tools,.actions,.edit,.why,footer,.hint{display:none}th{position:static}tr{break-inside:avoid}td{padding-block:3px}}
 </style>
 <main>
-<nav><a href="index.html">← 100 件物体图册</a><span>单个接触区域 · 法向力 / N</span></nav>
+<nav><a href="index.html">← 101 件物体图册</a><span>单个接触区域 · 法向力 / N</span></nav>
 <div class="line">
-<div><h1>损伤力排序</h1><p>默认按区间中点从低到高排列。<strong style="color:var(--green)">绿色粗体为新增物体</strong>，原有物体供对照。</p></div>
+<div><h1>损伤力排序</h1><p>默认按区间中点从低到高排列。<strong style="color:var(--green)">绿色粗体为可微调的初估值</strong>，其余物体可查看依据。</p></div>
 <div class="group actions"><button id="reset" disabled>撤销全部</button><button class="primary" id="export">导出初估表</button></div>
 </div>
 <div class="box">
@@ -111,7 +111,7 @@ code{overflow-wrap:anywhere}
 <p id="pending"></p>
 <p>横线为区间，横轴使用对数刻度。抽样中位数为上下限乘积的平方根，未乘局部修正系数。区间存在重叠，排序不代表实测的损伤先后。</p>
 <details><summary>如何使用调整后的参数</summary>
-<p>导出的 CSV 保留全部新增物体及原始列顺序。核对后替换仓库中的 <code>dataset_release/100/damage_priors.csv</code>，在已有完整资产的项目根目录运行 <code>.venv/bin/python dataset_release/100/build.py --index-only --zip</code> 同步配置与图册。</p>
+<p>导出的 CSV 保留全部可微调物体及原始列顺序。核对后替换仓库中的 <code>dataset_release/100/damage_priors.csv</code>，在已有完整资产的项目根目录运行 <code>.venv/bin/python dataset_release/100/build.py --index-only --zip</code> 同步配置与图册。</p>
 </details>
 </footer>
 </main>
@@ -133,7 +133,7 @@ const items=src.items, original=new Map(src.priors.map(row=>[row[0],row]))
 const mid=r=>(r.low+r.high)/2
 const median=r=>Math.sqrt(r.low*r.high)
 const showMedian=r=>+median(r).toPrecision(3)
-const evidence={scenario:'仿真假设',user_final:'已确认区间',buckling_recovered:'观察到回弹',visible_fracture:'观察到断裂',suspected_set:'疑似残余形变',context_only:'同类资料',literature_scenario:'文献参考估计',class_test:'同类试验'}
+const evidence={press_onset_proxy:'实物按压估计',scenario:'仿真假设',user_final:'已确认区间',buckling_recovered:'观察到回弹',visible_fracture:'观察到断裂',suspected_set:'疑似残余形变',context_only:'同类资料',literature_scenario:'文献参考估计',class_test:'同类试验'}
 const basis=r=>r.measured?'本件实测':(evidence[r.basis]||'估计')
 const fmt=v=>String(+v.toPrecision(12))
 const adjusted=r=>r.fresh&&(r.low!==+original.get(r.id)[2]||r.high!==+original.get(r.id)[3])
@@ -142,7 +142,7 @@ function render(){
  const key=el('order').value, value=r=>key==='desc'?-mid(r):key==='mid'?mid(r):key==='median'?median(r):r[key]
  const ranked=items.slice().sort((a,b)=>value(a)-value(b)||a.low-b.low||a.high-b.high)
  const counts={all:items.length,fresh:src.priors.length,base:items.length-src.priors.length,changed:items.filter(adjusted).length}
- const labels={all:'全部',fresh:'新增',base:'原有',changed:'已调整'}
+ const labels={all:'全部',fresh:'可微调',base:'对照',changed:'已调整'}
  for(const b of el('filters').children){
    const m=b.dataset.mode
    b.textContent=labels[m]+' '+counts[m]
@@ -191,7 +191,7 @@ function render(){
    c[6].append(label)
    if(r.fresh){
      const tag=document.createElement('span');tag.className='badge'
-     tag.textContent=adjusted(r)?'已调整':'新增';tag.classList.toggle('changed',adjusted(r))
+     tag.textContent=adjusted(r)?'已调整':'初估';tag.classList.toggle('changed',adjusted(r))
      c[1].firstChild.append(tag)
      const edit=document.createElement('button');edit.className='edit';edit.textContent='微调'
      edit.setAttribute('aria-label','微调'+r.name);edit.onclick=()=>openEditor(r);c[7].append(edit)
@@ -201,7 +201,7 @@ function render(){
      why.onclick=()=>{
        el('reviewName').textContent=r.name+' · '+fmt(r.low)+'–'+fmt(r.high)+' N'
        el('reviewBasis').textContent=basis(r)+' · '+r.criterion
-       el('reviewNote').textContent=r.notes
+       el('reviewNote').textContent=(r.recommended_N!=null?'建议阈值 '+r.recommended_N.toFixed(2)+' N。':'')+r.notes
        el('review').showModal()
      }
      c[7].append(why)
