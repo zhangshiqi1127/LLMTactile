@@ -21,6 +21,7 @@ from risk_mvp.frontend import (
     friction_b as V,
     harness as H,
     hundred_h_hold as monitor,
+    hundred_c,
     hundred_e_jobs as W,
     hundred_k_jobs as supports,
     contact_b,
@@ -41,10 +42,16 @@ ASSETS = Path("ur7e_xhand_sim/generated")
 LABEL = dict(invalid="动作无效", ik="腕位不可达", held="无损拿稳", broke="损伤", lost="保持失败", no_lift="提起末未拿稳")
 
 
-def request(folder, index, obs, item, image, flags):
+def request_key(prompt, photo_digest):
+    return W.digest([prompt, photo_digest, astra_model.MODEL, astra_model.EFFORT, action.SCHEMA])
+
+
+def request(folder, index, obs, item, image, flags, *, expected=None):
     """只给模型共享的抓取前输入。无效的原始回答也缓存，不重问。"""
     prompt = action.prompt(obs, item)
-    key = W.digest([prompt, digest(image), astra_model.MODEL, astra_model.EFFORT, action.SCHEMA])
+    key = request_key(prompt, digest(image))
+    if expected is not None and key != expected:
+        raise ValueError("核对后输入发生变化")
     path = folder / f"reply_{index}.json"
     if not path.exists():
         raw = V.S.ask_json(
@@ -68,9 +75,8 @@ def request(folder, index, obs, item, image, flags):
         return None, str(exc)
 
 
-def execute(sc, lays, centers, observed, decisions):
-    """每个摆放 4 个动作，接触力只记录和判损，不反馈给位置目标。"""
-    count = len(lays)
+def drive(sc, lays, centers, observed, decisions, sample):
+    """按四帧目标执行一次。观察器只记录，返回值不用于控制。"""
     rows = [
         dict(layout=i, error=error, outcome="invalid" if error else None, frames=[], steps=0)
         for i, (_, error) in enumerate(decisions)
@@ -78,33 +84,31 @@ def execute(sc, lays, centers, observed, decisions):
     live = np.array([a is not None for a, _ in decisions])
     if not live.any():
         return rows
-    sc.reset(center=centers, yaw=[lay["yaw_deg"] for lay in lays])
+    angles = [lay["yaw_deg"] for lay in lays]
+    sc.reset(center=centers, yaw=np.deg2rad(angles))
+    actual, rotations = sc.object_pose()
+    expected = np.stack([H.L.yaw_mat(deg) for deg in angles])
+    if not np.allclose(actual, centers, atol=1e-5, rtol=0) or not np.allclose(
+        rotations, expected, atol=1e-5, rtol=0
+    ):
+        raise ValueError("仿真重置位置或朝向与点云摆放不符")
     sc.set_friction([lay["mu"] for lay in lays])
     sc.set_mass(np.array([lay["mass_factor"] for lay in lays]) * sc.mass_kg)
     sc.set_gains()
     sc.step(sc.target, 10)
-    sc.finger_link = {f: sc.robot.get_link(name) for f, name in FINGERS.items()}
-    thresholds = np.array([lay["threshold_N"] for lay in lays])
-    judge = damage.DamageJudge(np.repeat(thresholds[:, None], len(FINGERS), axis=1))
-    vertices = np.asarray(sc.info["mesh"].vertices)
     # 空行仅为保持批大小，目标始终锁在原位置。
     first = decisions[np.flatnonzero(live)[0]][0]
     keys = np.stack([a if a is not None else first for a, _ in decisions])
-    trace = []
-    table_peak = np.zeros(count)
 
-    def move(goal, steps, lifting=False):
+    def move(goal, steps, phase):
+        lifting = phase == "lift"
         start = sc.target.copy()
         goal[~live] = start[~live]
         for t in range(1, steps + 1):
             u = t / steps
             ratio = slip_reflex.lift_profile(t) if lifting else u * u * (3 - 2 * u)
             sc.step(start + ratio * (goal - start))
-            c = sc.finger_contacts()
-            fn = np.stack([c[f]["fn"] for f in FINGERS], axis=1)
-            judge.update(fn * live[:, None], len(trace))
-            trace.append(fn)
-            np.maximum(table_peak, c["table_robot_N"] * live, out=table_peak)
+            sample(phase, t == steps, live)
 
     for j, (phase, steps) in enumerate(
         zip((*action.PHASES, "lift"), (*TICKS, sum(slip_reflex.LIFT_STAGES)), strict=True)
@@ -126,7 +130,7 @@ def execute(sc, lays, centers, observed, decisions):
         live &= reachable
         if not live.any():
             break
-        move(np.concatenate([q, key[:, 7:]], axis=1), steps, lifting)
+        move(np.concatenate([q, key[:, 7:]], axis=1), steps, phase)
         wrist, rotation = sc.wrist_pose()
         actual = sc.q()
         for i in np.flatnonzero(live):
@@ -143,25 +147,46 @@ def execute(sc, lays, centers, observed, decisions):
                     hand_rad=float(np.mean(np.abs(actual[i, 6:] - key[i, 7:]))),
                 )
             )
-        if phase == "grasp":
-            close = monitor.snapshot(sc, vertices, np.flatnonzero(live))
-
     if live.any():
-        active = np.flatnonzero(live)
-        start = monitor.snapshot(sc, vertices, active)
-        held = {i: [] for i in active}
         for _ in range(HOLD_TICKS):
-            move(sc.target.copy(), 1)
-            for i, snap in monitor.snapshot(sc, vertices, active).items():
-                held[i].append(snap)
-        for i in active:
-            check = monitor.summarize(close[i], start[i], held[i])
-            at_lift = start[i]["grip"] and not start[i]["support"] and start[i]["clearance_mm"] > 0
-            rows[i].update(
-                hold=check,
-                steps=rows[i]["steps"] + HOLD_TICKS,
-                outcome="held" if check["held"] else "lost" if at_lift else "no_lift",
-            )
+            move(sc.target.copy(), 1, "hold")
+        for i in np.flatnonzero(live):
+            rows[i]["steps"] += HOLD_TICKS
+    return rows
+
+
+def execute(sc, lays, centers, observed, decisions):
+    """保留 action-A 的诊断和统计方式。"""
+    sc.finger_link = {f: sc.robot.get_link(name) for f, name in FINGERS.items()}
+    thresholds = np.array([lay["threshold_N"] for lay in lays])
+    judge = damage.DamageJudge(np.repeat(thresholds[:, None], len(FINGERS), axis=1))
+    vertices = np.asarray(sc.info["mesh"].vertices)
+    trace = []
+    table_peak = np.zeros(len(lays))
+    close, start = {}, {}
+    held = [[] for _ in lays]
+
+    def sample(phase, last, live):
+        c = sc.finger_contacts()
+        fn = np.stack([c[f]["fn"] for f in FINGERS], axis=1)
+        judge.update(fn * live[:, None], len(trace))
+        trace.append(fn)
+        np.maximum(table_peak, c["table_robot_N"] * live, out=table_peak)
+        if phase == "hold" or (last and phase in ("grasp", "lift")):
+            snapshots = monitor.snapshot(sc, vertices, np.flatnonzero(live))
+            if phase == "grasp":
+                close.update(snapshots)
+            elif phase == "lift":
+                start.update(snapshots)
+            else:
+                for i, snap in snapshots.items():
+                    held[i].append(snap)
+
+    rows = drive(sc, lays, centers, observed, decisions, sample)
+    for i, state in start.items():
+        check = monitor.summarize(close[i], state, held[i])
+        at_lift = state["grip"] and not state["support"] and state["clearance_mm"] > 0
+        rows[i].update(hold=check, outcome="held" if check["held"] else "lost" if at_lift else "no_lift")
     for i, row in enumerate(rows):
         if judge.broken[i]:
             row["outcome"] = "broke"
@@ -178,32 +203,37 @@ def observations(oid, item, mesh):
     return action_inputs.observations(oid, item, mesh, N, SEED)
 
 
-def worker(oid, lays, obs, decisions):
+def simulate(oid, lays, obs, decisions, *, source, seed, evaluate):
     D.P.require_5090()
-    folder = ROOT / oid
     items = {oid: data.catalog()[oid]}
     robot = (ASSETS / "ur7e_xhand.urdf", read(ASSETS / "tactile_layout.json"))
     with (
         patch.object(scene, "build", return_value=robot),
         patch.object(scene, "build_platform", return_value=(ASSETS / "platform.urdf", None)),
-        data.scene_assets(D.OUT, items),
+        data.scene_assets(source, items),
     ):
-        sc = scene.GraspScene(oid, N, backend="gpu")
+        sc = scene.GraspScene(oid, len(lays), backend="gpu")
         try:
             contact_b.check_scene(sc, items[oid]["mu"])
             centers = W.centers(sc.center0, lays)
             view = SimpleNamespace(
                 hull=np.asarray(sc.info["mesh"].convex_hull.vertices, float), centers=centers
             )
-            actual = H.first_observations(oid, lays, view, SEED)
+            actual = H.first_observations(oid, lays, view, seed)
             box = supports.bounds(sc.info.get("stand"))
             actual = action_inputs.with_support(actual, box)
             if W.digest(actual) != W.digest(obs):
                 raise ValueError(f"{oid} 实际摆放和输入不匹配")
-            rows = execute(sc, lays, centers, np.stack([o["center"] for o in obs]), decisions)
+            if box is not None:
+                hundred_c.check_cookie(sc)
+            return evaluate(sc, lays, centers, np.stack([o["center"] for o in obs]), decisions)
         finally:
             sc.scene.destroy()
-    save(folder / "results.json", dict(object=oid, seed=SEED, layouts=lays, rows=rows))
+
+
+def worker(oid, lays, obs, decisions):
+    rows = simulate(oid, lays, obs, decisions, source=D.OUT, seed=SEED, evaluate=execute)
+    save(ROOT / oid / "results.json", dict(object=oid, seed=SEED, layouts=lays, rows=rows))
 
 
 def report():
@@ -258,6 +288,18 @@ def report():
     print(text)
 
 
+def client_flags():
+    flags = V.S.codex_flags("codex")
+    if (
+        not {"--output-schema", "--output-last-message", "--sandbox"} <= flags
+        or not flags.intersection({"--image", "-i"})
+        or not flags.intersection({"--model", "-m"})
+        or not flags.intersection({"--config", "-c"})
+    ):
+        raise RuntimeError("需要支持图片、模型设置、只读模式和结构化回复的客户端")
+    return flags
+
+
 def run():
     print(D.P.require_5090(), flush=True)
     if not set(CASES) <= set(data.split()["train"]) or len(CASES) * N != 9:
@@ -295,14 +337,7 @@ def run():
     pending = [o for o in CASES if not (ROOT / o / "results.json").exists()]
     if not pending:
         return report()
-    flags = V.S.codex_flags("codex")
-    if (
-        not {"--output-schema", "--output-last-message", "--sandbox"} <= flags
-        or not flags.intersection({"--image", "-i"})
-        or not flags.intersection({"--model", "-m"})
-        or not flags.intersection({"--config", "-c"})
-    ):
-        raise RuntimeError("需要支持图片、模型设置、只读模式和结构化回复的客户端")
+    flags = client_flags()
     scene.build()
     scene.build_platform()
     free = torch.cuda.mem_get_info(0)[0] / 2**30

@@ -2,7 +2,39 @@
 
 ## 当前任务
 
-暂无。补齐输入后未安排重跑。
+### action-B（已同意，先核对完整输入，再直接测试 39 件）
+
+只运行下面这个入口。默认先只读核对 hundred-L 的全部 98 件、2,352 个摆放。全部通过后自动进入测试，无需中途确认。核对失败就停止并回报，不补数据、不重问视觉属性、不启动仿真。
+
+```bash
+set -euo pipefail
+cd ~/Documents/ChatGPT/Shiqi/tactile-genesis
+git pull --no-rebase --no-edit github main
+nvidia-smi --query-gpu=index,name,memory.free --format=csv
+export CUDA_VISIBLE_DEVICES=0
+bash risk_mvp/run_action_b.sh
+```
+
+- 复用本机的 hundred、hundred_D、hundred_L 和原三视图。核对名称、标称重量、三边尺寸、五级易碎判断及置信度、材质结构、网格、支座、实际摆放清单和带噪观测。使用原种子，59 件训练物体只做离线核对。
+- 只对原测试 39 件 × 24 个摆放（种子 8002）各请求一次 Astra，共 936 次首抓。每次直接执行四帧腕姿和 12 个手指关节角，保持位置控制。没有重试、候选筛选或触觉调力。禁止启动 action-A、oneshot-A、训练和其他对照。
+- 修正旧版角度单位，重置后读回朝向与位置。采用与冻结方法五指复评相同的判据。无效回答、关节越界、腕位不可达都保留在分母。服务中断、输入不符或仿真报错不能计为抓取失败。
+- 默认并行 9 个请求，仿真按空闲显存最多并行 8 件，每件 24 个环境。每件凑齐回答立即送仿真。中断时保留本机结果，同一入口续跑会跳过已有回答和完成的物体。单独复核已有成绩可用 `bash risk_mvp/run_action_b.sh report`，不发请求。
+- 本地目录为 `outputs/risk_mvp/action_B`，进度看 `run.log`。核对 936 条首抓并从逐帧数据重算后，上传 `summary.md`。保留 28 件未参与早期训练和 11 件参与过早期训练的分组统计。原始回答、点云、轨迹和日志只留 5090。
+
+#### 回传
+
+只有本轮完整成功后才执行下面的回传。中断或失败时只写失败步骤、关键错误和已完成数量，按仓库规则追加真实状态，不上传旧摘要。
+
+```bash
+set -euo pipefail
+mkdir -p tmp-latest
+cp outputs/risk_mvp/action_B/summary.md tmp-latest/summary.md
+echo "$(date -u '+%F %H:%M') | 5090 | action-B | 完成 | tmp-latest/summary.md | 98 件输入已核对，39 件 936 次首抓已复核，原始记录在 outputs/risk_mvp/action_B。" >> tasks_5090/STATUS.md
+git add -- tmp-latest/summary.md tasks_5090/STATUS.md
+git diff --cached --stat
+git commit -m "action-B 测试集直接动作首抓摘要" -- tmp-latest/summary.md tasks_5090/STATUS.md
+git pull --no-rebase --no-edit github main && git push github HEAD:main
+```
 
 ## 已完成任务
 

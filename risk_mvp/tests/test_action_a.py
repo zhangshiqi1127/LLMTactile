@@ -116,8 +116,8 @@ class Scene:
         self.info = {"mesh": SimpleNamespace(vertices=np.zeros((1, 3)))}
         self.calls = 0
 
-    def reset(self, **kw):
-        pass
+    def reset(self, center, yaw):
+        self.centers, self.yaw = center, yaw
 
     def set_mass(self, values):
         pass
@@ -146,6 +146,8 @@ class Scene:
         return self.target[:, :3], np.tile([1.0, 0.0, 0.0, 0.0], (3, 1))
 
     def object_pose(self):
+        if not self.history:
+            return self.centers, np.stack([A.H.L.yaw_mat(deg) for deg in np.rad2deg(self.yaw)])
         return np.tile([-0.5, -0.1, 0.35], (3, 1)), np.tile(np.eye(3), (3, 1, 1))
 
     def finger_contacts(self):
@@ -161,12 +163,13 @@ def test_no_force_feedback_and_no_retry(monkeypatch):
     assert poses.shape == (4, 19)
     np.testing.assert_allclose(poses[:, 2], [0.32, 0.116, 0.113, 0.11])
     centers = np.tile([-0.5, -0.1, 0.25], (3, 1))
-    lays = [dict(yaw_deg=0.0, mu=0.6, threshold_N=2.0, mass_factor=1.0)] * 3
+    lays = [dict(yaw_deg=a, mu=0.6, threshold_N=2.0, mass_factor=1.0) for a in [90, 240.5, 0]]
     choices = [(poses, None), (poses, None), (None, "invalid")]
     traces = []
     for load in (0.4, 5.0):
         sc = Scene(load)
         rows = A.execute(sc, lays, centers, centers, choices)
+        np.testing.assert_allclose(sc.yaw, np.deg2rad([90, 240.5, 0]))
         assert sc.calls == 5
         assert rows[0]["outcome"] == ("held" if load < 2 else "broke")
         assert rows[1]["outcome"] == "ik" and rows[1]["error"] == "pregrasp"

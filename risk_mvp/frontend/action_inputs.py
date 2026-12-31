@@ -99,7 +99,10 @@ def observations(oid, item, mesh, n, seed):
 def check():
     """只在现有缓存上核对输入，不请求 Astra，不启动仿真。"""
     items = data.catalog()
-    cards, _, _ = views(items)
+    cards, photos, images = views(items)
+    if K.digest(D.egg_stand.BASE) != K.read(L.SOURCE / "protocol.json")["stand"]:
+        raise ValueError("鸡蛋托座与原记录不符")
+    tests = {}
     ready = K.read(L.ROOT / "prepare.json")
     for group, ids in data.split().items():
         total = boxes = 0
@@ -107,9 +110,23 @@ def check():
             mesh = D.mesh_path(L.SOURCE, oid)
             if K.digest(mesh) != ready[oid]["mesh"]:
                 raise ValueError(f"{oid} 物体网格与 L 不一致")
-            _, batch = observations(oid, items[oid], mesh, L.N, L.SEEDS[group])
+            seed = L.SEEDS[group]
+            lays, batch = observations(oid, items[oid], mesh, L.N, seed)
+            path = L.plan_path(oid, seed)
+            key = K.read(path.with_name("verified.json"))
+            if (
+                key != K.read(path)["key"]
+                or len(batch) != L.N
+                or [x["layout"] for x in lays] != list(range(L.N))
+            ):
+                raise ValueError(f"{oid} 未匹配原执行的完整摆放")
+            if group == "test":
+                tests[oid] = dict(
+                    layouts=lays, obs=batch, key=key, card=cards[oid], photo=photos[oid], image=images[oid]
+                )
             for obs in batch:
                 astra_action.prompt(obs, cards[oid])
                 total += 1
                 boxes += int("support_box" in obs)
         print(group, len(ids), "件，核对摆放", total, "含固定方块", boxes)
+    return tests
