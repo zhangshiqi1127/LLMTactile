@@ -244,3 +244,4 @@ git commit -m "status: grasp-AO 完成" && git pull --no-rebase --no-edit github
 2026-12-31 09:08 | 5090 | bodex-C | 完成 | tmp-latest/summary.md | 5b5cdebd 三件并行复现，九个摆放重新生成候选，抬高超过 100 mm 4/9，无损拿稳 2/9，损伤 2/9。完整记录在 outputs/risk_mvp/bodex_C。
 2026-12-31 09:09 | 5090 | action-A | 完成 | tmp-latest/summary.md | 三件物体九次直接位置动作均执行至保持结束，拿稳0，损伤0，完整记录在 outputs/risk_mvp/action_A。
 2026-12-31 10:27 | 5090 | - | 改代码 | f2b89afb | 加入蛋挞模具外观、摩擦和损伤估计，同步 101 件清单、图册与参数表，保留原基准分组。45 项检查通过。
+2026-12-31 10:49 | 5090 | RDG-A | 改代码 | 6537f131 | 核对上游 b00a6cdb 的教师、学生、控制和奖励，记录迁移协议。
