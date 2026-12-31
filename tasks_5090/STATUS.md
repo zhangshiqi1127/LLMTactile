@@ -240,3 +240,4 @@ git commit -m "status: grasp-AO 完成" && git pull --no-rebase --no-edit github
 2026-12-31 08:23 | 5090 | - | 改代码 | 5232c101 | 修复 bodex-C 规划兼容性，沿用本机机械臂限位，补齐手指碰撞链。21 项测试通过。
 2026-12-31 08:23 | 5090 | bodex-C | 完成 | tmp-latest/summary.md | 右手三指九个摆放，抬高超过 100 mm 4/9，无损拿稳 2/9，损伤 2/9。完整记录在 outputs/risk_mvp/bodex_C。
 2026-12-31 08:25 | Mac | oneshot-A | 改代码 | d5c359e2 | 暂停生成通用代码的旧任务，避免误启动，保留既有记录。
+2026-12-31 08:34 | Mac | action-A | 改代码 | ebfe57e0 | 三件各三个摆放，每次由 Astra 直接给四帧腕姿和全部手指角，全程位置控制。43 项离线检查通过，待 5090 启动。
