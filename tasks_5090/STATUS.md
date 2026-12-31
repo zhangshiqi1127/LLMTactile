@@ -233,3 +233,4 @@ git commit -m "status: grasp-AO 完成" && git pull --no-rebase --no-edit github
 2026-12-30 20:05 | 5090 | hundred-K | 完成 | tmp-latest/summary.md | 59 件完整训练，策略和记录在 outputs/risk_mvp/hundred_K。
 2026-12-30 20:54 | 5090 | - | 改代码 | c4953d1f | 修复分段提起结束时移除离台记录器导致无法保存结果的问题。复用采集、模型及选姿，仅恢复未保存评测。
 2026-12-30 21:31 | 5090 | hundred-L | 完成 | tmp-latest/summary.md | 八档 11328 次，Full 首抓测试 936 次、训练物体新摆放 1416 次，双判据记录在 outputs/risk_mvp/hundred_L。
+2026-12-31 06:52 | 5090 | hundred-L | 完成 | tmp-latest/summary.md | 离线复核 2352 次首抓，按 98 件列出六类结果。提起掉落为轨迹估计，未启动新实验。
