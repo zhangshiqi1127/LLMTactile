@@ -2,7 +2,48 @@
 
 ## 当前任务
 
-### bodex-B（已同意，仅复用原候选验证新版选姿）
+### bodex-C（已同意，按 UltraDexGrasp 右手三指流程验证 BODex）
+
+只跑苹果 `ph_apple`、咖啡纸盒 `ph_coffee_box` 和固体胶 `h_glue_stick`。复用 A 的训练种子 7001，各 3 个原摆放，最多 9 次首抓。三件并行，不重跑 A、B，不跑其他物体或方法，不调参。物体和物性与原记录核对。
+
+#### 执行
+
+在原 5090 仓库使用 Bash，保留 A 的逐次结果、网格、BODex_api 和独立 Python 环境。核对显卡编号。下列命令只启动一次。
+
+```bash
+cd ~/Documents/ChatGPT/Shiqi/tactile-genesis
+git pull --no-rebase --no-edit github main
+nvidia-smi --query-gpu=index,name,memory.free --format=csv
+export CUDA_VISIBLE_DEVICES=0
+C=outputs/risk_mvp/bodex_C
+bash risk_mvp/run_bodex_c.sh
+```
+
+- 用 [UltraDexGrasp 固定版本](https://github.com/Sage-PhysicalAI/UltraDexGrasp/tree/e0f9784a9bf3030995b635c21ef8621ca3477ea8) 的 `util/bodex_util.py` 和右手规划配置。脚本首次自动下载并校验六个文件，复用原 BODex_api 版本 6072a072 和本机 CUDA 环境。不要升级、替换模型或修改官方库。
+- 三件均按官方 `--hand 4`，固体胶也使用三指。输入场景网格、物体位姿及由网格计算的质心和包围盒，每个摆放 100 个候选。旧候选来自带噪凸包、每次 50 个且有两指模式，不能混用。只在 C 本地缓存候选和结果。
+- 按官方腕部方向退 100 mm。先检查预抓可达性和环境碰撞，再检查抓取可达性，按与初始末端的位姿距离排序。保留官方指姿、收紧公式、20 Hz 位置控制和 150 mm 提起指令。无解、轨迹失败、提前移动等都计入分母。禁止额外筛选、重试、手调手型、加大手指刚度或接入 PoseCoder、ForceBelief。
+- 平台适配沿用 Genesis、UR7e、触觉版 XHand、实际关节限位、默认驱动、原质量与摩擦。使用 BODex_api 自带的 cuRobo 规划接口，按 UR7e 校正安装变换。与原版 SAPIEN、UR5e 的执行条件有差异。提起末物体上升超过 100 mm 单列，再从同一回合记录完整离台两秒且无损的结果，不用旧版成功率作直接对比。
+- 每件一个进程，按摆放保存。进度见 `$C/run.log` 和 `$C/<物体编号>/run.log`。只在进程退出且确认显存不足时可用 `BC_JOBS=2 bash risk_mvp/run_bodex_c.sh` 降并发续跑，保留已完成记录。其他错误不自行改代码或降低标准。只汇总已有完整记录可用 `.venv/bin/python -m risk_mvp.frontend.bodex_c report`。
+
+#### 回传
+
+核对 3 件各 3 行、9 个摆放均有结果。只上传摘要和状态。候选、抓姿、执行轨迹、力记录及日志留在 5090，保留 tmp-latest 下其他内容。下列命令仅用于完整结束时。
+
+```bash
+mkdir -p tmp-latest
+cp "$C/summary.md" tmp-latest/summary.md
+echo "$(date -u '+%F %H:%M') | 5090 | bodex-C | 完成 | tmp-latest/summary.md | 右手三指九次首抓复现，完整记录在 outputs/risk_mvp/bodex_C。" >> tasks_5090/STATUS.md
+git add -- tmp-latest/summary.md tasks_5090/STATUS.md
+git diff --cached --stat
+git commit -m "bodex-C 三件物体首抓验证摘要" -- tmp-latest/summary.md tasks_5090/STATUS.md
+git pull --no-rebase --no-edit github main && git push github HEAD:main
+```
+
+失败或中断时只写实际进度和关键错误，按实际状态登记并上传这两个文件。不要上传上次结果或将部分记录当成完整结果。
+
+## 已完成任务
+
+### bodex-B（已完成，复用原候选验证新版选姿）
 
 只在原 RTX 5090 执行 B。A 的 9 条首抓记录在本机原目录，直接用于配对。不要重跑 A、重新求解、重新安装或增加其他实验。
 
@@ -52,8 +93,6 @@ git pull --no-rebase --no-edit github main && git push github HEAD:main
 ```
 
 失败时只把失败步骤、错误和已完成数写入共用摘要，追加失败状态后提交这两个文件。不要复制旧摘要。
-
-## 已完成任务
 
 ### bodex-A（已同意，仅安装和快速验证）
 
