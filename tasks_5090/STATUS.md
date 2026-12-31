@@ -253,3 +253,4 @@ git commit -m "status: grasp-AO 完成" && git pull --no-rebase --no-edit github
 2026-12-31 11:04 | 5090 | RDG-G/J | 改代码 | 5994ca5e | 接入断点训练与两版统一选模，按物体配对核查冻结评测结果
 2026-12-31 11:08 | 5090 | RDG-F | 完成 | outputs/risk_mvp/robustdexgrasp/pilot.log | 教师和学生各一次梯度更新，112 个训练摆放完整执行到保持末，未选模。
 2026-12-31 11:08 | 5090 | RDG-G | 改代码 | 15044716 | 隔离两批训练场景的资产加载和阈值，避免支座组覆盖桌面组
+2026-12-31 11:11 | 5090 | RDG-H（冻结方法复评） | 完成 | tmp-latest/summary.md | 39 件 936 次首抓，五指逐帧记录全部通过复核。原始文件在 outputs/risk_mvp/robustdexgrasp/ours。
