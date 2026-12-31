@@ -256,3 +256,4 @@ git commit -m "status: grasp-AO 完成" && git pull --no-rebase --no-edit github
 2026-12-31 11:11 | 5090 | RDG-H（冻结方法复评） | 完成 | tmp-latest/summary.md | 39 件 936 次首抓，五指逐帧记录全部通过复核。原始文件在 outputs/risk_mvp/robustdexgrasp/ours。
 2026-12-31 16:15 | 5090 | bodex-C | 补传 | tmp-latest/bodex-C-review/ | 三件九个摆放的候选、选姿、执行记录及日志，复用 5b5cdebd 已有记录，未重跑。
 2026-12-31 16:25 | Mac | action-A | 改代码 | e8195776 | 补齐 Astra 的尺寸、点云高度、方块边界、易碎等级与置信度、材质结构，复用 hundred-L 输入并隔离旧记录。48 项离线测试通过，未启动新实验。
+2026-12-31 16:28 | Mac | bodex-D | 改代码 | a0a7716a | 复用 C 的 891 个有效候选，仅补齐 D405 及法兰碰撞几何，原三件九摆放并行。56 项离线检查通过，未启动仿真，待 5090 执行。
