@@ -1,5 +1,6 @@
 """训练 70 次策略决策。评测采用上游的额外 30 次决策，然后同条件提起和保持。"""
 
+import time
 import numpy as np
 import torch
 
@@ -48,6 +49,7 @@ def lift(env, action):
 def rollout(env, model, seed, evaluate=False, damage=False):
     if env.test and (not evaluate or not model.student):
         raise ValueError("测试集只评估冻结的学生")
+    tick = time.monotonic()
     env.reset(seed, model.student, evaluate)
     sc = env.sc
     if not env.test and (damage or evaluate):
@@ -59,16 +61,23 @@ def rollout(env, model, seed, evaluate=False, damage=False):
     path = []
     alive = torch.as_tensor(env.valid.copy(), device="cuda")
     broken = np.zeros(sc.E, bool)
-    for _ in range(100 if evaluate else 70):
+    env.costs = dict(setup_s=time.monotonic() - tick, physics_s=0.0, features_s=0.0)
+    for t in range(100 if evaluate else 70):
         action, history, mean = model.act(public, expert, history, evaluate)
         a = action.cpu().numpy()
         if not np.isfinite(a).all():
             raise ValueError("非有限动作")
         target = sc.q() + SCALE * a
+        tic = time.monotonic()
         command(env, np.where(env.valid[:, None], target, sc.target), not evaluate)
-        if evaluate and _ == 99:
+        if t in (0, 34, 69):
+            torch.cuda.synchronize()
+        env.costs["physics_s"] += time.monotonic() - tic
+        if evaluate and t == 99:
             return lift(env, a)
+        tic = time.monotonic()
         new_public, new_expert, r = inputs.read()
+        env.costs["features_s"] += time.monotonic() - tic
         if not evaluate:
             done = (new_expert[:, PROPRIO + CONTACT : PROPRIO + CONTACT + 18] < 0).any(1)
             r -= 10 * done

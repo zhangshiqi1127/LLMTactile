@@ -140,3 +140,16 @@ def test_training_updates_both_models():
         stats = learner.update(samples, expert[-1], 25)
         assert np.isfinite(stats["loss"]) and stats["valid_steps"] == 16
         assert not torch.equal(before, learner.model.actor[0].weight)
+
+
+def test_schedule_and_object_paired_interval():
+    from risk_mvp.baselines.robustdexgrasp.train import is_supported, DEV_SEED, BUDGET
+    from risk_mvp.baselines.robustdexgrasp.report import interval
+
+    assert sum(is_supported(i) for i in range(1, 60)) == 3
+    for seed, limit in zip((42501, 142501), BUDGET.values()):
+        assert DEV_SEED not in range(seed + 1, seed + limit + 1)
+    np.testing.assert_allclose(interval(np.ones((39, 24))), [100] * 3)
+    x = np.zeros((39, 24))
+    x[:, :12] = 1
+    np.testing.assert_allclose(interval(x), [50] * 3)
