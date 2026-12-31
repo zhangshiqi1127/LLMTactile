@@ -235,3 +235,4 @@ git commit -m "status: grasp-AO 完成" && git pull --no-rebase --no-edit github
 2026-12-30 21:31 | 5090 | hundred-L | 完成 | tmp-latest/summary.md | 八档 11328 次，Full 首抓测试 936 次、训练物体新摆放 1416 次，双判据记录在 outputs/risk_mvp/hundred_L。
 2026-12-31 06:52 | 5090 | hundred-L | 完成 | tmp-latest/summary.md | 离线复核 2352 次首抓，按 98 件列出六类结果。提起掉落为轨迹估计，未启动新实验。
 2026-12-31 08:07 | Mac | bodex-C | 改代码 | f0503979 | 固定上游右手三指生成器和规划配置，适配 UR7e 及 Genesis。三个物体并行，仅原九个摆放。47 项离线检查通过，待 5090 启动。
+2026-12-31 08:14 | 5090 | bodex-C | 失败 | tmp-latest/summary.md | 三件并行，IK 初始化时 base_scale 为 None，完成 0/9。日志在 outputs/risk_mvp/bodex_C。
