@@ -6,7 +6,7 @@ from risk_mvp.baselines.robustdexgrasp.protocol import summarize
 
 def test_monitor():
     f = np.zeros((241, 6, 5))
-    f[:, :, 4] = .1
+    f[:, :, 4] = 0.1
     f[:3, 0, 4] = 2
     f[:2, 1, 3] = 2
     f[125, 2] = 0
@@ -15,41 +15,128 @@ def test_monitor():
     gap[0, 3] = 0
     support = np.zeros_like(gap, bool)
     support[-1, 4] = True
-    rows = summarize(f, [1]*6, gap, support, np.arange(6) != 5)
-    assert [r['safe'] for r in rows] == [False, True, False, False, False, False]
-    assert rows[0]['held'] and rows[0]['damaged']
-    assert rows[2]['lost_hold'] and not rows[3]['damaged']
+    rows = summarize(f, [1] * 6, gap, support, np.arange(6) != 5)
+    assert [r["safe"] for r in rows] == [False, True, False, False, False, False]
+    assert rows[0]["held"] and rows[0]["damaged"]
+    assert rows[2]["lost_hold"] and not rows[3]["damaged"]
     with pytest.raises(ValueError):
-        summarize(f, [1]*6, gap[1:], support, np.ones(6, bool))
+        summarize(f, [1] * 6, gap[1:], support, np.ones(6, bool))
 
 
 def test_replay_includes_end_of_lift(monkeypatch):
     from types import SimpleNamespace
     from risk_mvp.baselines.robustdexgrasp import replay as r
+
     hits = []
+
     class Dummy:
         def __init__(self, sc, lays):
             self.forces = self.gap = self.support = []
+
         def sample(self, check):
             self.forces.append([0])
             if check:
                 hits.append(len(self.forces))
+
         def results(self, valid):
             return [{}]
+
     sc = SimpleNamespace(reset=lambda: None, step=lambda t: None)
+
     def run(plans, on_phase_end):
         sc.reset()
-        for phase, steps in [('close', 10), ('lift', 120), ('hold', 120)]:
+        for phase, steps in [("close", 10), ("lift", 120), ("hold", 120)]:
             for _ in range(steps):
                 sc.step(None)
-            on_phase_end('pinch', [0], phase)
+            on_phase_end("pinch", [0], phase)
+
     runner = SimpleNamespace(sc=sc, run=run)
+
     def evaluate(*args):
         runner.run({})
         return [dict(layout=0)]
-    monkeypatch.setattr(r, 'Recorder', Dummy)
-    monkeypatch.setattr(r.L.monitor.F, '_evaluate_object', evaluate)
-    monkeypatch.setattr(r.np, 'savez_compressed', lambda *a, **kw: None)
+
+    monkeypatch.setattr(r, "Recorder", Dummy)
+    monkeypatch.setattr(r.L.monitor.F, "_evaluate_object", evaluate)
+    monkeypatch.setattr(r.np, "savez_compressed", lambda *a, **kw: None)
     with r.monitor():
-        r.L.monitor.F._evaluate_object('dummy', None, [{}], runner, 1)
+        r.L.monitor.F._evaluate_object("dummy", None, [{}], runner, 1)
     assert hits == list(range(130, 251))
+
+
+def test_training_and_eval_isolation():
+    from risk_mvp.baselines.robustdexgrasp.env import groups, L
+
+    plain, support = map(set, groups())
+    assert len(plain) == 56 and len(support) == 3
+    assert not plain & support
+    assert plain | support == set(L.data.split()["train"])
+    assert not (plain | support) & set(L.data.split()["test"])
+
+
+def test_gae_reset_and_student_privacy():
+    import torch
+    from risk_mvp.baselines.robustdexgrasp.policy import Policy, advantages
+    from risk_mvp.baselines.robustdexgrasp.features import WIDTH, CONTACT
+
+    done = torch.tensor([[True], [False]])
+    result = advantages(torch.ones(2, 1), torch.zeros(2, 1), torch.ones(1), done)
+    torch.testing.assert_close(result[:, 0], torch.tensor([1.0, 1.996]))
+    student = Policy(True)
+    public = torch.randn(4, WIDTH - CONTACT)
+
+    def run(hidden):
+        return student.act(public, hidden, None, True)[0]
+
+    torch.testing.assert_close(run(None), run(torch.randn(4, WIDTH)))
+
+
+def test_rewards_and_vectors():
+    import torch
+    from risk_mvp.baselines.robustdexgrasp.features import nearest, reward
+
+    j = torch.tensor([[[0.0, 0.0, 0.0], [10.0, 0.0, 0.0]]])
+    p = torch.tensor([[[9.0, 0.0, 0.0], [0.25, 0.0, 0.0]]])
+    torch.testing.assert_close(nearest(j, p), torch.tensor([[[0.25, 0.0, 0.0], [-1.0, 0.0, 0.0]]]))
+    obj = np.zeros((3, 13, 3))
+    table = np.zeros_like(obj)
+    obj[1, 3, 0] = 0.01
+    table[2, 3, 0] = 0.01
+    r = reward(
+        np.zeros((3, 18)),
+        np.ones((3, 18)),
+        np.ones((3, 6)),
+        (obj, table, np.zeros((3, 6, 3)), np.zeros(3)),
+        [np.zeros((3, 3))] * 5,
+        np.zeros((3, 3)),
+    )
+    assert r[0] == 0 and r[1] > 0 and r[2] < 0
+
+
+def test_training_updates_both_models():
+    import torch
+    from risk_mvp.baselines.robustdexgrasp.policy import Learning, HISTORY
+    from risk_mvp.baselines.robustdexgrasp.features import WIDTH, PROPRIO, CONTACT
+
+    torch.manual_seed(2)
+    teacher = Learning(device="cpu")
+    for i in range(2):
+        learner = teacher if i == 0 else Learning(teacher.model, device="cpu")
+        expert = torch.randn(4, 4, WIDTH)
+        p = torch.randn(4, 4, WIDTH - CONTACT)
+        h = torch.randn(4, 4, HISTORY, PROPRIO)
+        mean = torch.stack([learner.model.act(a, b, c, True)[0] for a, b, c in zip(p, expert, h)])
+        before = learner.model.actor[0].weight.detach().clone()
+        samples = (
+            p,
+            expert,
+            h,
+            mean + torch.randn_like(mean),
+            mean,
+            torch.randn(4, 4),
+            torch.ones(4, 4, dtype=torch.bool),
+            torch.zeros(4, 4, dtype=torch.bool),
+        )
+        stats = learner.update(samples, expert[-1], 25)
+        assert np.isfinite(stats["loss"]) and stats["valid_steps"] == 16
+        assert not torch.equal(before, learner.model.actor[0].weight)
