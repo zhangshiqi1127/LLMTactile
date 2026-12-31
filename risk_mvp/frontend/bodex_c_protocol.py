@@ -91,6 +91,10 @@ def prepare_arm(upstream, folder, local, hand, axes, arm_names):
                 np.fromstring(b.find("axis").get("xyz"), sep=" "),
                 atol=1e-6,
             )
+            # 上游 UR5e 的工位角度窗口排除了本机 UR7e 的初始姿态。
+            # 仅同步机械臂的实际位置上下限，保留其余规划配置。
+            for key in ("lower", "upper"):
+                b.find("limit").set(key, a.find("limit").attrib[key])
         name = "base_link-base_link_inertia"
         set_origin(joint(tree, name), origin(joint(robot, name)))
         set_origin(joint(tree, "arm_hand_joint"), mount @ np.linalg.inv(base_to_wrist))

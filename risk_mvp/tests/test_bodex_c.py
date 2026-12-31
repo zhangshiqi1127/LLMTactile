@@ -100,6 +100,7 @@ def test_asset_uses_mesh_frame_and_obb(tmp_path):
     mesh = trimesh.creation.box([0.05, 0.08, 0.03])
     mesh.apply_translation([0.003, 0, 0])
     C.asset(tmp_path, mesh)
+    assert 'scale="1 1 1"' in (tmp_path / "urdf/coacd.urdf").read_text()
     info = C.K.read(tmp_path / "info/simplified.json")
     np.testing.assert_allclose(info["gravity_center"], [0.003, 0, 0], atol=1e-9)
     np.testing.assert_allclose(sorted(info["obb"]), [0.03, 0.05, 0.08])
@@ -244,3 +245,36 @@ def test_unmodified_right_hand_interface(monkeypatch, tmp_path):
     monkeypatch.setattr(planner.subprocess, "check_output", lambda *a, **kw: C.X.backend.REV)
     C.save(tmp_path / "protocol.json", dict(solver=C.X.backend.REV))
     assert planner.generator(tmp_path) == dict(hand=4, hand_type="xhand", dof=12, num_grasp=100)
+
+
+def test_arm_search_preserves_configured_steps():
+    original = Mock()
+    create = planner.arm_line_search(original)
+    arm = SimpleNamespace(use_root_pose=False)
+    root = SimpleNamespace(use_root_pose=True)
+    steps = [0.1, 0.3, 0.7, 1.0]
+    create(arm, steps, None)
+    original.assert_called_with(arm, steps, (1., 1., 1.))
+    for opt, scales in [(arm, [.1, 1., .1]), (root, None), (root, [.01, .1, .1])]:
+        create(opt, steps, scales)
+        original.assert_called_with(opt, steps, scales)
+
+
+def test_arm_limit_adapter_preserves_other_limits(tmp_path):
+    import xml.etree.ElementTree as ET
+
+    src = tmp_path / "upstream"
+    src.mkdir()
+    common = '<joint name="base_link-base_link_inertia"><origin/></joint>'
+    arm = '<joint name="arm"><origin/><axis xyz="0 0 1"/><limit lower="1" upper="2" velocity="3"/></joint>'
+    fixed = "".join(f'<joint name="{n}"><origin/></joint>' for n in (
+        "wrist_3-flange", "flange-tool0", "tool02Flange_fixed_joint", "Flange2hand_fixed_joint", "base_joint"
+    ))
+    local = tmp_path / "local.urdf"
+    local.write_text("<robot>" + common + fixed + arm.replace('lower="1"', 'lower="-1"') + "</robot>")
+    upstream = src / "robot.urdf"
+    upstream.write_text('<robot>' + common + arm + '<joint name="arm_hand_joint"><origin/></joint></robot>')
+    P.prepare_arm(src, tmp_path / "arm", local, local, np.eye(3), ["arm"])
+    limit = ET.parse(tmp_path / "arm/robot.urdf").find("joint[@name='arm']/limit")
+    assert limit.attrib == {"lower": "-1", "upper": "2", "velocity": "3"}
+    assert ET.parse(upstream).find("joint[@name='arm']/limit").get("lower") == "1"
