@@ -2,7 +2,6 @@
 from concurrent.futures import ProcessPoolExecutor
 from contextlib import contextmanager
 import multiprocessing
-import os
 from unittest.mock import patch
 import time
 
@@ -34,7 +33,7 @@ def monitor():
             if ticks != 1:
                 raise ValueError('需要逐帧监测')
             step(target)
-            rec.sample(phase == 'hold' or (phase == 'lift' and len(rec.forces) == lift_end))
+            rec.sample(phase == 'hold' or (phase == 'lift' and len(rec.forces) + 1 == lift_end))
 
         lift_end = None
 
