@@ -248,3 +248,5 @@ git commit -m "status: grasp-AO 完成" && git pull --no-rebase --no-edit github
 2026-12-31 10:50 | 5090 | RDG-B | 改代码 | d49d2762 | 接入独立五指监测与冻结策略复评，保留原有控制和数据
 2026-12-31 10:52 | 5090 | RDG-B | 失败 | outputs/risk_mvp/robustdexgrasp/replay.log | 提起末帧采样晚一帧，长度校验拒绝保存，未计入成绩。
 2026-12-31 10:52 | 5090 | RDG-B | 改代码 | e2fa66db | 修正提起末帧采样，验证覆盖保持前后连续 121 帧
+2026-12-31 10:59 | 5090 | RDG-B | 完成 | outputs/risk_mvp/robustdexgrasp/check2.log | 初始化角度维数修正后，56 件与 3 件分批加载，118 个初姿均有解，师生观测维数核对通过。
+2026-12-31 10:59 | 5090 | RDG-C/D/E | 改代码 | 5db6afb7 | 接入异构物体训练、指节观测、教师 PPO 和学生模仿学习，补充接口检查
