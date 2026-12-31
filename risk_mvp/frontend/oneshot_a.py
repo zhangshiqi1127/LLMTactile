@@ -280,6 +280,6 @@ if __name__ == "__main__":
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument("cmd", choices=["run", "report"])
     if parser.parse_args().cmd == "run":
-        run()
+        raise SystemExit("旧版 oneshot-A 已暂停，仅可回读旧结果")
     else:
         report()

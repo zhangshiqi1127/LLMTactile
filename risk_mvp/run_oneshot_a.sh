@@ -2,6 +2,10 @@
 set -euo pipefail
 cd "$(dirname "$0")/.."
 export OMP_NUM_THREADS=1 OPENBLAS_NUM_THREADS=1 MKL_NUM_THREADS=1 OMP_THREAD_LIMIT=4
+if [[ ${1:-run} == run ]]; then
+    echo "旧版 oneshot-A 已暂停。请查阅 tasks_5090/TASK_oneshot.md。" >&2
+    exit 1
+fi
 OUT=outputs/risk_mvp/oneshot_A
 if [[ ${1:-} == generate ]]; then
     # 只开放空白工作目录和编码入口，不提供已有程序、评测数据和修改反馈。
