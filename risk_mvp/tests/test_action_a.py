@@ -9,6 +9,17 @@ import pytest
 from risk_mvp.frontend import action_a as A, astra_action as M
 
 
+def card():
+    return dict(
+        name="苹果",
+        grams=200,
+        size_mm_desc=[80.0, 70.0, 65.0],
+        grade=3,
+        confidence=0.98,
+        attributes={"材质": "果蔬", **dict.fromkeys(M.censor_s.FLAGS, "否")},
+    )
+
+
 def response():
     return {
         name: dict(wrist_mm=[0, 0, z], wrist_wxyz=[1, 0, 0, 0], hand_rad=[0.5, 0.0, 0.2, 0.0] + [0.1 * j] * 8)
@@ -44,9 +55,21 @@ def test_one_query_per_measured_layout(tmp_path, monkeypatch, valid):
     monkeypatch.setattr(A.V.S, "ask_json", ask)
     image = tmp_path / "photo.png"
     image.write_bytes(b"test")
-    obs = dict(center=np.array([-0.5, -0.1, 0.24]), points=np.eye(3) * 0.011, threshold_N=1.0, yaw_deg=42)
+    obs = dict(
+        center=np.array([-0.5, -0.1, 0.24]),
+        points=np.eye(3) * 0.011,
+        height=0.011,
+        threshold_N=1.0,
+        yaw_deg=42,
+        mu=0.2,
+        mass_factor=1.02,
+        plans=["secret"],
+    )
+    item = card()
+    item.update(normal_N=4, damage_N=[2, 8], forces=[3, 4])
+    item["attributes"]["private"] = "secret"
     for _ in range(2):
-        result, error = A.request(tmp_path, 0, obs, dict(name="苹果", grams=200), image, set())
+        result, error = A.request(tmp_path, 0, obs, item, image, set())
         assert (result is not None) == valid
         assert (error is None) == valid
     ask.assert_called_once()
@@ -54,12 +77,32 @@ def test_one_query_per_measured_layout(tmp_path, monkeypatch, valid):
     assert "threshold_N" not in sent and "yaw_deg" not in sent
     info = json.loads(sent.splitlines()[-1])
     assert info["points_mm"][0] == [11, 0, 0] and info["center_mm"] == [-500, -100, 240]
-    assert "normal_N" not in sent and "forces" not in sent
-    A.request(tmp_path, 1, obs, dict(name="苹果", grams=200), image, set())
+    assert set(info) == {
+        "name",
+        "mass_g",
+        "size_mm_desc",
+        "fragility_grade",
+        "confidence",
+        "attributes",
+        "center_mm",
+        "points_mm",
+        "height_mm",
+        "table_z_mm",
+        "joints",
+        "lower_rad",
+        "upper_rad",
+    }
+    assert info["size_mm_desc"] == [80, 70, 65] and info["mass_g"] == 200
+    assert info["height_mm"] == 11 and info["table_z_mm"] == 200
+    assert info["fragility_grade"] == 3 and info["confidence"] == 0.98
+    assert info["attributes"] == card()["attributes"] and "secret" not in sent
+    with pytest.raises(ValueError, match="输入"):
+        A.request(tmp_path, 0, obs, dict(item, grade=4), image, set())
+    A.request(tmp_path, 1, obs, item, image, set())
     assert ask.call_count == 2
     obs["center"][0] -= 0.01
     with pytest.raises(ValueError, match="输入"):
-        A.request(tmp_path, 0, obs, dict(name="苹果", grams=200), image, set())
+        A.request(tmp_path, 0, obs, item, image, set())
     assert ask.call_count == 2
 
 
@@ -143,13 +186,19 @@ def test_no_force_feedback_and_no_retry(monkeypatch):
 def test_scope_and_report(tmp_path, monkeypatch):
     assert set(A.CASES) <= set(A.data.split()["train"])
     assert A.N == 3 and len(A.CASES) == 3
-    monkeypatch.setattr(A, "ROOT", tmp_path)
+    monkeypatch.setattr(A, "LEGACY", tmp_path)
+    monkeypatch.setattr(A, "ROOT", tmp_path / "inputs_v2")
     for oid in A.CASES:
         rows = [dict(layout=i, outcome="invalid", frames=[], error="invalid") for i in range(3)]
         rows[0].update(outcome="held", hold={})
         A.save(tmp_path / oid / "results.json", dict(object=oid, seed=A.SEED, rows=rows))
     A.report()
-    assert "无损拿稳 3/9" in (tmp_path / "summary.md").read_text()
+    text = (tmp_path / "summary.md").read_text()
+    assert "无损拿稳 3/9" in text and "原始输入" in text
+    A.save(A.ROOT / "protocol.json", {})
+    with pytest.raises(FileNotFoundError):
+        A.report()
+    assert (tmp_path / "summary.md").read_text() == text
 
 
 def test_schedule_exact_nine_and_resume(tmp_path, monkeypatch):
@@ -161,8 +210,8 @@ def test_schedule_exact_nine_and_resume(tmp_path, monkeypatch):
     monkeypatch.setattr(A, "ROOT", tmp_path)
     monkeypatch.setattr(A.D.P, "require_5090", lambda: "test")
     monkeypatch.setattr(A.D, "mesh_path", lambda root, oid: image)
-    items = {o: dict(name=o, grams=90) for o in A.CASES}
-    monkeypatch.setattr(A.V, "views", lambda ids: (items, {}, files))
+    items = {o: card() for o in A.CASES}
+    monkeypatch.setattr(A.action_inputs, "views", lambda ids: (items, {}, files))
     monkeypatch.setattr(
         A.V.S,
         "codex_flags",
@@ -179,7 +228,7 @@ def test_schedule_exact_nine_and_resume(tmp_path, monkeypatch):
 
     def observe(*args):
         return [dict(layout=j) for j in range(3)], [
-            dict(center=[-0.5, j * 0.01, 0.24], points=np.eye(3) * 0.04) for j in range(3)
+            dict(center=[-0.5, j * 0.01, 0.24], points=np.eye(3) * 0.04, height=0.04) for j in range(3)
         ]
 
     def execute(oid, lays, obs, decisions):
@@ -198,5 +247,6 @@ def test_schedule_exact_nine_and_resume(tmp_path, monkeypatch):
     monkeypatch.setattr(A, "observations", observe)
     A.run()
     A.run()
+    assert "共享抓取前输入" in (tmp_path / "summary.md").read_text()
     assert ask.call_count == 9 and work.call_count == 3
     assert set(c.args[0] for c in work.call_args_list) == set(A.CASES)

@@ -15,12 +15,14 @@ import torch
 from risk_mvp import astra_model, damage, scene
 from risk_mvp.frontend import (
     astra_action as action,
+    action_inputs,
     dataset98 as data,
     dataset100 as D,
     friction_b as V,
     harness as H,
     hundred_h_hold as monitor,
     hundred_e_jobs as W,
+    hundred_k_jobs as supports,
     contact_b,
     pose_select,
     slip_reflex,
@@ -29,7 +31,8 @@ from risk_mvp.frontend.censor_k import digest, freeze, read
 from risk_mvp.frontend.gentle99_jobs import save
 from ur7e_xhand_sim.build_assets import FINGERS
 
-ROOT = Path("outputs/risk_mvp/action_A")
+LEGACY = Path("outputs/risk_mvp/action_A")
+ROOT = LEGACY / "inputs_v2"
 CASES = ("ph_apple", "ph_coffee_box", "h_glue_stick")
 SEED, N = 7001, 3
 TICKS = (120, 60, 60, 60)
@@ -39,7 +42,7 @@ LABEL = dict(invalid="动作无效", ik="腕位不可达", held="无损拿稳", 
 
 
 def request(folder, index, obs, item, image, flags):
-    """仅给模型外观和当前摆放的测量值。无效的原始回答也缓存，不重问。"""
+    """只给模型共享的抓取前输入。无效的原始回答也缓存，不重问。"""
     prompt = action.prompt(obs, item)
     key = W.digest([prompt, digest(image), astra_model.MODEL, astra_model.EFFORT, action.SCHEMA])
     path = folder / f"reply_{index}.json"
@@ -172,10 +175,7 @@ def execute(sc, lays, centers, observed, decisions):
 
 
 def observations(oid, item, mesh):
-    hull, origin = W.geometry(oid, {oid: item}, mesh)
-    lays = data.layouts(H.layouts, {oid: item})(oid, N, SEED)
-    view = SimpleNamespace(hull=hull, centers=W.centers(origin, lays))
-    return lays, H.first_observations(oid, lays, view, SEED)
+    return action_inputs.observations(oid, item, mesh, N, SEED)
 
 
 def worker(oid, lays, obs, decisions):
@@ -195,7 +195,10 @@ def worker(oid, lays, obs, decisions):
             view = SimpleNamespace(
                 hull=np.asarray(sc.info["mesh"].convex_hull.vertices, float), centers=centers
             )
-            if W.digest(H.first_observations(oid, lays, view, SEED)) != W.digest(obs):
+            actual = H.first_observations(oid, lays, view, SEED)
+            box = supports.bounds(sc.info.get("stand"))
+            actual = action_inputs.with_support(actual, box)
+            if W.digest(actual) != W.digest(obs):
                 raise ValueError(f"{oid} 实际摆放和输入不匹配")
             rows = execute(sc, lays, centers, np.stack([o["center"] for o in obs]), decisions)
         finally:
@@ -204,8 +207,10 @@ def worker(oid, lays, obs, decisions):
 
 
 def report():
+    root = ROOT if (ROOT / "protocol.json").exists() else LEGACY
+    version = "共享抓取前输入" if root == ROOT else "原始输入"
     lines = [
-        "# action-A · Astra 直接输出关节位置",
+        f"# action-A · Astra 直接输出关节位置（{version}）",
         "",
         "XHand 仿真，3 件训练物体各 3 个摆放。每次只取模型返回的一个动作序列，无重试。全程位置控制，五指的接触力只用于判分。",
         "",
@@ -218,7 +223,7 @@ def report():
     reached = 0
     names = data.catalog()
     for oid in CASES:
-        saved = read(ROOT / oid / "results.json")
+        saved = read(root / oid / "results.json")
         rows = saved["rows"]
         if saved["object"] != oid or saved["seed"] != SEED or [r["layout"] for r in rows] != list(range(N)):
             raise ValueError(f"{oid} 记录不完整")
@@ -246,10 +251,10 @@ def report():
     lines += [
         "",
         "提起 5 cm，完整离台和指端接触保持 2 秒。从接近开始，任一指端连续 3 个控制采样超过阈值即判损。仅用于动作可执行性验证。",
-        f"原始响应、轨迹和诊断保存在 5090 的 `{ROOT}`。",
+        f"原始响应、轨迹和诊断保存在 5090 的 `{root}`。",
     ]
     text = "\n".join(lines) + "\n"
-    (ROOT / "summary.md").write_text(text, encoding="utf-8")
+    (root / "summary.md").write_text(text, encoding="utf-8")
     print(text)
 
 
@@ -258,13 +263,13 @@ def run():
     if not set(CASES) <= set(data.split()["train"]) or len(CASES) * N != 9:
         raise ValueError("本次仅三个训练物体、九个摆放")
     items = data.catalog()
-    names, photos, images = V.views(CASES)
+    cards, photos, images = action_inputs.views(CASES)
     ROOT.mkdir(parents=True, exist_ok=True)
     meshes = {o: D.mesh_path(D.OUT, o) for o in CASES}
     freeze(
         ROOT / "protocol.json",
         dict(
-            objects=names,
+            objects=cards,
             photos=photos,
             meshes={o: digest(m) for o, m in meshes.items()},
             seed=SEED,
@@ -277,6 +282,7 @@ def run():
                 for f in [
                     __file__,
                     action.__file__,
+                    action_inputs.__file__,
                     scene.__file__,
                     monitor.__file__,
                     damage.__file__,
@@ -313,7 +319,7 @@ def run():
             save(folder / "observations.json", obs)
             batches[oid] = lays, obs, [None] * N
             for i, x in enumerate(obs):
-                tasks[vision.submit(request, folder, i, x, names[oid], images[oid], flags)] = oid, i
+                tasks[vision.submit(request, folder, i, x, cards[oid], images[oid], flags)] = oid, i
         for future in as_completed(tasks):
             oid, i = tasks[future]
             lays, obs, decisions = batches[oid]
@@ -341,8 +347,12 @@ def run():
 
 if __name__ == "__main__":
     parser = argparse.ArgumentParser(description=__doc__)
-    parser.add_argument("cmd", choices=["run", "report"])
-    if parser.parse_args().cmd == "run":
+    parser.add_argument("cmd", choices=["run", "report", "check-inputs"])
+    cmd = parser.parse_args().cmd
+    if cmd == "check-inputs":
+        os.environ["FRONTEND_HOLDOUT"] = "1"
+        action_inputs.check()
+    elif cmd == "run":
         run()
     else:
         report()
