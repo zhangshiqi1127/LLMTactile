@@ -254,3 +254,4 @@ git commit -m "status: grasp-AO 完成" && git pull --no-rebase --no-edit github
 2026-12-31 11:08 | 5090 | RDG-F | 完成 | outputs/risk_mvp/robustdexgrasp/pilot.log | 教师和学生各一次梯度更新，112 个训练摆放完整执行到保持末，未选模。
 2026-12-31 11:08 | 5090 | RDG-G | 改代码 | 15044716 | 隔离两批训练场景的资产加载和阈值，避免支座组覆盖桌面组
 2026-12-31 11:11 | 5090 | RDG-H（冻结方法复评） | 完成 | tmp-latest/summary.md | 39 件 936 次首抓，五指逐帧记录全部通过复核。原始文件在 outputs/risk_mvp/robustdexgrasp/ours。
+2026-12-31 16:15 | 5090 | bodex-C | 补传 | tmp-latest/bodex-C-review/ | 三件九个摆放的候选、选姿、执行记录及日志，复用 5b5cdebd 已有记录，未重跑。
