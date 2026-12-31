@@ -77,17 +77,18 @@ def batch(ids, count, test=False):
 
         with patch.object(gs.Scene, "add_entity", variants):
             sc = scene.GraspScene(ids[0], len(ids) * count, backend="gpu")
-        try:
-            if len(ids) == 1:
-                contact_b.check_scene(sc, items[ids[0]]["mu"])
-            else:
-                # Genesis 把各物体按加入顺序连续分配给相同数量的并行环境。
-                if len(sc.obj.morphs) != len(ids):
-                    raise ValueError("批次物体数量不一致")
-                sc.obj.set_friction(1.0)
-            yield Batch(sc, ids, info, items, count, test)
-        finally:
-            sc.scene.destroy()
+    # 退出临时挂接再交出场景，允许两批同时常驻且物体加载器互不覆盖。
+    try:
+        if len(ids) == 1:
+            contact_b.check_scene(sc, items[ids[0]]["mu"])
+        else:
+            # Genesis 把各物体按加入顺序连续分配给相同数量的并行环境。
+            if len(sc.obj.morphs) != len(ids):
+                raise ValueError("批次物体数量不一致")
+            sc.obj.set_friction(1.0)
+        yield Batch(sc, ids, info, items, count, test)
+    finally:
+        sc.scene.destroy()
 
 
 def pregrasp(sc, obs):
@@ -138,7 +139,8 @@ class Batch:
         self.lays, obs, origins = [], [], []
         draw = L.data.layouts(L.H.layouts, self.items)
         for o in self.ids:
-            lays = draw(o, self.count, seed)
+            with patch.object(L.H, "threshold_range", lambda oid: self.items[oid]["damage_N"]):
+                lays = draw(o, self.count, seed)
             base = sc.center0.copy()
             if len(self.ids) > 1:
                 base[2] = (

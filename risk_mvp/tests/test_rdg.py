@@ -153,3 +153,41 @@ def test_schedule_and_object_paired_interval():
     x = np.zeros((39, 24))
     x[:, :12] = 1
     np.testing.assert_allclose(interval(x), [50] * 3)
+
+
+def test_two_batches_release_temporary_asset_hooks(monkeypatch):
+    from contextlib import contextmanager
+    from types import SimpleNamespace
+    from risk_mvp.baselines.robustdexgrasp import env as e
+
+    states = []
+
+    @contextmanager
+    def patch_assets(root, items):
+        assert not states
+        states.append(list(items))
+        yield
+        states.pop()
+
+    plain, support = e.groups()
+    monkeypatch.setattr(e.L.data, "scene_assets", patch_assets)
+    monkeypatch.setattr(e.L.D.objects, "load", lambda o: {})
+    monkeypatch.setattr(
+        e.scene,
+        "GraspScene",
+        lambda *a, **kw: SimpleNamespace(scene=SimpleNamespace(destroy=lambda: None)),
+    )
+    monkeypatch.setattr(e.contact_b, "check_scene", lambda *a: None)
+    monkeypatch.setattr(e, "Batch", lambda *args: args[1])
+    monkeypatch.setattr(
+        e.L.K,
+        "read",
+        lambda p: (
+            {o: {"mesh": "mock"} for o in [plain[0], support[0]]} if p.name == "prepare.json" else {}
+        ),
+    )
+    monkeypatch.setattr(e.L.K, "digest", lambda p: "mock")
+    monkeypatch.setattr(e, "groups", lambda: [plain, support])
+    monkeypatch.setattr(e.L.data, "catalog", lambda: {o: {"mu": 1.0} for o in [plain[0], support[0]]})
+    with e.batch(plain[:1], 2) as a, e.batch(support[:1], 2) as b:
+        assert a != b and not states
