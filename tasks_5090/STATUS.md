@@ -260,3 +260,4 @@ git commit -m "status: grasp-AO 完成" && git pull --no-rebase --no-edit github
 2026-12-31 16:58 | 5090 | bodex-D | 完成 | tmp-latest/summary.md | 复用 C 九批候选，仅补齐 D405 和法兰碰撞几何，记录在 outputs/risk_mvp/bodex_D。
 2026-12-31 17:02 | Mac | action-B | 改代码 | 3bf3b966 | 先核对 98 件输入，再仅跑测试集 39 件 936 次首抓。修正重置角度、复用五指判据、并行及断点续跑。65 项离线测试通过，待 5090 启动。
 2026-12-31 17:16 | Mac | bodex-E | 改代码 | 26f7884b | 仅 39 件 936 次首抓，统一 50 mm 提起、五指判损与两秒保持，保留网格和位姿。13 项专项离线检查通过，未启动仿真，待 5090 执行。
+2026-12-31 17:40 | 5090 | action-B | 中断 | tmp-latest/summary.md | 98 件输入通过，续跑后 Astra 再次超时 600 秒，缓存 44 条回答，完成 24/936 次仿真，断点在 outputs/risk_mvp/action_B。
