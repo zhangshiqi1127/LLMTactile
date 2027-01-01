@@ -264,3 +264,4 @@ git commit -m "status: grasp-AO 完成" && git pull --no-rebase --no-edit github
 2026-12-31 22:17 | 5090 | bodex-E | 完成 | tmp-latest/summary.md | BODex 测试 39 件 936 次首抓，五指记录与轨迹在 outputs/risk_mvp/bodex_E。
 2027-01-01 04:53 | 5090 | - | 改代码 | 71d6f31a | action-B 单次请求等待从 600 秒延至 3600 秒，避免断连恢复时提前中止。保留原协议和已有结果，本次并发 3。
 2027-01-01 04:56 | 5090 | bodex-E | 完成 | tmp-latest/summary.md | 两方各 936 次首抓五指记录离线互斥分类，确认掉落 BODex 16 次、GentleDexGrasp 15 次，提起途中缺少同步离台记录。
+2027-01-01 05:06 | Mac | - | 改代码 | fa9a31d8 | 接入正式评测的 lift.npz 附加记录，保留五指判分和历史断点。61 项离线检查通过，另 1 项使用 Genesis 接口替身通过，未启动或补跑实验。
