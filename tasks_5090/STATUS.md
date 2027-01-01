@@ -262,3 +262,4 @@ git commit -m "status: grasp-AO 完成" && git pull --no-rebase --no-edit github
 2026-12-31 17:16 | Mac | bodex-E | 改代码 | 26f7884b | 仅 39 件 936 次首抓，统一 50 mm 提起、五指判损与两秒保持，保留网格和位姿。13 项专项离线检查通过，未启动仿真，待 5090 执行。
 2026-12-31 17:40 | 5090 | action-B | 中断 | tmp-latest/summary.md | 98 件输入通过，续跑后 Astra 再次超时 600 秒，缓存 44 条回答，完成 24/936 次仿真，断点在 outputs/risk_mvp/action_B。
 2026-12-31 22:17 | 5090 | bodex-E | 完成 | tmp-latest/summary.md | BODex 测试 39 件 936 次首抓，五指记录与轨迹在 outputs/risk_mvp/bodex_E。
+2027-01-01 04:53 | 5090 | - | 改代码 | 71d6f31a | action-B 单次请求等待从 600 秒延至 3600 秒，避免断连恢复时提前中止。保留原协议和已有结果，本次并发 3。
