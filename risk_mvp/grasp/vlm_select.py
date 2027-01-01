@@ -25,6 +25,7 @@ from __future__ import annotations
 
 import argparse
 import json
+import os
 import re
 import shutil
 import subprocess
@@ -288,6 +289,7 @@ class NoRegions:
 # ---------------------------------------------------------------- codex
 def ask_json(codex, flags, image: Path, text: str, sch: dict, model=None, effort=None, timeout=600, log: Path = None):
     """vlm_query.ask with this module's schema (same flags handling)."""
+    timeout = max(timeout, int(os.environ.get("VLM_MIN_TIMEOUT_S", "0")))
     with tempfile.TemporaryDirectory() as td:
         td = Path(td)
         cmd = [codex, 'exec']
