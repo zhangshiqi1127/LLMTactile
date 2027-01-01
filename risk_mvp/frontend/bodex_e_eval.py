@@ -1,6 +1,7 @@
 """只更换正式评测的摆放、提起任务和独立判分。抓取位置控制沿用 bodex-D。"""
 import numpy as np
 
+from risk_mvp.baselines import lift_trace
 from risk_mvp.baselines.robustdexgrasp import protocol as five
 from risk_mvp.frontend import bodex_c as C, slip_reflex
 from risk_mvp.frontend.gentle99_jobs import save
@@ -82,6 +83,7 @@ def score(row, lay, forces, gap, support):
 def execute(sc, folder, lay, request, meta):
     reset(sc, lay)
     rec = five.Recorder(sc, [lay])
+    trace = lift_trace.LiftTrace(rec)
     initial = C.object_pose(sc)
     inverse = np.linalg.inv(meta["base_to_wrist"])
     home = C.hand_state(sc, inverse)
@@ -113,6 +115,7 @@ def execute(sc, folder, lay, request, meta):
             support=np.asarray(rec.support, bool).reshape(-1),
         )
         row["score"] = score(row, lay, **raw)
+        lift_trace.save(dest, trace.rows([0], [idx]))
         return row, raw
 
     if selection["keys"] is None:
@@ -132,7 +135,10 @@ def execute(sc, folder, lay, request, meta):
             for _ in range(1 if stage == 3 else 3):
                 sc.step(target[None, :])
                 row["stage_ticks"][stage] += 1
-                rec.sample(stage == 3 and j + 1 == len(path))
+                if stage == 3:
+                    trace.tick(j + 1 == len(path))
+                else:
+                    rec.sample(False)
             if stage < 2 and C.moved(initial, C.object_pose(sc)):
                 return finish("moved", stage)
             if stage < 3 or (j + 1) % 3 == 0:

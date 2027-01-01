@@ -150,13 +150,23 @@ def prepare():
                 PLANNER,
                 E.__file__,
                 five.__file__,
+                E.lift_trace.__file__,
                 D.__file__,
                 data.__file__,
                 E.slip_reflex.__file__,
             )
         },
     )
-    K.freeze(ROOT / "protocol.json", stamp)
+    path = E.lift_trace.protocol_path(
+        ROOT,
+        stamp,
+        "evaluation_files",
+        {
+            "bodex_e.py": "f70d37a9f2d9f766c5c5c3be8147827e036b1cc05fc4614eb4cd9950befed0a4",
+            "bodex_e_eval.py": "80198692cbfd314430029082165f8a2976b15a8c5e10d9fe90fea7f0f5c3bf7f",
+        },
+    )
+    K.freeze(path, stamp)
     for oid, b in batches.items():
         save(ROOT / oid / "layouts.json", b["layouts"])
     return stamp

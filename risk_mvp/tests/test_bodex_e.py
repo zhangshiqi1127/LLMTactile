@@ -173,6 +173,8 @@ def test_first_grasp_and_sampling(tmp_path, monkeypatch, status):
         assert raw["forces"].shape == (258, 5)
         np.testing.assert_allclose(raw["gap"], np.arange(138, 259) / 1000)
         assert r["score"]["safe"]
+        timeline = E.lift_trace.timeline(tmp_path / "7", 7, **raw)
+        np.testing.assert_allclose(timeline["gap"], np.arange(19, 259) / 1000)
     else:
         assert not r["score"]["valid"] and not r["score"]["safe"]
     B.save(tmp_path / "result.json", r)

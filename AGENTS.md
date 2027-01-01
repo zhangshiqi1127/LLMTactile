@@ -70,6 +70,8 @@ git ls-files --error-unmatch configs/v1/objaverse_assets >/dev/null 2>&1 || [ -f
 
 ## 实验约定
 
+- 后续 baseline 和本方法的正式首抓评测，在 60 Hz 下同步记录提起全程的物体最低点相对桌面高度、物体与桌面或支座的接触、五指力和对应帧号。使用 `risk_mvp/baselines/lift_trace.py`，每批的 `lift.npz` 与 `five.npz` 同目录保留在 5090。提起末帧只计一次，保持判据仍用提起末及后续 120 帧。旧回合缺失提起记录时标为未知，不计作零掉落，也不为补记录重跑。
+
 - **PoseCoder 不管力气**（2026-12-20 起）：训练和评价一律用足够的力（`--hold sufficient`，k = 8），**不加 `--damage`**，只报拿住、掉落、没抓到。力的大小和压坏交给 ForceBelief。
 - **19 件手机实物中，厨房海绵、小面包、软捏捏玩具、豆腐为软体**（2026-12-21 用户确认，`phone15.PHONE19_SOFT_IDS`）。豆腐尚未分组。原 15 件基准内仍只有前三件软体（`phone15.SOFT_IDS`），以下三件的评估约定只适用于该基准。数据集里标成可变形的其他物体（水果、纸盒等）一律按刚体。
   - 训练 PoseCoder、训练翻译器（CensorBayes）时，这 3 个按刚体仿真。

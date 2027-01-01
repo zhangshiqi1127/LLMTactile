@@ -23,7 +23,7 @@ def test_monitor():
         summarize(f, [1] * 6, gap[1:], support, np.ones(6, bool))
 
 
-def test_replay_includes_end_of_lift(monkeypatch):
+def test_replay_includes_end_of_lift(monkeypatch, tmp_path):
     from types import SimpleNamespace
     from risk_mvp.baselines.robustdexgrasp import replay as r
 
@@ -31,12 +31,14 @@ def test_replay_includes_end_of_lift(monkeypatch):
 
     class Dummy:
         def __init__(self, sc, lays):
-            self.forces = self.gap = self.support = []
+            self.forces, self.gap, self.support = [], [], []
 
         def sample(self, check):
-            self.forces.append([0])
+            self.forces.append(np.full((1, 5), len(self.forces) + 1))
             if check:
                 hits.append(len(self.forces))
+                self.gap.append([len(self.forces) / 1000])
+                self.support.append([False])
 
         def results(self, valid):
             return [{}]
@@ -58,10 +60,17 @@ def test_replay_includes_end_of_lift(monkeypatch):
 
     monkeypatch.setattr(r, "Recorder", Dummy)
     monkeypatch.setattr(r.L.monitor.F, "_evaluate_object", evaluate)
-    monkeypatch.setattr(r.np, "savez_compressed", lambda *a, **kw: None)
+    monkeypatch.setattr(r, "OUT", tmp_path)
+    (tmp_path / "dummy").mkdir()
     with r.monitor():
         r.L.monitor.F._evaluate_object("dummy", None, [{}], runner, 1)
-    assert hits == list(range(130, 251))
+    assert hits == list(range(11, 251))
+    dest = tmp_path / "dummy"
+    with np.load(dest / "five.npz") as raw:
+        np.testing.assert_allclose(raw["gap0"], np.arange(130, 251) / 1000)
+        trace = r.lift_trace.timeline(dest, 0, raw["f0"], raw["gap0"], raw["support0"])
+        np.testing.assert_allclose(trace["gap"], np.arange(11, 251) / 1000)
+        np.testing.assert_array_equal(trace["forces"][:, 0], np.arange(11, 251))
 
 
 def test_training_and_eval_isolation():

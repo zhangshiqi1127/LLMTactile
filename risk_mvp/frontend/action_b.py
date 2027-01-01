@@ -1,6 +1,7 @@
 """action-B。先离线核对全部输入，只对 39 件测试物体执行一次直接位置动作。"""
 import argparse
 from concurrent.futures import FIRST_COMPLETED, ProcessPoolExecutor, ThreadPoolExecutor, wait
+from functools import partial
 import multiprocessing
 import os
 from pathlib import Path
@@ -9,6 +10,7 @@ import numpy as np
 import torch
 
 from risk_mvp import astra_model, scene
+from risk_mvp.baselines import lift_trace
 from risk_mvp.baselines.robustdexgrasp import protocol as five
 from risk_mvp.frontend import action_a as A, action_inputs as inputs, astra_action as action
 from risk_mvp.frontend.hundred_l import D, K, W, data
@@ -64,6 +66,7 @@ def prepare():
                 action.__file__,
                 inputs.__file__,
                 five.__file__,
+                lift_trace.__file__,
                 A.slip_reflex.__file__,
                 scene.__file__,
                 D.__file__,
@@ -115,11 +118,15 @@ def score(rows, lays, forces, gap, support):
     return result
 
 
-def execute(sc, lays, centers, observed, decisions):
+def execute(sc, lays, centers, observed, decisions, *, folder=None):
     rec = five.Recorder(sc, lays)
+    trace = lift_trace.LiftTrace(rec)
 
     def sample(phase, last, live):
-        rec.sample(phase == "hold" or (phase == "lift" and last))
+        if phase == "lift":
+            trace.tick(last)
+        else:
+            rec.sample(phase == "hold")
         rec.forces[-1][~live] = 0
 
     rows = A.drive(sc, lays, centers, observed, decisions, sample)
@@ -131,18 +138,23 @@ def execute(sc, lays, centers, observed, decisions):
         gap=np.asarray(rec.gap).reshape(-1, n),
         support=np.asarray(rec.support, bool).reshape(-1, n),
     )
+    if folder is not None:
+        lift_trace.save(folder, trace.rows([r["layout"] for r in rows if r["status"] == "complete"]))
     return rows, raw
 
 
 def worker(oid, lays, obs, decisions, key):
     if oid not in data.split()["test"] or (len(lays), len(obs), len(decisions)) != (N, N, N):
         raise ValueError("只允许测试集的完整单物体批次")
-    rows, raw = A.simulate(oid, lays, obs, decisions, source=L.SOURCE, seed=SEED, evaluate=execute)
+    rows, raw = A.simulate(
+        oid, lays, obs, decisions, source=L.SOURCE, seed=SEED, evaluate=partial(execute, folder=ROOT / oid)
+    )
     scores = score(rows, lays, **raw)
     folder = ROOT / oid
     np.savez_compressed(folder / "five.npz", **raw)
     save(
-        folder / "results.json", dict(object=oid, seed=SEED, key=key, layouts=lays, rows=rows, scores=scores)
+        folder / "results.json",
+        dict(object=oid, seed=SEED, key=key, layouts=lays, rows=rows, scores=scores),
     )
     return sum(r["safe"] for r in scores)
 
@@ -271,9 +283,14 @@ def run(check_only=False):
     print(D.P.require_5090(), flush=True)
     os.environ["FRONTEND_HOLDOUT"] = "1"
     batches, stamp = prepare()
-    protocol = ROOT / "protocol.json"
-    if protocol.exists() and K.read(protocol) != stamp:
-        raise ValueError("action-B 已有记录与本次输入或代码版本不符")
+    protocol = lift_trace.protocol_path(
+        ROOT,
+        stamp,
+        "files",
+        {
+            "action_b.py": "4bafdcfe3006002a923c267f73f9ba6e9339e55844dc0cf5ccb53a5e2872f6ee",
+        },
+    )
     objects = stamp["objects"]
     pending = {oid: b for oid, b in batches.items() if verify(oid, objects[oid]) is None}
     print("98 件核对通过，测试集 39 件 936 个摆放，待执行", len(pending), "件", flush=True)

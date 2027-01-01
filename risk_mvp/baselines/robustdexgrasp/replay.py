@@ -8,6 +8,7 @@ import time
 
 import numpy as np
 
+from risk_mvp.baselines import lift_trace
 from .protocol import L, ROOT, SEED, Recorder, verify_assets
 
 OUT = ROOT / "ours"
@@ -24,17 +25,23 @@ def monitor():
         rec = None
         phase = ""
         traces = {}
+        lifts = {}
+        lift = None
 
         def restart(*a, **k):
-            nonlocal rec, phase
+            nonlocal rec, phase, lift
             reset(*a, **k)
             rec, phase = Recorder(sc, lays), "approach"
+            lift = lift_trace.LiftTrace(rec)
 
         def advance(target, ticks=1):
             if ticks != 1:
                 raise ValueError("需要逐帧监测")
             step(target)
-            rec.sample(phase == "hold" or (phase == "lift" and len(rec.forces) + 1 == lift_end))
+            if phase == "lift":
+                lift.tick(len(rec.forces) + 1 == lift_end)
+            else:
+                rec.sample(phase == "hold")
 
         lift_end = None
 
@@ -48,6 +55,7 @@ def monitor():
                     phase = "hold"
                 elif ph == "hold":
                     records = rec.results(np.ones(len(lays), bool))
+                    lifts.update(lift.rows(envs))
                     for e in envs:
                         if e in result:
                             raise ValueError("重复首抓")
@@ -66,6 +74,7 @@ def monitor():
             rows = original(oid, policy, lays, runner, seed, *args, **kw)
         for row in rows:
             row["five"] = result[row["layout"]]
+        lift_trace.save(OUT / oid, lifts)
         np.savez_compressed(OUT / oid / "five.npz", **traces)
         return rows
 

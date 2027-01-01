@@ -19,7 +19,7 @@ def test_reset_requires_actual_orientation():
     assert sc.calls == 0 and not sc.history
 
 
-def test_five_finger_recording_and_partial_ik():
+def test_five_finger_recording_and_partial_ik(tmp_path):
     sc = Scene(0.1)
     tips = list(B.A.FINGERS.values())
     sc.robot.get_link = lambda n: SimpleNamespace(idx=tips.index(n))
@@ -37,7 +37,9 @@ def test_five_finger_recording_and_partial_ik():
     poses = B.action.decode(response())
     centers = np.tile([-0.5, -0.1, 0.25], (3, 1))
     lays = [dict(yaw_deg=270.72, mu=0.5, mass_factor=1.0, threshold_N=2.0)] * 3
-    rows, raw = B.execute(sc, lays, centers, centers, [(poses, None), (poses, None), (None, "invalid")])
+    rows, raw = B.execute(
+        sc, lays, centers, centers, [(poses, None), (poses, None), (None, "invalid")], folder=tmp_path
+    )
     scores = B.score(rows, lays, **raw)
     assert raw["forces"].shape == (540, 3, 5) and raw["gap"].shape == (121, 3)
     assert [s["ticks"] for s in scores] == [540, 120, 0]
@@ -46,6 +48,10 @@ def test_five_finger_recording_and_partial_ik():
     assert [r["status"] for r in rows] == ["complete", "ik", "invalid"]
     assert not any(s["safe"] for s in scores)
     assert not raw["forces"][120:, 1:].any()
+    with np.load(tmp_path / "lift.npz") as lift:
+        assert np.all(lift["layout"] == 0)
+        np.testing.assert_array_equal(lift["force_index"], np.arange(300, 420))
+        np.testing.assert_array_equal(lift["forces"], raw["forces"][300:420, 0])
     raw["forces"][:] = 0.2
     assert B.score(rows, lays, **raw)[0]["safe"]
     raw["support"][-1, 0] = True
@@ -101,7 +107,9 @@ def offline(tmp_path, monkeypatch):
         assert source == B.L.SOURCE and seed == 8002 and len(decisions) == 24
         assert all(d[0] is None for d in decisions)
         rows = [dict(layout=i, steps=0, status="invalid") for i in range(24)]
-        return rows, dict(forces=np.empty((0, 24, 5)), gap=np.empty((0, 24)), support=np.empty((0, 24), bool))
+        return rows, dict(
+            forces=np.empty((0, 24, 5)), gap=np.empty((0, 24)), support=np.empty((0, 24), bool)
+        )
 
     monkeypatch.setattr(B.inputs, "observations", Mock(side_effect=observe))
     monkeypatch.setattr(B.A.V.S, "ask_json", Mock(return_value="invalid"))
@@ -162,5 +170,18 @@ def test_wrong_protocol_cannot_pass_offline_check(offline):
     B.save(B.ROOT / "protocol.json", {"seed": 7001})
     with pytest.raises(ValueError, match="已有记录"):
         B.run(check_only=True)
+    B.A.V.S.ask_json.assert_not_called()
+    B.A.simulate.assert_not_called()
+
+
+def test_resume_pre_lift_recording_stamp(offline):
+    _, old = B.prepare()
+    old["files"].pop("lift_trace.py")
+    old["files"]["action_b.py"] = "4bafdcfe3006002a923c267f73f9ba6e9339e55844dc0cf5ccb53a5e2872f6ee"
+    path = B.ROOT / "protocol.json"
+    B.save(path, old)
+    B.run(check_only=True)
+    assert B.K.read(path) == old
+    assert not (B.ROOT / "lift_protocol.json").exists()
     B.A.V.S.ask_json.assert_not_called()
     B.A.simulate.assert_not_called()

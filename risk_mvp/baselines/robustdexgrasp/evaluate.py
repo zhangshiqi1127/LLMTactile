@@ -2,12 +2,36 @@
 
 import argparse
 import time
+from unittest.mock import patch
 import numpy as np
 import torch
 from .env import batch
 from .protocol import L, N, ROOT, SEED, verify_assets
-from .rollout import rollout
+from risk_mvp.baselines import lift_trace
+from . import rollout as steps
 from .train import policy
+
+
+def recorded_rollout(env, model, dest):
+    # 仅挂接冻结评测，不改变训练入口和检查点校验的源码。
+    original = steps.lift
+
+    def lift(batch, action):
+        trace = lift_trace.LiftTrace(batch.rec)
+
+        def sample(check):
+            if len(trace.gap) < lift_trace.LIFT:
+                trace.tick(check)
+            else:
+                trace.sample(check)
+
+        with patch.object(batch.rec, "sample", sample):
+            rows = original(batch, action)
+        lift_trace.save(dest, trace.rows(np.flatnonzero(batch.valid)))
+        return rows
+
+    with patch.object(steps, "lift", lift):
+        return steps.rollout(env, model, SEED, evaluate=True)
 
 
 def evaluate(method):
@@ -30,7 +54,7 @@ def evaluate(method):
         np.random.seed(SEED)
         with batch([oid], N, test=True) as env:
             tic = time.monotonic()
-            rows = rollout(env, model, SEED, evaluate=True)
+            rows = recorded_rollout(env, model, dest)
             elapsed = time.monotonic() - tic
             np.savez_compressed(
                 dest / "five.npz", forces=env.rec.forces, gap=env.rec.gap, support=env.rec.support
